@@ -100,7 +100,7 @@ drawChar = function () { const s = charUI, h = heroes[s.p]; if (!h) { charUI = n
 const HI = { cv: null, x: null, w: 0, h: 0 };
 function hiPass() {
   if (!HI.cv) { HI.cv = document.createElement('canvas'); HI.cv.id = 'hi'; cv.after(HI.cv); HI.x = HI.cv.getContext('2d'); }
-  const d = min(2, window.devicePixelRatio || 1), w = round(cv.clientWidth * d), h = round(cv.clientHeight * d); if (!w || !h) return; if (w !== HI.w || h !== HI.h) { HI.w = HI.cv.width = w; HI.h = HI.cv.height = h; }
+  const d = min(window.devicePixelRatio || 1, 2, 2560 / max(1, cv.clientWidth)), w = round(cv.clientWidth * d), h = round(cv.clientHeight * d); if (!w || !h) return; if (w !== HI.w || h !== HI.h) { HI.w = HI.cv.width = w; HI.h = HI.cv.height = h; }
   const x = HI.x, k = w / W; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); if (state !== 'play' || !T) return;
   const cx = camX; x.globalCompositeOperation = 'lighter';
   const gl = (wx, y, r, rgb, a) => { const X = (wx - cx) * k, Y = y * k, R2 = r * k; if (X < -R2 || X > w + R2 || a <= 0) return; const gr = x.createRadialGradient(X, Y, 0, X, Y, R2); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.4, `rgba(${rgb},${a * 0.35})`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(X - R2, Y - R2, R2 * 2, R2 * 2); };
@@ -112,6 +112,7 @@ function hiPass() {
   for (const h of heroes) { if (h.st === 'dead') continue; if (h.wrath > 0) gl(h.x, h.y - 24, 90, '255,90,40', 0.32); else if (h.id) gl(h.x, h.y - 26, 70, '255,215,130', 0.2 + 0.05 * sin(time * 3)); }
   for (const s of shots) gl(s.x, s.y, 44, '255,230,190', 0.4);
   for (const e of ens) if (e.elite || e.type === 'boss') gl(e.x, e.y - 22, 60, '255,70,50', 0.16);
+  hiAtmos(x, k, w, h, cx, ac);
   x.globalCompositeOperation = 'source-over'; const vg = x.createRadialGradient(w / 2, h * 0.52, h * 0.42, w / 2, h * 0.52, h * 1.05); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
 }
 let REMH = 0;
@@ -129,3 +130,24 @@ function bloodBurst(x, y, n, gold) { const f = $('chrfx'); let h = `<i class="ri
   C.addEventListener('pointerdown', e => { if (!charUI) return; const t = tgt(e), b = C.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; e.preventDefault(); if (!t) { bloodBurst(x, y, 5, false); return; }
     if (t.dataset.x) { charKey('Tab'); return; } const h = heroes[charUI.p]; if (!h) return; charUI.c = +t.dataset.c; charUI.r = +t.dataset.r; const before = JSON.stringify(h.pg); charKey('Enter'); const ok = JSON.stringify(h.pg) !== before;
     if (ok) { bloodBurst(x, y, charUI.c ? 34 : 16, !!charUI.c); if (charUI.c) { C.classList.remove('fl'); void C.offsetWidth; C.classList.add('fl'); } } else { C.classList.remove('shk'); void C.offsetWidth; C.classList.add('shk'); bloodBurst(x, y, 4, false); } }); }
+
+/* ---------- full-resolution atmosphere: light shafts, drifting ground fog, depth-of-field motes, fine rain, film grain ---------- */
+const ATM = { fog: null, grain: null };
+function hiAtmos(x, k, w, h, cx, ac) {
+  if (!ATM.fog) { ATM.fog = mk(256, 64); const c = ATM.fog.getContext('2d'), im = c.createImageData(256, 64); for (let yy = 0; yy < 64; yy++) for (let xx = 0; xx < 256; xx++) { const u = xx / 256, n = fbm(xx * 0.035, yy * 0.09) * (1 - u) + fbm((xx - 256) * 0.035, yy * 0.09) * u, a = clamp((n - 0.36) * 2.4, 0, 1) * sin(yy / 64 * PI) ** 1.5, i = (yy * 256 + xx) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = a * 255; } c.putImageData(im, 0, 0);
+    ATM.grain = mk(192, 192); const gc = ATM.grain.getContext('2d'), gi = gc.createImageData(192, 192); for (let i = 0; i < gi.data.length; i += 4) { const v = random() < 0.5 ? 0 : 255; gi.data[i] = gi.data[i + 1] = gi.data[i + 2] = v; gi.data[i + 3] = random() * 26; } gc.putImageData(gi, 0, 0); }
+  const t = time; x.globalCompositeOperation = 'lighter';
+  // slanting shafts of light
+  const shaft = (X, top, wd, a) => { if (a <= 0 || X < -200 || X > W + 260) return; const gr = x.createLinearGradient(0, top * k, 0, GY * k); gr.addColorStop(0, `rgba(${ac},${a})`); gr.addColorStop(1, `rgba(${ac},0)`); x.fillStyle = gr; x.beginPath(); x.moveTo((X - wd / 2) * k, top * k); x.lineTo((X + wd / 2) * k, top * k); x.lineTo((X - 70 + wd) * k, GY * k); x.lineTo((X - 70 - wd) * k, GY * k); x.fill(); };
+  if (T.wins.length) for (const wx of T.wins) shaft(wx - cx, 50, 34, 0.09 + 0.03 * sin(t * 0.7 + wx)); else for (let i = 0; i < 5; i++) shaft((((i * 173 + 60 - cx * 0.5) % 760) + 760) % 760 - 140, 0, 16 + i * 5, 0.035 + 0.025 * sin(t * 0.4 + i * 1.9));
+  // ground fog in two drifting sheets
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  for (const [sp, y0, hh, a, par] of [[7, 170, 56, 0.13, 0.7], [-11, 194, 72, 0.18, 1.15]]) { const tw = 420 * k, off = (((t * sp - cx * par) * k) % tw + tw) % tw; x.globalAlpha = a; for (let X = off - tw; X < w; X += tw) x.drawImage(ATM.fog, X, y0 * k, tw + 1, hh * k); } x.globalAlpha = 1;
+  // out-of-focus motes close to the lens
+  for (let i = 0; i < 16; i++) { const r = (3 + hash(i, 71) * 8) * k, X = ((((hash(i, 72) * 900 + t * (4 + hash(i, 73) * 9) - cx * 1.4) % 700) + 700) % 700 - 110) * k, Y = ((hash(i, 74) * 300 - t * (3 + hash(i, 75) * 7)) % 300 + 300) % 300 * k - 15 * k, a = 0.035 + 0.045 * (0.5 + 0.5 * sin(t * 1.3 + i)); const gr = x.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, `rgba(${ac},${a})`); gr.addColorStop(0.7, `rgba(${ac},${a * 0.8})`); gr.addColorStop(1, `rgba(${ac},0)`); x.fillStyle = gr; x.fillRect(X - r, Y - r, r * 2, r * 2); }
+  // fine rain in three depths, with splashes on the ground
+  if (T.rain) { x.lineCap = 'round'; for (let L2 = 0; L2 < 3; L2++) { const sp = 300 + L2 * 130, len = 9 + L2 * 7; x.lineWidth = max(1, (0.35 + L2 * 0.3) * k); x.strokeStyle = `rgba(190,225,225,${0.1 + L2 * 0.05})`; x.beginPath(); for (let i = 0; i < 34; i++) { const yy = (hash(i, 80 + L2) * 340 + t * sp) % 340 - 30, xx = (((hash(i, 90 + L2) * 620 - yy * 0.24 - cx * (0.4 + L2 * 0.4)) % 620) + 620) % 620 - 60; x.moveTo(xx * k, yy * k); x.lineTo((xx - len * 0.24) * k, (yy + len) * k); } x.stroke(); }
+    x.strokeStyle = 'rgba(200,235,235,0.3)'; x.lineWidth = max(1, 0.5 * k); x.beginPath(); for (let i = 0; i < 14; i++) { const ph = (t * 2.2 + hash(i, 97)) % 1, X = ((((hash(i + floor(t * 2.2 + hash(i, 97)) * 7, 98) * 560 - cx) % 560) + 560) % 560 - 40) * k, r = (1 + ph * 5) * k; x.moveTo(X + r, GY * k); x.ellipse(X, (GY + 1) * k, r, r * 0.3, 0, 0, PI, true); } x.stroke(); }
+  // film grain
+  x.globalCompositeOperation = 'source-over'; x.imageSmoothingEnabled = false; const gs = 192 * max(1, round(k / 2)), ox = -floor(random() * gs), oy = -floor(random() * gs); for (let Y = oy; Y < h; Y += gs) for (let X = ox; X < w; X += gs) x.drawImage(ATM.grain, X, Y, gs, gs);
+}

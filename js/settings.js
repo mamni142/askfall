@@ -54,7 +54,7 @@ function setDraw(msg, warn) {
   const el = SET.el; if (!el) return;
   let h = `<div class="bx"><h3>Kontroller</h3><div class="sb">${state === 'play' ? 'Spelet är pausat · ' : ''}Välj en ruta och tryck den tangent du vill använda</div><table><tr><th></th><th>SPELARE 1</th><th>SPELARE 2</th></tr>`;
   SACT.forEach(([a, nm], r) => { h += `<tr><td>${nm}</td>`; for (const p of [0, 1]) { const on = SET.p === p && SET.r === r; h += `<td><span class="k${on ? (SET.listen ? ' on ls' : ' on') : ''}${SKEY[p][a] !== SDEF[p][a] ? ' ch' : ''}" data-p="${p}" data-r="${r}">${on && SET.listen ? 'TRYCK EN TANGENT' : setName(SKEY[p][a])}</span></td>`; } h += '</tr>'; });
-  h += `</table><div class="ft"><span class="bt" data-b="def">ÅTERSTÄLL</span><span class="ms${warn ? ' w' : ''}">${msg || (SET.listen ? 'ESC avbryter' : '↑ ↓ ← → väljer · ENTER byter tangent · ESC stänger')}</span><span class="bt" data-b="x">STÄNG</span></div></div>`;
+  h += `</table><div class="ft"><span class="bt" data-b="def">ÅTERSTÄLL</span>${typeof MUS !== 'undefined' ? `<span class="bt" data-b="mus" style="margin-left:1.2rem">MUSIK: ${MUS.nm[MUS.vol]}</span>` : ''}<span class="ms${warn ? ' w' : ''}">${msg || (SET.listen ? 'ESC avbryter' : '↑ ↓ ← → väljer · ENTER byter tangent · ESC stänger')}</span><span class="bt" data-b="x">STÄNG</span></div></div>`;
   el.innerHTML = h;
 }
 function setBeep(ok) { try { ok ? sfx.ok() : sfx.ui(); } catch (e) { } }
@@ -93,6 +93,7 @@ function setKey(e) {
   el.addEventListener('pointerdown', e => {
     e.stopPropagation(); e.preventDefault(); const t = e.target.closest('[data-p],[data-b]'); if (!t) return;
     if (t.dataset.b === 'x') return setShow(false);
+    if (t.dataset.b === 'mus') { mVol((MUS.vol + 1) % 3); setBeep(false); return setDraw(); }
     if (t.dataset.b === 'def') { SKEY = [{ ...SDEF[0] }, { ...SDEF[1] }]; SET.listen = false; setApply(); setSave(); setBeep(true); return setDraw('Alla tangenter är återställda'); }
     SET.p = +t.dataset.p; SET.r = +t.dataset.r; SET.listen = true; setDraw();
   });

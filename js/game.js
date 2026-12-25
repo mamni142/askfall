@@ -69,6 +69,7 @@ const EDEF = { husk: { hp: 5, spd: 34, w: 12, h: 30, range: 26, wind: 0.38, st: 
 const P1 = { atk: 'KeyJ', heavy: 'KeyK', roll: 'KeyL', cast: 'KeyU', burst: 'KeyI', sk1: 'KeyO', sk2: 'KeyP' };
 const KM = [{ l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'Space', 'ArrowUp'], ...P1 }, { l: ['KeyA'], r: ['KeyD'], jump: ['KeyW', 'Space'], ...P1 }, { l: ['ArrowLeft'], r: ['ArrowRight'], jump: ['ArrowUp'], atk: 'Comma', heavy: 'Period', roll: 'Slash', cast: 'KeyM', burst: 'KeyN', sk1: 'KeyB', sk2: 'KeyV' }];
 /* effect and feel state owned by game.js */
+let talkTm = 0, endTm = 0, cardTm = 0, errN = 0;
 let fxRings = [], fxNums = [], hazards = [], holyZ = [], bloodPools = [], kickX = 0, kickY = 0, chromaT = 0, finT = 0, cineT = 0, hurtT = 0, lbar = 0, bossDie = 0, bossDT = 0, bossDX = 0, bossLag = 1, beatT = 0, charUI = null, banT = 0, critF = false;
 const RED3 = ['#a01018', '#e02a2a', '#7a0c14'], BLD = { wraith: ['#5a2aa8', '#c880ff', '#2a1050'] }, XPV = { husk: 10, lancer: 18, wraith: 14, brute: 40, boss: 300 };
 
@@ -86,7 +87,7 @@ const mkProg = () => ({ lvl: 1, xp: 0, ap: 0, tp: 0, str: 0, dex: 0, vit: 0, ene
 let PROG = [mkProg(), mkProg()];
 const xpNeed = l => 50 + l * 30, has = (h, k) => !!(h && h.pg && h.pg.tal[k]);
 function applyStats(h) { const p = h.pg; h.dmgM = 1 + p.str * 0.06; h.spdM = 1 + p.dex * 0.02 + (p.tal.steg ? 0.12 : 0); h.atkM = 1 + p.dex * 0.03; h.rollM = max(0.4, 1 - p.dex * 0.04 - (p.tal.steg ? 0.3 : 0)); h.mhp = 100 + p.vit * 12 + (p.lvl - 1) * 4; h.mmana = 100 + p.ene * 12; h.regM = 1 + p.ene * 0.1; h.lvl = p.lvl; }
-function gainXp(v) { for (const h of heroes) { const p = h.pg; if (!p) continue; p.xp += v; h.xpPop = 0.6; while (p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; p.ap += 3; p.tp++; levelUp(h); } } }
+function gainXp(v) { for (const h of heroes) { const p = h.pg; if (!p) continue; p.xp += v; h.xpPop = 0.6; while (p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; p.ap += 3; if (Object.keys(p.tal).length + p.tp < 9) p.tp++; levelUp(h); } } }
 function levelUp(h) { applyStats(h); h.lvlT = 2.4; if (h.st === 'dead') return; h.hp = h.mhp; h.mana = h.mmana; h.stam = 100; h.inv = max(h.inv, 1.2);
   star(h.x, h.y - 6, 150, 3); star(h.x, h.y - 20, 80, 0); beams.push({ x: h.x, life: 1, max: 1 }); for (const k of [0.4, 0.6, 0.8]) shockRing(h.x, h.y - 1, 130, 3, k); flash = max(flash, 0.35); shake = max(shake, 6); sfx.lvl();
   for (let i = 0; i < 40; i++) { const a = random() * PI * 2, v = rnd(40, 200); part(h.x, h.y - 20, cos(a) * v, sin(a) * v - 60, rnd(0.6, 1.4), i % 2 ? '#ffe9a8' : '#ffc040', { add: 1, g: -40, tr: 1 }); }
@@ -126,21 +127,22 @@ function breakProp(p, dir) { p.dead = 1; const big = p.type === 'pillar' || p.ty
   if (p.type === 'pillar') for (const e of ens) if (!e.dead && e.st !== 'spawn' && abs(e.x - p.x) < 40) damage(e, 5, sign(e.x - p.x) || 1, true);
   if (p.type === 'coffin' && lock && random() < 0.3) spawn('husk', p.x); }
 function mkHero(i) { const h = { id: i, km: KM[twoP ? i + 1 : 0], x: 70 - i * 24, y: GY, vx: 0, vy: 0, face: 1, st: 'idle', t: 0, hp: 100, hpLag: 100, stam: 100, rage: 0, wrath: 0, mana: 100, inv: 0, combo: 0, buf: 0, did: false, sw: 0, ph: 0, stream: 0, onG: true,
-  pg: PROG[i] || (PROG[i] = mkProg()), chain: 0, chainT: 0, chainPop: 0, wardT: 0, skT: 0, skill: '', xpPop: 0, lvlT: 0, gry: 0 }; applyStats(h); h.hp = h.hpLag = h.mhp; h.mana = h.mmana; return h; }
+  pg: PROG[i] || (PROG[i] = mkProg()), chain: 0, chainT: 0, chainPop: 0, wardT: 0, skT: 0, skill: '', xpPop: 0, lvlT: 0, gry: 0, wrathMax: 0 }; applyStats(h); h.hp = h.hpLag = h.mhp; h.mana = h.mmana; return h; }
 function startAct(i, fresh) {
+  clearTimeout(talkTm); clearTimeout(endTm); dlgQ = []; dlgDone = null; $('dlg').classList.add('hide'); hs = slow = shake = flash = 0; zoom = 1;
   buildAct(i); ens = []; parts = []; bursts = []; arcs = []; gibs = []; shots = []; souls = []; lock = null; zoneI = 0; waveI = 0; gateOpen = false; bossRef = null; $('boss').classList.add('hide');
   fxRings = []; fxNums = []; hazards = []; holyZ = []; bloodPools = []; finT = cineT = hurtT = bossDie = chromaT = kickX = kickY = 0; charUI = null; bossLag = 1;
   fires = []; { const old = heroes; heroes = []; for (let i = 0; i < (twoP ? 2 : 1); i++) { const n = mkHero(i); if (!fresh && old[i]) { n.hp = min(n.mhp, max(0, old[i].hp) + 40); n.rage = old[i].rage; } n.hpLag = n.hp; heroes.push(n); } H0 = heroes[0]; } camX = 0; state = 'play'; deadT = 0;
-  npc = { x: 150, a: 0, leave: false }; banner(T.name, T.sub); sfx.bell(); amb(i); setTimeout(() => say(T.talk, () => { npc.leave = true; }), 1500);
+  npc = { x: 150, a: 0, leave: false }; banner(T.name, T.sub); sfx.bell(); amb(i); talkTm = setTimeout(() => { if (state === 'play') say(T.talk, () => { if (npc) npc.leave = true; }); }, 1500);
 }
 function banner(a, b) { const e = $('ban'), s = e.style; e.innerHTML = a + (b ? '<small>' + b + '</small>' : ''); s.transition = 'none'; s.letterSpacing = '.95em'; s.filter = 'blur(5px)'; s.opacity = 0; s.textShadow = '0 0 22px #a0100c,0 0 4px #000,0 2px 0 #000'; void e.offsetWidth;
   s.transition = 'opacity .7s, letter-spacing 3.4s cubic-bezier(.1,.7,.2,1), filter .9s'; s.letterSpacing = '.4em'; s.filter = 'none'; s.opacity = 1; clearTimeout(banT); banT = setTimeout(() => { s.opacity = 0; }, 3200); }
-function card(title, text, next) { state = 'card'; const c = $('card'); c.querySelector('h2').textContent = title; c.querySelector('p').textContent = text; c.classList.remove('hide'); c.style.opacity = 1; cardNext = next; }
+function card(title, text, next) { state = 'card'; const c = $('card'); c.querySelector('h2').textContent = title; c.querySelector('p').textContent = text; clearTimeout(cardTm); c.classList.remove('hide'); c.style.opacity = 1; cardNext = next; }
 function say(lines, done) { dlgQ = lines.slice(); dlgDone = done; dlgT = 0; $('dlg').classList.remove('hide'); showDlg(); }
 function showDlg() { const d = $('dlg'); d.querySelector('b').textContent = dlgQ[0][0]; d.querySelector('span').textContent = ''; dlgT = 0; }
 function advance() {
   if (state === 'title') { audio(); PROG = [mkProg(), mkProg()]; for (const id of ['title', 'sub', 'start', 'keys']) $(id).classList.add('hide'); card('ASKFALL', ACTS[0].card, () => startAct(0, true)); return; }
-  if (state === 'card') { const c = $('card'), n = cardNext; cardNext = null; c.style.opacity = 0; setTimeout(() => c.classList.add('hide'), 900); if (n) n(); return; }
+  if (state === 'card') { const c = $('card'), n = cardNext; cardNext = null; c.style.opacity = 0; clearTimeout(cardTm); cardTm = setTimeout(() => c.classList.add('hide'), 900); if (n) n(); return; }
   if (dlgQ.length) { const full = dlgQ[0][1]; if (dlgT * 46 < full.length) { dlgT = 99; return; } dlgQ.shift(); if (dlgQ.length) showDlg(); else { $('dlg').classList.add('hide'); const f = dlgDone; dlgDone = null; if (f) f(); } return; }
   if (state === 'play' && !alive().length && deadT > 1.2) startAct(act, true);
 }
@@ -149,6 +151,7 @@ addEventListener('keydown', e => { if (['Space', 'ArrowUp', 'ArrowDown', 'Tab', 
   if ((e.code === 'Tab' || e.code === 'Backspace') && state === 'play' && !dlgQ.length && alive().length) { const i = e.code === 'Backspace' && twoP ? 1 : 0; if (heroes[i]) { charUI = { p: i, c: 0, r: 0 }; sfx.ui(); for (const k in keys) keys[k] = false; } return; }
   if (e.code === 'Enter') { if (state === 'title') twoP = false; advance(); } if (e.code === 'Digit2' && state === 'title') { twoP = true; advance(); } press(e.code); });
 addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 cv.addEventListener('pointerdown', () => { audio(); if (charUI) return; if (state !== 'play' || dlgQ.length || !alive().length) advance(); else press('KeyJ'); });
 $('keys').innerHTML += '<br>O / P förmågor ur talangträdet &nbsp;·&nbsp; TAB egenskaper och talanger &nbsp;·&nbsp; Spelare 2: B / V och backsteg';
 /* particles: g gravity, s size, add additive, stick paints the floor, wl seconds until it splats on the wall behind, tr streak, a alpha, dr drag */
@@ -173,7 +176,7 @@ function press(code) {
   for (const hh of heroes) { H0 = hh; if (hh.st !== 'dead' && (code === hh.km.sk1 || code === hh.km.sk2)) { useSkill(hh, code === hh.km.sk1 ? 0 : 1); continue; } if (hh.st === 'skill') continue;
     const s0 = hh.stam, st0 = hh.st; press1(code); if (hh.st === 'roll' && st0 !== 'roll' && s0 > hh.stam) hh.stam = min(100, hh.stam + (s0 - hh.stam) * (1 - (hh.rollM || 1))); } }
 function heroHit(range, dmg, heavy) { const h = H0, wr = h.wrath > 0; let any = false; for (const e of ens) { if (e.dead || e.st === 'spawn' || e.hitId === h.sw) continue; const dx = (e.x - h.x) * h.face; if (dx > -12 - e.w && dx < range + e.w && abs((e.y - e.h / 2) - (h.y - 18)) < 34 + e.h / 2) { e.hitId = h.sw; any = true;
-      let d = dmg * (h.dmgM || 1) * (wr ? 2 : 1), crit = false; if (heavy && has(h, 'tyngd')) d *= 1.35; if (has(h, 'skarp') && random() < 0.25) { d *= 2; crit = true; } if (heavy && has(h, 'bodel') && e.type !== 'boss' && e.hp - d < e.max * 0.25) { d = max(d, e.hp + 1); crit = true; }
+      let d = dmg * (h.dmgM || 1) * (wr ? (h.id ? 1.5 : 2) : 1), crit = false; if (heavy && has(h, 'tyngd')) d *= 1.35; if (has(h, 'skarp') && random() < 0.25) { d *= 2; crit = true; } if (heavy && has(h, 'bodel') && e.type !== 'boss' && e.hp - d < e.max * 0.25) { d = max(d, e.hp + 1); crit = true; }
       critF = crit; damage(e, d, h.face, heavy); if (has(h, 'blod') && h.st !== 'dead') h.hp = min(h.mhp, h.hp + 1); } }
   for (const p of props) { if (p.dead || p.hitId === h.sw) continue; const dx = (p.x - h.x) * h.face; if (dx > -10 && dx < range + p.w && h.y > GY - p.h - 30) { p.hitId = h.sw; any = true; hitProp(p, dmg, h.face, heavy); } } return any; }
 function damage(e, d, dir, heavy) {
@@ -181,8 +184,8 @@ function damage(e, d, dir, heavy) {
   if (e.inv > 0) { sparks(hx, hy, 4, '#ffffff'); return; }
   if (e.elite === 'skold' && !heavy) { d *= 0.5; sparks(hx, hy, 6, '#e8d090'); }
   if (e.type === 'lancer' && !heavy && e.face === -dir && (e.st === 'walk' || e.st === 'rec')) { sparks(hx, hy, 12); impact(hx, hy, 12, 3); sfx.clang(); e.vx = dir * 60; hs = max(hs, 0.05); h.vx = -dir * 80; shake = max(shake, 2); kickX -= dir * 2; dmgNum(hx, hy - 12, 'PARERAD', '#b8b6d0'); return; }
-  e.hp -= d; e.flash = heavy ? 0.14 : 0.1; blood(hx, hy, dir, heavy ? 44 : 16, heavy ? 1.2 : 1, B); if (heavy) blood(hx, hy, -dir, 8, 0.6, B); sparksDir(hx, hy, dir, heavy ? 12 : 5); if (!BLD[e.type]) gore(e.x + dir * 14, e.y, heavy ? 12 : 5);
-  impact(hx, hy, heavy ? 22 : crit ? 18 : 11, crit ? 3 : hc2); hs = max(hs, heavy ? 0.12 : crit ? 0.09 : 0.055); shake = max(shake, heavy ? 7 : 3); kickX += dir * (heavy ? 5 : 2); if (heavy) kickY += 2;
+  e.hp -= d; e.flash = heavy ? 0.14 : 0.1; blood(hx, hy, dir, (heavy ? 44 : 16) * (wr ? 1.5 : 1), heavy ? 1.2 : 1, B); if (heavy) blood(hx, hy, -dir, 8, 0.6, B); sparksDir(hx, hy, dir, heavy ? 12 : 5); if (!BLD[e.type]) gore(e.x + dir * 14, e.y, heavy ? 12 : 5);
+  impact(hx, hy, heavy ? 22 : crit ? 18 : 11, crit ? 3 : hc2); hs = max(hs, (heavy ? 0.12 : crit ? 0.09 : 0.055) + (wr ? 0.025 : 0)); shake = max(shake, (heavy ? 7 : 3) + (wr ? 2 : 0)); kickX += dir * (heavy ? 5 : 2) * (wr ? 1.5 : 1); if (heavy) kickY += wr ? 3 : 2;
   sfx.hit(); if (heavy || crit) sfx.heavy(); if (random() < 0.5) sfx.squelch();
   arcs.push({ cut: 1, x: hx, y: hy, a: rnd(-0.9, 0.9), life: heavy ? 0.2 : 0.13, max: heavy ? 0.2 : 0.13, len: heavy ? 34 : 18 });
   dmgNum(hx, hy - 10, String(max(1, round(d * 10))), crit ? '#ffe08a' : heavy ? '#ffffff' : '#e8d8c8', crit || heavy);
@@ -192,9 +195,11 @@ function damage(e, d, dir, heavy) {
   if (e.type !== 'boss' && e.elite !== 'skold') { e.vx = dir * (heavy ? 210 : 90) / (e.type === 'brute' ? 3 : 1); if (heavy && !D.fly && e.type !== 'brute') e.vy = -150; if (e.type !== 'brute' || heavy) { e.st = 'hurt'; e.t = 0; } }
   if (e.type === 'boss' && e.hp > 0) { const ph = e.hp <= e.max * 0.33 ? 3 : e.hp <= e.max * 0.66 ? 2 : 1; if (ph > (e.phase || 1)) { e.phase = ph; e.st = 'wind'; e.t = 0; e.atk = 'roar'; e.inv = 1; e.vx = 0; } }
   if (e.elite === 'snabb' && e.hp > 0 && random() < 0.35) e.blink = 1;
+  if (wr && heavy && h.id && !wrB) { wrB = true; beams.push({ x: e.x, life: 0.45, max: 0.45 }); star(e.x, GY - 6, 70, 3); shockRing(e.x, GY - 1, 50, 3, 0.35); sfx.holy(); for (const o of ens) if (o !== e && !o.dead && o.st !== 'spawn' && abs(o.x - e.x) < 46) damage(o, 3 * (h.dmgM || 1), sign(o.x - e.x) || 1, false); H0 = h; wrB = false; }
   if (e.hp <= 0) kill(e, dir, heavy);
 }
-function drawTo(e) { const c = mk(170, 170), x = c.getContext('2d'), old = g, f = e.flash; g = x; e.flash = 0; g.save(); g.translate(85, 140); drawEnemy(e, true); g.restore(); g = old; e.flash = f; return c; }
+let wrB = false;
+function drawTo(e) { const c = mk(170, 170), x = c.getContext('2d'), old = g, f = e.flash; g = x; e.flash = 0; try { g.save(); g.translate(85, 140); drawEnemy(e, true); g.restore(); } finally { g = old; e.flash = f; } return c; }
 function mkGib(kind, e, dir, o) { gibs.push(Object.assign({ kind, sk: e.type, x: e.x + rnd(-4, 4), y: e.y - e.h * rnd(0.3, 0.9), vx: dir * rnd(20, 190) + rnd(-70, 70), vy: -rnd(140, 340), rot: rnd(0, 6), vr: rnd(-18, 18), life: 8, bl: 1, hh: 2, bc: BLD[e.type] || RED3 }, o)); }
 function kill(e, dir, heavy) {
   e.dead = true; sfx.kill(); const h = H0, boss = e.type === 'boss', big = boss || e.type === 'brute', ecto = e.type === 'wraith', B = BLD[e.type] || RED3, ex = !!e.elite || boss, cy = 140 - e.h * 0.5, ang = rnd(-0.75, 0.75), src = drawTo(e), tx = cos(ang) * 300, ty = sin(ang) * 300, my = e.y - e.h / 2, xp = XPV[e.type] * (e.elite ? 3 : 1);
@@ -218,21 +223,21 @@ function kill(e, dir, heavy) {
   /* execution: elites and the boss die on a long freeze with a crossed cut */
   if (ex) { hs = max(hs, 0.2); finT = 1; chromaT = max(chromaT, 0.45); sfx.thunder(); slow = max(slow, 0.7); zoom = max(zoom, 1.12); for (const a2 of [ang, ang + 1.57]) arcs.push({ cut: 1, x: e.x, y: my, a: a2, life: 0.35, max: 0.35, len: 60 }); }
   if (heavy && !boss && (has(h, 'bodel') || has(h, 'dom'))) { if (h.id) beams.push({ x: e.x, life: 0.6, max: 0.6 }); star(e.x, GY - 6, 90, h.id ? 3 : 1); shockRing(e.x, GY - 1, 64, h.id ? 3 : 1); sfx.boom(); for (const o of ens) if (!o.dead && o.st !== 'spawn' && abs(o.x - e.x) < 58) damage(o, 4 * (h.dmgM || 1), sign(o.x - e.x) || 1, false); }
-  if (h.wrath > 0 && has(h, 'vrede') && h.st !== 'dead') h.hp = min(h.mhp, h.hp + 6);
+  if (h.wrath > 0 && h.st !== 'dead') h.hp = min(h.mhp, h.hp + (h.id ? 0 : 3) + (has(h, 'vrede') ? 6 : 0));
   dmgNum(e.x, e.y - e.h - 8, '+' + xp + ' XP', '#c8963c'); gainXp(xp);
   const left = ens.filter(o => !o.dead).length;
-  if (boss) { slow = 2.4; zoom = 1.28; flash = 0.9; sfx.boom(); sfx.roar(); star(e.x, e.y - 40, 190, 1); $('boss').classList.add('hide'); for (const o of ens) if (!o.dead) { o.dead = true; star(o.x, o.y - 14, 40); } bossDie = 1.3; bossDT = 0; bossDX = e.x; hazards = []; setTimeout(ending, 3600); }
+  if (boss) { slow = 2.4; zoom = 1.28; flash = 0.9; sfx.boom(); sfx.roar(); star(e.x, e.y - 40, 190, 1); $('boss').classList.add('hide'); for (const o of ens) if (!o.dead) { o.dead = true; star(o.x, o.y - 14, 40); } bossDie = 1.3; bossDT = 0; bossDX = e.x; hazards = []; fires = []; shots = shots.filter(s => s.mine); for (const x of heroes) if (x.st !== 'dead') x.inv = max(x.inv, 6); clearTimeout(endTm); endTm = setTimeout(ending, 3600); }
   else if (left === 0) { slow = max(slow, 0.9); zoom = max(zoom, 1.16); finT = max(finT, 0.8); tone(70, 30, 0.9, 0.4); noise(0.5, 200, 0.3, 0.6, 0, 60); }
 }
-function ending() { say([['KLOCKAREN', 'Det är över, edsvuren. Han bad om ljus, och du gav honom det till sist.'], ['KLOCKAREN', 'Slå klockan nu. Låt Askfall höra att någon ännu står.']], () => { sfx.bell(); setTimeout(() => sfx.bell(), 1500);
+function ending() { if (state !== 'play') return; charUI = null; say([['KLOCKAREN', 'Det är över, edsvuren. Han bad om ljus, och du gav honom det till sist.'], ['KLOCKAREN', 'Slå klockan nu. Låt Askfall höra att någon ännu står.']], () => { sfx.bell(); setTimeout(() => sfx.bell(), 1500);
   card('ASKFALL', 'Klockan slog en sista gång. Över staden bleknade den röda ringen, och för första gången på hundra nätter föll regnet rent. Tack för att du spelade.', () => { state = 'title'; for (const id of ['title', 'sub', 'start', 'keys']) $(id).classList.remove('hide'); }); }); }
 function hurtHero(d, dir) { const h = H0; if (h.inv > 0 || h.st === 'dead') return;
   if (has(h, 'varn') && h.wardT <= 0) { h.wardT = 12; h.inv = 0.6; sfx.clang(); sfx.holy(); star(h.x, h.y - 20, 56, 3); shockRing(h.x, h.y - 20, 34, 3, 0.4, 1); dmgNum(h.x, h.y - 44, 'SKYDDAD', '#ffe08a', 1); return; }
-  if (has(h, 'hud')) d *= 0.75;
+  if (has(h, 'hud')) d *= 0.75; if (h.wrath > 0 && h.id) d *= 0.6;
   h.hp -= d; h.chain = 0; h.inv = 0.7; h.vx = dir * 150; h.vy = -130; h.onG = false; shake = max(shake, 7); kickX += dir * 6; hurtT = 1; flash = max(flash, 0.1); chromaT = max(chromaT, 0.22); hs = max(hs, 0.07); sfx.hurt(); blood(h.x, h.y - 20, dir, 16); impact(h.x, h.y - 20, 16, 2); dmgNum(h.x, h.y - 44, String(round(d)), '#ff5a4a', 1);
   if (has(h, 'torn')) { star(h.x, h.y - 20, 60, 3); for (const e of ens) if (!e.dead && e.st !== 'spawn' && abs(e.x - h.x) < 46) damage(e, 3, sign(e.x - h.x) || 1, false); H0 = h; }
-  if (h.hp <= 0) { h.hp = 0; setSt('dead'); blood(h.x, h.y - 20, dir, 60, 1.3); finT = max(finT, 0.8); tone(80, 30, 1.2, 0.4, 'sawtooth'); if (alive().length) banner('', 'EN EDSVUREN FÖLL'); else { slow = 1.2; banner('DU FÖLL', 'ENTER FÖR ATT RESA DIG IGEN'); } } else setSt('hurt'); }
-function spawn(type, x) { const D = EDEF[type]; const e = { type, x, y: D.fly ? GY - 34 : GY, vx: 0, vy: 0, face: x < H0.x ? 1 : -1, st: 'spawn', t: 0, hp: D.hp * (twoP ? 1.5 : 1), max: D.hp * (twoP ? 1.5 : 1), w: D.w, h: D.h, flash: 0, cd: rnd(0.2, 1.2), ph: random() * 6, atk: '',
+  if (h.hp <= 0) { h.hp = 0; h.wrath = 0; setSt('dead'); blood(h.x, h.y - 20, dir, 60, 1.3); finT = max(finT, 0.8); tone(80, 30, 1.2, 0.4, 'sawtooth'); if (alive().length) banner('', 'EN EDSVUREN FÖLL'); else { slow = 1.2; banner('DU FÖLL', 'ENTER FÖR ATT RESA DIG IGEN'); } } else setSt('hurt'); }
+function spawn(type, x) { const D = EDEF[type]; if (lock) x = clamp(x, lock[0] + 10, lock[1] - 10); const e = { type, x, y: D.fly ? GY - 34 : GY, vx: 0, vy: 0, face: x < H0.x ? 1 : -1, st: 'spawn', t: 0, hp: D.hp * (twoP ? 1.5 : 1), max: D.hp * (twoP ? 1.5 : 1), w: D.w, h: D.h, flash: 0, cd: rnd(0.2, 1.2), ph: random() * 6, atk: '',
     slot: ens.length % 2 ? 1 : -1, sp: rnd(1.5, 4), inv: 0, phase: 1, upT: 0, flee: 0, rt: rnd(0, 1) }; ens.push(e);
   for (let i = 0; i < 12; i++) part(x + rnd(-8, 8), GY, rnd(-30, 30), -rnd(30, 120), rnd(0.4, 0.9), T.ramp[6], { g: 300, s: 2 }); shockRing(x, GY - 1, 22, type === 'wraith' ? 0 : 2, 0.5); return e; }
 function spawnWave() { const z = T.zones[zoneI], made = []; for (const [type, n] of z.w[waveI]) for (let i = 0; i < n; i++) { let x, tries = 0; do x = z.x + rnd(-210, 210); while (abs(x - H0.x) < 70 && ++tries < 40); const e = spawn(type, x); made.push(e); e.t = -i * 0.25;
@@ -254,8 +259,8 @@ function update(dt) {
     if (hh.st === 'burst') heroes.forEach((x, i) => { if (x.hp === 100 && snap[i] !== 100 && x.mhp > 100) x.hp = min(x.mhp, snap[i] + 30); });
     if (hh.mana >= m0 || hh.mana === 100) hh.mana = min(hh.mmana, max(hh.mana, m0 + 9 * hh.regM * dt));
     if ((hh.st === 'idle' || hh.st === 'run') && hh.spdM > 1) hh.x = clamp(hh.x + hh.vx * dt * (hh.spdM - 1), lock ? lock[0] + 12 : 14, lock ? lock[1] - 12 : L - 14);
-    if (hh.wrath > w0 + 1 && has(hh, 'vrede')) hh.wrath += 5;
-    if (hh.st === 'burst') { if (hh.did && !hh.bfx) { hh.bfx = 1; burstFx(hh); } } else hh.bfx = 0;
+    if (hh.st === 'burst') { if (hh.did && !hh.bfx) { hh.bfx = 1; hh.wrath = hh.wrathMax = max(hh.wrath, 7 + (has(hh, 'vrede') ? 5 : 0)); burstFx(hh); slow = max(slow, 0.35); shockRing(hh.x, hh.y - 1, 260, 2, 0.9); shockRing(hh.x, hh.y - 20, 120, 2, 0.5, 1); hs = max(hs, 0.08); } } else hh.bfx = 0;
+    if (!(hh.wrath > 0)) { hh.wrath = 0; hh.wrathMax = 0; }
     if (hh.st === 'heavy') { if (hh.did && !hh.hfx) { hh.hfx = 1; heavyFx(hh); } } else hh.hfx = 0;
     updSkill(hh, dt);
     if (hh.gry > 0) { hh.gry -= dt; if (hh.gry <= 0) { sfx.holy(); shake = max(shake, 8); for (const e of ens) if (!e.dead && e.st !== 'spawn' && abs(e.x - hh.x) < 210) { beams.push({ x: e.x, life: 0.6, max: 0.6 }); damage(e, 5 * hh.dmgM, sign(e.x - hh.x) || 1, true); } } }
@@ -348,7 +353,7 @@ function update(dt) {
     if (s.ham) { const o = s.own; s.t += dt; if (s.t > 0.42 && !s.back) { s.back = 1; s.hit = new Set(); } if (s.back) { const ddx = o.x - s.x, ddy = o.y - 24 - s.y, d = hypot(ddx, ddy) || 1; s.vx += (ddx / d * 360 - s.vx) * min(1, dt * 8); s.vy += (ddy / d * 360 - s.vy) * min(1, dt * 8); if (d < 14 || o.st === 'dead') { s.life = 0; tone(700, 500, 0.06, 0.1, 'square'); } }
       for (const e of ens) if (!e.dead && e.st !== 'spawn' && !s.hit.has(e) && abs(e.x - s.x) < e.w + 8 && s.y > e.y - e.h - 6 && s.y < e.y + 6) { s.hit.add(e); H0 = o; damage(e, 4 * (o.dmgM || 1), sign(s.vx) || 1, true); }
       for (const p of props) if (!p.dead && !s.hit.has(p) && abs(p.x - s.x) < p.w + 4 && s.y > GY - p.h) { s.hit.add(p); hitProp(p, 4, sign(s.vx) || 1, true); }
-      if (random() < 0.9) part(s.x + rnd(-3, 3), s.y + rnd(-3, 3), -s.vx * 0.1, rnd(-20, 20), 0.35, random() < 0.5 ? '#ffe9a8' : '#ffc040', { add: 1 }); if (lock && (s.x < lock[0] + 6 || s.x > lock[1] - 6)) s.back = 1; continue; }
+      if (random() < 0.9) part(s.x + rnd(-3, 3), s.y + rnd(-3, 3), -s.vx * 0.1, rnd(-20, 20), 0.35, random() < 0.5 ? '#ffe9a8' : '#ffc040', { add: 1 }); if (lock && !s.back && (s.x < lock[0] + 6 || s.x > lock[1] - 6)) { s.back = 1; s.hit = new Set(); } continue; }
     if (s.mine) { const o = s.own || H0, gl = has(o, 'glod'), bd = 3 * (gl ? 2.5 : 1); for (const p of props) if (!p.dead && s.life > 0 && abs(p.x - s.x) < p.w && s.y > GY - p.h) { s.life = 0; H0 = o; hitProp(p, 3, sign(s.vx), false); star(s.x, s.y, 30); }
       for (const e of ens) if (s.life > 0 && !e.dead && e.st !== 'spawn' && abs(e.x - s.x) < e.w + 4 && s.y > e.y - e.h - 4 && s.y < e.y + 4) { s.life = 0; H0 = o; H0.sw++; damage(e, bd, sign(s.vx), false); star(s.x, s.y, gl ? 60 : 34, s.holy ? 3 : gl ? 1 : 0); impact(s.x, s.y, 16, s.holy ? 3 : 0); if (gl) { shockRing(s.x, s.y, 30, 1, 0.3, 1); for (const e2 of ens) if (e2 !== e && !e2.dead && e2.st !== 'spawn' && abs(e2.x - s.x) < 34) damage(e2, 2, sign(e2.x - s.x) || 1, false); } break; }
       if (random() < 0.8) part(s.x, s.y + rnd(-2, 2), -s.vx * 0.1, rnd(-20, 20), 0.3, random() < 0.5 ? '#bff8ee' : '#3fd0c0', { add: 1 }); }
@@ -378,6 +383,7 @@ function update(dt) {
   if (bossDie > 0) { bossDie -= dt; bossDT -= dt; if (bossDT <= 0) { bossDT = 0.07; const bx = bossDX + rnd(-40, 40), by = GY - rnd(0, 80); star(bx, by, rnd(40, 90), random() < 0.5 ? 1 : 2); blood(bx, by, rnd(-1, 1), 30, 1.4); beams.push({ x: bossDX + rnd(-90, 90), life: 0.4, max: 0.4, c: 1 }); shake = max(shake, 8); if (random() < 0.4) sfx.boom(); }
     if (bossDie <= 0) { flash = 1; sfx.bell(); shockRing(bossDX, GY - 1, 220, 1, 0.9); chromaT = max(chromaT, 0.6); } }
   if (heroes.some(x => x.st !== 'dead' && x.hp < x.mhp * 0.35)) { beatT -= dt; if (beatT <= 0) { beatT = 0.85; tone(58, 40, 0.12, 0.4); tone(52, 38, 0.12, 0.28, 'sine', 0.17); } }
+  else if (heroes.some(x => x.st !== 'dead' && x.wrath > 0)) { beatT -= dt; if (beatT <= 0) { beatT = 1.15; tone(46, 30, 0.2, 0.5); tone(40, 28, 0.22, 0.36, 'sine', 0.24); } }
   const tx = clamp(camT() - W / 2, lock ? lock[0] : 0, (lock ? lock[1] : L) - W); camX += (tx - camX) * min(1, dt * 4); shake = max(0, shake - dt * 24); zoom += ((cineT > 0 ? 1.1 : 1) - zoom) * min(1, dt * 3); flash = max(0, flash - dt * 2.2);
   kickX -= kickX * min(1, dt * 13); kickY -= kickY * min(1, dt * 13); hurtT = max(0, hurtT - dt * 2.4); finT = max(0, finT - dt * 1.6); cineT = max(0, cineT - dt);
   if (T.sky === 'storm') { lightning = max(0, lightning - dt * 2.5); if (random() < dt * 0.14) { lightning = 1; sfx.thunder(); } } else if (cineT > 0 || bossDie > 0) lightning = max(0, lightning - dt * 2.5);
@@ -499,6 +505,7 @@ function render() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; bloomPass();
   g.globalCompositeOperation = 'overlay'; g.fillStyle = GRADE[act] || GRADE[0]; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.drawImage(vig, 0, 0);
   if (heroes.some(x => x.hp < (x.mhp || 100) * 0.35 && x.st !== 'dead') && state === 'play') { g.globalAlpha = 0.4 + 0.2 * sin(time * 6); g.drawImage(vigR, 0, 0); }
+  if (state === 'play' && heroes.some(x => x.wrath > 0 && x.st !== 'dead')) { const wl = min(1, max(...heroes.map(x => x.st !== 'dead' ? x.wrath : 0))); g.globalAlpha = wl * (0.3 + 0.16 * sin(time * 5.4)); g.drawImage(vigR, 0, 0); }
   if (hurtT > 0) { g.globalAlpha = min(1, hurtT); g.drawImage(vigR, 0, 0); } if (finT > 0) { g.globalAlpha = min(1, finT) * 0.75; g.drawImage(vig, 0, 0); g.globalAlpha = min(1, finT) * 0.35; g.drawImage(vigR, 0, 0); } g.globalAlpha = 1;
   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${min(1, flash)})`; g.fillRect(0, 0, W, H); }
   if (chromaT > 0) chromaPass(clamp(round(chromaT * 9), 1, 4));
@@ -608,7 +615,7 @@ function frame(now) {
   if (dlgQ.length) { const full = dlgQ[0][1], n0 = floor(dlgT * 46); dlgT += dt; const n1 = min(full.length, floor(dlgT * 46)); if (n1 !== min(full.length, n0)) { $('dlg').querySelector('span').textContent = full.slice(0, n1); if (n1 % 3 === 0) sfx.txt(); } }
   lbar += (((cineT > 0 || finT > 0.2 || bossDie > 0) && state === 'play' ? 1 : 0) - lbar) * min(1, rdt * 7); chromaT = max(0, chromaT - rdt);
   if (state === 'title') { const f = 0.75 + 0.25 * sin(time * 2.3) + (random() < 0.04 ? -0.3 : 0); $('title').style.textShadow = `0 0 ${round(22 + 18 * f)}px rgba(200,24,16,${(0.6 + 0.4 * f).toFixed(2)}),0 0 5px #ff5a2a,0 3px 0 #2a0406`; }
-  if (T) { if (state === 'play' && !dlgQ.length && !charUI) { if (hs > 0) hs -= dt; else { if (slow > 0) { slow -= dt; dt *= 0.3; } update(dt); } } else if (state === 'title' && L > W + 400) camX = (L - W) / 2 + sin(time * 0.06) * min(260, (L - W) / 2 - 20); render(); }
+  if (T) { if (state === 'play' && !dlgQ.length && !charUI) { if (hs > 0) hs -= dt; else { if (slow > 0) { slow -= dt; dt *= 0.3; } try { update(dt); } catch (e) { if (errN++ < 20) console.error(e); } } } else if (state === 'title' && L > W + 400) camX = (L - W) / 2 + sin(time * 0.06) * min(260, (L - W) / 2 - 20); try { render(); } catch (e) { g = main; if (errN++ < 20) console.error(e); } }
   else { main.fillStyle = '#000'; main.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }

@@ -12,8 +12,8 @@ const SELR = {
 const SEL = { bg: null, pick: [0, 1], ready: [false, false], dh: [], just: false, t0: 0, px: null, NX: [160, 320], M: 20, M2: 30, FOOT: 203, PX: [4, 398],
   lit: [0, 0], pul: [0, 0], was: [0, 0], selT: [-9, -9], beam0: [240, 240], wing: -9, cam: 0, kick: 0, fl: 0, out: -1, shk: 0, last: 0, hp: [], ha: [], hfx: [], L: null, steps: null, bolt: -9, boltN: -1 };
 const CLS = [
-  { name: 'KRIGAREN', kind: 'TVÅHANDSSVÄRD · VREDE', st: [9, 6, 7, 3], col: '255,60,40', ink: '#f04a36', hi: '#ff7a3a', lo: '#8a1a1c', field: '#2a060a', el: ['#ff9a5a', '#e02a2a', '#7a1030', '#b03cff'] },
-  { name: 'PALADINEN', kind: 'HAMMARE OCH SKÖLD · LJUS', st: [6, 4, 8, 8], col: '255,205,110', ink: '#ffe08a', hi: '#ffe08a', lo: '#8a6a24', field: '#0e1430', el: ['#ffffff', '#fff0b0', '#ffc850', '#e0a030'] }];
+  { name: 'KRIGAREN', kind: 'TVÅHANDSSVÄRD · VREDE', role: 'TVÅHANDSSVÄRD', st: [9, 6, 7, 3], col: '255,60,40', ink: '#f04a36', hi: '#ff7a3a', lo: '#8a1a1c', field: '#2a060a', el: ['#ff9a5a', '#e02a2a', '#7a1030', '#b03cff'] },
+  { name: 'PALADINEN', kind: 'HAMMARE OCH SKÖLD · LJUS', role: 'HAMMARE OCH SKÖLD', st: [6, 4, 8, 8], col: '255,205,110', ink: '#ffd27a', hi: '#ffe08a', lo: '#8a6a24', field: '#0e1430', el: ['#ffffff', '#fff0b0', '#ffc850', '#e0a030'] }];
 const SELATTR = ['STYRKA', 'SMIDIGHET', 'LIVSKRAFT', 'ENERGI'];
 const SELBMP = {
   sword: ['....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '..#####..', '....#....', '....#....', '...###...'],
@@ -24,7 +24,14 @@ const SELBMP = {
   t: [[['...#...', '...#...', '..###..', '.#####.', '.#####.', '.#####.', '..###..'], ['...####', '....###', '...#.##', '..#...#', '.#.....', '#......', '.......'], ['...#...', '..##...', '..###..', '.##.##.', '.#...#.', '.##.##.', '..###..']],
     [['.#####.', '.#####.', '.#####.', '...#...', '...#...', '...#...', '...#...'], ['#######', '#######', '#######', '#######', '.#####.', '..###..', '...#...'], ['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '...#...']]] };
 /* bitmap text from js/hud.js (loaded after this file, present at run time); cx draws into another canvas */
-function selTxt(big, s, x, y, col, al, st, sc, cx) { const k = g; if (cx) g = cx; try { hfText(big ? HF5 : HF3, s, round(x), round(y), col, al || 0, st || 0, 0, sc || 1); } catch (e) { } g = k; }
+function selTxt(big, s, x, y, col, al, st, sc, cx) { const k = g; if (cx) g = cx; sc = sc || 1;
+  try { const f = HF5, adv = c => { const G = f.g[c]; return ((G ? G.w : c === '·' || c === ',' ? 1 : f.sp) + 1) * sc; }; let w = -sc; for (const c of s) w += adv(c); x = round(al === 1 ? x - w / 2 : al === 2 ? x - w : x); y = round(y);
+    for (let pass = 0; pass < 2; pass++) { let px = x; g.fillStyle = pass ? col : '#050308'; const dot = (X, Y) => pass ? g.fillRect(px + X * sc, y + Y * sc, sc, sc) : g.fillRect(px + X * sc - 1, y + Y * sc - 1, sc + 2, sc + 3);
+      for (const c of s) { const G = f.g[c]; if (G) { for (let Y = 0; Y < f.h; Y++) for (let X = 0; X < G.w; X++) if (G.rows[Y] >> (G.w - 1 - X) & 1) dot(X, Y); if (G.acc === 1) { dot(G.w > 3 ? 1 : 0, -2); dot(G.w > 3 ? 3 : 2, -2); } else if (G.acc === 2) dot(G.w >> 1, -2); } else if (c === '·') dot(0, 3); else if (c === ',') { dot(0, 6); dot(0, 7); } px += adv(c); } } } catch (e) { }
+  g = k; }
+const SELTC = new Map();
+function selLine(s, x, y, col) { let c = SELTC.get(s + col); if (!c) { if (SELTC.size > 40) SELTC.clear(); c = mk(s.length * 7 + 8, 14); selTxt(1, s, c.width >> 1, 4, col, 1, 0, 1, c.getContext('2d')); SELTC.set(s + col, c); } g.drawImage(c, round(x) - (c.width >> 1), round(y) - 4); }
+function selHalo(x, y, r, col, a) { x = round(x); y = round(y); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = col; for (let dy = -r; dy <= r; dy++) { const w = round(sqrt(r * r - dy * dy)); g.fillRect(x - w, y + dy, w * 2 + 1, 1); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 
 /* ---------- building the chapel (once, in steps so the title screen never hitches) ---------- */
 function selSteps() {
@@ -53,7 +60,7 @@ function selSteps() {
     if (y >= 198) return 0.03;
     const dx = x - 240, adx = abs(dx);
     if (arch(dx, y, 46, 96)) {                                                         // the centre bay
-      if (!arch(dx, y, 42, 96)) return arch(dx, y, 44, 96) ? 0.2 : 0.36;
+      if (!arch(dx, y, 42, 96)) return !arch(dx, y, 45, 96) ? 0.42 : arch(dx, y, 43, 96) ? 0.06 : 0.25;
       const rr = hypot(dx, y - 66); if (rr < 29) return rr >= 27.5 ? 0.2 : rr >= 24.5 ? 0.38 - (rr - 24.5) * 0.04 : rose(dx, y - 66) ? 9 : 0.27;
       for (const s of [-1, 1]) if (y < 160 && arch(dx - s * 8.5, y, 7.5, 112)) return 9;
       if (y < 162 && arch(dx, y, 19, 112)) return 0.3;
@@ -61,18 +68,10 @@ function selSteps() {
       if (adx <= 20 && y >= 168 && y < 172) return y === 168 ? 0.52 : 0.34;
       if (adx <= 17 && y >= 172) return adx < 14 && y > 175 && y < 194 ? 0.13 + (hash(x, y) - 0.5) * 0.03 : 0.24;
       if (y >= 186) return y === 186 ? 0.34 : 0.2;
-      return clamp((wall(x, y, 14, 7, 0.17) + (fbm(x * 0.07, y * 0.07) - 0.5) * 0.08) * (0.55 + 0.6 * y / 190), 0.03, 1); }
-    for (const hx of HX) { const nx = x - hx, an = abs(nx); if (arch(nx, y, 36, 104)) {       // a deep side arch behind each hero: three receding arches and a slit of sky
-      if (!arch(nx, y, 32, 104)) return 0.24 + (nx * (240 - hx) < 0 ? 0.09 : -0.05) + (arch(nx, y, 34, 104) ? -0.05 : 0.03) + (hash(x >> 1, y >> 2) - 0.5) * 0.04;
-      if (y >= 186) return 0.05 + (y - 186) * 0.006 + (an < 12 ? 0.03 : 0);
-      if (!arch(nx, y, 24, 100)) return 0.035 + wall(x, y, 14, 7, 0.03) * 0.5;
-      if (!arch(nx, y, 22, 100)) return 0.12;
-      if (!arch(nx, y, 15, 98)) return 0.07 + (fbm(x * 0.1, y * 0.1) - 0.5) * 0.03;
-      if (!arch(nx, y, 13.5, 98)) return 0.16;
-      if (y < 134 && arch(nx, y, 4, 92)) return 9;
-      return 0.105 + (fbm(x * 0.1, y * 0.1) - 0.5) * 0.04 + (y > 160 ? 0.02 : 0); } }
-    let v = wall(x, y, 26, 10, 0.16) + (fbm(x * 0.045 + 3, y * 0.06) - 0.5) * 0.11;
-    v -= max(0, fbm(x * 0.09 + 7, y * 0.013) - 0.5) * 0.4;
+      return clamp(wall(x, y, 14, 7, 0.15) * (0.6 + 0.5 * y / 190), 0.03, 1); }
+    for (const hx of HX) { const nx = x - hx - (hx < 240 ? -8 : 8); if (arch(nx, y, 46, 100)) {       // a tall plain bay behind each hero: darkness, so the figure reads
+      if (!arch(nx, y, 45, 100)) return 0.42; if (!arch(nx, y, 42, 100)) return 0.25; if (!arch(nx, y, 41, 100)) return 0.06; return y >= 190 ? 0.085 : 0.03; } }
+    let v = wall(x, y, 26, 10, 0.15);
     if (hash(floor((x + 520 + (floor(y / 10) & 1) * 13) / 26), floor(y / 10) + 99) > 0.93) v *= 0.45;
     v *= 0.42 + 0.78 * (y / 196); if (y >= 188) v = y === 188 ? 0.32 : 0.2;
     return clamp(v, 0.02, 1); };
@@ -107,18 +106,17 @@ function selSteps() {
   const P = (k, x, y, w, h, c) => ops[k].push([x, y, w, h, c]), P2 = (k, x, y, w, h, c) => { P(k, x, y, w, h, c); P(k, W - x - w, y, w, h, c); };
   const S = (k, x, y, v) => { if (x >= -M && x < W + M && y >= 0 && y < H) A[k][y * LW + x + M] = v; }, S2 = (k, x, y, v) => { S(k, x, y, v); S(k, W - 1 - x, y, v); };
   const bake = k => { const F = A[k]; for (const o of ops[k]) for (let y = max(0, o[1]); y < min(H, o[1] + o[3]); y++) for (let x = max(-M, o[0]); x < min(W + M, o[0] + o[2]); x++) F[y * LW + x + M] = 9;
-    const c = paint(LW, H, (x, y) => { const v = F[y * LW + x]; return v > 1 ? 0 : v; }, STONE), cx = c.getContext('2d'); for (const o of ops[k]) { cx.fillStyle = o[4]; cx.fillRect(o[0] + M, o[1], o[2], o[3]); } return c; };
+    const c = paint(LW, H, (x, y) => { const v = F[y * LW + x]; return v > 1 ? 0 : round(v * 12) / 12; }, STONE), cx = c.getContext('2d'); for (const o of ops[k]) { cx.fillStyle = o[4]; cx.fillRect(o[0] + M, o[1], o[2], o[3]); } return c; };
   const spot = (x, y, cx, cy, rx, ry) => { const d = hypot((x - cx) / rx, (y - cy) / ry); return d >= 1 ? 0 : (1 - d) * (1 - d); };
-  const Ffire = (x, y) => min(1, spot(x, y, 108, 160, 64, 80) + spot(x, y, 372, 160, 64, 80) + spot(x, y, 240, 166, 40, 40) * 0.8 + spot(x, y, 240, 236, 60, 34) * 0.9 + spot(x, y, 36, 250, 70, 40) * 0.7 + spot(x, y, 444, 250, 70, 40) * 0.7);
+  const Ffire = (x, y) => min(1, spot(x, y, 108, 164, 44, 56) + spot(x, y, 372, 164, 44, 56) + spot(x, y, 240, 168, 30, 30) * 0.8 + spot(x, y, 240, 238, 44, 24) * 0.9 + spot(x, y, 36, 252, 40, 18) * 0.45 + spot(x, y, 444, 252, 40, 18) * 0.45);
   const Fhero = i => (x, y) => spot(x, y, HX[i], 176, 92, 118);
-  const lit = (k, F, ramp, gain) => { const V = A[k]; return paint(LW, H, (x, y) => { const v = V[y * LW + x]; if (v < 0 || v > 1) return -1; const f = F(x - M, y); if (f * 3.2 < B4(x, y) + 0.07) return -1; return clamp(v * (1 + gain * f) + 0.1 * f * f, 0, 1); }, ramp); };
+  const lit = (k, F, ramp, gain) => { const V = A[k]; return paint(LW, H, (x, y) => { const v = V[y * LW + x]; if (v < 0 || v > 1) return -1; const f0 = F(x - M, y); if (f0 < 0.07) return -1; const f = Math.ceil(f0 * 4) / 4; return round(clamp(round(v * 12) / 12 * (1 + gain * f) + 0.08 * f * f, 0, 1) * 12) / 12; }, ramp); };
   const cand = (k, x, y, h, f) => { P(k, x, y - h, 2, h, '#b0a088'); P(k, x + 1, y - h, 1, h, '#6e6258'); P(k, x, y - h, 2, 1, '#e8d8b0'); if (h > 3) P(k, x - 1, y - 2, 1, 2, '#8c8070'); L.cand.push([x + 1, y - h - 1, f]); };
   const skullAt = (k, x, y) => { P(k, x, y, 6, 4, '#8c8478'); P(k, x + 1, y - 1, 4, 1, '#b0a698'); P(k, x + 1, y + 1, 1, 2, '#120e1a'); P(k, x + 4, y + 1, 1, 2, '#120e1a'); P(k, x + 1, y + 4, 4, 1, '#5a5048'); };
   const GL = [], gmask = col => { const c = mk(LW, H), x = c.getContext('2d'); x.fillStyle = col; for (const p of GL) x.fillRect(p[0] + M, p[1], 1, 1); return c; };
   const decor = () => {
     for (let y = 36; y < 96; y++) for (let x = 210; x < 271; x++) { const c = hypot(x - 240, y - 66) < 24.5 ? rose(x - 240, y - 66) : null; if (c) { P('far', x, y, 1, 1, c); if (c !== '#08050a' && c !== '#05030a') GL.push([x, y]); } }
     for (let y = 98; y < 160; y++) for (let x = 222; x < 259; x++) for (const s of [-1, 1]) if (arch(x - 240 - s * 8.5, y, 7.5, 112)) { const c = lanc(s < 0 ? 0 : 1, x, y); P('far', x, y, 1, 1, c); if (c !== '#08050a') GL.push([x, y]); }
-    for (const hx of HX) for (let y = 84; y < 134; y++) for (let x = hx - 4; x < hx + 4; x++) if (arch(x - hx, y, 4, 92)) { const ld = (x + y) % 5 === 0 || x === hx; P('far', x, y, 1, 1, ld ? '#0a0810' : y < 100 ? '#1c2444' : '#141a34'); if (!ld) GL.push([x, y]); }
     P('far', 232, 168, 17, 22, '#2c060c'); P('far', 232, 168, 1, 22, '#1a0408'); P('far', 248, 168, 1, 22, '#44101a'); P('far', 232, 187, 17, 1, '#8a6a24'); P('far', 240, 173, 1, 10, '#8a6a24'); P('far', 237, 176, 7, 1, '#8a6a24'); for (let x = 232; x < 249; x += 2) P('far', x, 190, 1, 2, '#5a4418');
     for (const [x, h] of [[222, 6], [226, 10], [252, 9], [256, 5], [247, 4]]) cand('far', x, 168, h, 0.35); skullAt('far', 237, 163);
     for (const s of [0, 1]) for (const [x, h] of [[200, 4], [215, 6]]) cand('far', s ? W - x - 2 : x, 176, h, 0.35);
@@ -135,8 +133,8 @@ function selSteps() {
     for (const [x, y, w] of [[126, 224, 9], [140, 229, 5], [151, 225, 3], [118, 221, 4], [172, 226, 7], [133, 234, 3]]) { P('stage', x, y, w, 2, '#5a0810'); P('stage', x + 1, y, max(1, w - 3), 1, '#8a0e16'); } for (const [x, y, h] of [[131, 208, 4], [149, 207, 5], [170, 208, 3], [139, 219, 5], [163, 219, 4]]) { P('stage', x, y, 1, h, '#8a0e16'); P('stage', x, y + h, 1, 1, '#c8141e'); }
     for (const [x, y, w] of [[304, 232, 3], [338, 229, 2], [196, 219, 3], [283, 222, 2], [88, 236, 4], [392, 240, 3]]) { P('stage', x, y, w, 2, '#2e2236'); P('stage', x, y, w, 1, '#48384e'); P('stage', x, y + 2, w + 1, 1, '#07050c'); } };
   const shaft = i => { const c = mk(LW, H), x = c.getContext('2d'), cl = 240 + (i ? 6 : -6), hx = HX[i], a0 = i ? hx - 30 : hx - 40, a1 = i ? hx + 40 : hx + 30; x.fillStyle = i ? '#ffe9a8' : '#ff5a3c';
-    for (let y = 68; y < 222; y++) { const t = (y - 68) / 154, xl = cl - 8 + (a0 - cl + 8) * t, xr = cl + 8 + (a1 - cl - 8) * t; for (let p = floor(xl); p <= xr; p++) { const u = (p - xl) / (xr - xl); if (u < 0 || u > 1) continue; if ((0.6 - 0.34 * t) * (1 - (2 * u - 1) ** 2) * (0.72 + 0.45 * sin(u * 13 + i * 2)) > B4(p, y) * 0.9 + 0.08) x.fillRect(p + M, y, 1, 1); } } return c; };
-  const fog = () => { const fw = 256, fh = 44, c = mk(fw, fh), x = c.getContext('2d'); x.fillStyle = '#3a3048'; for (let y = 0; y < fh; y++) for (let p = 0; p < fw; p++) { const u = p / fw, n = fbm(p * 0.035, y * 0.11) * (1 - u) + fbm((p - fw) * 0.035, y * 0.11) * u; if ((n * 1.7 - 0.5) * sin(PI * y / fh) > B4(p, y) * 0.8 + 0.1) x.fillRect(p, y, 1, 1); } return c; };
+    for (let y = 68; y < 222; y++) { const t = (y - 68) / 154, xl = cl - 8 + (a0 - cl + 8) * t, xr = cl + 8 + (a1 - cl - 8) * t; for (let p = floor(xl); p <= xr; p++) { const u = (p - xl) / (xr - xl); if (u < 0 || u > 1) continue; if (u > 0.05 && u < 0.95 && sin(u * 16 + i * 2) > 0.35) x.fillRect(p + M, y, 1, 1); } } return c; };
+  const fog = () => { const fw = 256, fh = 44, c = mk(fw, fh), x = c.getContext('2d'); x.fillStyle = '#3a3048'; for (let y = 0; y < fh; y++) for (let p = 0; p < fw; p++) { const u = p / fw, n = fbm(p * 0.035, y * 0.11) * (1 - u) + fbm((p - fw) * 0.035, y * 0.11) * u; if ((n * 1.7 - 0.5) * sin(PI * y / fh) > 0.44 && (y & 1)) x.fillRect(p, y, 1, 1); } return c; };
   const vine = (F, pts, c0, c1) => { for (let j = 0; j < pts.length - 1; j++) { const [x0, y0] = pts[j], [x1, y1] = pts[j + 1], n = ceilN(hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) { const x = round(x0 + (x1 - x0) * k / n), y = round(y0 + (y1 - y0) * k / n); F(x, y, 2, 2, c0); F(x, y, 1, 1, c1); if ((k + j * 3) % 5 === 0) { const d = (k + j) & 1 ? 1 : -1; F(x + d * 2, y - 1, 1, 1, c1); F(x + d * 3, y - 2, 1, 1, c0); } } } }, ceilN = v => max(1, Math.ceil(v));
   const front = () => { const M2 = SEL.M2, c = mk(W + M2 * 2, 84), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px + M2, py - 186, w, h); };
     for (const s of [0, 1]) { const q = (px, py, w, h, col) => F(s ? W - px - w : px, py, w, h, col), V = pts => vine(q, pts, '#0c120c', '#2a3a24');
@@ -148,23 +146,22 @@ function selSteps() {
     for (let y = 0; y < bh; y++) for (let p = 0; p < bw; p++) { const rag = y > bh - 14 && hash(p >> 1, i + 3) * 14 < y - (bh - 14), tear = hash(p >> 1, (y >> 1) + i * 9) > 0.92 && y > 10 || hash(p, y + i * 40) > 0.98; if (rag || tear) continue; const fold = sin(p * 1.05 + i) * 0.5 + 0.5, trim = y < 2 || y === 4; let k = fold > 0.72 ? 2 : fold > 0.3 ? 1 : 0; if (lit2) k++; if (p === 0 || p === bw - 1) k = max(0, k - 1); x.fillStyle = trim ? R0[4] : R0[min(3, k)]; x.globalAlpha = trim ? (lit2 ? 0.9 : 0.5) : 1; x.fillRect(p + 4, y, 1, 1); }
     x.globalAlpha = lit2 ? 1 : 0.6; x.fillStyle = R0[4]; bmp.forEach((r, y) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') x.fillRect(6 + p, 9 + y * 2, 1, 2); }); x.globalAlpha = 1; return c; };
   /* a slab of carved stone with a bevel, chisel marks, iron corners and rivets */
-  const slab = (w, h, top, gable) => paint(w, h, (x, y) => { const cx = (w - 1) / 2, g2 = gable ? max(0, round(abs(x - cx) * 0.3) - 2) : 0, y0 = top + g2, e = min(x, w - 1 - x, y - y0, h - 1 - y); if (y < y0 || e < 0) return -1; if (e === 0) return 0.02;
-    if (e < 4) return (x < 4 || y - y0 < 4 ? (e === 1 ? 0.5 : 0.34) : e === 1 ? 0.1 : 0.17) + (hash(x, y) - 0.5) * 0.06; if (e === 4) return 0.03; return 0.085 + (fbm(x * 0.15, y * 0.15) - 0.5) * 0.05 + (hash(x >> 1, y) > 0.94 ? 0.03 : 0) + (e === 5 ? -0.03 : 0); }, STONE);
+  const slab = (w, h, top, gable) => paint(w, h, (x, y) => { const v = slab0(x, y, w, h, top, gable); return v < 0 ? v : round(v * 12) / 12; }, STONE), slab0 = (x, y, w, h, top, gable) => { const cx = (w - 1) / 2, g2 = gable ? max(0, round(abs(x - cx) * 0.3) - 2) : 0, y0 = top + g2, e = min(x, w - 1 - x, y - y0, h - 1 - y); if (y < y0 || e < 0) return -1; if (e === 0) return 0.02;
+    if (e < 4) return x < 4 || y - y0 < 4 ? (e === 1 ? 0.5 : 0.34) : e === 1 ? 0.1 : 0.17; return e === 4 ? 0 : 0.02; };
   const iron = (F, w, y0, h) => { for (const [cx2, cy, sx, sy] of [[0, y0, 1, 1], [w - 1, y0, -1, 1], [0, h - 1, 1, -1], [w - 1, h - 1, -1, -1]]) { for (let k = 0; k < 9; k++) { F(cx2 + sx * k - (sx < 0 ? 0 : 0), cy, 1, 1, '#15121a'); F(cx2, cy + sy * k, 1, 1, '#15121a'); F(cx2 + sx * k, cy + sy, 1, 1, k < 7 ? '#2e2836' : '#15121a'); F(cx2 + sx, cy + sy * k, 1, 1, k < 7 ? '#2e2836' : '#15121a'); } F(cx2 + sx * 2, cy + sy * 2, 2, 2, '#0a080e'); F(cx2 + sx * 2 + (sx < 0 ? 1 : 0), cy + sy * 2 + (sy < 0 ? 1 : 0), 1, 1, '#8c7c86'); F(cx2 + sx * 7, cy + sy, 1, 1, '#8c7c86'); F(cx2 + sx, cy + sy * 7, 1, 1, '#8c7c86'); } };
   const panel = (i, on) => { const C = CLS[i], pw = 78, ph = 196, c = mk(pw, ph), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); }, bit = (b, px, py, col) => b.forEach((r, y) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') F(px + p, py + y, 1, 1, col); });
-    const tr = on ? '#c8963c' : '#6a5230', tr2 = on ? '#6a4a1c' : '#3a2c1c', acc = on ? C.hi : C.lo, tx = on ? '#e8d8c0' : '#a8989a', K = '#020104';
+    const tr = on ? '#c8963c' : '#6a5230', tr2 = on ? '#6a4a1c' : '#3a2c1c', acc = on ? C.hi : C.lo, tx = on ? '#f0e8d0' : '#b0a49c', K = '#020104';
     for (const cx2 of [16, pw - 17]) for (let y = 0; y < 30; y++) { F(cx2, y, 1, 1, '#1c1824'); if (y % 4 === 0) F(cx2 - 1, y, 3, 1, '#3a3442'); }
     x.drawImage(slab(pw, ph - 8, 22, 1), 0, 0); iron(F, pw, 33, ph - 8);
-    for (let k = 0; k < 4; k++) F(6, 40 + k * 8, pw - 12, 8, `rgba(${C.col},${(on ? 0.07 : 0.03) * (1 - k / 4)})`);
     bit(SELBMP.skull, 35, 14, '#020104'); bit(SELBMP.skull.map(r => r), 34, 13, on ? '#d8d0b8' : '#8a8474'); F(37, 16, 2, 2, '#0a0408'); F(40, 16, 2, 2, '#0a0408'); F(39, 18, 1, 1, '#0a0408');
     for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) { const r = hypot(dx, dy); if (r > 9.4) continue; F(39 + dx, 36 + dy, 1, 1, r > 8.3 ? K : r > 6.6 ? (dy < -1 ? (on ? '#e8c060' : tr) : tr2) : r > 5.9 ? K : C.field); }
     bit((i ? SELBMP.hammer : SELBMP.sword).slice(1, 10), 35, 32, on ? '#f4e6c8' : '#9a8c7c');
     const div = y => { F(9, y, pw - 18, 1, K); F(9, y + 1, pw - 18, 1, tr2); F(pw / 2 - 3, y - 1, 6, 4, K); F(pw / 2 - 2, y, 4, 2, tr); F(pw / 2 - 1, y, 2, 2, acc); F(8, y, 2, 2, tr); F(pw - 10, y, 2, 2, tr); };
     div(62); div(119); div(172);
-    C.st.forEach((v, r) => { const y = 68 + r * 13; selTxt(0, SELATTR[r], 9, y, tx, 0, 0, 1, x); selTxt(0, String(v), pw - 9, y, on ? '#fff0c8' : '#b8a890', 2, 0, 1, x); F(8, y + 6, 62, 5, K);
-      for (let k = 0; k < 10; k++) { const px = 9 + k * 6, f = k < v; F(px, y + 7, 5, 3, f ? acc : '#17121c'); if (f) { F(px, y + 7, 5, 1, on ? '#fff0c8' : C.hi); F(px, y + 9, 5, 1, C.lo); } else F(px, y + 7, 5, 1, '#0a080e'); } });
-    selTxt(0, 'TALANGVÄGAR', pw / 2, 125, on ? '#d8b060' : '#8a7448', 1, 0, 1, x);
-    for (let r = 0; r < 3; r++) { const y = 133 + r * 13, br = typeof TAL !== 'undefined' && TAL[i] && TAL[i][r]; F(7, y, 11, 11, K); F(8, y + 1, 9, 9, tr2); F(9, y + 2, 7, 7, on ? C.field : '#0c0a10'); F(8, y + 1, 9, 1, tr); bit(SELBMP.t[i][r], 9, y + 2, acc); if (br) selTxt(1, br.n, 21, y + 2, on ? (i ? '#f0dca0' : '#f0a890') : '#a09090', 0, 0, 1, x); }
+    C.st.forEach((v, r) => { const y = 66 + r * 13; selTxt(1, SELATTR[r], 9, y, tx, 0, 0, 1, x); selTxt(1, String(v), pw - 9, y, on ? '#ffd27a' : '#b8a070', 2, 0, 1, x); F(8, y + 9, 62, 4, K); { const y = 68 + r * 13;
+      for (let k = 0; k < 10; k++) { const px = 9 + k * 6, f = k < v; F(px, y + 7, 5, 2, f ? acc : '#17121c'); } } });
+    selTxt(1, 'TALANGER', pw / 2, 123, on ? '#ffd27a' : '#a08a58', 1, 0, 1, x);
+    for (let r = 0; r < 3; r++) { const y = 134 + r * 12, br = typeof TAL !== 'undefined' && TAL[i] && TAL[i][r]; F(7, y, 11, 11, K); F(8, y + 1, 9, 9, tr2); F(9, y + 2, 7, 7, on ? C.field : '#0c0a10'); F(8, y + 1, 9, 1, tr); bit(SELBMP.t[i][r], 9, y + 2, acc); if (br) selTxt(1, br.n, 21, y + 2, on ? '#f0e8d0' : '#b0a49c', 0, 0, 1, x); }
     /* wax seal with ribbons, and what clings to the stone: blood for the warrior, a spray of thorns for both */
     F(33, 181, 3, 12, i ? '#18204a' : '#4a0a12'); F(42, 181, 3, 14, i ? '#243068' : '#6e1018'); for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const r = hypot(dx, dy); if (r < 5.5) F(39 + dx, 180 + dy, 1, 1, r > 4.6 ? '#3a060a' : dx + dy < -3 ? '#e04a3a' : r > 3 ? '#8a0e16' : '#b01420'); } F(38, 178, 3, 1, '#3a060a'); F(39, 177, 1, 5, '#3a060a');
     if (!i) for (const [bx, bl] of [[12, 9], [13, 5], [27, 13], [52, 7], [61, 16], [62, 8], [68, 5]]) { F(bx, 36, 1, bl, '#8a0e16'); F(bx, 36 + bl, 1, 1, '#c8141e'); if (bl > 8) F(bx + 1, 37, 1, bl >> 1, '#5a0810'); }
@@ -175,10 +172,10 @@ function selSteps() {
     x.drawImage(slab(pw, 26, 3, 0), 0, 0); iron(F, pw, 3, 26); for (const px of [14, pw - 17]) { F(px, 13, 3, 3, '#c02a24'); F(px + 1, 12, 1, 5, '#c02a24'); F(px + 1, 14, 1, 1, '#ffb080'); }
     for (const [bx, bl] of [[40, 3], [77, 4], [121, 2], [158, 4]]) F(bx, 26, 1, bl, '#8a0e16');
     selTxt(1, 'VÄLJ DIN HJÄLTE', pw / 2, 9, '#ecdcc8', 1, 0, 2, x); return c; };
-  const plaque = (i, on) => { const C = CLS[i], pw = 110, c = mk(pw, 34), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
-    x.drawImage(slab(pw, 23, 0, 0), 0, 0); iron(F, pw, 0, 23); selTxt(1, C.name, pw / 2, 5, on ? C.ink : (i ? '#a89460' : '#a05048'), 1, on ? (i ? 2 : 1) : 0, 2, x); selTxt(0, C.kind, pw / 2, 27, on ? '#e8d8c0' : '#a8989c', 1, 0, 1, x); return c; };
+  const plaque = (i, on) => { const C = CLS[i], pw = 118, c = mk(pw, 36), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
+    x.drawImage(slab(pw, 36, 0, 0), 0, 0); iron(F, pw, 0, 36); selTxt(1, C.name, pw / 2, 6, on ? C.ink : (i ? '#b09a5c' : '#a8463c'), 1, 0, 2, x); selTxt(1, C.role, pw / 2, 24, on ? '#f0e8d0' : '#a89c98', 1, 0, 1, x); return c; };
   const wings = () => { const c = mk(120, 70), x = c.getContext('2d'); for (const s of [-1, 1]) for (let f = 0; f < 7; f++) { const a = -0.15 - f * 0.2, len = 54 - f * 5; for (let r = 6; r < len; r++) { const bend = r * r * 0.0035, px = 60 + s * (cos(a) * r), py = 62 + sin(a) * r + bend, w = r > len - 6 ? 1 : 3; x.fillStyle = r > len - 10 ? '#ffc850' : (r + f) % 5 === 0 ? '#ffe9a8' : '#ffffff'; x.globalAlpha = 0.9 - f * 0.06; x.fillRect(round(px), round(py), 1, w); } } return c; };
-  const shadow = () => { const c = mk(60, 9), x = c.getContext('2d'); x.fillStyle = '#020104'; for (let y = 0; y < 9; y++) for (let p = 0; p < 60; p++) { const d = hypot((p - 29.5) / 30, (y - 4) / 4.5); if (d < 1 && (1 - d) * 2.4 > B4(p, y) + 0.1) x.fillRect(p, y, 1, 1); } return c; };
+  const shadow = () => { const c = mk(60, 9), x = c.getContext('2d'); x.fillStyle = '#020104'; for (let y = 0; y < 9; y++) for (let p = 0; p < 60; p++) { const d = hypot((p - 29.5) / 30, (y - 4) / 4.5); if (d < 1) x.fillRect(p, y, 1, 1); } return c; };
   const edge = () => { const c = mk(1, H), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(2,1,5,0.55)'); gr.addColorStop(0.14, 'rgba(2,1,5,0)'); gr.addColorStop(0.9, 'rgba(2,1,5,0)'); gr.addColorStop(1, 'rgba(2,1,5,0.6)'); x.fillStyle = gr; x.fillRect(0, 0, 1, H); return c; };
   return [
     () => { A.far = field(far); }, () => { A.mid = field(mid); }, () => { A.stage = field(stage); decor(); },
@@ -188,7 +185,7 @@ function selSteps() {
     () => { L.stageL = [lit('stage', Ffire, SELR.fire, 2.4), lit('stage', Fhero(0), SELR.blood, 2.6), lit('stage', Fhero(1), SELR.gold, 2.6)]; },
     () => { L.shaft = [shaft(0), shaft(1)]; L.fog = fog(); L.front = front(); L.shadow = shadow(); L.edge = edge(); L.wings = wings(); L.glass = [gmask('#ff5a3c'), gmask('#ffd27a'), gmask('#ff9a5a'), gmask('#9aa8ff')]; },
     () => { L.ban = [[banner(0, 0), banner(0, 1)], [banner(1, 0), banner(1, 1)]]; L.pan = [[panel(0, 0), panel(0, 1)], [panel(1, 0), panel(1, 1)]]; L.plq = [[plaque(0, 0), plaque(0, 1)], [plaque(1, 0), plaque(1, 1)]]; L.plate = plate();
-      SEL.off = mk(220, 150); SEL.ox = SEL.off.getContext('2d'); SEL.off2 = mk(220, 150); SEL.ox2 = SEL.off2.getContext('2d');
+      SEL.off = mk(220, 150); SEL.ox = SEL.off.getContext('2d', { willReadFrequently: true }); SEL.off2 = mk(220, 150); SEL.ox2 = SEL.off2.getContext('2d');
       for (let i = 0; i < 2; i++) { const h = mkHero0(0); h.id = i; h.slot = 0; h.km = { l: [], r: [], jump: [] }; h.face = i ? -1 : 1; h.hx = h.x = -6000 - i * 900; h.y = GY; try { h.pg = mkProg(); applyStats(h); } catch (e) { } SEL.dh[i] = h; }
       A.far = A.mid = A.stage = null; SEL.bg = L.far; }];
 }
@@ -234,25 +231,28 @@ function selPose(i, kind) { const h = SEL.dh[i]; if (!h) return; h.t = 0; h.did 
 function selHero(i, dt, hx, fy, l, dim) {
   const h = SEL.dh[i], C = CLS[i], ox = SEL.ox, tx = SEL.ox2; if (!h) return;
   h.hp = h.hpLag = h.mhp || 100; h.inv = 0; h.stam = 100; h.mana = 100; h.y = GY; h.vy = 0; h.onG = true; h.face = i ? -1 : 1; if (h.st === 'atk' && h.combo < h.chainN) h.buf = 1;
+  h.rage = 0; if (h.wrath > 0 && h.st !== 'burst' && SEL.out < 0 && time - (h.wT || -9) > 0.6) h.wrath = 0;
   if (h.go > 0 && time >= h.go) { h.go = -1; selPose(i, 'heavy'); }
   if (dt > 0) selBox(h, () => { const t0 = h.t; updHero(dt); if (h.t === t0) h.t += dt; });
   if (!['idle', 'atk', 'heavy', 'burst'].includes(h.st)) { h.st = 'idle'; h.t = 0; }
   h.y = GY; h.onG = true; h.x = h.hx + clamp((h.x - h.hx) * 0.7, -4, 4); h.face = i ? -1 : 1;
   if (h.did && !h.pd && (h.st === 'heavy' || h.st === 'burst')) { const big = h.st === 'burst'; SEL.hfx.push({ i, k: big ? 2 : 1, t: time }); SEL.shk = max(SEL.shk, big ? 8 : 3); SEL.kick = (i ? 1 : -1) * (big ? 6 : 4); SEL.fl = max(SEL.fl, big ? 1 : 0.6);
-    if (!i && !big) h.wrath = max(h.wrath || 0, 1.5); if (i) SEL.wing = time; if (h.call || big) { h.call = 0; try { if (!big) { i ? sfx.holy() : sfx.heavy(); } } catch (e) { } } } h.pd = !!h.did;
+    if (!i && !big) { h.wrath = 0.55; h.wT = time; } if (i) SEL.wing = time; if (h.call || big) { h.call = 0; try { if (!big) { i ? sfx.holy() : sfx.heavy(); } } catch (e) { } } } h.pd = !!h.did;
   ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, 220, 150); ox.imageSmoothingEnabled = false;
   selBox(h, () => { g = ox; camX = h.x - 110; ox.translate(0, 140 - GY); drawHero(); });
   ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1;
-  /* presentation light: a rim from the window side, a warm bounce from the brazier side; the unchosen one greys and dims but stays readable */
-  const rim = (sx, sy, col, a) => { tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.globalCompositeOperation = 'copy'; tx.drawImage(SEL.off, 0, 0); tx.globalCompositeOperation = 'destination-out'; tx.drawImage(SEL.off, sx, sy); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = col; tx.fillRect(0, 0, 220, 150); tx.globalCompositeOperation = 'source-over'; SEL.rimA = a; };
-  const d = i ? 1 : -1, u = 1 - l; ox.globalCompositeOperation = 'source-atop';
-  if (u > 0.01) { ox.fillStyle = `rgba(46,42,66,${(0.42 * u).toFixed(3)})`; ox.fillRect(0, 0, 220, 150); ox.fillStyle = `rgba(4,3,10,${(0.3 * u + dim).toFixed(3)})`; ox.fillRect(0, 0, 220, 150); } else if (dim > 0.01) { ox.fillStyle = `rgba(4,3,10,${dim.toFixed(3)})`; ox.fillRect(0, 0, 220, 150); }
-  rim(d, 1, l > 0.5 ? (i ? '#fff0c0' : '#ff9a7a') : '#8a86b0', 0.35 + 0.5 * l); ox.globalAlpha = SEL.rimA; ox.drawImage(SEL.off2, 0, 0);
-  rim(-d, -1, '#ff8a3a', 0.3 + 0.2 * l); ox.globalAlpha = SEL.rimA; ox.drawImage(SEL.off2, 0, 0);
-  ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over';
-  const X = round(hx + (h.x - h.hx) * 2) - 220; main.imageSmoothingEnabled = false;
-  main.save(); main.beginPath(); main.rect(0, fy + 1, W, 22); main.clip(); main.globalAlpha = 0.1 + 0.1 * l; main.translate(0, fy + 1); main.scale(1, -0.4); main.drawImage(SEL.off, X, -280, 440, 300); main.restore();
-  main.globalAlpha = 1; main.drawImage(SEL.off, X, fy - 280, 440, 300);
+  /* presentation: the game's own colours, a hard dark outline, one crisp pixel of rim light from the window side and of warm bounce from
+     the brazier side; the unchosen hero is the same palette a clean step darker */
+  const im = ox.getImageData(0, 0, 220, 150), D = im.data, mk2 = SEL.mask || (SEL.mask = SEL.ox2.createImageData(220, 150)), Q = mk2.data, wd = i ? -1 : 1, kd = 0.6 + 0.4 * l - dim, R = l > 0.5 ? (i ? [255, 244, 208] : [170, 184, 236]) : [120, 124, 168], so = p => D[p + 3] > 140;
+  for (let y = 1; y < 149; y++) for (let x = 1; x < 219; x++) { const p = (y * 220 + x) * 4; if (!so(p)) { Q[p + 3] = 0; continue; } Q[p] = 5; Q[p + 1] = 3; Q[p + 2] = 9; Q[p + 3] = 255; }
+  for (let y = 1; y < 149; y++) for (let x = 1; x < 219; x++) { const p = (y * 220 + x) * 4; if (!Q[p + 3]) continue;
+    if (!Q[p - 880 + 3] || !Q[p + wd * 4 + 3]) { D[p] = (D[p] + R[0] * 2) / 3 * kd; D[p + 1] = (D[p + 1] + R[1] * 2) / 3 * kd; D[p + 2] = (D[p + 2] + R[2] * 2) / 3 * kd; }
+    else if (!Q[p - wd * 4 + 3] && y > 70) { D[p] = (D[p] + 230) / 2 * kd; D[p + 1] = (D[p + 1] + 110) / 2 * kd; D[p + 2] = (D[p + 2] + 40) / 2 * kd; }
+    else if (kd < 0.99) { D[p] *= kd; D[p + 1] *= kd; D[p + 2] *= kd; } }
+  ox.putImageData(im, 0, 0); tx.putImageData(mk2, 0, 0);
+  const X = round(hx + (h.x - h.hx) * 2) - 220; main.imageSmoothingEnabled = false; main.globalAlpha = 1;
+  for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) main.drawImage(SEL.off2, X + ax, fy - 280 + ay, 440, 300);
+  main.drawImage(SEL.off, X, fy - 280, 440, 300);
 }
 
 /* ---------- the picture ---------- */
@@ -280,11 +280,9 @@ function drawSel() {
     if (bolt > 0) { g.globalAlpha = 0.4 * bolt; lay(L.far, 0.35); g.globalAlpha = bolt; lay(L.glass[3], 0.35); }
     if (blaze > 0) { g.globalAlpha = blaze; lay(L.glass[on(0) && on(1) ? 2 : on(1) ? 1 : 0], 0.35); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    glow(wx, 100, 80, 'rgba(255,96,60,0.9)', (0.1 + 0.04 * sin(t * 0.7) + 0.3 * bolt) * intro); glow(wx, 66 + sky, 22, 'rgba(255,170,80,0.9)', (0.32 + 0.12 * sin(t * 1.9)) * intro);
-    for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2 + t * 0.12, r = 8.5 + 3 * (0.5 + 0.5 * sin(t * 2.3 + k * 2.1)); F(wx + cos(a) * r, 66 + sky + sin(a) * r, 1, 1, k & 1 ? '#ffd27a' : '#ff7a3a'); } }
+    for (let k = 0; k < 8; k++) { const a = k / 12 * PI * 2 + t * 0.12, r = 8.5 + 3 * (0.5 + 0.5 * sin(t * 2.3 + k * 2.1)); F(wx + cos(a) * r, 66 + sky + sin(a) * r, 1, 1, k & 1 ? '#ffd27a' : '#ff7a3a'); } }
   for (const c of L.cand) if (c[2] < 0.5) selCandle(c[0] + off(0.35), c[1] + sky, t, c[0]);
-  g.fillStyle = 'rgba(52,40,78,0.13)'; g.fillRect(0, 0, W, 198);
-  g.globalAlpha = 0.5; for (let x = -(((t * 5) % 256 + 256) % 256) + off(0.45); x < W; x += 256) g.drawImage(L.fog, round(x), 158 + sky); g.globalAlpha = 1;
+  g.globalAlpha = 0.16; for (let x = -(((t * 5) % 256 + 256) % 256) + off(0.45); x < W; x += 256) g.drawImage(L.fog, round(x), 158 + sky); g.globalAlpha = 1;
   /* bats, sometimes */
   { const n = floor(t / 9), u = (t - n * 9) / 3.2, d = hash(n, 5) > 0.5 ? 1 : -1; if (u < 1 && hash(n, 6) > 0.35) for (let k = 0; k < 4; k++) { const x = (d > 0 ? -20 : W + 20) + d * (u * (W + 60) - k * 14 - hash(k, n) * 10), y = 34 + hash(k, n + 2) * 50 + sin(t * 5 + k * 2) * 5 - u * 14, fr = SELBMP.bat[floor(t * 9 + k) & 1]; fr.forEach((r, j) => { for (let p = 0; p < 5; p++) if (r[p] === '#') F(x + p, y + j, 1, 1, '#07050c'); }); } }
   /* piers, ribs and gargoyles; torn banners; censers swinging on their chains */
@@ -296,8 +294,8 @@ function drawSel() {
     F(ex - 1, ey, 3, 2, '#3a3442'); F(ex - 3, ey + 2, 7, 5, '#15121a'); F(ex - 2, ey + 7, 5, 1, '#15121a'); F(ex - 3, ey + 2, 7, 1, '#6a5230'); F(ex - 2, ey + 4, 1, 1, '#ff8a3a'); F(ex, ey + 4, 1, 1, '#ffd27a'); F(ex + 2, ey + 4, 1, 1, '#ff8a3a'); F(ex, ey + 8, 1, 2, '#3a3442');
     for (let k = 0; k < 9; k++) { const u = (t * 0.22 + k / 9 + s * 0.4) % 1, x = ex + sin(t * 0.9 + k * 1.9 + u * 5) * (2 + u * 7), y = ey - u * 40, z = u < 0.3 ? 1 : 2; if ((k + floor(t * 6)) % 3 || u < 0.5) { g.globalAlpha = (1 - u) * 0.5; F(x, y, z, z, '#6a6078'); } } g.globalAlpha = 1; }
   /* light through the rose, with dust turning in it; the sweeping beam of a new choice */
-  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { g.globalAlpha = clamp((0.08 + 0.32 * la(i) + 0.25 * bolt) * intro * (0.9 + 0.1 * sin(t * 0.9 + i * 3)), 0, 1); lay(L.shaft[i], 0.8); }
-  for (let i = 0; i < 2; i++) for (let k = 0; k < 18; k++) { const u = (hash(k, i + 20) + t * 0.02 * (0.5 + hash(k, i + 30))) % 1, y = 72 + u * 140, c0 = 240 + (HX[i] - 240) * u, x = c0 + (hash(k, i + 40) - 0.5) * (16 + 54 * u) + sin(t * 0.5 + k) * 3, a = (0.25 + 0.6 * lit[i]) * (0.5 + 0.5 * sin(t * 1.3 + k * 1.7)) * intro; if (a > 0.08) { g.globalAlpha = min(1, a); F(x + off(0.8), y + sky, 1, 1, i ? '#fff0c0' : '#ff9a7a'); } }
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { g.globalAlpha = clamp((0.02 + 0.05 * la(i) + 0.08 * bolt) * intro, 0, 1); lay(L.shaft[i], 0.8); }
+  for (let i = 0; i < 2; i++) for (let k = 0; k < 7; k++) { const u = (hash(k, i + 20) + t * 0.02 * (0.5 + hash(k, i + 30))) % 1, y = 72 + u * 140, c0 = 240 + (HX[i] - 240) * u, x = c0 + (hash(k, i + 40) - 0.5) * (16 + 54 * u) + sin(t * 0.5 + k) * 3, a = (0.25 + 0.6 * lit[i]) * (0.5 + 0.5 * sin(t * 1.3 + k * 1.7)) * intro; if (a > 0.08) { g.globalAlpha = min(1, a); F(x + off(0.8), y + sky, 1, 1, i ? '#fff0c0' : '#ff9a7a'); } }
   for (let i = 0; i < 2; i++) { const s = t - SEL.selT[i]; if (s < 0 || s > 0.75 || tin < 0.2) continue; const u = ease(clamp(s / 0.3, 0, 1)), bx = SEL.beam0[i] + off(1) + (pos[i][0] - SEL.beam0[i] - off(1)) * u, a = s < 0.45 ? 1 : step(1 - (s - 0.45) / 0.3, 4), wx = 240 + off(0.35);
     for (let y = 66; y < pos[i][1] + 6; y += 2) { const q = (y - 66) / (pos[i][1] - 60), cx = wx + (bx - wx) * q, w = 4 + q * 30; g.globalAlpha = a * 0.34; g.fillStyle = `rgb(${CLS[i].col})`; g.fillRect(round(cx - w), y + sky, round(w * 2), 2); g.globalAlpha = a * 0.5; g.fillStyle = '#fff4d8'; g.fillRect(round(cx - w * 0.3), y + sky, max(1, round(w * 0.6)), (y >> 1) & 1 ? 2 : 1); } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -306,8 +304,8 @@ function drawSel() {
   for (const c of L.cand) if (c[2] >= 0.5) selCandle(c[0] + off(1), c[1] + sky, t, c[0]);
   for (const s of [0, 1]) { const fx = (s ? W - 108 : 108) + off(1), fy = 171 + sky; try { flame(fx, fy, 5, '#c8281e', '#ff8a3a', '#ffe8b4'); } catch (e) { }
     for (let k = 0; k < 8; k++) { const u = (t * (0.5 + hash(k, s) * 0.5) + hash(k, s + 4)) % 1; F(fx + (hash(k, s + 9) - 0.5) * 10 + sin(t * 3 + k * 2) * 3 * u, fy - 8 - u * 40, 1, 1, u < 0.4 ? '#ffd27a' : u < 0.7 ? '#ff7a3a' : '#a81c28'); }
-    glow(fx, fy - 6, 46, 'rgba(255,120,50,0.9)', 0.2 * fl * intro); glow(fx, fy - 5, 12, 'rgba(255,220,150,0.9)', 0.4 * fl * intro); }
-  for (let i = 0; i < 2; i++) { const px = HX[i] + off(1) - 55, py = 225 + sky; g.drawImage(L.plq[i][0], px, py); if (la(i) > 0.02) { g.globalAlpha = la(i); g.drawImage(L.plq[i][1], px, py); g.globalAlpha = 1; } }
+    selHalo(fx, fy - 7, 13, '#ff7a32', 0.12 * fl * intro); selHalo(fx, fy - 6, 7, '#ffd296', 0.16 * fl * intro); }
+  for (let i = 0; i < 2; i++) { const px = HX[i] + off(1) - 59, py = 221 + sky; g.drawImage(L.plq[i][0], px, py); if (la(i) > 0.02) { g.globalAlpha = la(i); g.drawImage(L.plq[i][1], px, py); g.globalAlpha = 1; } }
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 2; i++) { const s = t - SEL.selT[i], C = CLS[i]; if (lit[i] < 0.03) continue; for (let r = 0; r < 3; r++) { const ig = s - 0.18 - r * 0.12; if (ig < 0) continue; const rr = 42 + r * 11, fl2 = max(0, 1 - ig * 3), n = 40 + r * 10, spin = t * (r & 1 ? -0.25 : 0.25);
       for (let k = 0; k < n; k++) { const a = k / n * PI * 2 + spin; if (sin(a) < -0.55) continue; const dash = (k + r) % 5; if (dash === 4 && fl2 < 0.3) continue; g.globalAlpha = lit[i] * (0.35 + 0.65 * fl2) * (dash ? 1 : 0.6); g.fillStyle = fl2 > 0.5 ? '#fff4d8' : dash ? C.el[1] : C.el[0]; g.fillRect(round(pos[i][0] + cos(a) * rr), round(pos[i][1] + 9 + sin(a) * rr * 0.26), fl2 > 0.4 ? 2 : 1, 1); } } }
@@ -317,31 +315,30 @@ function drawSel() {
   { const w = t - SEL.wing; if (w >= 0 && w < 0.8 && pos[1]) { const op = step(min(1, w / 0.12), 3), a = w < 0.45 ? 1 : step(1 - (w - 0.45) / 0.35, 4), ww = round(120 * (0.5 + 0.5 * op)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.85; g.drawImage(L.wings, pos[1][0] - ww, pos[1][1] - 150, ww * 2, 140); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
   const ord = lit[0] <= lit[1] ? [0, 1] : [1, 0];
   for (const i of ord) { const l = lit[i], hx = pos[i][0], fy = pos[i][1];
-    g.globalAlpha = 0.55 + 0.35 * l; g.drawImage(L.shadow, hx - 30, fy - 4); g.globalAlpha = 1;
+    g.globalAlpha = 0.6; g.drawImage(L.shadow, hx - 30, fy - 4); g.globalAlpha = 1;
     try { selHero(i, dt, hx, fy, clamp(l, 0, 1), out >= 0 && !on(i) ? 0.5 * cf : 0); } catch (e) { SEL.err = e; } g = main; }
   selFx(dt, pos, out);
   /* embers and dripping blood on the warrior's side, descending motes on the paladin's */
   g.globalCompositeOperation = 'lighter';
-  if (lit[0] > 0.03) { for (let k = 0; k < 34; k++) { const sp = 0.16 + hash(k, 51) * 0.3, u = (t * sp + hash(k, 52)) % 1, x = pos[0][0] + (hash(k, 53) - 0.5) * 96 + sin(t * 1.7 + k * 1.3) * 5 * u, y = pos[0][1] + 18 - u * (80 + hash(k, 54) * 100), s = k % 7 === 0 ? 2 : 1; g.globalAlpha = lit[0] * (1 - u) * (k % 3 ? 1 : 0.6); F(x, y, s, s, u < 0.25 ? '#ffd27a' : u < 0.5 ? '#ff7a3a' : u < 0.75 ? '#d0281e' : k & 1 ? '#8a2ad0' : '#6a0c14'); }
+  if (lit[0] > 0.03) { for (let k = 0; k < 14; k++) { const sp = 0.16 + hash(k, 51) * 0.3, u = (t * sp + hash(k, 52)) % 1, x = pos[0][0] + (hash(k, 53) - 0.5) * 96 + sin(t * 1.7 + k * 1.3) * 5 * u, y = pos[0][1] + 18 - u * (80 + hash(k, 54) * 100), s = k % 7 === 0 ? 2 : 1; if (abs(x - pos[0][0]) < 22 && y < pos[0][1] - 60) continue; g.globalAlpha = lit[0] * (1 - u) * (k % 3 ? 1 : 0.6); F(x, y, s, s, u < 0.25 ? '#ffd27a' : u < 0.5 ? '#ff7a3a' : u < 0.75 ? '#d0281e' : k & 1 ? '#8a2ad0' : '#6a0c14'); }
     g.globalCompositeOperation = 'source-over'; for (let k = 0; k < 6; k++) { const per = 2.2 + hash(k, 81) * 2, u = ((t + hash(k, 82) * 9) % per) / per, x = HX[0] + off(1) + (hash(k, 83) - 0.5) * 84, y0 = 40 + hash(k, 84) * 16, yf = (k & 1 ? 205 : 226) + sky; g.globalAlpha = lit[0];
       if (u < 0.35) F(x, y0, 1, 1 + round(u * 8), '#8a0e16'); else if (u < 0.8) { const q = (u - 0.35) / 0.45, y = y0 + q * q * (yf - y0); F(x, y, 1, 3, '#c8141e'); F(x, y + 2, 1, 1, '#ff6a5a'); } else { const q = (u - 0.8) / 0.2, r = round(1 + q * 4); g.globalAlpha = lit[0] * (1 - q); F(x - r, yf, 1, 1, '#c8141e'); F(x + r, yf, 1, 1, '#c8141e'); F(x, yf - round(q * 3), 1, 1, '#e02a2a'); } } g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; }
-  if (lit[1] > 0.03) for (let k = 0; k < 26; k++) { const u = (t * (0.05 + hash(k, 61) * 0.08) + hash(k, 62)) % 1, x = pos[1][0] + (hash(k, 63) - 0.5) * 90 + sin(t * 0.8 + k) * 4, y = pos[1][1] - 136 + u * 150, tw = 0.5 + 0.5 * sin(t * 3.1 + k * 2.4); g.globalAlpha = lit[1] * sin(u * PI) * (0.35 + 0.65 * tw); F(x, y, 1, 1, k & 1 ? '#fff0c0' : '#ffc850'); if (tw > 0.86 && k % 3 === 0) { F(x - 1, y, 3, 1, '#fff0c0'); F(x, y - 1, 1, 3, '#fff0c0'); } }
+  if (lit[1] > 0.03) for (let k = 0; k < 12; k++) { const u = (t * (0.05 + hash(k, 61) * 0.08) + hash(k, 62)) % 1, x = pos[1][0] + (hash(k, 63) - 0.5) * 90 + sin(t * 0.8 + k) * 4, y = pos[1][1] - 136 + u * 150, tw = 0.5 + 0.5 * sin(t * 3.1 + k * 2.4); if (abs(x - pos[1][0]) < 22 && y > pos[1][1] - 120 && y < pos[1][1] - 60) continue; g.globalAlpha = lit[1] * sin(u * PI) * (0.35 + 0.65 * tw); F(x, y, 1, 1, k & 1 ? '#fff0c0' : '#ffc850'); if (tw > 0.86 && k % 3 === 0) { F(x - 1, y, 3, 1, '#fff0c0'); F(x, y - 1, 1, 3, '#fff0c0'); } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   /* ground mist, thorn roots in the corners, falling ash */
-  g.globalAlpha = 0.4; for (let x = -(((-t * 7) % 256 + 256) % 256) + off(1.2); x < W; x += 256) g.drawImage(L.fog, round(x), 204 + sky); g.globalAlpha = 1;
+  g.globalAlpha = 0.2; for (let x = -(((-t * 7) % 256 + 256) % 256) + off(1.2); x < W; x += 256) g.drawImage(L.fog, round(x), 204 + sky); g.globalAlpha = 1;
   g.drawImage(L.front, off(1.5) - SEL.M2, 186 + sky);
-  g.globalAlpha = 0.26; for (let x = -(((t * 11) % 256 + 256) % 256) + off(1.7); x < W; x += 256) g.drawImage(L.fog, round(x), 238 + sky); g.globalAlpha = 1;
-  for (let k = 0; k < 60; k++) { const big = k % 6 === 0, v = (big ? 20 : 9) + hash(k, 71) * 12, y = (hash(k, 72) * 290 + t * v) % 290 - 10, x = ((hash(k, 73) * 560 + sin(t * 0.5 + k) * 9 + t * 4 + (big ? off(1.8) : off(0.9))) % 560 + 560) % 560 - 40; g.globalAlpha = big ? 0.5 : 0.3 + 0.4 * hash(k, 74); F(x, y, big ? 2 : 1, big ? 2 : 1, big ? '#4a4050' : k % 5 === 0 ? '#ff7a3a' : k & 1 ? '#8c7e88' : '#6a5e6c'); }
-  g.globalAlpha = 0.55; g.drawImage(vig, 0, 0); g.globalAlpha = 1; g.drawImage(L.edge, 0, 0, W, H);
+  for (let k = 0; k < 26; k++) { const big = k % 6 === 0, v = (big ? 20 : 9) + hash(k, 71) * 12, y = (hash(k, 72) * 290 + t * v) % 290 - 10, x = ((hash(k, 73) * 560 + sin(t * 0.5 + k) * 9 + t * 4 + (big ? off(1.8) : off(0.9))) % 560 + 560) % 560 - 40; if (y < 30 || y > 218 || x < 86 || x > 394 || (abs(x - pos[0][0]) < 24 || abs(x - pos[1][0]) < 24) && y > 70) continue; g.globalAlpha = big ? 0.5 : 0.3 + 0.4 * hash(k, 74); F(x, y, big ? 2 : 1, big ? 2 : 1, big ? '#4a4050' : k % 5 === 0 ? '#ff7a3a' : k & 1 ? '#8c7e88' : '#6a5e6c'); }
+  g.globalAlpha = 0.35; g.drawImage(vig, 0, 0); g.globalAlpha = 1; g.drawImage(L.edge, 0, 0, W, H);
   /* carved frames: the hanging title slab and the two reliquary tablets, text and all in pixels */
   const pin = ease(clamp(tin / 0.5, 0, 1)), pa = step(clamp(tin / 0.3, 0, 1) * (out >= 0 ? 1 - clamp(out / 0.25, 0, 1) : 1), 5), py = round((1 - pin) * -34);
   g.globalAlpha = pa; g.drawImage(L.plate, 140, py);
   for (let i = 0; i < 2; i++) { const px = SEL.PX[i] + round((1 - pin) * (i ? 90 : -90)), l = lit[i], sw = round(sin(t * 0.8 + i * 2) * 1), X = px + sw; g.globalAlpha = pa; g.drawImage(L.pan[i][0], X, 2); if (l > 0.02) { g.globalAlpha = pa * step(l, 6); g.drawImage(L.pan[i][1], X, 2); }
-    g.globalAlpha = pa; const a = twoP && SEL.pick[0] === i, b = twoP && SEL.pick[1] === i, ty = 54;
-    if (!twoP) { if (SEL.pick[0] === i) selTxt(0, 'DITT VAL', X + 39, ty + 2, '#ffd27a', 1); else selTxt(0, i ? 'D ELLER PIL' : 'A ELLER PIL', X + 39, ty + 2, '#8a7c80', 1); }
-    else { if (a) selTxt(0, 'SPELARE 1 ' + (SEL.ready[0] ? 'REDO' : 'VÄLJER'), X + 39, b ? ty - 1 : ty + 2, SEL.ready[0] ? '#fff0b0' : '#c8a86c', 1, SEL.ready[0] ? 2 : 0); if (b) selTxt(0, 'SPELARE 2 ' + (SEL.ready[1] ? 'REDO' : 'VÄLJER'), X + 39, a ? ty + 5 : ty + 2, SEL.ready[1] ? '#fff0b0' : '#c8a86c', 1, SEL.ready[1] ? 2 : 0); if (!a && !b) selTxt(0, 'LEDIG', X + 39, ty + 2, '#7a6c70', 1); }
+    g.globalAlpha = pa; const a = twoP && SEL.pick[0] === i, b = twoP && SEL.pick[1] === i, ty = 53;
+    if (!twoP) { if (SEL.pick[0] === i) selLine('DITT VAL', X + 39, ty, '#ffd27a'); }
+    else { if (a && b) selLine('S1 OCH S2', X + 39, ty, SEL.ready[0] && SEL.ready[1] ? '#ffd27a' : '#d8ccb8'); else if (a || b) { const n = a ? 0 : 1; selLine('S' + (n + 1) + (SEL.ready[n] ? ' REDO' : ' VÄLJER'), X + 39, ty, SEL.ready[n] ? '#ffd27a' : '#d8ccb8'); } }
     if (!i && l > 0.5) { const u = (t * 0.35) % 1, bx = X + 27, y = 15 + round(u * u * 60); g.globalAlpha = pa * (1 - u); F(bx, 38 + y, 1, 2, '#c8141e'); } }
-  g.globalAlpha = pa; selTxt(0, twoP ? 'S1: A/D VÄLJER · J REDO     S2: PILAR VÄLJER · , REDO     ENTER BÅDA REDO · ESC TILLBAKA' : 'A / D ELLER PILAR VÄLJER  ·  ENTER BÖRJAR  ·  ESC TILLBAKA', 240, 263, '#b8a8ac', 1); g.globalAlpha = 1;
+  g.globalAlpha = pa; F(0, 258, W, 12, '#050308'); selLine(twoP ? 'S1: A/D + J     S2: PILAR + ,     ENTER: BÅDA REDO     ESC: TILLBAKA' : 'A/D ELLER PILAR VÄLJER  ·  ENTER BÖRJAR  ·  ESC TILLBAKA', 240, 260, '#f0e8d0'); g.globalAlpha = 1;
   /* who holds which hero */
   if (out < 0) for (let i = 0; i < 2; i++) { const who = twoP ? [0, 1].filter(p => SEL.pick[p] === i) : SEL.pick[0] === i ? [-1] : [], y0 = pos[i][1] - 148 + round(sin(t * 3.2 + i) * 1.5);
     who.forEach((p, n) => { const x = pos[i][0] + (who.length > 1 ? (n ? 8 : -8) : 0) - 4, rd = p >= 0 && SEL.ready[p]; g.globalAlpha = clamp(tin / 0.5, 0, 1);
@@ -357,7 +354,7 @@ function drawSel() {
     if (out > 1.3) selGo(); }
   const fi = clamp(1 - tin / 0.55, 0, 1); if (fi > 0) { g.fillStyle = `rgba(0,0,0,${step(fi * fi, 8).toFixed(3)})`; g.fillRect(0, 0, W, H); }
 }
-function selCandle(x, y, t, seed) { const f = sin(t * 17 + seed) * sin(t * 7.3 + seed * 2), dx = f > 0.5 ? 1 : f < -0.6 ? -1 : 0; x = round(x); g.fillStyle = '#ff8a3a'; g.fillRect(x - 1, y - 2, 3, 2); g.fillRect(x + dx, y - 4, 1, 2); g.fillStyle = '#fff0b0'; g.fillRect(x, y - 2, 1, 2); glow(x, y - 2, 10, 'rgba(255,170,80,0.9)', 0.3 + 0.1 * f); }
+function selCandle(x, y, t, seed) { const f = sin(t * 17 + seed) * sin(t * 7.3 + seed * 2), dx = f > 0.5 ? 1 : f < -0.6 ? -1 : 0; x = round(x); g.fillStyle = '#ff8a3a'; g.fillRect(x - 1, y - 2, 3, 2); g.fillRect(x + dx, y - 4, 1, 2); g.fillStyle = '#fff0b0'; g.fillRect(x, y - 2, 1, 2); selHalo(x, y - 3, 3, '#ffae5c', f > 0 ? 0.3 : 0.22); }
 /* weapon trails and sparks caught from the boxed heroes, plus the screen's own flourish and oath effects */
 function selFx(dt, pos, out) {
   g.globalCompositeOperation = 'lighter';

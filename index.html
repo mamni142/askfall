@@ -26,6 +26,22 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 #ban{top:30%;font-size:5vmin;letter-spacing:.4em;padding-left:.4em;color:#e8d8c8;opacity:0;transition:opacity .8s}
 #ban small{display:block;font-size:2vmin;letter-spacing:.3em;color:#d8281e;margin-top:1vmin}
 #boss{top:6.5%;font-size:2.3vmin;letter-spacing:.3em;color:#f0e0d0}
+#sel{inset:0;background:none}
+#sel h3{position:absolute;top:2.5%;left:0;right:0;margin:0;font-weight:normal;font-size:2.8vmin;letter-spacing:.5em;padding-left:.5em;color:#e8d8c8}
+.pn{position:absolute;top:62%;width:34%;text-align:center;opacity:.38;transition:opacity .25s}
+.pn.on{opacity:1}
+#pn0{left:14.25%}#pn1{left:51.75%}
+.pn em{display:block;font-style:normal;font-size:1.5vmin;letter-spacing:.3em;color:#ffd27a;height:2.2vmin}
+.pn b{display:block;font-weight:normal;font-size:2.6vmin;letter-spacing:.35em;padding-left:.35em;color:#d8281e}
+#pn1 b{color:#f0c860}
+.pn u{display:block;text-decoration:none;font-size:1.4vmin;letter-spacing:.2em;color:#9a8a8e;margin:.3vmin 0 .7vmin}
+.pn p{margin:0 0 .7vmin;font-size:1.45vmin;line-height:1.35;color:#c8b4a8;font-style:italic}
+.pn table{margin:0 auto;border-spacing:1vmin .25vmin;font-size:1.35vmin;letter-spacing:.15em;color:#b8a8a0}
+.pn td:first-child{text-align:right}
+.pn td i{display:block;width:12vmin;height:.9vmin;background:#1a0c12;border:1px solid #5a1420}
+.pn td i s{display:block;height:100%;background:linear-gradient(#ff6a4a,#a81420)}
+#pn1 td i s{background:linear-gradient(#ffe8a0,#c8963c)}
+#selk{position:absolute;bottom:1.5%;left:0;right:0;font-size:1.4vmin;letter-spacing:.2em;color:#8a7078}
 .hide{opacity:0!important;visibility:hidden}
 </style>
 </head>
@@ -34,6 +50,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 <div id="title" class="ov">ASKFALL</div><div id="sub" class="ov">EN ED UNDER DEN RÖDA RINGEN</div>
 <div id="start" class="ov">ENTER &nbsp;EN SPELARE<br>2 &nbsp;TVÅ SPELARE</div>
 <div id="keys" class="ov">A / D gå &nbsp;·&nbsp; W eller mellanslag hoppa &nbsp;·&nbsp; J hugg &nbsp;·&nbsp; K tungt hugg &nbsp;·&nbsp; L rulla &nbsp;·&nbsp; S hoppa ner<br>U runbult &nbsp;·&nbsp; I runstöt när runmätaren är full<br>Spelare 2: pilar gå och hoppa &nbsp;·&nbsp; , hugg &nbsp;·&nbsp; . tungt hugg &nbsp;·&nbsp; - rulla &nbsp;·&nbsp; M runbult &nbsp;·&nbsp; N runstöt</div>
+<div id="sel" class="ov hide"><h3>VÄLJ DIN HJÄLTE</h3><div class="pn" id="pn0"><em></em><b>KRIGAREN</b><u>TVÅHANDSSVÄRD · VREDE</u><p>En ärrad svärdsman med ett svärd större än han själv. Tunga hugg, lång räckvidd och en vrede som sätter klingan i brand.</p><table><tr><td>STYRKA</td><td><i><s style="width:90%"></s></i></td></tr><tr><td>SMIDIGHET</td><td><i><s style="width:60%"></s></i></td></tr><tr><td>LIVSKRAFT</td><td><i><s style="width:70%"></s></i></td></tr><tr><td>ENERGI</td><td><i><s style="width:30%"></s></i></td></tr></table></div><div class="pn" id="pn1"><em></em><b>PALADINEN</b><u>HAMMARE OCH SKÖLD · LJUS</u><p>En edsvuren riddare av ljuset. Krossar med stridshammaren, stöter med skölden och helar sin vapenbroder.</p><table><tr><td>STYRKA</td><td><i><s style="width:60%"></s></i></td></tr><tr><td>SMIDIGHET</td><td><i><s style="width:40%"></s></i></td></tr><tr><td>LIVSKRAFT</td><td><i><s style="width:80%"></s></i></td></tr><tr><td>ENERGI</td><td><i><s style="width:80%"></s></i></td></tr></table></div><small id="selk"></small></div>
 <div id="ban" class="ov"></div><div id="boss" class="ov hide"></div>
 <div id="dlg" class="ov hide"><b></b><span></span><i>ENTER</i></div>
 <div id="card" class="ov hide"><h2></h2><p></p><small>ENTER</small></div>
@@ -43,6 +60,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 <script src="js/hero.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/title.js"></script>
+<script src="js/select.js"></script>
 <script src="js/boot.js"></script>
 
 </body>

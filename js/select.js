@@ -1,0 +1,76 @@
+/* Askfall: hero select before the game starts, and the heavy gothic light pass over the levels. */
+const STONE = ['#030206', '#07050c', '#0c0912', '#120e1a', '#1a1422', '#231a2c', '#2e2236', '#3a2c42', '#48384e', '#5a485e', '#70606e', '#8c7c86', '#b0a2a6'];
+const SEL = { bg: null, pick: [0, 1], ready: [false, false], dh: [], just: false, t0: 0, NX: [150, 330] };
+const CLS = [
+  { name: 'KRIGAREN', kind: 'Tvåhandssvärd · vrede', text: 'En ärrad svärdsman som bär ett svärd större än han själv. Tunga hugg, lång räckvidd, och en vrede som sätter klingan i brand.', st: [9, 6, 7, 3], col: '255,60,40' },
+  { name: 'PALADINEN', kind: 'Hammare och sköld · helig kraft', text: 'En edsvuren riddare av ljuset. Krossar med stridshammaren, stöter med skölden och helar sin vapenbroder med helig eld.', st: [6, 4, 8, 8], col: '255,205,110' }];
+function buildSel() {
+  const inN = (x, y, grow) => { for (const cx of SEL.NX) { const d = abs(x - cx), r = 50 + grow; if (y > 160 || d > r) continue; if (y >= 78 || d * d + (78 - y) ** 2 < r * r) return cx; } return 0; };
+  SEL.bg = paint(W, H, (x, y) => {
+    if (y >= 160) { const k = (y - 160); let v = 0.26 + k / 500 - (k % 14 === 0 ? 0.07 : 0) - ((x + k * 2) % 46 === 0 ? 0.05 : 0); for (const cx of SEL.NX) v += exp(-abs(x - cx) / 46) * 0.2 * exp(-k / 40); return clamp(v + (hash(x, y) - 0.5) * 0.04, 0, 1); }
+    const n = inN(x, y, 0); if (n) { if (!inN(x, y, -3)) return 0.5; return clamp(0.03 + exp(-hypot(x - n, (y - 74) * 0.7) / 44) * 0.42 + (hash(x, y) - 0.5) * 0.03, 0, 1); }
+    if (inN(x, y, 4)) return 0.05;
+    const row = floor(y / 11), bx = (x + (row % 2) * 11) % 22, mort = y % 11 === 0 || bx === 0; let v = mort ? 0.06 : 0.15 + hash(floor((x + (row % 2) * 11) / 22), row) * 0.07 + (y % 11 === 1 ? 0.05 : 0) + (fbm(x * 0.03, y * 0.03) - 0.5) * 0.1;
+    return clamp(v * (0.7 + y / 160 * 0.9) + 0.03, 0, 1); }, STONE);
+  const c = SEL.bg.getContext('2d'); for (const cx of SEL.NX) { c.fillStyle = '#2e2236'; c.fillRect(cx - 40, 158, 80, 4); c.fillStyle = '#48384e'; c.fillRect(cx - 40, 158, 80, 1); c.fillStyle = '#1a1422'; c.fillRect(cx - 46, 162, 92, 5); c.fillStyle = '#3a2c42'; c.fillRect(cx - 46, 162, 92, 1); }
+  for (let i = 0; i < 2; i++) { const h = mkHero0(0); h.id = i; h.km = { l: [], r: [], jump: [] }; h.face = i ? -1 : 1; h.x = -4000 - i * 400; h.y = GY; SEL.dh.push(h); }
+}
+function selDom() { const two = twoP; for (let i = 0; i < 2; i++) { const who = []; if (SEL.pick[0] === i) who.push((two ? 'SPELARE 1' : 'DITT VAL') + (two && SEL.ready[0] ? ' · REDO' : '')); if (two && SEL.pick[1] === i) who.push('SPELARE 2' + (SEL.ready[1] ? ' · REDO' : '')); const p = $('pn' + i); p.querySelector('em').textContent = who.join('   ') || '\u00a0'; p.classList.toggle('on', who.length > 0); }
+  $('selk').innerHTML = two ? 'SPELARE 1: A / D väljer · J klar &nbsp;&nbsp;&nbsp; SPELARE 2: pilar väljer · , klar &nbsp;&nbsp;&nbsp; ESC tillbaka' : 'A / D eller pilar väljer &nbsp;·&nbsp; ENTER börjar &nbsp;·&nbsp; ESC tillbaka'; }
+function selOpen() { if (!SEL.bg) buildSel(); state = 'select'; SEL.just = true; SEL.t0 = time; SEL.ready = [false, false]; if (!twoP) SEL.pick[1] = 1 - SEL.pick[0]; for (const id of ['sub', 'start', 'keys']) $(id).classList.add('hide'); $('sel').classList.remove('hide'); selDom(); }
+function selGo() { $('sel').classList.add('hide'); state = 'title'; advance0(); flash = 0.5; }
+function selKey(code) {
+  if (code === 'Escape' || code === 'Backspace') { $('sel').classList.add('hide'); for (const id of ['sub', 'start', 'keys']) $(id).classList.remove('hide'); state = 'title'; return; }
+  const tick = () => { try { noise(0.04, 900, 0.1); } catch (e) { } };
+  if (!twoP) { if (['KeyA', 'ArrowLeft'].includes(code)) { SEL.pick[0] = 0; tick(); } else if (['KeyD', 'ArrowRight'].includes(code)) { SEL.pick[0] = 1; tick(); } else if (['Enter', 'KeyJ', 'Space'].includes(code)) return selGo(); }
+  else { if (!SEL.ready[0]) { if (code === 'KeyA') { SEL.pick[0] = 0; tick(); } if (code === 'KeyD') { SEL.pick[0] = 1; tick(); } } if (!SEL.ready[1]) { if (code === 'ArrowLeft') { SEL.pick[1] = 0; tick(); } if (code === 'ArrowRight') { SEL.pick[1] = 1; tick(); } }
+    if (code === 'KeyJ') SEL.ready[0] = !SEL.ready[0]; if (code === 'Comma') SEL.ready[1] = !SEL.ready[1]; if (code === 'Enter') SEL.ready = [true, true]; if (SEL.ready[0] && SEL.ready[1]) return selGo(); }
+  selDom();
+}
+function drawSel() {
+  const t = time; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(SEL.bg, 0, 0);
+  const on = i => SEL.pick[0] === i || (twoP && SEL.pick[1] === i);
+  for (let i = 0; i < 2; i++) { const cx = SEL.NX[i], C = CLS[i].col, s = on(i), pu = 0.5 + 0.5 * sin(t * 2.4 + i);
+    glow(cx, 88, 100, `rgba(${C},0.9)`, s ? 0.5 + 0.15 * pu : 0.12);
+    if (s) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${C},${0.07 + 0.03 * pu})`; g.beginPath(); g.moveTo(cx - 14, 0); g.lineTo(cx + 14, 0); g.lineTo(cx + 46, 160); g.lineTo(cx - 46, 160); g.fill(); g.globalCompositeOperation = 'source-over';
+      for (let k = 0; k < 14; k++) { const u = (t * 0.35 + hash(k, i + 3)) % 1; R(cx + (hash(k, i + 9) - 0.5) * 80 + sin(t * 2 + k) * 4, 158 - u * 130, 1, 1 + (k % 2), `rgba(${C},${1 - u})`); } } }
+  // the heroes themselves, drawn large with the game's own art
+  const keepH = H0, keepC = camX;
+  for (let i = 0; i < 2; i++) { const h = SEL.dh[i], cx = SEL.NX[i]; H0 = h; h.inv = 0; h.hp = 100; h.st = 'idle'; h.vx = 0; h.vy = 0; h.y = GY; h.onG = true; h.x = -4000 - i * 400; camX = h.x - 60;
+    try { updHero(1 / 60); } catch (e) { h.t += 1 / 60; }
+    h.st = 'idle'; h.y = GY; h.x = -4000 - i * 400; h.face = i ? -1 : 1; const X = round(h.x - camX);
+    g.save(); g.translate(cx - X * 2.3, 160 - GY * 2.3); g.scale(2.3, 2.3); try { drawHero(); } catch (e) { } g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    if (!on(i)) { g.fillStyle = 'rgba(3,2,6,0.42)'; g.fillRect(cx - 90, 0, 162, H); } }
+  H0 = keepH; camX = keepC;
+  // braziers
+  for (const bx of [240, 22, 458]) { const by = 132, fl = 0.7 + 0.3 * sin(t * 13 + bx) * sin(t * 7.3); R(bx - 1, by + 6, 3, 24, '#1a1422'); R(bx - 5, by + 28, 11, 3, '#231a2c'); R(bx - 7, by, 15, 6, '#2e2236'); R(bx - 7, by, 15, 1, '#70606e');
+    for (let k = 0; k < 18; k++) { const u = (t * 1.3 + hash(k, bx)) % 1, x = bx + sin(t * 6 + k * 1.7) * 5 * (1 - u) + (hash(k, 7) - 0.5) * 6 * (1 - u), s = u < 0.3 ? 4 : u < 0.6 ? 3 : u < 0.85 ? 2 : 1; R(x - s / 2, by - u * 30 - s, s, s, u < 0.25 ? '#ffe8b4' : u < 0.5 ? '#ffae5c' : u < 0.75 ? '#f0602c' : '#a81c28'); }
+    glow(bx, by - 8, 70, 'rgba(255,120,50,0.9)', 0.3 * fl); glow(bx, by - 8, 20, 'rgba(255,220,150,0.9)', 0.5 * fl); }
+  g.globalAlpha = 0.6; g.drawImage(vig, 0, 0); g.globalAlpha = 1; const fi = clamp(1 - (t - SEL.t0) / 0.5, 0, 1); if (fi > 0) { g.fillStyle = `rgba(0,0,0,${fi})`; g.fillRect(0, 0, W, H); }
+}
+/* ---------- heavy gothic light: a darkness layer with holes burnt by every light source ---------- */
+const LITE = { cv: null, x: null, top: null };
+function lightPass(cx) {
+  if (!T) return; if (!LITE.cv) { LITE.cv = mk(W / 2, H / 2); LITE.x = LITE.cv.getContext('2d'); LITE.top = mk(1, H); const tc = LITE.top.getContext('2d'), gr = tc.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(2,1,6,0.42)'); gr.addColorStop(0.3, 'rgba(2,1,6,0.08)'); gr.addColorStop(0.78, 'rgba(2,1,6,0)'); gr.addColorStop(1, 'rgba(2,1,6,0.38)'); tc.fillStyle = gr; tc.fillRect(0, 0, 1, H); }
+  const x = LITE.x, dark = act === 0 ? 0.3 : act === 1 ? 0.42 : 0.46; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W / 2, H / 2); x.fillStyle = `rgba(3,1,8,${dark})`; x.fillRect(0, 0, W / 2, H / 2); x.globalCompositeOperation = 'destination-out';
+  const hole = (wx, y, r, a) => { const X = (wx - cx) / 2; if (X < -r || X > W / 2 + r) return; const gr = x.createRadialGradient(X, y / 2, 0, X, y / 2, r / 2); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.5, `rgba(0,0,0,${a * 0.55})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(X - r / 2, y / 2 - r / 2, r, r); };
+  const fk = k => 0.86 + 0.14 * sin(time * 9 + k * 3.7) * sin(time * 5.1 + k);
+  ACC.forEach((a, k) => hole(a[0], a[1], a[2] * 3.2 * fk(k), min(1, a[3] * 1.15)));
+  (T.lights || []).forEach((a, k) => hole(a[0], a[1] - 10, a[2] * 2.6 * fk(k + 40), 0.9));
+  for (const wx of T.wins) { hole(wx, 110, 150, 0.8); hole(wx - 40, GY, 120, 0.55); }
+  for (const f of fires) hole(f.x, (f.y ?? GY) - 8, 90 * fk(f.x), 0.9);
+  for (const h of heroes) if (h.st !== 'dead') hole(h.x, h.y - 20, h.wrath > 0 ? 170 : h.id ? 150 : 120, h.wrath > 0 || h.id ? 0.95 : 0.85);
+  for (const s of shots) hole(s.x, s.y, 60, 0.8); for (const e of ens) if (e.elite || e.pack || e.type === 'boss') hole(e.x, e.y - 20, 80, 0.5); if (flash > 0 || lightning > 0) { x.fillStyle = `rgba(0,0,0,${min(1, max(flash, lightning) * 1.5)})`; x.fillRect(0, 0, W / 2, H / 2); }
+  g.imageSmoothingEnabled = false; g.drawImage(LITE.cv, 0, 0, W, H); g.drawImage(LITE.top, 0, 0, W, H);
+  // warm bloom on the sources and slanting shafts from the windows
+  ACC.forEach((a, k) => { const X = a[0] - cx; if (X > -80 && X < W + 80) glow(X, a[1], a[2] * 1.6, T.glowc ? T.glowc + '0.9)' : 'rgba(255,170,80,0.9)', 0.16 * a[3] * fk(k)); });
+  g.globalCompositeOperation = 'lighter'; for (const wx of T.wins) { const X = wx - cx; if (X < -160 || X > W + 160) continue; const a = 0.06 + 0.025 * sin(time * 0.6 + wx); g.fillStyle = (T.glowc || 'rgba(255,90,60,') + a + ')'; g.beginPath(); g.moveTo(X - 20, 46); g.lineTo(X + 20, 46); g.lineTo(X - 30, GY); g.lineTo(X - 110, GY); g.fill(); } g.globalCompositeOperation = 'source-over';
+}
+/* ---------- hooks ---------- */
+const mkHero0 = mkHero, advance0 = advance;
+mkHero = function (i) { const h = mkHero0(i); h.slot = i; h.id = SEL.pick[i] ?? i; return h; };
+advance = function () { if (state === 'title') return selOpen(); if (state === 'select') { if (!SEL.just && !twoP) selGo(); return; } advance0(); };
+addEventListener('keydown', e => { if (e.repeat || state !== 'select') return; if (SEL.just) { SEL.just = false; return; } selKey(e.code); });
+addEventListener('pointerup', () => { SEL.just = false; });
+{ const r0 = render; render = function () { if (state === 'select') drawSel(); else r0(); }; }
+{ const f0 = drawFrontFx; drawFrontFx = function (cx) { f0(cx); lightPass(cx); }; }

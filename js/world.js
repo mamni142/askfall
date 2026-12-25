@@ -1,25 +1,63 @@
-/* ---------- the three acts ---------- */
+/* ---------- the five acts ---------- */
 const RED = ['#050207', '#0b030a', '#14050e', '#1f0713', '#2e0918', '#440b1d', '#600e22', '#821426', '#a81c28', '#d2302a', '#f0602c', '#ffae5c', '#ffe8b4'];
 const MOOR = ['#020507', '#050b0e', '#091416', '#0e1f21', '#14302f', '#1c4340', '#275a53', '#357466', '#4a917a', '#6fb090', '#9ccfa8', '#d0ecc4', '#f4fbe2'];
 const BLUE = ['#020309', '#040712', '#070c1e', '#0a142e', '#0e1f44', '#142e5e', '#1c427c', '#28599e', '#3a7abc', '#58a2d8', '#8fd0f0', '#ccf0fc', '#f4fdff'];
-/* each act has a second accent colour (ac): warm lantern light on the moor, cyan soul-fire in the cathedral, violet in the crypt */
+const PLAG = ['#040502', '#0a0c05', '#12150a', '#1c200e', '#2a2f12', '#3c4218', '#52591f', '#6c7228', '#8a8e34', '#aaa846', '#c8c466', '#e4e09a', '#f8f6d4'];
+const FROST = ['#03040a', '#070a12', '#0c111c', '#121a28', '#1a2436', '#243248', '#32445c', '#445a74', '#5c7690', '#7e98b0', '#a8c0d2', '#d4e4ee', '#f6fbff'];
+/* The story in five places. The oath-sworn comes too late to Askfall and walks east: over the moor, through the drowned
+   lower town, up to the pass where the watch fled with the clapper of the great bell, back down to the cathedral and up
+   its bell tower, and at last down the stair under the bell, where the brother who prayed loudest holds the rope.
+   Every act has: key (stable name; the order in this table is the order of play, never test the index), sty (which
+   painter in this file draws it), a second accent colour (ac), a colour grade, the zones with their waves, a boss zone
+   last, and boss { key, name, sub, intro, after }. Waves may name any monster in EDEF; unknown names fall back (WFALL).
+   Every act names at least one monster of js/monsters.js, so that file's own mix (which goes by index) stays out. */
 const ACTS = [
-  { name: 'ASKHEDEN', sub: 'AKT I', len: 1700, amb: 0.68, ramp: MOOR, sky: 'storm', wins: [], lights: [[300, 196, 44, 0.8], [900, 196, 44, 0.8], [1480, 196, 44, 0.8]], rim: '#8fc4a8', fogc: ['#16302f', '#234a46', '#33645a'], rain: 'rgba(190,225,212,0.35)', drift: '#c22a2a', ruin: 1, glowc: 'rgba(120,210,170,',
-    ac: { rgb: '255,150,50', f: ['#b8480e', '#ff9a3a', '#ffe6a0'] },
-    zones: [{ x: 540, w: [[['husk', 3]], [['husk', 4]]] }, { x: 1180, w: [[['husk', 3], ['wraith', 1]], [['lancer', 1], ['husk', 3]]] }],
+  { key: 'moor', sty: 0, name: 'ASKHEDEN', sub: 'AKT I', len: 2000, amb: 0.68, ramp: MOOR, sky: 'storm', wins: [], lights: [[300, 196, 44, 0.8], [900, 196, 44, 0.8], [1480, 196, 44, 0.8]], rim: '#8fc4a8', fogc: ['#16302f', '#234a46', '#33645a'], rain: 'rgba(190,225,212,0.35)', drift: '#c22a2a', ruin: 1, glowc: 'rgba(120,210,170,',
+    ac: { rgb: '255,150,50', f: ['#b8480e', '#ff9a3a', '#ffe6a0'] }, grade: 'rgba(40,96,84,0.2)', pad: 0,
+    zones: [{ x: 540, w: [[['husk', 3]], [['husk', 4]]] }, { x: 1180, w: [[['husk', 3], ['wraith', 1]], [['lancer', 1], ['hund', 3]]] }, { x: 1720, boss: 1, w: [[['boss', 1]]] }],
+    boss: { key: 'hangman', name: 'HEDENS BÖDEL', sub: 'HAN SOM HÄNGDE DE SISTA LEVANDE',
+      intro: [['HEDENS BÖDEL', 'Ännu en som vill österut. Trädet har grenar kvar.'], ['HEDENS BÖDEL', 'Jag hängde dem för att de inte skulle resa sig. De reste sig ändå.']],
+      after: [['KLOCKAREN', 'Han gjorde det han trodde var barmhärtigt. Minns det, när du möter de andra.'], ['KLOCKAREN', 'Vägen till katedralen går genom nedre staden. Håll dig ovanför vattnet.']] },
     talk: [['KLOCKAREN', 'Du kom för sent, edsvuren. Askfall har redan brunnit.'], ['KLOCKAREN', 'Men klockan i katedralen har inte slagit sitt sista slag. Någon håller den tyst.'], ['KLOCKAREN', 'Gå österut över heden. De som reser sig ur askan minns inte längre vad de var.']],
     card: 'Solen dog över Askfall. Under den röda ringen reste sig de döda, och klockorna tystnade. Du svor en gång att skydda staden. Nu återstår bara eden, och svärdet.' },
-  { name: 'DEN RÖDA KATEDRALEN', sub: 'AKT II', len: 1900, amb: 0.36, ramp: RED, sky: 'eclipse', wins: [140, 350, 560, 770, 980, 1190, 1400, 1610], lights: [[452, 196, 46, 0.9], [868, 196, 40, 0.8], [1290, 196, 46, 0.9], [1720, 196, 40, 0.8]], rim: '#d2302a', fogc: ['#2e0a16', '#440e1c', '#5e1220'], rain: 'rgba(210,120,130,0.3)', drift: '#ffae5c', ruinFrom: 1500, glowc: 'rgba(255,60,30,',
-    ac: { rgb: '60,230,220', f: ['#0e7a8c', '#3fe0d8', '#e8fffa'] },
-    zones: [{ x: 520, w: [[['lancer', 2]], [['husk', 3], ['wraith', 2]]] }, { x: 1060, w: [[['brute', 1]], [['lancer', 2], ['wraith', 2]]] }, { x: 1560, w: [[['brute', 1], ['husk', 4]]] }],
+  { key: 'plague', sty: 3, name: 'DEN DRÄNKTA STADEN', sub: 'AKT II', len: 2300, amb: 0.6, ramp: PLAG, sky: 'miasma', wins: [], lights: [[300, 196, 44, 0.8], [820, 196, 44, 0.8], [1236, 196, 40, 0.8], [2200, 196, 44, 0.9]], rim: '#c8c466', fogc: ['#22260e', '#343a14', '#4a521c'], rain: 'rgba(200,205,140,0.3)', drift: '#c8d040', glowc: 'rgba(200,210,90,',
+    ac: { rgb: '215,235,90', f: ['#5a6a0e', '#c8e63a', '#f4ffb0'] }, grade: 'rgba(120,118,20,0.17)', pad: 0,
+    zones: [{ x: 520, w: [[['husk', 3]], [['hund', 2], ['hangd', 1]]] },
+      { x: 1060, w: [[['husk', 3], ['wraith', 1]], [['hund', 2], ['pest', 1]]] },
+      { x: 1640, w: [[['husk', 3], ['pest', 1]], [['hund', 3], ['hangd', 1]]] },
+      { x: 2040, boss: 1, w: [[['boss', 1]]] }],
+    boss: { key: 'doctor', name: 'PESTDOKTORN', sub: 'HAN SOM BEHÖLL SLUSSNYCKELN',
+      intro: [['PESTDOKTORN', 'Stilla. Febern går över när vattnet har stigit färdigt.'], ['PESTDOKTORN', 'Jag låste slussen själv. En dränkt stad smittar ingen.']],
+      after: [['KLOCKAREN', 'Nyckeln satt i hans bälte hela tiden. Nu sjunker vattnet, för de få som finns kvar att märka det.'], ['KLOCKAREN', 'Kläppen är uppe i passet, hos vakten. Klä dig varmt, edsvuren.']] },
+    talk: [['KLOCKAREN', 'De ringde pestklockan tills repet ruttnade. Sedan kom vattnet.'], ['KLOCKAREN', 'Vakten tog kläppen ur den stora klockan och flydde upp mot passet. Utan den är klockan stum.']],
+    card: 'När klockorna tystnade öppnade ingen slussarna. Nedre staden drunknade i sitt eget vatten, och pesten tog dem som floden lämnade kvar.' },
+  { key: 'fortress', sty: 4, name: 'FROSTFÄSTET', sub: 'AKT III', len: 2000, amb: 0.56, ramp: FROST, sky: 'storm', wins: [], lights: [[300, 196, 44, 0.8], [900, 196, 44, 0.9], [1480, 196, 44, 0.8]], rim: '#a8c0d2', fogc: ['#1a2436', '#2a3a50', '#3e5068'], rain: 'rgba(225,235,250,0.4)', drift: '#ffffff', glowc: 'rgba(255,130,70,',
+    ac: { rgb: '255,110,50', f: ['#8a1c0c', '#ff5a2a', '#ffd890'] }, grade: 'rgba(40,70,120,0.2)', pad: 2,
+    zones: [{ x: 520, w: [[['lancer', 2], ['garg', 1]], [['riddare', 1], ['husk', 3]]] },
+      { x: 1080, w: [[['garg', 2], ['lancer', 1]], [['bodel', 1], ['riddare', 1]]] },
+      { x: 1700, boss: 1, w: [[['boss', 1]]] }],
+    boss: { key: 'commandant', name: 'DEN FRUSNE KOMMENDANTEN', sub: 'HAN SOM VAKTAR TYSTNADEN',
+      intro: [['KOMMENDANTEN', 'Halt. Ingen passerar förrän avlösningen kommer.'], ['KOMMENDANTEN', 'Så länge klockan tiger ligger de döda stilla. Jag släpper den inte.']],
+      after: [['KLOCKAREN', 'Han höll sin post längre än någon bad honom om. Ta kläppen, den är tyngre än den ser ut.'], ['KLOCKAREN', 'Bär den ner till katedralen. Klockan väntar i tornet.']] },
+    talk: [['KLOCKAREN', 'De svor samma ed som du. Se vad kylan gjorde av den.'], ['KLOCKAREN', 'Kläppen ligger i kärntornet. Kommendanten släpper den inte, han tror att tystnaden håller de döda stilla.']],
+    card: 'Uppe i passet tände vakten sina vårdkasar och väntade på hjälp som aldrig kom. Elden brinner än. De som tände den gör det inte.' },
+  /* next round: tower { x, rise } and a climb zone before the boss zone (the bell-tower climb above the burning nave) */
+  { key: 'cathedral', sty: 1, name: 'DEN RÖDA KATEDRALEN', sub: 'AKT IV', len: 1900, amb: 0.36, ramp: RED, sky: 'eclipse', wins: [140, 350, 560, 770, 980, 1190, 1400, 1610], lights: [[452, 196, 46, 0.9], [868, 196, 40, 0.8], [1290, 196, 46, 0.9], [1720, 196, 40, 0.8]], rim: '#d2302a', fogc: ['#2e0a16', '#440e1c', '#5e1220'], rain: 'rgba(210,120,130,0.3)', drift: '#ffae5c', ruinFrom: 1500, glowc: 'rgba(255,60,30,',
+    ac: { rgb: '60,230,220', f: ['#0e7a8c', '#3fe0d8', '#e8fffa'] }, grade: 'rgba(150,24,10,0.16)', pad: 1,
+    zones: [{ x: 520, w: [[['lancer', 2]], [['husk', 3], ['wraith', 2]]] }, { x: 1060, w: [[['brute', 1]], [['riddare', 1], ['garg', 1], ['wraith', 2]]] }, { x: 1640, boss: 1, w: [[['boss', 1]]] }],
+    boss: { key: 'priest', name: 'ÖVERSTEPRÄSTEN', sub: 'HAN SOM LOVADE DEM LJUS',
+      intro: [['ÖVERSTEPRÄSTEN', 'Du bär järn in i Guds hus, edsvuren. Lägg ner det.'], ['ÖVERSTEPRÄSTEN', 'Vi bad om ljus och vi fick det. Det är inte min skuld att det brinner.']],
+      after: [['KLOCKAREN', 'Kläppen hänger där den ska, och ändå tiger klockan.'], ['KLOCKAREN', 'Repet löper ner genom tornet, ända ner i kryptan. Någon håller i det.']] },
     talk: [['KLOCKAREN', 'Här bad de om ljus när solen slocknade. Något annat svarade.'], ['KLOCKAREN', 'Din bror stod längst fram. Han bad högst av dem alla.']],
     card: 'Glaset i katedralen glöder ännu, fast ingen sol lyser genom det. Under valven vandrar de som en gång var församlingen.' },
-  { name: 'KRYPTAN UNDER KLOCKAN', sub: 'AKT III', len: 1300, amb: 0.46, ramp: BLUE, sky: 'none', wins: [150, 360, 570, 780, 990, 1200], lights: [[260, 196, 44, 0.8], [680, 196, 44, 0.8], [1100, 196, 44, 0.8]], rim: '#58a2d8', fogc: ['#0c1a38', '#142a56', '#1e3e74'], rain: null, drift: '#96d0e6', glowc: 'rgba(80,170,255,',
-    ac: { rgb: '170,100,255', f: ['#5a2a9a', '#b070ff', '#f0dcff'] },
-    zones: [{ x: 430, w: [[['wraith', 3]], [['lancer', 2], ['husk', 3]]] }, { x: 990, boss: 1, w: [[['boss', 1]]] }],
+  { key: 'crypt', sty: 2, name: 'KRYPTAN UNDER KLOCKAN', sub: 'AKT V', len: 1300, amb: 0.46, ramp: BLUE, sky: 'none', wins: [150, 360, 570, 780, 990, 1200], lights: [[260, 196, 44, 0.8], [680, 196, 44, 0.8], [1100, 196, 44, 0.8]], rim: '#58a2d8', fogc: ['#0c1a38', '#142a56', '#1e3e74'], rain: null, drift: '#96d0e6', glowc: 'rgba(80,170,255,',
+    ac: { rgb: '170,100,255', f: ['#5a2a9a', '#b070ff', '#f0dcff'] }, grade: 'rgba(24,56,150,0.22)', pad: 2,
+    zones: [{ x: 430, w: [[['wraith', 3]], [['riddare', 1], ['lancer', 1], ['hund', 2]]] }, { x: 990, boss: 1, w: [[['boss', 1]]] }],
+    boss: { key: 'brother', name: 'GRAVVAKTEN', sub: 'DEN SOM BAD OM LJUS' },
     talk: [['KLOCKAREN', 'Här nere vaktar han graven han själv grävde åt staden.'], ['KLOCKAREN', 'Jag kan inte följa dig längre. Slå klockan åt mig när det är över.']],
     card: 'Under klocktornet finns en trappa som ingen präst talade om. Kylan där nere kommer inte från stenen.' }];
-let T = null, L = 0, act = 0, sky, far, mid, hall, hc, fore, fog, topEdge;
+const WACT = key => ACTS.findIndex(a => a.key === key), WFALL = { hund: 'husk', riddare: 'lancer', hangd: 'husk', pest: 'lancer', garg: 'wraith', bodel: 'brute' };
+let T = null, L = 0, act = 0, WS = 0, sky, far, mid, hall, hc, fore, fog, topEdge;
 let ACC = [], WF = null; // accent light sources [[x,y,radius,strength]] and the live-world state
 const SPR = 74, BASE = 172, GSPR = {};
 const inWin = (dx, y, grow = 0) => { const a = abs(dx), hw = 23 + grow; if (y > BASE + grow || a > hw) return false; if (y >= SPR) return true; return (a + hw) ** 2 + (SPR - y) ** 2 <= (2 * hw) ** 2; };
@@ -47,9 +85,19 @@ const WWPAL = [
   { tint: '#28508e', [MWALL]: ['#030409', '#070b18', '#0b1226', '#101b38', '#17274c', '#213865'], [MSTONE]: ['#04050a', '#0e1424', '#1a243a', '#2a3854', '#425474', '#6680a0'], [MMOSS]: ['#040608', '#0c1418', '#142428', '#1e383a', '#2c5250', '#44766c'],
     [MGLS]: ['#040712', '#0e1f44', '#1c427c', '#3a7abc', '#8fd0f0', '#f4fdff'], [MGL2]: ['#040712', '#142e5e', '#28599e', '#58a2d8', '#ccf0fc', '#ffffff'], [MFARM]: ['#0a142e', '#0c1834', '#0e1f44', '#12274e', '#182f5c', '#ccf0fc'], [MMIDM]: ['#030510', '#050816', '#080c1e', '#0c1228', '#111a36', '#1a284c'],
     [MDRK]: ['#010206', '#02040a', '#040812', '#081020', '#0e1a34', '#16284c'], [MEARTH]: ['#02030a', '#060a14', '#0a1020', '#0f182e', '#16223e', '#203054'],
-    [MSKYM]: ['#020309', '#03050d', '#040712', '#060a18', '#070c1e', '#0a142e', '#0e1f44', '#142e5e', '#1c427c', '#28599e', '#8fd0f0', '#f4fdff'] }];
+    [MSKYM]: ['#020309', '#03050d', '#040712', '#060a18', '#070c1e', '#0a142e', '#0e1f44', '#142e5e', '#1c427c', '#28599e', '#8fd0f0', '#f4fdff'] },
+  /* the plague town: ochre plaster, green-grey stone, algae; MGLS is sulphur light, MGL2 is canal water */
+  { tint: '#5a5a22', [MWALL]: ['#070704', '#17160c', '#262414', '#3a361e', '#524b2a', '#70663a'], [MSTONE]: ['#070806', '#161a12', '#262c1e', '#3a422c', '#566040', '#7e8a5c'], [MMOSS]: ['#050804', '#0f1c08', '#1a300c', '#2a4a12', '#42701a', '#6a9e2a'],
+    [MGLS]: ['#0a0a04', '#3a3a08', '#7a7a10', '#c8c832', '#e8e870', '#f8f8c0'], [MGL2]: ['#030604', '#07100a', '#0d1b11', '#16291b', '#24402a', '#5c7c4c'], [MFARM]: ['#33360f', '#3a3d11', '#424514', '#4b4e17', '#56591b', '#f0ec80'], [MMIDM]: ['#0a0c06', '#10130a', '#171b0c', '#1f240f', '#2a3012', '#3c421a'],
+    [MDRK]: ['#020302', '#040603', '#080a05', '#0e1208', '#181e0c', '#283014'], [MEARTH]: ['#050604', '#0c0e08', '#14170c', '#1e2212', '#2a301a', '#3c4426'],
+    [MSKYM]: ['#12140a', '#1a1d0c', '#24270e', '#303310', '#3e4112', '#4e5016', '#60611a', '#767520', '#8e8c28', '#aaa432', '#dcd478', '#f6f2c0'] },
+  /* the fortress: slate and iron-grey stone, hoarfrost; MGLS is ice, MGL2 is snow */
+  { tint: '#5a6a80', [MWALL]: ['#05060a', '#0e1118', '#181d28', '#252c3a', '#363f50', '#4e596c'], [MSTONE]: ['#06070a', '#141920', '#242c36', '#384450', '#566676', '#8496a6'], [MMOSS]: ['#080a0c', '#1c2630', '#30404c', '#4c6270', '#7890a0', '#a8c0cc'],
+    [MGLS]: ['#0a1018', '#1c3448', '#346080', '#5c94b4', '#a0d0e4', '#e8f8ff'], [MGL2]: ['#1a2230', '#56667c', '#8494aa', '#b0bece', '#d6e0ea', '#ffffff'], [MFARM]: ['#1c2430', '#222c3a', '#2a3644', '#34424f', '#40505e', '#ff8a4a'], [MMIDM]: ['#080a10', '#0d1118', '#131822', '#1a212e', '#242e3c', '#364252'],
+    [MDRK]: ['#020305', '#040609', '#070a10', '#0c1018', '#141a24', '#222c3a'], [MEARTH]: ['#06080c', '#10141c', '#1a2029', '#262e3a', '#36404e', '#4c5868'],
+    [MSKYM]: ['#05070c', '#080b12', '#0b0f18', '#0f141f', '#141a27', '#1a2230', '#222c3c', '#2c384a', '#38465a', '#48586c', '#c8d4e0', '#f4f8ff'] }];
 function buildPal(i) {
-  const P = WWPAL[i], AC = ACTS[i].ac, cs = new Array(MNCOL).fill('#ff00ff'), lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const P = WWPAL[i], AC = T.ac, cs = new Array(MNCOL).fill('#ff00ff'), lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
   for (const k in WWMAT) WWMAT[k].forEach((c, t) => cs[+k + t] = w_mixc(c, P.tint, +k === MBLO || +k === MGOLDM || +k === MWAX ? 0.05 : 0.15));
   for (const k in P) if (k !== 'tint') P[k].forEach((c, t) => cs[+k + t] = c);
   ['#0a0604', w_mixc(AC.f[0], '#000000', 0.5), AC.f[0], AC.f[1], w_mixc(AC.f[1], AC.f[2], 0.5), AC.f[2]].forEach((c, t) => cs[MFIRE + t] = c);
@@ -169,7 +217,7 @@ function w_deadTree(B, x, yb, h, sd, m = MWOOD, wd0 = 5, o = {}) {
 
 /* ---------- parallax layers: flat tone bands, hazier and lighter the farther away ---------- */
 function bSky(i) {
-  if (ACTS[i].sky === 'none') return null; const B = WPB(W, H), EX = 318, EY = 78, ER = 30;
+  if (T.sky === 'none') return null; if (i > 2) return WLV[i].sky(); const B = WPB(W, H), EX = 318, EY = 78, ER = 30;
   if (i === 0) B.f(0, 0, W, H, (x, y) => { const d = hypot(x - 340, y - 64), cl = fbm(x * 0.011 + 3, y * 0.045), c2 = fbm(x * 0.03 + 9, y * 0.11);
     if (d < 13 && cl + c2 * 0.3 < 0.74) return MSKYM + (hypot(x - 336, y - 60) < 2.6 || hypot(x - 345, y - 69) < 2 || hypot(x - 334, y - 69) < 1.5 || hypot(x - 344, y - 58) < 1.2 ? 9 : (x - 340) - (y - 64) > -5 ? 11 : 10);
     return MSKYM + clamp(floor((0.2 + 0.52 * (y / 215) + (cl - 0.5) * 0.85 + (c2 - 0.5) * 0.16 + (d < 24 ? 0.2 : d < 40 ? 0.12 : d < 62 ? 0.06 : 0) + (y > 196 ? 0.08 : 0)) * 10), 0, 9); });
@@ -179,6 +227,7 @@ function bSky(i) {
   return B.cv();
 }
 function bFar(i) {
+  if (i > 2) return WLV[i].far();
   const w = 560, B = WPB(w, H), h1 = new Float32Array(w).fill(H), h2 = new Float32Array(w).fill(H), lit = [];
   const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; }, per = (x, f, s) => sin(x / w * 6.283 * f + s);
   for (let k = 0; k < (i === 0 ? 5 : 12); k++) { const cx = hash(k, 21 + i) * w, tw = 9 + hash(k, 22) * 16, th = (i === 0 ? 50 : 80) + hash(k, 23 + i) * 80, roof = 24 + hash(k, 24) * 40;
@@ -197,6 +246,7 @@ function bFar(i) {
   return B.cv();
 }
 function bMid(i) {
+  if (i > 2) return WLV[i].mid();
   const w = 720, B = WPB(w, H), m = MMIDM, gy = x => 207 + round(sin(x / w * 6.283 * 3) * 2 + sin(x / w * 6.283 * 7 + 1) * 1.5);
   const arcade = (x0, n, top, span, pw, brk) => { const x1 = x0 + n * span + pw, yd = top - 12; B.r(x0, yd, x1 - x0, 216 - yd, m + 3); B.r(x0 - 2, yd - 3, x1 - x0 + 4, 3, m + 3);
     for (let k = 0; k < n; k++) { const cx = x0 + pw + k * span + (span - pw) / 2, r = (span - pw) / 2; B.f(floor(cx - r), top - 8, round(cx + r), 216, (x, y) => y > top + r * 0.9 || ((x - cx) / r) ** 2 + ((y - top - r * 0.9) / (r * 0.9 + 4)) ** 2 < 1 ? -2 : -1); }
@@ -215,6 +265,7 @@ function bMid(i) {
   return B.cv();
 }
 function bFore(i) {
+  if (i > 2) return WLV[i].fore();
   const w = 1400, B = WPB(w, H), m = MDRK;
   for (const [tx, lean] of [[70, 0.25], [700, -0.2], [1250, 0.2]]) { for (let y = 0; y < H; y++) { const ww = i === 2 ? 26 + (y < 30 ? (30 - y) * 0.5 : y > 236 ? (y - 236) * 0.5 : 0) : 22 + (y / H) * 14 + sin(y * 0.11) * 3, ox = i === 2 ? tx : tx + sin(y * 0.03) * 8 + (H - y) * lean * 0.3; B.row(ox - ww / 2, ox + ww / 2, y, m + 2); }
     if (i < 2) for (const [bx, by, a, ln, wd] of [[tx + 16, 80, -0.5, 46, 6], [tx - 12, 50, -2.3, 40, 5], [tx + 12, 20, -0.2, 52, 5]]) { const br = (px, py, an, len, wdd, d) => { const ex = px + cos(an) * len, ey = py + sin(an) * len; B.l(px, py, ex, ey, m + 2, max(1, round(wdd))); if (len > 6) { br(ex, ey, an - 0.2 - hash(px + d, py) * 0.6, len * 0.74, max(1, wdd - 1), d + 1); br(ex, ey, an + 0.25 + hash(py, px + d) * 0.6, len * 0.7, max(1, wdd - 1), d + 1); } }; br(bx, by, a, ln, wd, 0); } }
@@ -455,6 +506,15 @@ function bDecor(C) {
     const S = w_grave(kind, kind === 1 || kind === 2 ? w + 4 : w, kind === 4 ? h * 0.8 | 0 : h, k * 13 + i); HB.put(S, x - (S.w >> 1), GY - S.h + 2, false, ln); perch.push([x + round(ln * h) + 1, GY - S.h + 3]); if (hash(k, 95) < 0.4) { HB.r(x - 8, GY - 1, 5, 1, MEARTH + 3); HB.r(x - 7, GY - 2, 3, 1, MEARTH + 4); } }
   for (let x = 150; x < L - 130; x += 120 + floor(hash(x, 14) * 90)) { if (lightAt(x) || res(x) || slots.some(s => abs(s.x - x) < 26 && (s.kind === 'impale' || s.kind === 'sarc' || s.kind === 'cairn'))) continue; const n = 3 + floor(hash(x, 15) * 3); HB.r(x - 6, GY - 1, 6 + n * 4, 1, MWAX + 2); HB.r(x - 4, GY - 1, 3, 1, MWAX + 3); for (let q = 0; q < n; q++) cand(x - 4 + q * 4 + (q % 2), GY, 2 + floor(hash(x, q) * 6)); glow(x + n, GY - 6, 24, 0.4); }
   /* braziers under the fires, and the gate out */
+  wGateFires(HB, F);
+  if (i === 2) for (const wx of T.wins) for (const sg of [-1, 1]) for (let r = 0; r < 3; r++) { const x = wx + sg * 62, y = 61 + r * 20, h = hash(wx + sg, r); if (x < 30 || x > L - 30) continue; // what lies in the burial slots
+    if (h < 0.36) HB.put(obj(40, 12, S => { w_skull(S, 1, 2, 6, 1); S.r(8, 8, 26, 1, MBONE + 2); for (let q = 0; q < 5; q++) { S.r(10 + q * 2, 5, 1, 3, MBONE + 3); S.p(10 + q * 2, 4, MBONE + 4); } w_bone(S, 22, 7, 36, 8, 2); w_bone(S, 21, 9, 34, 9, 2); S.r(19, 6, 3, 2, MBONE + 3); S.f(0, 10, 40, 12, () => -2); S.edge(MWALL); }), x - 19, y + 3);
+    else if (h < 0.58) { w_skull(HB, x - 12, y + 5, 7, 0, 1); w_skull(HB, x - 5, y + 5, 7, 1); w_skull(HB, x - 9, y - 1, 6, 0, 1); w_skull(HB, x + 3, y + 5, 7, 0, 1); cand(x + 13, y + 13, 4); glow(x + 13, y + 6, 14, 0.25); }
+    else if (h < 0.74) HB.put(obj(34, 11, S => { S.r(1, 3, 32, 7, MWOOD + 2); S.r(1, 3, 32, 1, MWOOD + 4); S.r(1, 9, 32, 1, MWOOD + 1); for (const q of [6, 16, 26]) { S.r(q, 3, 2, 7, MIRON + 2); S.p(q, 4, MIRON + 5); } S.r(29, 5, 3, 3, MGOLDM + 3); S.edge(MWALL); }), x - 17, y + 3);
+    else if (h < 0.86) F.eyes.push({ x: x + round((h - 0.8) * 100), y: y + 7, p: h * 40 }); }
+}
+
+function wGateFires(HB, F) { const obj = (w, h, fn) => { const S = WPB(w, h); fn(S); return S; };
   for (const [bx] of T.lights) HB.put(obj(21, 22, S => { S.r(2, 3, 17, 1, MIRON + 4); S.p(18, 3, MIRON + 5); S.r(3, 4, 15, 1, MIRON + 3); S.r(4, 5, 13, 2, MIRON + 2); for (let q = 5; q < 16; q += 3) S.r(q, 5, 1, 2, MFIRE + 2); S.r(6, 7, 9, 1, MIRON + 2); S.r(8, 8, 5, 1, MIRON + 1); S.r(4, 2, 13, 1, MFIRE + 1); S.p(7, 2, MFIRE + 3); S.p(12, 2, MFIRE + 3);
     S.r(9, 9, 3, 4, MIRON + 2); S.r(10, 9, 1, 4, MIRON + 4); S.r(8, 11, 5, 1, MIRON + 3); S.l(10, 13, 4, 20, MIRON + 2); S.l(10, 13, 16, 20, MIRON + 4); S.r(10, 13, 1, 8, MIRON + 3); S.r(6, 17, 9, 1, MIRON + 2); S.r(3, 20, 3, 1, MIRON + 3); S.r(15, 20, 3, 1, MIRON + 4); S.edge(); }), bx - 10, 193);
   { const gx = L - 46; for (let y = 0; y < 78; y++) { const hw = y < 22 ? round(sqrt(max(0, 400 - (20 - min(20, y)) ** 2)) * 0.9) : 18, yy = GY - 78 + y, jt = y > 20 && y % 9 === 0; if (y < 2) { HB.r(gx - hw - 5, yy, hw * 2 + 10, 1, MSTONE); continue; }
@@ -462,11 +522,6 @@ function bDecor(C) {
       if (y < 22) for (let px = gx - hw - 5; px < gx + hw + 5; px++) if (HB.g(px, yy - 1) !== MWALL && abs(px - gx) < hw + 5 && hypot(px - gx, (y - 20) / 0.9) > 19.5) HB.p(px, yy, MSTONE + (px > gx ? 4 : (px + y) % 9 === 0 ? 1 : 3)); }
     HB.r(gx - 6, GY - 90, 13, 13, MSTONE + 3); HB.r(gx - 6, GY - 90, 13, 1, MSTONE + 5); HB.r(gx - 7, GY - 90, 1, 13, MSTONE); HB.r(gx + 7, GY - 90, 1, 13, MSTONE); HB.r(gx - 6, GY - 78, 13, 1, MSTONE + 1); w_skull(HB, gx - 4, GY - 88, 9);
     HB.r(gx - 27, GY - 3, 54, 3, MSTONE + 3); HB.r(gx - 27, GY - 3, 54, 1, MSTONE + 5); HB.r(gx - 28, GY - 3, 1, 3, MSTONE); HB.r(gx + 27, GY - 3, 1, 3, MSTONE); F.eyes.push({ x: gx - 6, y: GY - 34, p: 1.7 }, { x: gx + 8, y: GY - 22, p: 4.1 }); }
-  if (i === 2) for (const wx of T.wins) for (const sg of [-1, 1]) for (let r = 0; r < 3; r++) { const x = wx + sg * 62, y = 61 + r * 20, h = hash(wx + sg, r); if (x < 30 || x > L - 30) continue; // what lies in the burial slots
-    if (h < 0.36) HB.put(obj(40, 12, S => { w_skull(S, 1, 2, 6, 1); S.r(8, 8, 26, 1, MBONE + 2); for (let q = 0; q < 5; q++) { S.r(10 + q * 2, 5, 1, 3, MBONE + 3); S.p(10 + q * 2, 4, MBONE + 4); } w_bone(S, 22, 7, 36, 8, 2); w_bone(S, 21, 9, 34, 9, 2); S.r(19, 6, 3, 2, MBONE + 3); S.f(0, 10, 40, 12, () => -2); S.edge(MWALL); }), x - 19, y + 3);
-    else if (h < 0.58) { w_skull(HB, x - 12, y + 5, 7, 0, 1); w_skull(HB, x - 5, y + 5, 7, 1); w_skull(HB, x - 9, y - 1, 6, 0, 1); w_skull(HB, x + 3, y + 5, 7, 0, 1); cand(x + 13, y + 13, 4); glow(x + 13, y + 6, 14, 0.25); }
-    else if (h < 0.74) HB.put(obj(34, 11, S => { S.r(1, 3, 32, 7, MWOOD + 2); S.r(1, 3, 32, 1, MWOOD + 4); S.r(1, 9, 32, 1, MWOOD + 1); for (const q of [6, 16, 26]) { S.r(q, 3, 2, 7, MIRON + 2); S.p(q, 4, MIRON + 5); } S.r(29, 5, 3, 3, MGOLDM + 3); S.edge(MWALL); }), x - 17, y + 3);
-    else if (h < 0.86) F.eyes.push({ x: x + round((h - 0.8) * 100), y: y + 7, p: h * 40 }); }
 }
 
 /* ---------- breakable props and platform slabs, baked as sprites ---------- */
@@ -494,24 +549,30 @@ function bPlat(q, i) {
   for (let x = 0; x < w; x++) { const jt = hash(floor(x / 3) + q.x, 5) < 0.14 && x % 3 === 0 && x > 2 && x < w - 3; S.p(x + 1, 0, MSTONE + 5); S.p(x + 1, 1, MSTONE + 4); S.r(x + 1, 2, 1, 3, MSTONE + (jt ? 1 : x > w - 4 ? 4 : 3)); S.p(x + 1, 5, MSTONE + 1); if (x % 9 > 2 && x % 9 < 6) S.r(x + 1, 6, 1, 2 + ((x * 7) % 3), MSTONE + (x % 9 === 5 ? 3 : 2)); }
   S.r(0, 0, 1, 6, MSTONE); S.r(w + 1, 0, 1, 6, MSTONE); for (const sx of [3, w - 4]) { S.r(sx, 0, 3, 2, MIRON + 3); S.p(sx + 2, 0, MIRON + 5); S.p(sx + 1, 1, MIRON); }
   for (let k = 0; k < 2 + w / 22; k++) { const x = 3 + floor(hash(q.x, k + 20) * (w - 5)), ln = 3 + floor(hash(k, q.x + 21) ** 2 * 13); S.r(x - 1, 0, 3, 1, MBLO + 3); S.r(x, 1, 1, ln, MBLO + 2); S.r(x, 1, 1, min(3, ln), MBLO + 3); S.p(x, 1 + ln, MBLO + 4); if (k === 0) S.r(x + 1, 1, 1, ln >> 1, MBLO + 1); }
-  if (i === 0) for (let x = 2; x < w - 1; x++) if (hash(x, q.x + 30) < 0.3) { S.p(x, 0, MMOSS + 4); if (hash(x, q.x) < 0.4) S.r(x, 1, 1, 1 + floor(hash(x, 31) * 3), MMOSS + 2); }
+  if (q.wood) { for (let x = 0; x < w; x++) { const pl = x % 11 === 10; S.p(x + 1, 0, MWOOD + 5); S.p(x + 1, 1, MWOOD + 4); S.r(x + 1, 2, 1, 2, MWOOD + (pl ? 1 : x > w - 4 ? 4 : 3)); S.p(x + 1, 4, MWOOD + 2); S.p(x + 1, 5, MWOOD + 1); if (x % 11 === 4) S.p(x + 1, 2, MIRON + 4); } for (const sx of [1, w - 5]) { S.r(sx, 6, 6, 3, MSTONE + 3); S.r(sx, 6, 6, 1, MSTONE + 4); S.r(sx + 1, 9, 4, 3, MSTONE + 2); S.r(sx + 2, 12, 2, 2, MSTONE + 1); S.p(sx + 5, 6, MSTONE + 5); } S.r(0, 0, 1, 6, MWOOD); S.r(w + 1, 0, 1, 6, MWOOD); return S.cv(); }
+  if (q.boat) return WLV[3].boat(q);
+  if (i === 4) for (let x = 0; x < w + 2; x++) { const hh = 1 + (hash(x >> 2, q.x + 30) < 0.5 ? 1 : 0); S.r(x, 0, 1, hh, MGL2 + (x > w - 6 ? 5 : 4)); S.p(x, hh, MGL2 + 2); if (hash(x, q.x + 31) < 0.16) { const ln = 2 + floor(hash(x, 32) * 6); S.r(x, 6, 1, ln, MGLS + 4); S.p(x, 6 + ln, MGLS + 5); } }
+  if (i === 0 || i === 3) for (let x = 2; x < w - 1; x++) if (hash(x, q.x + 30) < 0.3) { S.p(x, 0, MMOSS + 4); if (hash(x, q.x) < 0.4) S.r(x, 1, 1, 1 + floor(hash(x, 31) * 3), MMOSS + 2); }
   return S.cv();
 }
 
-function buildAct(i) {
-  act = i; T = ACTS[i]; L = T.len; ACC = []; buildPal(i);
-  const hasW = T.wins.length > 0, goldC = i !== 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6'][i];
+function buildAct(ai) {
+  /* boot.js builds "act 1" behind the title and means the cathedral; the acts are found by key now */
+  if (ai === 1 && typeof state !== 'undefined' && state === 'title') ai = WACT('cathedral');
+  act = ai; T = ACTS[ai]; L = T.len; ACC = []; const i = WS = T.sty, V = WLV[i] || null; buildPal(i); WX = null;
+  const hasW = T.wins.length > 0, goldC = i !== 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6', '#8a9a3a', '#cfe6f4'][i];
   const F = { cand: [], gl: [], sc: [], cages: [], crows: [], rats: [], eyes: [], drips: [], drops: [], wisps: [], mist: [], ratT: 3, lp: 0, bolt: null, wisp: null, ps: new Map(), spr: {} };
 
   /* ---- layout first: platforms in hop-able groups, traps, so the decoration can react to them ---- */
   soak = new Float32Array(L); mists = []; beams = []; plats = []; traps = []; rocks = []; rockT = 5;
-  { let x = 290; const add = (px, hi, w) => { if (px < L - 175) plats.push({ x: round(px), y: hi ? GY - 86 : GY - 44, w }); };
+  if (V && V.layout) V.layout(); else { let x = 290; const add = (px, hi, w) => { if (px < L - 175) plats.push({ x: round(px), y: hi ? GY - 86 : GY - 44, w }); };
     while (x < L - 220) { const r = random(), w0 = 44 + floor(random() * 22);
       if (r < 0.28) { add(x, 0, w0 + 8); x += rnd(150, 200); }
       else if (r < 0.6) { add(x, 0, w0); add(x + rnd(56, 72), 1, 40); x += rnd(190, 240); }
       else if (r < 0.84) { const s = rnd(58, 68); add(x, 0, w0); add(x + s, 1, 44); add(x + s * 2, 0, w0); x += s * 2 + rnd(130, 170); }
       else { const s = rnd(56, 66), s2 = rnd(70, 82); add(x, 0, w0); add(x + s, 1, 38); add(x + s + s2, 1, 38); add(x + s * 2 + s2, 0, w0); x += s * 2 + s2 + rnd(130, 170); } } }
-  for (let x = 380; x < L - 160; x += rnd(190, 300)) { let tx = round(x); if (T.lights.some(l => abs(l[0] - tx) < 28)) tx += 44; const type = random() < 0.35 ? 'thorn' : 'spike'; traps.push({ x: tx, type, ph: 0, t: 0 }); if (type === 'spike' && random() < 0.25 && tx + 30 < L - 160) traps.push({ x: tx + 30, type: 'spike', ph: 0, t: 0 }); }
+  for (let x = 380; x < L - 160; x += rnd(190, 300)) { let tx  = round(x); if (T.lights.some(l => abs(l[0] - tx) < 28)) tx += 44; const type = random() < 0.35 ? 'thorn' : 'spike'; traps.push({ x: tx, type, ph: 0, t: 0 }); if (type === 'spike' && random() < 0.25 && tx + 30 < L - 160) traps.push({ x: tx + 30, type: 'spike', ph: 0, t: 0 }); }
+  if (T.tower) { const a = T.tower.x - 250; plats = plats.filter(q => q.x + q.w / 2 < a - 20); traps = traps.filter(t => t.x < a - 30); }
   const landY = (x, y0) => { let ye = GY; for (const q of plats) if (abs(x - q.x) < q.w / 2 && q.y > y0 && q.y < ye) ye = q.y; return ye; };
 
   /* ---- the layers behind ---- */
@@ -519,7 +580,8 @@ function buildAct(i) {
 
   /* ---- playfield wall: where it stands, its pillars, its windows, and the free slots between them ---- */
   topEdge = new Float32Array(L);
-  for (let x = 0; x < L; x++) { let k = T.ruin ? 1 - clamp((fbm(x * 0.007, 5) - 0.42) * 5, 0, 1) * 0.86 : T.ruinFrom ? clamp((x - T.ruinFrom) / 330, 0, 1) ** 1.3 * 0.72 : 0; topEdge[x] = k <= 0 ? -5 : min(GY, floor((k * 208 + (fbm(x * 0.05, 2) - 0.5) * 50 * k) / 12) * 12 + (hash(floor(x / 9), 5) < 0.5 ? 0 : 6)); }
+  if (!V) for (let x = 0; x < L; x++) { let k = T.ruin ? 1 - clamp((fbm(x * 0.007, 5) - 0.42) * 5, 0, 1) * 0.86 : T.ruinFrom ? clamp((x - T.ruinFrom) / 330, 0, 1) ** 1.3 * 0.72 : 0; topEdge[x] = k <= 0 ? -5 : min(GY, floor((k * 208 + (fbm(x * 0.05, 2) - 0.5) * 50 * k) / 12) * 12 + (hash(floor(x / 9), 5) < 0.5 ? 0 : 6)); }
+  if (T.tower) for (let x = T.tower.x - 262; x < L; x++) topEdge[x] = -5; // the bell tower stands whole at the east end
   const wall = (x, y) => x >= 2 && x < L - 2 && topEdge[floor(x)] <= y && topEdge[floor(x) - 2] <= y && topEdge[floor(x) + 2] <= y;
   const PILS = []; if (hasW) { PILS.push(T.wins[0] - 105); for (const wx of T.wins) PILS.push(wx + 105); } else for (let x = 35; x < L; x += 210) PILS.push(x + floor(hash(x, 8) * 60));
   const RES = i === 0 ? [[392, 472], [706, 846], [1040, 1196], [1370, 1414]] : i === 1 ? [[640, 770]] : [];
@@ -527,22 +589,22 @@ function buildAct(i) {
   const HOLES = [], ROSE = i === 1 ? { 2: 1, 5: 1 } : {}, nw = x => { let b = 999; for (const cx of T.wins) if (abs(x - cx) < abs(b)) b = x - cx; return b; };
   if (i === 0) for (let x = 60; x < L - 90; x += 12) { let ok = !PILS.some(p => abs(p - x) < 30) && !HOLES.some(h => abs(h - x) < 90); for (let d = -18; d <= 18 && ok; d += 3) if (topEdge[x + d] > 44) ok = false; if (ok) HOLES.push(x); }
   const slots = [], KIND = [['sconce', 'impale', 'niche', 'sconce', 'cage', 'niche', 'sconce', 'web'], ['sconce', 'cage', 'niche', 'impale', 'sconce', 'chain', 'niche', 'sconce'], ['sconce', 'sarc', 'niche', 'sconce', 'chain', 'sarc', 'niche', 'cage']][i];
-  { const xs = []; if (hasW) for (const wx of T.wins) xs.push(wx - 61, wx + 61); else for (let x = 96; x < L - 120; x += 84 + floor(hash(x, 3) * 40)) if (!PILS.some(p => abs(p - x) < 30)) xs.push(x);
-    xs.forEach((x, n) => { if (x < 40 || x > L - 112 || HOLES.some(h => abs(h - x) < 28)) return; let kind = KIND[n % 8]; const nearL = d => T.lights.some(l => abs(l[0] - x) < d);
+  if (!V) { const xs = []; if (hasW) for (const wx of T.wins) xs.push(wx - 61, wx + 61); else for (let x = 96; x < L - 120; x += 84 + floor(hash(x, 3) * 40)) if (!PILS.some(p => abs(p - x) < 30)) xs.push(x);
+    xs.forEach((x, n) => { if (x < 40 || x > L - 112 || (T.tower && x > T.tower.x - 290) || HOLES.some(h => abs(h - x) < 28)) return; let kind = KIND[n % 8]; const nearL = d => T.lights.some(l => abs(l[0] - x) < d);
       if (RES.some(r => x > r[0] - 18 && x < r[1] + 18)) return;
       if (kind === 'sconce' && nearL(40)) kind = 'niche'; if (kind === 'sconce' && !wall(x, 126)) kind = i === 0 ? 'post' : 'niche'; if (kind === 'niche' && !wall(x, 116)) kind = i === 0 ? 'cairn' : 'impale'; if ((kind === 'cage' || kind === 'chain') && !wall(x, 44)) kind = i === 0 ? 'gibbet' : 'impale'; if (kind === 'web' && !wall(x, 150)) kind = i === 0 ? 'cairn' : 'impale'; if (kind !== 'sconce' && kind !== 'niche' && kind !== 'web' && kind !== 'cage' && kind !== 'chain' && nearL(30)) return;
       slots.push({ x, kind, n }); if (kind === 'sconce') ACC.push([x, 146, 30, 0.75]); if (kind === 'post') ACC.push([x + 10, GY - 50, 34, 0.8]); }); }
   const HB = WPB(L, H), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES };
-  bWall(C); bDecor(C);
+  if (V) V.hall(C); else { bWall(C); bDecor(C); if (T.tower) wTowerBase(C); }
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
-  { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r - 2 || (d < r && (x + y) & 1)) VM[y * L + x] = v; } };
+  { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
     for (const [ax, ay, r] of ACC) st(ax, ay, r * 1.4, 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); }
   fore = bFore(i);
 
   /* ---- breakable props ---- */
-  props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || traps.some(t => abs(t.x - x) < 20)) continue; const r = random(), type = r < 0.4 ? 'urn' : r < (i === 2 ? 0.72 : 0.62) ? 'coffin' : r < 0.87 ? 'statue' : 'pillar', P = PDEF[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
+  props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || traps.some(t => abs(t.x - x) < 20) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), type = r < 0.4 ? 'urn' : r < (i === 2 ? 0.72 : 0.62) ? 'coffin' : r < 0.87 ? 'statue' : 'pillar', P = PDEF[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
   F.pspr = bProps(i); for (const q of plats) F.ps.set(q, bPlat(q, i));
   fog = paint(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
 
@@ -551,13 +613,14 @@ function buildAct(i) {
     for (const k in WCROW) F.spr[k] = two(WCROW[k], MIRON); F.spr.rat = WRAT.map(r => two(r, MRAG)); }
   F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? 0.95 : 0.5) : -1; }, T.fogc);
   for (let k = 0; k < 7; k++) F.mist.push({ x: rnd(-100, W + 100), y: GY - 6 - rnd(0, 46), v: rnd(5, 16) * (k % 2 ? 1 : -1), a: rnd(0.16, 0.34), s: k % 3 === 0 ? 2 : 1 });
-  if (i < 2) { for (let x = 210; x < L - 150; x += 46) { const te = topEdge[floor(x)]; if (te > 96 && te < 186 && abs(topEdge[floor(x) + 4] - te) < 1 && hash(x, 31) < 0.5) perch.push([x + 2, te]); } for (const q of plats) if (hash(q.x, 32) < 0.4) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.6), q.y]); }
+  if (i !== 2) { for (let x = 210; x < L - 150; x += 46) { const te = topEdge[floor(x)]; if (te > 96 && te < 186 && abs(topEdge[floor(x) + 4] - te) < 1 && hash(x, 31) < 0.5) perch.push([x + 2, te]); } for (const q of plats) if (hash(q.x, 32) < 0.4) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.6), q.y]); }
   else { perch.length = 0; for (const q of plats) if (hash(q.x, 32) < 0.7) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.5), q.y + 7]); }
   perch.sort((a, b) => hash(a[0], 38) - hash(b[0], 38));
   for (const [px, py] of perch) if (px > 190 && F.crows.length < 16 && !F.crows.some(c => abs(c.hx - px) < 14)) F.crows.push({ x: px, y: py, hx: px, hy: py, st: 0, t: 0, vx: 0, vy: 0, f: hash(px, 34) < 0.5 ? 1 : -1, p: hash(px, 35) * 6, bat: i === 2, ht: rnd(1, 6), hp: 0, hd: 1 });
   for (const q of plats) if (hash(q.x, 36) < 0.55) { const dx = q.x + round((hash(q.x, 37) - 0.5) * (q.w - 10)); F.drips.push({ x: dx, y: q.y + 7, c: DC, lo: 1.5, hi: 6, t: rnd(0, 5), ye: landY(dx, q.y + 8) }); }
-  for (let k = 0, n = i === 2 ? 8 : 4; k < n; k++) F.wisps.push({ x: 160 + (L - 320) * (k + 0.5) / n + rnd(-40, 40), y: i === 0 ? GY - rnd(14, 40) : rnd(70, 160), p: rnd(0, 6), s: rnd(0.35, 0.7) });
-  WF = F;
+  for (let k = 0, n = i === 2 ? 8 : 4; k < n; k++) F.wisps.push({ x: 160 + (L - 320) * (k + 0.5) / n + rnd(-40, 40), y: i === 0 || i === 3 ? GY - rnd(14, 40) : rnd(70, 160), p: rnd(0, 6), s: rnd(0.35, 0.7) });
+  if (V && V.live) V.live(F, C);
+  WF = F; if (T.tower) wTowerInit(); if (T.flood) wFloodInit();
 }
 
 /* ---------- breakable props ---------- */
@@ -573,13 +636,13 @@ const GOLD = '255,200,90';
 function w_sway(s, X, Y, sa) { const h = s.height, w = s.width; if (abs(sa) * h < 0.5) { g.drawImage(s, X, Y); return; } let y0 = 0; while (y0 < h) { const o = round(sa * y0); let y1 = y0 + 1; while (y1 < h && round(sa * y1) === o) y1++; g.drawImage(s, 0, y0, w, y1 - y0, X + o, Y + y0, w, y1 - y0); y0 = y1; } }
 /* hooks called by game.js: updWorld once per update, drawBackFx behind characters, drawFrontFx in front (screen x = world x - cx) */
 function updWorld(dt) {
-  const F = WF; if (!F || !T || !(dt > 0)) return; const mx = camX + W / 2;
+  const F = WF; if (!F || !T || !(dt > 0)) return; const mx = camX + W / 2; wMech(dt);
   for (const c of F.crows) {
     if (c.st === 0) { let fled = false; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - c.x) < 62 && abs(h.y - 18 - c.y) < 120) { c.st = 1; c.t = 0; c.f = h.x < c.x ? 1 : -1; c.vx = c.f * rnd(45, 95); c.vy = c.bat ? rnd(10, 40) : -rnd(40, 80); for (let k = 0; k < 3; k++) part(c.x + rnd(-3, 3), c.y - 3, rnd(-20, 20), rnd(-10, 25), rnd(0.7, 1.3), k ? '#0a0a12' : T.ramp[5], { g: 50 }); if (!c.bat && typeof tone === 'function') tone(rnd(480, 560), 300, 0.13, 0.05, 'sawtooth'); fled = true; break; }
       if (!fled && !c.bat) { if (c.hp > 0) { c.hp -= dt; c.x += c.hd * 16 * dt; if (c.hp <= 0) c.x = round(c.x); } else if ((c.ht -= dt) <= 0) { c.ht = rnd(2, 7); c.hd = c.x - c.hx > 4 ? -1 : c.x - c.hx < -4 ? 1 : random() < 0.5 ? 1 : -1; if (random() < 0.6) { c.hp = 0.2; c.f = c.hd; } else c.f = -c.f; } } }
     else if (c.st === 1) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; if (c.bat) c.vy += (sin(c.t * 9 + c.p) * 260 - (c.y > 60 ? 70 : 0)) * dt; else c.vy -= 70 * dt; if (c.y < -24 || c.t > 5 || abs(c.x - mx) > W / 2 + 60) { c.st = 2; c.t = rnd(14, 28); } }
     else { c.t -= dt; if (c.t <= 0 && abs(c.hx - mx) > W / 2 + 50) { c.st = 0; c.x = c.hx; c.y = c.hy; c.hp = 0; } } }
-  F.ratT -= dt; if (F.ratT <= 0) { F.ratT = rnd(3, 8); if (F.rats.length < 2) { const d = random() < 0.5 ? 1 : -1; F.rats.push({ x: camX + (d > 0 ? -14 : W + 14), d, v: rnd(70, 115), p: 0, t: rnd(0.6, 2) }); } }
+  F.ratT -= dt; if (F.ratT <= 0) { F.ratT = WS === 3 ? rnd(0.6, 2.2) : rnd(3, 8); if (F.rats.length < (WS === 3 ? 7 : 2)) { const d = random() < 0.5 ? 1 : -1; F.rats.push({ x: camX + (d > 0 ? -14 : W + 14), d, v: rnd(70, 115), p: 0, t: rnd(0.6, 2) }); } }
   for (const r of F.rats) { r.t -= dt; if (r.p > 0) r.p -= dt; else { r.x += r.d * r.v * dt; if (r.t <= 0) { r.p = rnd(0.3, 0.9); r.t = rnd(0.8, 2.2); } }
     for (const h of heroes) if (h.st !== 'dead' && abs(h.x - r.x) < 38 && h.y > GY - 30) { r.d = sign(r.x - h.x) || 1; r.v = 175; r.p = 0; }
     if (abs(r.x - mx) > W / 2 + 70 || r.x < -20 || r.x > L + 20) r.dead = 1; }
@@ -596,6 +659,7 @@ function drawBackFx(cx) {
   const F = WF; if (!F || !T) return; const A = T.ramp, AC = T.ac, on = x => x > cx - 50 && x < cx + W + 50;
   if (F.bolt && typeof lightning !== 'undefined' && lightning > 0.5) { for (const [px, py] of F.bolt) if (px >= 0 && px < L && topEdge[px] > py) { R(px - cx - 1, py, 3, 2, 'rgba(190,240,225,0.3)'); R(px - cx, py, 1, 2, '#f4fbe2'); }
     for (let sx = 0; sx < W; sx += 2) { const wx = sx + cx; if (wx >= 0 && wx < L) { const te = topEdge[wx]; if (te > 0 && te < GY) R(sx, te, 2, 1, A[11]); } } }
+  wPlats(cx);
   for (const e of F.eyes) { if (!on(e.x) || sin(time * 0.33 + e.p) < -0.25) continue; let nr = false; for (const h of heroes) if (abs(h.x - e.x) < 44) nr = true; if (nr) continue; const bl = (time * 0.6 + e.p) % 1, shut = bl < 0.09 && hash(floor(time * 0.6 + e.p), 3) < 0.6, X = round(e.x - cx); if (shut) continue; R(X - 2, e.y, 1, 1, AC.f[1]); R(X + 1, e.y, 1, 1, AC.f[1]); if (bl > 0.5) { R(X - 2, e.y, 1, 1, AC.f[2]); R(X + 1, e.y, 1, 1, AC.f[2]); } }
   for (const q of F.gl) if (q.a > 0 && on(q.x)) wglow(q.x - cx, q.y, q.r + sin(time * 9 + q.x) * 2, q.k ? GOLD : AC.rgb, q.a * (0.8 + 0.2 * sin(time * 13 + q.x * 0.7)));
   /* candle flames in three colours: a dark foot, a body, a white tip that leans as it flickers */
@@ -614,14 +678,224 @@ function drawBackFx(cx) {
     else g.drawImage(F.spr[c.hp <= 0 && hash(floor(time * 1.6 + c.p), c.hx) > 0.78 ? 'peck' : 'sit'][fi], X - 6, Y - 10 - (c.hp > 0 ? round(sin(c.hp / 0.2 * PI) * 3) : 0)); }
 }
 function drawFrontFx(cx) {
-  const F = WF; if (!F || !T) return; const AC = T.ac;
-  for (const q of plats) { const x0 = round(q.x - q.w / 2 - cx); if (x0 > W || x0 + q.w < 0) continue; let s = F.ps.get(q); if (!s) F.ps.set(q, s = bPlat(q, act)); g.drawImage(s, x0 - 1, q.y); }
+  const F = WF; if (!F || !T) return; const AC = T.ac; wMechFront(cx);
   if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; g.globalAlpha = m.a * (0.75 + 0.25 * sin(time * 0.5 + m.y)); g.drawImage(F.wisp, X, round(m.y - 15 * m.s + sin(time * 0.4 + m.x * 0.01) * 3), 120 * m.s, 30 * m.s); } g.globalAlpha = 1;
-  if (act !== 1) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = (((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 240, a = 0.03 + 0.022 * sin(time * 0.35 + k * 2.1), w = 22 + k * 7; if (a <= 0 || x > W + 120) continue; g.fillStyle = T.glowc + a + ')'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - 96, GY); g.lineTo(x - 26 - 96, GY); g.fill(); } g.globalCompositeOperation = 'source-over'; }
-  const n = act === 1 ? 16 : 12;
-  for (let k = 0; k < n; k++) { const sp = (act === 2 ? 6 : 16) + hash(k, 3) * 24, ph = hash(k, 4) * 6.28, x = round((((hash(k, 1) * 997 - cx * 0.9 + sin(time * 0.9 + ph) * 14) % 520) + 520) % 520 - 20), yy = (hash(k, 2) * 300 + time * sp) % 300 - 15, y = round(act === 1 ? 270 - yy : yy);
-    if (act === 0) { const col = k % 3 === 0 ? '#e08a2a' : k % 3 === 1 ? '#8a5a1e' : '#c2561a', tw = floor(time * 5 + ph) % 3; if (tw === 0) R(x, y, 2, 1, col); else if (tw === 1) R(x, y, 1, 2, col); else { R(x, y, 1, 1, col); R(x + 1, y + 1, 1, 1, col); } }
-    else if (act === 1) { if (sin(time * 6 + ph) > -0.4) R(x, y, 1, 1, k % 4 === 0 ? AC.f[1] : k % 2 ? '#ff7a3a' : '#ffd060'); }
+  if (WS !== 1 && WS !== 4) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = (((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 240, a = 0.03 + 0.022 * sin(time * 0.35 + k * 2.1), w = 22 + k * 7; if (a <= 0 || x > W + 120) continue; g.fillStyle = T.glowc + a + ')'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - 96, GY); g.lineTo(x - 26 - 96, GY); g.fill(); } g.globalCompositeOperation = 'source-over'; }
+  const n = WS === 1 ? 16 : WS === 4 ? 46 : 12;
+  if (WS > 2) { WLV[WS].motes(cx, n); } else
+  for (let k = 0; k < n; k++) { const sp = (WS === 2 ? 6 : 16) + hash(k, 3) * 24, ph = hash(k, 4) * 6.28, x = round((((hash(k, 1) * 997 - cx * 0.9 + sin(time * 0.9 + ph) * 14) % 520) + 520) % 520 - 20), yy = (hash(k, 2) * 300 + time * sp) % 300 - 15, y = round(WS === 1 ? 270 - yy : yy);
+    if (WS === 0) { const col = k % 3 === 0 ? '#e08a2a' : k % 3 === 1 ? '#8a5a1e' : '#c2561a', tw = floor(time * 5 + ph) % 3; if (tw === 0) R(x, y, 2, 1, col); else if (tw === 1) R(x, y, 1, 2, col); else { R(x, y, 1, 1, col); R(x + 1, y + 1, 1, 1, col); } }
+    else if (WS === 1) { if (sin(time * 6 + ph) > -0.4) R(x, y, 1, 1, k % 4 === 0 ? AC.f[1] : k % 2 ? '#ff7a3a' : '#ffd060'); }
     else if (sin(time * 2 + ph) > -0.2) R(x, y, 1, 1, k % 3 === 0 ? AC.f[1] : k % 3 === 1 ? '#96d0e6' : '#f0dcff'); }
   if (typeof lightning !== 'undefined' && lightning > 0 && T.sky === 'storm') { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(170,225,205,${min(1, lightning) * 0.16})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
 }
+
+/* ---------- the two new places: the drowned plague town (sty 3) and the frozen fortress (sty 4) ----------
+   Each is an entry in WLV with its own sky, far, mid and fore layers, its own playfield painter (hall) and motes. */
+let WX = null, WPL = null; const WNOPL = [];
+const w_obj = (w, h, fn) => { const S = WPB(w, h); fn(S); return S; };
+const w_foreFin = (B, m) => { B.lit(); B.f(0, 0, B.w, B.h, (x, y) => { const c = B.g(x, y); return c === m + 2 ? m + 1 : c === m + 1 ? m : c === m + 3 ? m + 3 : c === m + 4 ? m + 4 : -1; }); return B.cv(); };
+const w_top = HB => { for (let x = 0; x < L; x++) { let y = 0; while (y < GY && HB.d[y * L + x] < 0) y++; topEdge[x] = y; } };
+/* brighten the stone round every brazier by one tone, in a hard-edged pool */
+const w_pool = HB => { for (const [lx, ly, r] of T.lights) for (let y = max(0, ly - r * 2); y < H; y++) for (let x = max(0, lx - r * 2); x < min(L, lx + r * 2); x++) { const c = HB.d[y * L + x], t = c % WNT, m = c - t; if (c < 0 || t < 1 || t > 3 || (m !== MWALL && m !== MSTONE && m !== MEARTH)) continue; const d = hypot(x - lx, (y - ly) * 1.2); if (d < r * 1.7) HB.d[y * L + x] = c + (d < r * 0.8 && t < 3 ? 2 : 1); } };
+const w_shroud = (S, x, y, sd) => { S.r(x + 2, y + 2, 19, 4, MRAG + 3); S.r(x + 3, y + 1, 16, 1, MRAG + 4); S.ball(x + 3, y + 3, 2.6, 2.4, MRAG, 2, 5); S.r(x + 19, y + 1, 3, 2, MRAG + 4); S.p(x + 21, y, MRAG + 5); for (const q of [7, 12, 17]) { S.r(x + q, y + 1, 1, 5, MWOOD + 2); S.p(x + q, y + 1, MWOOD + 4); } S.r(x + 2, y + 5, 19, 1, MRAG + 2); if (hash(sd, 7) < 0.5) { S.r(x + 9, y + 3, 3, 2, MBLO + 3); S.p(x + 10, y + 5, MBLO + 2); } };
+
+const WLV = {
+  /* ================= the drowned town ================= */
+  3: {
+    sky() { const B = WPB(W, H);
+      B.f(0, 0, W, H, (x, y) => { const d = hypot(x - 150, y - 66), cl = fbm(x * 0.009 + 5, y * 0.05), c2 = fbm(x * 0.028 + 2, y * 0.12), bar = cl + c2 * 0.3;
+        if (d < 15 && bar < 0.7) return MSKYM + (d < 12 && bar < 0.56 ? 11 : 10);
+        return MSKYM + clamp(floor((0.1 + 0.62 * (y / 215) + (cl - 0.5) * 0.8 + (c2 - 0.5) * 0.14 + (d < 30 ? 0.16 : d < 52 ? 0.09 : d < 80 ? 0.04 : 0)) * 10), 0, 9); });
+      return B.cv(); },
+    far() { const w = 560, B = WPB(w, H), h1 = new Float32Array(w).fill(H), h2 = new Float32Array(w).fill(H), lit = [];
+      const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; };
+      for (let k = 0; k < 15; k++) { const cx = hash(k, 301) * w, hw = 8 + hash(k, 302) * 13, base = 150 + hash(k, 303) * 24, sp = k % 5 === 0; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h1, x, base - (1 - q) * hw * (sp ? 3.4 : 1.25)); } if (sp) { put(h1, cx, base - hw * 3.4 - 9); for (let x = cx - 3; x <= cx + 3; x++) put(h1, x, base - hw * 3.4 - 4); } }
+      for (let k = 0; k < 20; k++) { const cx = hash(k, 311) * w, hw = 9 + hash(k, 312) * 13, base = 170 + hash(k, 313) * 16; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h2, x, base - (1 - q) * hw * 1.15); } if (k % 2) for (let x = 0; x < 4; x++) put(h2, cx + hw * 0.45 + x, base - hw * 0.95 - 6); if (hash(k, 314) < 0.6) lit.push([floor(cx + (hash(k, 315) - 0.5) * hw), floor(base + 4 + hash(k, 316) * 8), k]); }
+      for (let x = 0; x < w; x++) { h1[x] = floor(min(h1[x], 184)); h2[x] = floor(min(h2[x], 197)); }
+      B.f(0, 0, w, H, (x, y) => { const xr = (x + 1) % w;
+        if (y >= 200) { const rf = y - 200 < (200 - h2[x]) * 0.5; return MGL2 + (hash(floor(x / 9) + y * 7, y) < 0.22 && y % 2 === 0 ? 5 : rf ? 2 : 3); }
+        if (y >= h2[x]) return MFARM + (y < h2[xr] || y - h2[x] < 1 ? 3 : y > 190 ? 0 : 1); if (y >= h1[x]) return MFARM + (y < h1[xr] ? 4 : 3) + (y - h1[x] > 30 ? -1 : 0) + 1 - 1; return -1; });
+      for (const [lx, ly, k] of lit) if (ly > h2[((lx % w) + w) % w] + 3 && ly < 196) { B.r(lx, ly, 1, 2, MFARM + 5); if (k % 4 === 0) B.r(lx, 201 + (ly - 190), 1, 1, MFARM + 5); }
+      return B.cv(); },
+    mid() { const w = 720, B = WPB(w, H), m = MMIDM, wy = 207;
+      /* a humpback bridge of three arches, houses on the far quay, a hoist with a net of the dead, mooring posts */
+      for (let x = 40; x < 300; x++) { const q = (x - 170) / 130, top = 168 - round((1 - q * q) * 16); B.r(x, top, 1, 216 - top, m + 3); if (x % 14 === 4) B.r(x, top - 9, 2, 9, m + 3); } B.f(40, 150, 300, 164, (x, y) => { const q = (x - 170) / 130, top = 168 - round((1 - q * q) * 16); return y === top - 9 || y === top - 8 ? m + 3 : -1; });
+      for (const [cx, r] of [[92, 30], [170, 36], [248, 30]]) B.f(cx - r, 160, cx + r, 216, (x, y) => ((x - cx) / r) ** 2 + ((y - 214) / (r * 0.9)) ** 2 < 1 ? -2 : -1);
+      for (let k = 0; k < 5; k++) { const x0 = 350 + k * 70 + floor(hash(k, 321) * 12), hw = 22 + floor(hash(k, 322) * 12), top = 120 + floor(hash(k, 323) * 34), ln = (hash(k, 324) - 0.5) * 0.12; for (let y = top - hw; y < 216; y++) { const o = round((216 - y) * ln), half = y < top ? max(0, hw - (top - y)) : hw; B.r(x0 + o - half, y, half * 2, 1, m + 3); } B.r(x0 + round((216 - top) * ln) + hw - 8, top - hw * 0.55 - 9, 4, 12, m + 3);
+        for (let q = 0; q < 3; q++) if (hash(k, 325 + q) < 0.5) B.r(x0 - hw + 6 + q * ((hw * 2 - 14) >> 1), top + 12 + floor(hash(k, q) * 20), 3, 4, hash(k, 330 + q) < 0.4 ? MGLS + 3 : m + 1); }
+      B.r(316, 96, 4, 120, m + 3); B.l(318, 98, 352, 110, m + 3, 3); B.l(318, 126, 340, 104, m + 3, 2); B.r(350, 110, 1, 22, m + 2); B.e(350, 140, 7, 9, m + 3); for (const q of [-4, 0, 4]) B.r(350 + q, 148, 1, 5, m + 3);
+      for (let x = 0; x < w; x++) B.r(x, wy + round(sin(x / w * 6.283 * 5) * 0.6), 1, 24, m + 2);
+      for (let k = 0; k < 9; k++) { const px = 20 + floor(hash(k, 340) * 680); B.r(px, wy - 10 - (k % 3) * 3, 3, 14, m + 3); B.r(px - 1, wy - 8 - (k % 3) * 3, 5, 1, m + 3); }
+      B.lit(); B.f(0, wy + 2, w, 216, (x, y) => hash(floor(x / 11) + y * 3, y) < 0.3 && y % 2 === 1 ? MGL2 + 4 : MGL2 + 2);
+      return B.cv(); },
+    fore() { const w = 1400, B = WPB(w, H), m = MDRK;
+      for (const tx of [90, 640, 1180]) { for (let y = 60; y < H; y++) B.row(tx - 7 - (y > 250 ? 3 : 0), tx + 7 + (y > 250 ? 3 : 0), y, m + 2); B.r(tx - 10, 56, 20, 5, m + 2); B.r(tx - 4, 30, 2, 26, m + 2); B.r(tx - 9, 16, 12, 15, m + 2); B.r(tx - 6, 12, 6, 4, m + 2); for (let k = 0; k < 30; k++) B.p(tx + 8 + k, 80 + round(k * k * 0.03), m + 2); }
+      for (const [a, b] of [[230, 520], [800, 1060]]) { for (let x = a; x < b; x++) { const q = (x - a) / (b - a), y = 6 + round(sin(q * PI) * 16); B.p(x, y, m + 2); B.p(x, y + 1, m + 2); } for (let x = a + 14; x < b - 20; x += 34) { const q = (x - a) / (b - a), y = 8 + round(sin(q * PI) * 16), cw = 16 + (x % 3) * 4, ch = 26 + (x % 5) * 6; for (let yy = 0; yy < ch; yy++) B.row(x, x + cw - (yy > ch - 6 && hash(x, yy) < 0.5 ? 4 : 0), y + yy, m + 2); } }
+      for (let fx = 0; fx < w; fx += 5) { const hh = 10 + floor(hash(fx, 351) * 22); if (hash(fx, 352) < 0.55) { B.l(fx, H, fx + round((hash(fx, 353) - 0.5) * 8), H - hh, m + 2); if (hh > 22) B.r(fx + round((hash(fx, 353) - 0.5) * 8) - 1, H - hh - 4, 2, 6, m + 2); } }
+      for (let fx = 0; fx < w; fx++) B.r(fx, H - 4 - round(sin(fx / w * 6.283 * 11) * 1.5 + 1), 1, 8, m + 2);
+      return w_foreFin(B, m); },
+    /* one leaning timber house, drawn upright in a buffer of its own */
+    house(w, st, n) { const roofH = 18 + floor(hash(n, 510) * 16), wt = GY - 44 - (st - 1) * 36, S = WPB(w + 14, GY), X0 = 7, gable = hash(n, 511) < 0.55, lit = [];
+      /* the ground storey of stone */
+      S.f(X0, GY - 44, X0 + w, GY, (x, y) => { const yy = y - (GY - 44), rw = floor(yy / 8), bx = floor((x - X0 + (rw % 2) * 7) / 14), jx = (x - X0 + (rw % 2) * 7) % 14; if (yy % 8 === 7 || jx === 0) return MSTONE + 1; return MSTONE + 2 + (hash(bx + n * 7, rw) < 0.3 ? 1 : 0) + (yy % 8 === 0 && jx > 1 ? 1 : 0); });
+      const dx = X0 + 10 + floor(hash(n, 512) * (w - 40)); S.r(dx - 2, GY - 34, 20, 34, MSTONE + 3); S.r(dx - 2, GY - 34, 20, 1, MSTONE + 5); S.r(dx, GY - 32, 16, 32, MWOOD); for (let q = 0; q < 4; q++) { S.r(dx + 1 + q * 4, GY - 31, 3, 31, MWOOD + (q === 3 ? 3 : 2)); S.p(dx + 1 + q * 4, GY - 31, MWOOD + 4); } S.r(dx, GY - 25, 16, 1, MIRON + 3); S.r(dx, GY - 9, 16, 1, MIRON + 3); S.p(dx + 13, GY - 17, MIRON + 5);
+      if (hash(n, 513) < 0.7) { S.r(dx + 7, GY - 23, 2, 12, MBLO + 4); S.r(dx + 3, GY - 20, 10, 2, MBLO + 4); S.p(dx + 7, GY - 10, MBLO + 3); S.p(dx + 8, GY - 9, MBLO + 2); } // the plague cross
+      if (hash(n, 514) < 0.45) { S.l(dx - 3, GY - 14, dx + 18, GY - 20, MWOOD + 4, 2); S.l(dx - 3, GY - 27, dx + 18, GY - 24, MWOOD + 3, 2); S.p(dx - 2, GY - 14, MIRON + 5); S.p(dx + 17, GY - 20, MIRON + 5); } // boarded shut
+      const cw = dx > X0 + w / 2 ? X0 + 8 : X0 + w - 20; S.r(cw, GY - 14, 12, 8, MSTONE); S.r(cw + 1, GY - 13, 10, 6, MDRK + 1); for (let q = 2; q < 10; q += 3) S.r(cw + q, GY - 13, 1, 6, MIRON + 3);
+      /* the storeys above: plaster panels in a timber frame, each storey jutting out over the one below */
+      for (let s = 1; s < st; s++) { const y0 = GY - 44 - s * 36, j = s, xa = X0 - j, xb = X0 + w + j, np = max(3, round((xb - xa) / 19)), pw = (xb - xa) / np;
+        S.r(xa, y0, xb - xa, 36, MWALL + 3);
+        for (let p = 0; p < np; p++) { const px = round(xa + p * pw), pe = round(xa + (p + 1) * pw), tn = hash(n * 5 + p, s) < 0.3 ? 2 : hash(n * 5 + p, s + 9) < 0.4 ? 4 : 3; S.r(px, y0, pe - px, 36, MWALL + tn);
+          for (let q = 0; q < 5; q++) { const sx = px + 2 + floor(hash(p * 3 + q, n + s) * (pe - px - 4)), sl = 3 + floor(hash(q, p + n) * 12); if (hash(q + p, n * 3 + s) < 0.45) S.r(sx, y0 + 4, 1, sl, MWALL + tn - 1); }
+          const kind = hash(n * 3 + p, s * 7), brace = (p === 0 || p === np - 1) && kind > 0.4;
+          if (brace) S.l(p === 0 ? px + 2 : pe - 3, y0 + 33, p === 0 ? pe - 2 : px + 2, y0 + 5, MWOOD + 2, 2);
+          else if (kind < 0.62 && pe - px > 12) { const wx = px + ((pe - px - 9) >> 1), wy = y0 + 10, on = hash(n * 11 + p, s * 13) < 0.2; S.r(wx - 1, wy - 1, 11, 15, MWOOD + 1); S.r(wx, wy, 9, 13, on ? MGLS + 3 : MDRK + 1); if (on) { S.r(wx + 1, wy + 1, 7, 5, MGLS + 4); lit.push([wx + 4, wy + 6]); } else { S.p(wx + 6, wy + 2, MSTONE + 4); S.p(wx + 7, wy + 3, MSTONE + 3); }
+            S.r(wx + 4, wy, 1, 13, MWOOD + 1); S.r(wx, wy + 6, 9, 1, MWOOD + 1); S.r(wx - 2, wy + 13, 13, 2, MWOOD + 3); S.r(wx - 2, wy + 13, 13, 1, MWOOD + 5);
+            if (kind < 0.2) { S.r(wx - 5, wy - 1, 4, 15, MWOOD + 3); S.r(wx - 5, wy - 1, 1, 15, MWOOD + 2); S.r(wx - 5, wy + 4, 4, 1, MWOOD + 1); } else if (kind < 0.3) { S.l(wx - 1, wy + 3, wx + 9, wy + 9, MWOOD + 4, 2); S.l(wx - 1, wy + 11, wx + 9, wy + 5, MWOOD + 3, 2); } }
+          S.r(px, y0, 2, 36, MWOOD + 2); S.p(px + 1, y0 + 2, MWOOD + 4); }
+        S.r(xb - 2, y0, 2, 36, MWOOD + 3); S.r(xa, y0 + 33, xb - xa, 3, MWOOD + 2); S.r(xa, y0 + 33, xb - xa, 1, MWOOD + 4); S.r(xa, y0, xb - xa, 2, MWOOD + 2);
+        for (let x = xa + 2; x < xb - 1; x += 6) { S.r(x, y0 + 36, 3, 2, MWOOD + 3); S.p(x + 2, y0 + 36, MWOOD + 5); } S.r(xa + 1, y0 + 38, xb - xa - 2, 1, s === 1 ? MSTONE : MWALL + 1); }
+      /* the roof: tiles in courses, a gable to the street or a long slope with a dormer, and a chimney */
+      const j = st - 1, xa = X0 - j - 3, xb = X0 + w + j + 3, mid = (xa + xb) >> 1, tile = (x, y) => { const rw = floor(y / 3), o = (x + (rw % 2) * 2) % 4; return MRAG + (y % 3 === 2 ? 1 : o === 0 ? 2 : 3 + (hash(floor((x + (rw % 2) * 2) / 4) + n, rw) < 0.2 ? -1 : 0)); };
+      if (gable) { const hh = min(wt - 4, round((xb - xa) * 0.42)); for (let y = 0; y < hh; y++) { const half = round((xb - xa) / 2 * (y + 1) / hh), yy = wt - hh + y; for (let x = mid - half; x < mid + half; x++) S.p(x, yy, x - (mid - half) < 3 || mid + half - x <= 3 ? MWOOD + (x > mid ? 4 : 2) : y > hh - 3 ? MWOOD + 2 : MWALL + (x > mid ? 3 : 2)); }
+        S.l(mid, wt - hh + 8, mid, wt - 3, MWOOD + 2, 2); S.l(mid - round((xb - xa) * 0.2), wt - 3, mid, wt - hh * 0.55, MWOOD + 2, 2); S.l(mid + round((xb - xa) * 0.2), wt - 3, mid, wt - hh * 0.55, MWOOD + 3, 2); S.e(mid, wt - hh * 0.3, 3, 3, MDRK + 1); S.p(mid + 1, wt - hh * 0.3 - 2, MSTONE + 4); S.r(mid - 1, wt - hh - 6, 2, 7, MIRON + 3); S.r(mid - 3, wt - hh - 4, 6, 1, MIRON + 3); }
+      else { for (let y = 0; y < roofH; y++) { const ins = round((roofH - y) * 0.35), yy = wt - roofH + y; for (let x = xa + ins; x < xb - ins; x++) S.p(x, yy, y === 0 ? MRAG + 4 : tile(x, y)); } const dxx = xa + 12 + floor(hash(n, 515) * (xb - xa - 40)); S.r(dxx, wt - 15, 14, 13, MWALL + 3); S.r(dxx + 3, wt - 12, 8, 8, MDRK + 1); S.r(dxx + 6, wt - 12, 1, 8, MWOOD + 2); for (let q = 0; q < 6; q++) S.r(dxx - 2 + q, wt - 16 - q, 18 - q * 2, 1, MRAG + (q ? 3 : 4)); }
+      { const cx2 = xa + 8 + floor(hash(n, 516) * (xb - xa - 24)), ct = wt - (gable ? round((xb - xa) * 0.42 * (1 - abs(cx2 + 4 - mid) / ((xb - xa) / 2))) : roofH) - 10; S.r(cx2, ct, 8, 14, MSTONE + 2); S.r(cx2 + 5, ct, 3, 14, MSTONE + 3); S.r(cx2 - 1, ct, 10, 2, MSTONE + 4); S.r(cx2 + 2, ct - 3, 4, 3, MSTONE + 2); S.r(cx2, ct + 5, 8, 1, MSTONE + 1); }
+      S.lit(); S.edge();
+      /* the high-water mark: algae up the stone, ragged at the top, weed below the sills */
+      for (let x = X0; x < X0 + w; x++) { const hh = 7 + floor(fbm(x * 0.09 + n, 3) * 12); for (let y = 0; y < hh; y++) { const c = S.g(x, GY - 1 - y); if (c >= MSTONE && c < MSTONE + 6) S.p(x, GY - 1 - y, MMOSS + (y === hh - 1 ? 4 : hash(x, y + n) < 0.3 ? 3 : 2)); } }
+      S.lw = lit; S.wt = wt; return S; },
+    hall(C) { const { HB, F, spots } = C, me = WLV[3], put = (S, x, y) => HB.put(S.edge ? S : S, x, y);
+      /* the quay: a kerb, then cobbles in offset courses, darker toward the front */
+      HB.f(0, GY, L, H, (x, y) => { const yy = y - GY; if (yy < 2) return MSTONE + (yy ? 2 : hash(x >> 3, 5) < 0.3 ? 4 : 5); const rw = floor((yy - 2) / 6), ox = rw % 2 ? 5 : 0, cx = floor((x + ox) / 10), lx = (x + ox) % 10, ly = (yy - 2) % 6; if (lx === 0 || ly === 5) return MEARTH + 1; if (x % 23 === 0 && yy === 2) return MSTONE + 1;
+        return MEARTH + clamp(2 + floor(hash(cx, rw + 40) * 2.4) - (yy > 32 ? 1 : 0) + (ly === 0 && lx > 1 && lx < 8 ? 1 : 0), 1, 5); });
+      /* the street front: leaning houses, and between some of them an alley down to the water behind a low parapet */
+      let x = -30, n = 0; const gaps = [], fronts = [];
+      while (x < L) { const w = 84 + floor(hash(n, 501) * 58), st = 2 + floor(hash(n, 502) * 2.6), gap = n > 0 && hash(n, 503) < 0.45 ? 30 + floor(hash(n, 504) * 22) : 0, ln = (hash(n, 505) - 0.5) * 0.075, S = me.house(w, st, n); HB.put(S, x - 7, 0, false, ln); fronts.push([x, w, st, S.wt, ln]);
+        for (const [lx, ly] of S.lw) { const gx = x - 7 + lx + round(ln * (GY - ly)); F.gl.push({ x: gx, y: ly, r: 15, a: 0.3, k: 0 }); spots.push([gx, ly, 12, 1]); }
+        x += w; if (gap) { gaps.push([x, gap, n]); for (let px = x - 2; px < x + gap + 2; px++) { const yy = 184 + (hash(px >> 4, 6) < 0.3 ? 1 : 0); HB.r(px, yy, 1, GY - yy, MSTONE + ((px >> 3) % 2 ? 3 : 2)); HB.p(px, yy, MSTONE + 5); HB.p(px, yy + 1, MSTONE + 4); HB.p(px, yy + 8, MSTONE + 1); if (px % 8 === 0) HB.r(px, yy + 2, 1, 6, MSTONE + 1); if (hash(px, 507) < 0.3) HB.r(px, GY - 1 - floor(hash(px, 508) * 9), 1, 9, MMOSS + 2 + (px % 2)); } x += gap; } n++; }
+      /* in the alleys: a beam with a hanged body, or a line of shrouds strung across */
+      for (const [gx, gw, k] of gaps) { if (gx < 120 || gx > L - 120) continue; const cx = gx + (gw >> 1);
+        if (k % 2) { HB.r(gx - 4, 74, gw + 8, 3, MWOOD + 3); HB.r(gx - 4, 74, gw + 8, 1, MWOOD + 5); HB.r(gx - 4, 77, gw + 8, 1, MWOOD + 1); const len = 34 + floor(hash(k, 520) * 26), h = mkHang(k % 4 === 1 ? 'hanged' : 'skel', len, k * 7 + 3, {}); F.cages.push({ x: cx, y0: 77, len, kind: 'hanged', s: h.s, px: h.px, fl: h.fl, ph: hash(cx, 9) * 6, sp: 1 + hash(cx, 10) * 0.6, amp: 0.05 + hash(cx, 11) * 0.04, kick: 0 }); }
+        else { for (let px = gx - 3; px < gx + gw + 3; px++) { const q = (px - gx + 3) / (gw + 6), y = 96 + round(sin(q * PI) * 6); HB.p(px, y, MWOOD + 4); } for (let q = 0; q < 2; q++) { const sx = gx + 4 + q * ((gw - 8) >> 1), sw = 9 + (k % 3) * 2, sh = 22 + floor(hash(k, 521 + q) * 14), y0 = 99 + round(sin((sx - gx + 3 + sw / 2) / (gw + 6) * PI) * 6); for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) if (!(yy > sh - 5 && hash(xx + k, yy) < 0.45)) HB.p(sx + xx, y0 + yy, MRAG + (xx === 0 ? 2 : xx > sw - 3 ? 4 : hash(xx >> 1, k + q) < 0.3 ? 2 : 3)); HB.r(sx + 2, y0 + 8, sw - 4, 3, MBLO + 2); HB.r(sx + 3, y0 + 11, 1, 5, MBLO + 2); } }
+        HB.r(cx - 3, 190, 6, 1, MIRON + 2); HB.r(cx - 2, 191, 1, 4, MIRON + 3); HB.r(cx + 1, 191, 1, 4, MIRON + 4); HB.r(cx - 1, 195, 2, 1, MIRON + 3); }
+      /* lanterns on brackets along the fronts, burning sulphur against the miasma */
+      for (let lx = 150; lx < L - 120; lx += 168 + floor(hash(lx, 530) * 40)) { if (T.lights.some(l => abs(l[0] - lx) < 60) || gaps.some(g => lx > g[0] - 12 && lx < g[0] + g[1] + 12)) continue; HB.r(lx - 9, 138, 10, 1, MIRON + 3); HB.l(lx - 9, 146, lx - 2, 139, MIRON + 2); HB.r(lx, 138, 1, 4, MIRON + 2); HB.r(lx - 3, 142, 7, 1, MIRON + 4); HB.r(lx - 3, 143, 1, 7, MIRON + 2); HB.r(lx + 3, 143, 1, 7, MIRON + 4); HB.r(lx - 3, 150, 7, 1, MIRON + 2); HB.r(lx - 2, 143, 5, 7, MGLS + 1); F.sc.push({ x: lx, y: 149, lan: 1 }); ACC.push([lx, 146, 30, 0.75]); }
+      /* --- signature pieces --- */
+      /* the dead-cart: tipped on a broken wheel, its load of shrouded bodies sliding off */
+      HB.put(w_obj(62, 36, S => { for (let a = 0; a < 6.3; a += 0.05) { S.p(16 + cos(a) * 9, 25 + sin(a) * 9, MWOOD + (sin(a) < 0 ? 4 : 2)); S.p(16 + cos(a) * 8, 25 + sin(a) * 8, MWOOD + 2); } for (let a = 0; a < 3.1; a += 0.52) S.l(16 - cos(a) * 8, 25 - sin(a) * 8, 16 + cos(a) * 8, 25 + sin(a) * 8, MWOOD + 3); S.e(16, 25, 2, 2, MIRON + 4);
+        for (let q = 0; q < 44; q++) { const y = 20 - round(q * 0.16); S.r(8 + q, y, 1, 4, MWOOD + (q % 9 === 0 ? 1 : 3)); S.p(8 + q, y, MWOOD + 5); } S.l(8, 12, 8, 20, MWOOD + 3, 2); S.l(50, 6, 50, 14, MWOOD + 4, 2); S.l(8, 13, 50, 7, MWOOD + 2); S.l(50, 14, 61, 33, MWOOD + 3, 2); S.l(40, 17, 46, 34, MWOOD + 2, 2);
+        w_shroud(S, 12, 12, 1); w_shroud(S, 24, 8, 2); w_shroud(S, 16, 5, 3); S.r(36, 14, 2, 7, MFLESH + 3); S.r(36, 21, 3, 2, MFLESH + 4); S.r(30, 28, 22, 6, -1); w_shroud(S, 30, 29, 4); S.lit(); S.edge(); }), 398, GY - 35);
+      /* the plague bell on its frame: they rang it until the rope rotted */
+      HB.put(w_obj(50, 64, S => { for (const px of [6, 40]) { S.cyl(px, 8, 4, 56, MWOOD); S.l(px + 2, 40, px + (px < 20 ? 12 : -10), 62, MWOOD + 2, 2); } S.r(2, 4, 46, 5, MWOOD + 3); S.r(2, 4, 46, 1, MWOOD + 5); S.r(2, 8, 46, 1, MWOOD + 1); S.r(1, 2, 48, 2, MRAG + 3); S.r(22, 9, 6, 3, MIRON + 3);
+        for (let y = 0; y < 17; y++) { const hw = y < 3 ? 4 + y : y < 13 ? 7 + (y - 3) * 0.25 : 9.5 + (y - 13) * 1.2; for (let xx = round(25 - hw); xx < round(25 + hw); xx++) S.p(xx, 12 + y, MGOLDM + (xx - 25 > hw * 0.3 ? 4 : xx - 25 < -hw * 0.5 ? 1 : y === 13 ? 2 : 3)); } S.r(29, 15, 1, 8, MGOLDM + 5); S.r(13, 28, 24, 1, MGOLDM + 2); S.r(24, 29, 3, 4, MIRON + 3); S.p(25, 33, MIRON + 5); w_rope(S, 25, 34, 41); S.p(24, 41, MWOOD + 3); S.p(26, 42, MWOOD + 2);
+        for (let a = 0; a < 6.3; a += 0.2) S.p(30 + cos(a) * 6, 60 + sin(a) * 2, MWOOD + (sin(a) < 0 ? 4 : 2)); S.l(34, 60, 44, 62, MWOOD + 3); S.lit(8, 0, 40, 30); S.edge(); }), 975, GY - 63);
+      /* the sluice: a stone arch, the great gate of oak and iron, the wheel that nobody turned */
+      { const sx = 1296; HB.put(w_obj(84, 104, S => { S.f(0, 0, 84, 104, (x, y) => { const a = abs(x - 42), arch = y < 30 ? hypot(a, (30 - y) * 1.1) < 40 : a < 40; if (!arch) return -1; const inn = y < 34 ? hypot(a, (34 - y) * 1.1) < 28 : a < 28; if (!inn) { const rw = floor(y / 9), jx = (x + (rw % 2) * 7) % 14; return y % 9 === 8 || jx === 0 ? MSTONE + 1 : MSTONE + 2 + (hash(floor((x + (rw % 2) * 7) / 14), rw + 60) < 0.35 ? 1 : 0); }
+            const pl = (x - 14) % 8; return y > 96 - (hash(x >> 2, 61) < 0.4 ? 3 : 0) ? MMOSS + 2 : pl === 0 ? MWOOD : MWOOD + 2 + (hash((x - 14) >> 3, 62) < 0.4 ? 1 : 0); });
+          for (const y of [26, 52, 78]) { S.r(15, y, 54, 3, MIRON + 3); S.r(15, y, 54, 1, MIRON + 5); S.r(15, y + 3, 54, 1, MIRON + 1); for (let q = 18; q < 68; q += 8) S.p(q, y + 1, MIRON + 5); }
+          for (let a = 0; a < 6.3; a += 0.04) { S.p(42 + cos(a) * 11, 44 + sin(a) * 11, MIRON + (sin(a) - cos(a) < 0 ? 5 : 2)); S.p(42 + cos(a) * 10, 44 + sin(a) * 10, MIRON + 3); } for (let a = 0; a < 3.1; a += 0.785) S.l(42 - cos(a) * 10, 44 - sin(a) * 10, 42 + cos(a) * 10, 44 + sin(a) * 10, MIRON + 3); S.e(42, 44, 2.5, 2.5, MIRON + 5); w_chain(S, 54, 46, 96);
+          S.r(34, 8, 16, 9, MSTONE + 3); S.r(34, 8, 16, 1, MSTONE + 5); S.r(39, 10, 2, 5, MSTONE + 1); S.r(43, 10, 2, 5, MSTONE + 1); S.r(37, 12, 10, 1, MSTONE + 1);
+          for (const q of [20, 31, 47, 60]) { const ln = 20 + floor(hash(q, 63) * 40); S.r(q, 100 - ln, 1, ln, MGL2 + 4); S.r(q + 1, 100 - ln + 2, 1, ln - 4, MGL2 + 5); S.r(q - 1, 97, 4, 2, MGL2 + 5); } S.lit(0, 0, 84, 30); S.edge(); }), sx, GY - 103);
+        for (const q of [20, 31, 47, 60]) F.drips.push({ x: sx + q, y: GY - 6, c: WCT[MGL2 + 5], lo: 0.2, hi: 0.7, t: rnd(0, 1), ye: GY }); }
+      /* coffins stacked for a burial that never came, and a pit of lime */
+      HB.put(w_obj(60, 34, S => { const cof = (x, y, t) => { S.r(x, y, 26, 7, MWOOD + t); S.r(x, y, 26, 1, MWOOD + 5); S.r(x, y + 6, 26, 1, MWOOD + 1); S.r(x + 22, y + 1, 4, 5, MWOOD + t + 1); S.r(x + 6, y + 1, 1, 5, MWOOD + 1); S.r(x + 10, y + 2, 1, 4, MBLO + 3); S.r(x + 8, y + 3, 5, 1, MBLO + 3); }; cof(2, 26, 2); cof(30, 26, 3); cof(16, 19, 3); cof(8, 12, 2); S.l(34, 12, 56, 25, MWOOD + 3, 3); S.r(40, 10, 9, 3, MRAG + 3); S.r(38, 13, 3, 6, MFLESH + 3); S.lit(); S.edge(); }), 1546, GY - 33);
+      for (let px = 1620; px < 1670; px++) { const d = abs(px - 1645) / 25, hh = round((1 - d * d) * 3); HB.r(px, GY - hh, 1, hh + 2, MBONE + (px > 1650 ? 4 : 3)); if (hash(px, 70) < 0.2) HB.p(px, GY - hh, MBONE + 5); } w_skull(HB, 1636, GY - 8, 7); HB.r(1650, GY - 5, 6, 2, MFLESH + 3);
+      /* the dead laid out along the fronts, puddles, weed, a few skulls washed up against the kerb */
+      for (let k = 0; k < L / 150; k++) { const px = 90 + floor(hash(k, 540) * (L - 220)); if (abs(px - 420) < 60 || abs(px - 1000) < 50 || abs(px - 1338) < 70 || abs(px - 1590) < 90 || T.lights.some(l => abs(l[0] - px) < 30) || px > L - 120) continue; HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k); S.edge(); }), px, GY - 7); if (k % 3 === 0) HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k + 50); S.edge(); }), px + 6, GY - 12); }
+      for (let k = 0; k < L / 46; k++) { const px = 30 + floor(hash(k, 550) * (L - 80)), pw = 10 + floor(hash(k, 551) * 22), py = GY + 6 + floor(hash(k, 552) * 40); for (let xx = 0; xx < pw; xx++) { const q = abs(xx - pw / 2) / (pw / 2), hh = q < 0.5 ? 3 : q < 0.85 ? 2 : 1; HB.r(px + xx, py - (hh >> 1), 1, hh, MGL2 + 2); } HB.r(px + 3, py - 1, pw >> 1, 1, MGL2 + 5); HB.p(px + pw - 4, py, MGL2 + 4); }
+      for (let k = 0; k < L / 90; k++) { const px = 40 + floor(hash(k, 560) * (L - 90)); if (k % 2) w_skull(HB, px, GY + 14 + (k % 4) * 6, k % 3 ? 5 : 6); else for (let q = 0; q < 4; q++) HB.l(px + q * 2, GY + 1, px + q * 2 + round((hash(k, q) - 0.5) * 6), GY - 3 - floor(hash(q, k) * 6), MMOSS + 2 + (q % 2)); }
+      w_pool(HB); wGateFires(HB, F); w_top(HB);
+      for (const [fx, fw, st, wt] of fronts) if (st === 2 && fx > 200 && fx < L - 200) C.perch.push([fx + (fw >> 1) + 9, 188]); },
+    live(F) { F.wisps.length = 2; },
+    motes(cx, n) { const AC = T.ac; for (let k = 0; k < n + 6; k++) { const sp = 5 + hash(k, 3) * 12, ph = hash(k, 4) * 6.28, x = round((((hash(k, 1) * 997 - cx * 0.9 + sin(time * 0.7 + ph) * 18) % 520) + 520) % 520 - 20), y = round(270 - ((hash(k, 2) * 300 + time * sp) % 300) + sin(time * 1.3 + ph) * 5);
+        if (k % 3 === 0) { if (sin(time * 2.2 + ph) > 0.1) R(x, y, 1, 1, AC.f[1]); } else R(x, y, 1, 1, k % 3 === 1 ? '#6c7228' : '#aaa846'); }
+      /* flies over the dead-cart and the coffins */
+      for (const fx of [428, 1576]) { const X = fx - cx; if (X < -30 || X > W + 30) continue; for (let k = 0; k < 7; k++) R(round(X + sin(time * (3 + k * 0.7) + k * 2) * (10 + k * 2)), round(GY - 30 + cos(time * (4.1 + k * 0.5) + k) * 9 - k), 1, 1, '#0a0c05'); } },
+    boat() { return null; }
+  },
+  /* ================= the frozen fortress (first pass) ================= */
+  4: {
+    sky() { const B = WPB(W, H);
+      B.f(0, 0, W, H, (x, y) => { const d = hypot(x - 96, y - 52), cl = fbm(x * 0.008 + 11 + y * 0.004, y * 0.04), c2 = fbm(x * 0.03 + 4, y * 0.1), bar = cl + c2 * 0.35;
+        if (d < 11 && bar < 0.72) return MSKYM + (d < 9 && bar < 0.6 ? 11 : 10); if (y < 120 && bar < 0.5 && hash(x * 1.7, y * 0.9) > 0.997) return MSKYM + 10;
+        return MSKYM + clamp(floor((0.1 + 0.5 * (y / 215) + (cl - 0.5) * 0.9 + (c2 - 0.5) * 0.2 + (d < 26 ? 0.2 : d < 48 ? 0.1 : 0)) * 10), 0, 9); });
+      return B.cv(); },
+    far() { const w = 560, B = WPB(w, H), r1 = new Float32Array(w), r2 = new Float32Array(w), per = (x, f, s) => sin(x / w * 6.283 * f + s);
+      for (let x = 0; x < w; x++) { r1[x] = floor(116 + per(x, 1, 0.5) * 26 + per(x, 3, 2) * 16 + abs(per(x, 7, 1)) * 12 + abs(per(x, 17, 3)) * 5); r2[x] = floor(160 + per(x, 2, 4) * 16 + abs(per(x, 5, 0)) * 14 + abs(per(x, 13, 2)) * 5); }
+      B.f(0, 0, w, H, (x, y) => { const xr = (x + 1) % w, xl = (x + w - 1) % w;
+        if (y >= r2[x]) { const dd = y - r2[x], sun = r2[xr] > r2[x] || (r2[xr] === r2[x] && r2[xl] > r2[x]); return dd < 5 + (hash(x >> 1, 400) * 5) ? MFARM + (sun ? 4 : 3) : MFARM + (sun && dd < 16 ? 2 : 1); }
+        if (y >= r1[x]) { const dd = y - r1[x], sun = r1[xr] > r1[x]; return dd < 7 + hash(x >> 1, 401) * 7 ? (sun ? MSKYM + 9 : MFARM + 4) : MFARM + (sun ? 3 : 2); } return -1; });
+      for (const tx of [130, 410]) { const by = r2[tx]; B.r(tx - 4, by - 16, 8, 18, MFARM + 1); B.r(tx - 5, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 18, 2, 3, MFARM + 1); B.r(tx + 3, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 22, 2, 3, MFARM + 5); B.p(tx, by - 23, MFARM + 5); } // watch towers with their beacons lit
+      return B.cv(); },
+    mid() { const w = 720, B = WPB(w, H), m = MMIDM;
+      for (let x = 0; x < w; x++) { const top = 176 + (floor(x / 9) % 2 ? 0 : 7); B.r(x, top, 1, 40, m + 3); }
+      for (const [tx, tw, th, cone] of [[110, 40, 92, 1], [330, 54, 120, 0], [560, 36, 80, 1], [660, 30, 60, 0]]) { const top = 216 - th; B.r(tx, top, tw, th, m + 3); B.r(tx - 3, top - 6, tw + 6, 7, m + 3); if (cone) for (let y = 0; y < tw * 0.9; y++) B.row(tx - 4 + y * 0.56, tx + tw + 4 - y * 0.56, top - 7 - y, m + 3); else for (let q = tx - 3; q < tx + tw + 3; q += 8) B.r(q, top - 12, 5, 6, m + 3);
+        B.r(tx + (tw >> 1) - 1, top + 16, 2, 9, m + 1); B.r(tx + (tw >> 1) - 1, top + 50, 2, 9, m + 1); if (!cone) { B.r(tx + (tw >> 1), top - 40, 1, 30, m + 3); for (let y = 0; y < 14; y++) B.r(tx + (tw >> 1) + 1, top - 39 + y, 12 - (y >> 1) + (y % 3 === 0 ? 2 : 0), 1, m + 3); } }
+      B.l(214, 180, 262, 118, m + 3, 3); B.l(226, 180, 240, 146, m + 3, 2); B.l(252, 180, 240, 146, m + 3, 2); B.r(259, 118, 1, 22, m + 2); B.r(255, 140, 9, 7, m + 3); // a trebuchet, its arm frozen at the top of the throw
+      B.lit(); B.f(0, 0, w, H, (x, y) => { const c = B.g(x, y); return c === m + 3 && y % 9 === 4 && B.g(x, y - 1) === m + 3 ? m + 2 : -1; });
+      B.f(0, 0, w, H, (x, y) => { const c = B.g(x, y); return c >= 0 && B.g(x, y - 1) < 0 && hash(x >> 1, 410) < 0.8 ? MGL2 + 2 : -1; }); // snow on every ledge
+      return B.cv(); },
+    fore() { const w = 1400, B = WPB(w, H), m = MDRK;
+      for (let x = 0; x < w; x++) { const up = floor(x / 34) % 2 === 0; B.r(x, H - (up ? 34 : 12), 1, 40, m + 2); }
+      for (const tx of [150, 760, 1210]) { B.r(tx, 20, 3, H, m + 2); for (let y = 0; y < 44; y++) B.row(tx + 3, tx + 3 + 30 - (y >> 1) + (y % 5 === 0 ? 3 : 0), 24 + y, m + 2); B.r(tx - 2, 14, 7, 6, m + 2); }
+      for (let k = 0; k < 16; k++) { const fx = floor(hash(k, 420) * w), len = 10 + floor(hash(k, 421) * 34); for (let y = 0; y < len; y++) { const wd = Math.ceil((len - y) / len * 3); B.r(fx - wd, y, wd * 2, 1, m + 2); } }
+      return w_foreFin(B, m); },
+    hall(C) { const { HB, F } = C, TW = [150, 760, 1380], inT = x => TW.some(t => x >= t && x < t + 150);
+      /* the wall-walk: flagstones under trodden snow */
+      HB.f(0, GY, L, H, (x, y) => { const yy = y - GY, dr = fbm(x * 0.05, 7) * 5; if (yy < 1 + dr * 0.5) return MGL2 + (yy === 0 ? 5 : 4); if (yy < 2 + dr * 0.5) return MGL2 + 2; const rw = floor(yy / 9), jx = (x + (rw % 2) * 11) % 22; if (yy % 9 === 8 || jx === 0) return MEARTH + 1; const sn = fbm(x * 0.08 + rw, yy * 0.2) > 0.62;
+        return sn ? MGL2 + (fbm(x * 0.08 + rw + 0.3, yy * 0.2) > 0.66 ? 4 : 3) : MEARTH + clamp(2 + floor(hash(floor((x + (rw % 2) * 11) / 22), rw + 80) * 2.2) - (yy > 36 ? 1 : 0), 1, 5); });
+      /* the parapet with its merlons; between the towers the storm and the mountains show over it */
+      const blk = (x, y, bw, bh, m, sd) => { const rw = floor(y / bh), jx = (x + (rw % 2) * (bw >> 1)) % bw; if (y % bh === bh - 1 || jx === 0) return m + 1; return m + 2 + (hash(floor((x + (rw % 2) * (bw >> 1)) / bw) + sd, rw) < 0.34 ? 1 : 0) + (y % bh === 0 && jx > 1 ? 1 : 0); };
+      HB.f(0, 140, L, GY, (x, y) => { if (inT(x)) return -1; const mer = (x % 30) < 16, top = mer ? 148 : 172; if (y < top) return -1; if (y === 190) return MSTONE + 1; return blk(x, y, 16, 8, MSTONE, 0); });
+      /* the towers: big blocks, arrow slits, a dark doorway, corbels under the crown, a banner stiff with ice */
+      for (const tx of TW) { HB.f(tx, 0, tx + 150, GY, (x, y) => { const c = blk(x - tx, y, 22, 11, MWALL, tx); return y > 56 && y < 64 ? ((x - tx) % 15 < 9 ? MSTONE + (y < 59 ? 3 : 2) : MWALL + 1) : y === 64 ? MWALL + 1 : c; });
+        for (const sx of [34, 112]) for (const sy of [84, 138]) { HB.r(tx + sx - 2, sy - 1, 7, 26, MSTONE + 2); HB.r(tx + sx, sy + 1, 3, 22, MDRK); HB.r(tx + sx - 2, sy - 1, 7, 1, MSTONE + 4); HB.r(tx + sx + 1, sy + 14, 1, 9, MGLS + 3); }
+        for (let y = 0; y < 62; y++) { const hw = y < 18 ? round(sqrt(max(0, 324 - (18 - y) ** 2)) * 0.95) : 17, yy = GY - 62 + y; HB.r(tx + 75 - hw - 4, yy, hw * 2 + 8, 1, MSTONE + (y % 9 === 0 ? 1 : 3)); HB.r(tx + 75 - hw, yy, hw * 2, 1, MDRK); HB.p(tx + 75 + hw + 3, yy, MSTONE + 5); if (y > 20 && (hw * 2) > 8) { HB.p(tx + 75 - hw, yy, MDRK + 2); } }
+        HB.r(tx + 22, 66, 2, 70, MWOOD + 3); for (let y = 0; y < 58; y++) { const ww = 20 - (y > 48 ? (y - 48) : 0); for (let x = 0; x < ww; x++) HB.p(tx + 24 + x, 68 + y, x > ww - 3 || y < 2 ? MGL2 + 3 : MBLO + (x % 7 === 3 ? 1 : x > 12 ? 3 : 2)); } HB.r(tx + 30, 84, 8, 8, MGOLDM + 3); HB.r(tx + 33, 80, 2, 16, MGOLDM + 4);
+        for (const [sx, k] of [[56, 0], [94, 1]]) { HB.r(tx + sx - 1, 142, 3, 9, MIRON + 3); HB.r(tx + sx - 3, 140, 7, 2, MIRON + 4); F.sc.push({ x: tx + sx, y: 139 }); ACC.push([tx + sx, 136, 30, 0.75]); } }
+      HB.lit(0, 0, L, GY);
+      /* snow lying on every ledge, icicles under the sills and the corbels */
+      for (let x = 0; x < L; x++) for (let y = 1; y < GY; y++) { const c = HB.d[y * L + x]; if (c < 0 || HB.d[(y - 1) * L + x] >= 0) continue; const m = c - c % WNT; if (m !== MSTONE && m !== MWALL) continue; const hh = 1 + (fbm(x * 0.15, y) > 0.5 ? 1 : 0); HB.r(x, y - hh + 1, 1, hh, MGL2 + (hash(x >> 2, y) < 0.5 ? 5 : 4)); HB.p(x, y + 1, MGL2 + 2); }
+      for (let x = 4; x < L - 4; x += 3 + floor(hash(x, 430) * 9)) { const y = inT(x) ? 65 : (x % 30) < 16 ? -1 : 191; if (y < 0) continue; const ln = 3 + floor(hash(x, 431) ** 2 * 12); HB.r(x, y, 1, ln, MGLS + 4); HB.p(x, y + ln, MGLS + 5); if (ln > 7) HB.r(x + 1, y, 1, ln >> 1, MGLS + 3); }
+      /* the watch, frozen where it stood: spears grounded, heads bowed, hoarfrost on helm and shoulder */
+      for (let k = 0, px = 240; px < L - 140; px += 96 + floor(hash(k, 440) * 70), k++) { if (inT(px) || T.lights.some(l => abs(l[0] - px) < 34)) continue; const kn = k % 4 === 3, fl = k % 2 === 0;
+        HB.put(w_obj(22, 46, S => { const by = kn ? 12 : 0; S.r(15, 0, 1, 46, MWOOD + 3); S.r(14, 0, 3, 5, MIRON + 4); S.p(15, 0, MIRON + 5); S.ball(8, 9 + by, 3.4, 3.6, MIRON, 2, 5); S.r(5, 11 + by, 7, 2, MIRON + 1); S.r(6, 12 + by, 4, 1, MFLESH + 2); S.r(4, 14 + by, 10, kn ? 12 : 16, MIRON + 3); S.r(3, 14 + by, 12, 3, MIRON + 4); S.r(11, 16 + by, 3, 10, MIRON + 2); S.r(13, 18 + by, 3, 2, MIRON + 4); S.r(4, kn ? 38 : 30, 10, kn ? 4 : 10, MRAG + 2); S.r(4, kn ? 38 : 30, 3, kn ? 4 : 10, MRAG + 1);
+          if (kn) { S.r(3, 42, 12, 4, MIRON + 2); S.r(12, 40, 6, 3, MIRON + 3); } else { S.r(5, 40, 3, 6, MIRON + 2); S.r(10, 40, 3, 6, MIRON + 3); S.r(4, 45, 5, 1, MIRON + 2); S.r(10, 45, 5, 1, MIRON + 3); }
+          S.r(5, 5 + by, 6, 1, MGL2 + 5); S.r(3, 13 + by, 5, 1, MGL2 + 5); S.r(10, 13 + by, 5, 1, MGL2 + 4); S.p(7, 6 + by, MGL2 + 4); for (const q of [5, 9, 12]) S.r(q, 26 + by, 1, 3 + (q % 3), MGLS + 4); S.lit(); S.edge(); }), px, GY - 45, fl);
+        F.eyes.push({ x: px + (fl ? 14 : 8), y: GY - 34 + (kn ? 12 : 0), p: px * 0.21 }); }
+      /* the dead of the last night's watch under the snow, broken spears, a shield */
+      for (let k = 0; k < L / 110; k++) { const px = 60 + floor(hash(k, 450) * (L - 160)), pw = 22 + floor(hash(k, 451) * 18); for (let xx = 0; xx < pw; xx++) { const q = abs(xx - pw / 2) / (pw / 2), hh = round((1 - q * q) * (3 + (k % 3))); HB.r(px + xx, GY - hh, 1, hh + 1, MGL2 + (xx > pw * 0.6 ? 5 : 4)); if (hh > 0) HB.p(px + xx, GY - hh, MGL2 + 5); } if (k % 2) { HB.r(px + 6, GY - 3, 5, 2, MIRON + 3); HB.r(px + pw - 6, GY - 5, 2, 4, MFLESH + 2); } else HB.l(px + 4, GY - 2, px + pw + 6, GY - 12, MWOOD + 3); }
+      w_pool(HB); wGateFires(HB, F); w_top(HB); },
+    live(F) { F.wisps.length = 0; for (const m of F.mist) m.v *= 3; },
+    motes(cx, n) { for (let k = 0; k < n; k++) { const sp = 46 + hash(k, 3) * 60, x = round((((hash(k, 1) * 997 - cx * 0.9 - time * sp * 1.7) % 520) + 520) % 520 - 20), y = round((hash(k, 2) * 300 + time * sp + sin(time * 2 + k) * 6) % 300 - 15); R(x, y, k % 5 === 0 ? 2 : 1, 1, k % 3 ? '#f6fbff' : '#a8c0d2'); } }
+  }
+};
+
+/* ---------- platforms: chains and slabs, drawn behind the characters so a hero jumping up through one stays in view ----------
+   render() is wrapped below so that game.js finds no platforms to draw its own flat slabs over these. */
+function wPlats(cx) { const F = WF, P = WPL || plats; if (!F) return;
+  if (!F.chain) { const S = WPB(3, GY); w_chain(S, 1, 0, GY); F.chain = S.cv(); }
+  for (const q of P) { const x0 = round(q.x - q.w / 2 - cx); if (x0 > W || x0 + q.w < 0) continue; let s = F.ps.get(q); if (!s) F.ps.set(q, s = bPlat(q, WS)); const y = round(q.y);
+    if (!q.noch && y > 0) for (const sx of [x0 + 3, x0 + q.w - 4]) g.drawImage(F.chain, 0, GY - y, 3, y, sx - 1, 0, 3, y);
+    g.drawImage(s, x0 - 1, y); } }
+/* reserved for the mechanics of the next round (the surging flood, the tower climb) */
+function wMech(dt) { }
+function wMechFront(cx) { }
+
+/* ---------- five acts on an engine written for three: everything below goes through the act's key ---------- */
+if (typeof GRADE !== 'undefined') ACTS.forEach((a, n) => { GRADE[n] = a.grade; });
+if (typeof AMB !== 'undefined') { const o = AMB.slice(); ACTS.forEach((a, n) => { AMB[n] = o[a.pad] || o[0]; }); }
+if (typeof render === 'function') { const r0 = render; render = function () { const P = plats; WPL = P; plats = WNOPL; try { return r0.apply(this, arguments); } finally { plats = P; WPL = null; } }; }
+/* waves may name monsters from files that are not loaded; those fall back to a kind the engine has */
+if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { const A = ACTS[i]; if (A && typeof EDEF !== 'undefined') for (const z of A.zones) { if (!z.wA) z.wA = z.w; z.w = z.wA.map(wv => wv.map(p => EDEF[p[0]] ? p : [WFALL[p[0]] || 'husk', p[1]])); } } catch (e) { } return a0.apply(this, arguments); }; }
+/* Until every act has its own giant (js/boss.js), the engine's one boss stands in under the act's name and lines; and the
+   death of a boss ends the game only in the last act: before that the watcher speaks and the way east opens. */
+const wBossOwn = () => !T || !T.boss || T.boss.key === 'brother';
+if (typeof say === 'function') { const s0 = say; say = function (lines, done) { if (!wBossOwn() && lines && lines[0] && lines[0][0] === 'GRAVVAKTEN' && T.boss.intro) lines = T.boss.intro; return s0.call(this, lines, done); }; }
+if (typeof banner === 'function') { const b0 = banner; banner = function (a, b) { if (!wBossOwn() && a === 'GRAVVAKTEN') { a = T.boss.name; b = T.boss.sub; } return b0.call(this, a, b); }; }
+if (typeof ending === 'function') { const e0 = ending; ending = function () { if (act >= ACTS.length - 1) return e0.apply(this, arguments); if (state !== 'play') return;
+    const open = () => { gateOpen = true; banner('VÄGEN ÄR FRI', 'GÅ VIDARE ÖSTERUT'); }; if (T.boss && T.boss.after) say(T.boss.after, open); else open(); }; }
+if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments);
+    if (!wBossOwn() && typeof bossRef !== 'undefined' && bossRef && typeof $ === 'function') { const el = $('boss'); if (el && el.textContent && el.textContent.indexOf('GRAVVAKTEN') === 0) el.textContent = T.boss.name + el.textContent.slice(10); } return r; }; }

@@ -3,7 +3,7 @@
 const LITE = { cv: null, x: null, top: null };
 function lightPass(cx) {
   if (!T) return; if (!LITE.cv) { LITE.cv = mk(W / 2, H / 2); LITE.x = LITE.cv.getContext('2d'); LITE.top = mk(1, H); const tc = LITE.top.getContext('2d'), gr = tc.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(2,1,6,0.42)'); gr.addColorStop(0.3, 'rgba(2,1,6,0.08)'); gr.addColorStop(0.78, 'rgba(2,1,6,0)'); gr.addColorStop(1, 'rgba(2,1,6,0.38)'); tc.fillStyle = gr; tc.fillRect(0, 0, 1, H); }
-  const x = LITE.x, dark = act === 0 ? 0.3 : act === 1 ? 0.42 : 0.46; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W / 2, H / 2); x.fillStyle = `rgba(3,1,8,${dark})`; x.fillRect(0, 0, W / 2, H / 2); x.globalCompositeOperation = 'destination-out';
+  const x = LITE.x, dark = (T && T.key && { moor: 0.3, plague: 0.34, fortress: 0.3, cathedral: 0.42, crypt: 0.46 }[T.key]) || (act === 0 ? 0.3 : act === 1 ? 0.42 : 0.46); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W / 2, H / 2); x.fillStyle = `rgba(3,1,8,${dark})`; x.fillRect(0, 0, W / 2, H / 2); x.globalCompositeOperation = 'destination-out';
   const hole = (wx, y, r, a) => { const X = (wx - cx) / 2; if (X < -r || X > W / 2 + r) return; const gr = x.createRadialGradient(X, y / 2, 0, X, y / 2, r / 2); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.5, `rgba(0,0,0,${a * 0.55})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(X - r / 2, y / 2 - r / 2, r, r); };
   const fk = k => 0.86 + 0.14 * sin(time * 9 + k * 3.7) * sin(time * 5.1 + k);
   ACC.forEach((a, k) => hole(a[0], a[1], a[2] * 3.2 * fk(k), min(1, a[3] * 1.15)));

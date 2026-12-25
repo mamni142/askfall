@@ -85,7 +85,7 @@ function mStart(name) {
 function mWant() {
   if (typeof state === 'undefined') return null;
   if (state === 'title' || state === 'select') return 'title';
-  if (state === 'play') { if (typeof bossRef !== 'undefined' && bossRef && !bossRef.dead) return 'boss'; return 'act' + (typeof act === 'number' ? Math.max(0, Math.min(2, act)) : 0); }
+  if (state === 'play') { if (typeof bossRef !== 'undefined' && bossRef && !bossRef.dead) return 'boss'; return (typeof T !== 'undefined' && T && T.key && { moor: 'act0', plague: 'act2', fortress: 'act0', cathedral: 'act1', crypt: 'act2' }[T.key]) || 'act' + (typeof act === 'number' ? Math.max(0, Math.min(2, act)) : 0); }
   return null; /* text cards between the acts are silent */
 }
 function mTick() {

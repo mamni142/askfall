@@ -1,6 +1,6 @@
 const ATK = [null, { d: 0.27, a0: -2.7, a1: 1.0, act: [0.07, 0.17], dmg: 2, lunge: 70, r: 44 }, { d: 0.27, a0: 1.1, a1: -2.5, act: [0.07, 0.17], dmg: 2, lunge: 70, r: 44 }, { d: 0.45, a0: -4.0, a1: 1.3, act: [0.12, 0.27], dmg: 4, lunge: 150, r: 52 }];
 function press1(code) {
-  const h = H0, km = h.km; if (h.st === 'dead') return; if (code === 'KeyS' && h.id !== 1 || code === 'ArrowDown' && (h.id === 1 || !twoP)) { h.drop = 0.25; if (h.y < GY - 2) h.onG = false; }
+  const h = H0, km = h.km; if (h.st === 'dead') return; if (code === 'KeyS' && (h.slot ?? h.id) !== 1 || code === 'ArrowDown' && ((h.slot ?? h.id) === 1 || !twoP)) { h.drop = 0.25; if (h.y < GY - 2) h.onG = false; }
   const free = h.st === 'idle' || h.st === 'run';
   if (km.jump.includes(code) && (h.onG || (h.jumps || 0) < 2) && (free || h.st === 'atk' && h.t > 0.1)) { if (h.onG) { h.vy = -335; h.jumps = 1; h.tk = 0.12; h.flip = 0; dust(h.x, 4); } else { h.vy = -295; h.jumps = 2; h.flip = 0.42; star(h.x, h.y - 2, 24, h.id ? 3 : 0); noise(0.1, 1200, 0.15); } h.onG = false; setSt('idle'); }
   { const dir = km.r.includes(code) ? 1 : km.l.includes(code) ? -1 : 0; // double-tap a direction: dash

@@ -366,7 +366,7 @@ function update(dt) {
       else { q.land = 1; if (q.cv) { q.rot = (round(q.rot / PI - 0.5) + 0.5) * PI; q.y = GY - 5; } else if (q.kind === 'spear' || q.kind === 'limb' || q.kind === 'scy') q.rot = round(q.rot / PI) * PI; } } }
   gibs = gibs.filter(q => q.life > 0); if (gibs.length > 150) gibs.splice(0, gibs.length - 150);
   for (const bp of bloodPools) if (bp.w < bp.tw) { bp.w += dt * 14; const w = round(bp.w), x0 = round(bp.x - w / 2); hc.fillStyle = '#8a0e16'; hc.fillRect(x0, GY, w, 1); hc.fillStyle = '#c8141e'; hc.fillRect(x0 + 1, GY, max(0, w - 3), 1); hc.fillStyle = '#ff5a4a'; hc.fillRect(round(bp.x - w / 4), GY, 2, 1); }
-  for (const s of souls) { const sh = near(s); s.t += dt; if (s.t < 0.5) { s.vy += 200 * dt; s.x += s.vx * dt; s.y += s.vy * dt; } else { const ddx = sh.x - s.x, ddy = sh.y - 20 - s.y, d = hypot(ddx, ddy) || 1; s.x += ddx / d * 260 * dt; s.y += ddy / d * 260 * dt; if (random() < dt * 30) part(s.x, s.y, 0, 0, 0.3, '#6ee6d2', { add: 1 }); if (d < 8) { s.dead = 1; sh.hp = min(sh.mhp, sh.hp + (has(sh, 'nad') ? 6 : 2)); sh.mana = min(sh.mmana, sh.mana + 6); tone(880, 1320, 0.1, 0.08); } } }
+  for (const s of souls) { const sh = near(s); s.t += dt; if (s.t < 0.5) { s.vy += 200 * dt; s.x += s.vx * dt; s.y += s.vy * dt; } else { const ddx = sh.x - s.x, ddy = sh.y - 20 - s.y, d = hypot(ddx, ddy) || 1; s.x += ddx / d * 260 * dt; s.y += ddy / d * 260 * dt; if (random() < dt * 30) part(s.x, s.y, 0, 0, 0.3, '#6ee6d2', { add: 1 }); if (d < 8) { s.dead = 1; if (sh.st !== 'dead') sh.hp = min(sh.mhp, sh.hp + (has(sh, 'nad') ? 6 : 2)); sh.mana = min(sh.mmana, sh.mana + 6); tone(880, 1320, 0.1, 0.08); } } }
   souls = souls.filter(s => !s.dead);
   for (const p of parts) { if (p.stuck) { p.life -= dt; continue; } p.vy += p.g * dt; if (p.dr) { const k = 1 - min(1, p.dr * dt); p.vx *= k; p.vy *= k; } p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.wl > 0) { p.wl -= dt; if (p.wl <= 0) { const px = round(p.x), py = round(p.y); if (py < GY - 1 && py > 4 && px >= 0 && px < L && py >= topEdge[px]) { hc.fillStyle = p.c; hc.fillRect(px, py, 1 + (random() < 0.4), 1 + (random() < 0.4)); if (random() < 0.4) { hc.fillStyle = p.dc || '#5a0810'; hc.fillRect(px, py + 1, 1, 2 + floor(random() * 9)); } p.life = 0; continue; } } }
@@ -516,7 +516,7 @@ function chromaPass(k) { chX.globalCompositeOperation = 'copy'; chX.drawImage(cv
 /* ---------- HUD: a carved status frame per hero, mirrored for the second player ---------- */
 function hudDisc(B, cx, cy, r, f) { for (let dy = -r; dy <= r; dy++) { const w = floor(sqrt(r * r - dy * dy) + 0.5); B(cx - w, cy + dy, w * 2 + 1, 1, f(dy)); } }
 function drawHud() {
-  for (const h of heroes) { const m = h.id === 1, p = h.pg || PROG[0], wr = h.wrath > 0, dead = h.st === 'dead', mhp = h.mhp || 100, hp = clamp(h.hp / mhp, 0, 1), fw = round(100 * hp), lw = round(100 * clamp(h.hpLag / mhp, 0, 1)), low = hp < 0.35 && !dead,
+  for (const h of heroes) { const m = (h.slot ?? h.id) === 1, p = h.pg || PROG[0], wr = h.wrath > 0, dead = h.st === 'dead', mhp = h.mhp || 100, hp = clamp(h.hp / mhp, 0, 1), fw = round(100 * hp), lw = round(100 * clamp(h.hpLag / mhp, 0, 1)), low = hp < 0.35 && !dead,
       B = (x, y, w, hh, c) => { if (w <= 0 || hh <= 0) return; g.fillStyle = c; g.fillRect(m ? W - x - w : x, y, w, hh); }, TX = x => m ? W - x : x;
     /* bone and iron housing */
     B(23, 4, 115, 12, '#050308'); B(24, 5, 113, 1, '#d8d0b8'); B(24, 6, 113, 1, '#8a8474'); B(24, 13, 113, 1, '#4a3c44'); B(24, 14, 113, 1, '#1c1a26');
@@ -569,7 +569,7 @@ function wrapTxt(s, n) { const out = []; let ln = ''; for (const w of s.split(' 
 function runeGlyph(x, y, seed, c) { const P = i => [x - 6 + (i % 3) * 6, y - 7 + floor(i / 3) * 7]; let a = floor(hash(seed, 1) * 9); for (let k = 0; k < 4; k++) { let b = floor(hash(seed, k + 2) * 9); if (b === a) b = (a + 4) % 9; const p0 = P(a), p1 = P(b); line(g, p0[0], p0[1], p1[0], p1[1], c, k === 0 ? 2 : 1); a = b; } }
 function canLearn(h, c, r) { const p = h.pg, br = TAL[h.id][c].t; return !p.tal[br[r][0]] && p.tp > 0 && p.lvl >= TREQ[r] && (r === 0 || !!p.tal[br[r - 1][0]]); }
 function charKey(code) { const s = charUI, h = heroes[s.p]; if (!h || code === 'Tab' || code === 'Backspace' || code === 'Escape') { charUI = null; sfx.ui(); return; }
-  const km = h.km, p = h.pg, p2 = twoP && h.id === 1, dn = p2 ? code === 'ArrowDown' : code === 'KeyS' || (!twoP && code === 'ArrowDown');
+  const km = h.km, p = h.pg, p2 = twoP && (h.slot ?? h.id) === 1, dn = p2 ? code === 'ArrowDown' : code === 'KeyS' || (!twoP && code === 'ArrowDown');
   if (code === km.atk || code === 'Enter') {
     if (s.c === 0) { if (p.ap > 0) { const k = ATTR[s.r][0]; p[k]++; p.ap--; applyStats(h); if (h.st !== 'dead') { if (k === 'vit') h.hp = min(h.mhp, h.hp + 12); if (k === 'ene') h.mana = min(h.mmana, h.mana + 12); } sfx.ok(); } else sfx.no(); }
     else if (canLearn(h, s.c - 1, s.r)) { p.tal[TAL[h.id][s.c - 1].t[s.r][0]] = 1; p.tp--; applyStats(h); sfx.ok(); sfx.holy(); s.pop = 1; } else sfx.no(); return; }
@@ -602,7 +602,7 @@ function drawChar() { const s = charUI, h = heroes[s.p]; if (!h) { charUI = null
   if (s.c === 0) { const a = ATTR[s.r]; txt(a[1], 32, 209, '#ffe6a0', B8); txt(p.ap ? 'TRYCK HUGG FÖR ATT LÄGGA EN POÄNG' : 'INGA POÄNG ATT LÄGGA', 448, 209, p.ap ? '#ffd060' : '#7a6066', T8, 'right'); txt(['Styrka ökar all skada du gör med vapnet, sex procent per poäng.', 'Smidighet ger snabbare steg och hugg, och rullningen kostar mindre uthållighet.', 'Livskraft höjer din maximala hälsa med tolv per poäng.', 'Energi höjer din maximala mana med tolv och låter den återvända snabbare.'][s.r], 32, 222, '#c8b4a8'); }
   else if (selT) { const [tl, own, av, r, prev] = selT; txt(tl[1].toUpperCase(), 32, 209, '#ffe6a0', B8); txt(own ? 'UPPLÅST' : av ? 'TRYCK HUGG FÖR ATT LÄRA' : p.lvl < TREQ[r] ? 'KRÄVER NIVÅ ' + TREQ[r] : r && !p.tal[TR[s.c - 1].t[r - 1][0]] ? 'KRÄVER ' + prev.toUpperCase() : 'INGA TALANGPOÄNG', 448, 209, own ? '#5fe8d0' : av ? '#ffd060' : '#b05050', T8, 'right');
     wrapTxt(tl[2].replace('{1}', key('sk1')).replace('{2}', key('sk2')), 84).forEach((ln, i) => txt(ln, 32, 222 + i * 10, '#c8b4a8')); }
-  txt('RÖRELSETANGENTER: FLYTTA   ·   HUGG: VÄLJ   ·   ' + (twoP && h.id ? 'BACKSTEG' : 'TAB') + ': STÄNG', W / 2, 255, '#7a6066', T8, 'center'); g.textAlign = 'left'; }
+  txt('RÖRELSETANGENTER: FLYTTA   ·   HUGG: VÄLJ   ·   ' + (twoP && (h.slot ?? h.id) ? 'BACKSTEG' : 'TAB') + ': STÄNG', W / 2, 255, '#7a6066', T8, 'center'); g.textAlign = 'left'; }
 function frame(now) {
   let dt = min(0.05, (now - last) / 1000 || 0); last = now; time += dt; const rdt = dt;
   if (dlgQ.length) { const full = dlgQ[0][1], n0 = floor(dlgT * 46); dlgT += dt; const n1 = min(full.length, floor(dlgT * 46)); if (n1 !== min(full.length, n0)) { $('dlg').querySelector('span').textContent = full.slice(0, n1); if (n1 % 3 === 0) sfx.txt(); } }

@@ -33,3 +33,16 @@ function bloodBurst(x, y, n, gold) { const f = $('chrfx'); let h = `<i class="ri
     if (t.dataset.x) { charKey('Tab'); return; } const h = heroes[charUI.p]; if (!h) return; charUI.c = +t.dataset.c; charUI.r = +t.dataset.r; const before = JSON.stringify(h.pg); charKey('Enter'); const ok = JSON.stringify(h.pg) !== before;
     if (ok) { bloodBurst(x, y, charUI.c ? 34 : 16, !!charUI.c); if (charUI.c) { C.classList.remove('fl'); void C.offsetWidth; C.classList.add('fl'); } } else { C.classList.remove('shk'); void C.offsetWidth; C.classList.add('shk'); bloodBurst(x, y, 4, false); } }); }
 
+
+/* ---------- dialogue box: steady layout while the text types out ----------
+   The game writes the typed part into #dlg span. Here the whole line is laid out from the start, with the
+   part not yet typed invisible, so words never jump to the next row and the box never changes size mid-line. */
+{
+  const d = $('dlg'), src = d && d.querySelector('span');
+  if (src) {
+    const st = document.createElement('style'); st.textContent = '#dlg span{display:none}#dlg p{margin:0;font-size:2.5rem;line-height:1.45;color:#e8dcd0;min-height:2.9em;padding-right:9rem;overflow-wrap:break-word}#dlg p u{text-decoration:none;visibility:hidden}#dlg i{position:absolute;right:2.6rem;bottom:1.4rem;float:none}'; document.head.appendChild(st);
+    const p = document.createElement('p'), a = document.createElement('span'), b = document.createElement('u'); a.style.display = 'inline'; p.append(a, b); src.after(p);
+    const sync = () => { const shown = src.textContent || ''; let full = shown; try { if (dlgQ.length && typeof dlgQ[0][1] === 'string' && dlgQ[0][1].startsWith(shown)) full = dlgQ[0][1]; } catch (e) { } a.textContent = shown; b.textContent = full.slice(shown.length); };
+    new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true }); sync();
+  }
+}

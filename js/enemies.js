@@ -73,13 +73,24 @@ function enmHusk(e, q) {
   }
   { const hk = 0.66, px = tx(hk) + 4, py = hipY - round(hk * (tall - 1)), beat = sin(time * 7 + e.ph) > 0.2; R(px, py, 2 + (beat ? 1 : 0), 2, beat ? g2 : g1); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7, 'rgba(255,40,40,0.9)', 0.35]);
     const gx = tx(0.2) + 5; LN(gx, hipY - 3, gx + 1 + sway, hipY + 3, g1, 1); R(gx + 1 + sway, hipY + 4, 1, 2, g2); }
+  // scythe arm: drags its point along the ground, cocks back overhead, then whips through
+  const aa = st === 'wind' ? -2.4 - wu * 0.5 + sin(time * 45) * 0.05 * wu : st === 'strike' ? -2.9 + ease(su) * 4 : q.rec ? 1.25 : st === 'hurt' ? 1.5 + hu * 0.5 : 1.12 + s * 0.16 + tw * 0.05;
+  const ex = Sx + cos(aa + 0.4) * 8, ey = Sy + sin(aa + 0.4) * 8;
+  if (st === 'strike' && !WH && !q.raw) { enmArc(Sx, Sy, bl + 3, aa - 1.3, aa - 0.1, 'rgba(215,205,180,0.45)'); enmArc(Sx, Sy, bl - 4, aa - 0.9, aa - 0.1, 'rgba(160,30,40,0.4)'); }
+  enmSeg(Sx, Sy, ex, ey, 3, f1, f2); R(Sx - 2, Sy - 2, 4, 4, ol); R(Sx - 1, Sy - 1, 2, 2, b1);
+  let px = ex, py = ey, tipX = ex, tipY = ey;
+  for (let pass = 0; pass < 2; pass++) { px = ex; py = ey; for (let k = 0; k < bl; k++) { const a2 = aa + 0.25 - k * 0.035, wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; px += cos(a2); py = min(py + sin(a2), -1);
+    if (!pass) R(px - 1, py - 1, wd + 2, wd + 2, ol);
+    else { R(px, py, wd, wd, k % 4 === 3 ? b0 : b1); R(px, py, 1, 1, k > bl * 0.6 && k % 3 ? g1 : b2); if (k % 6 === 4 && k < bl - 4) R(px + sin(a2) * 3, py - cos(a2) * 3, 1, 1, b2); } } }
+  tipX = px; tipY = py;
+  { const dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -1) R(tipX, tipY + 2 + dr, 1, 2, g1); if (mov && tipY >= -2 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, b1); }
   // neck and head (snaps on a twitch, whips back when hurt)
-  const hx = tx(1) + 7 + round(tw * 2 - hu * 4 + su * 2), hy = hipY - tall + (hunch > 6 ? 4 : 1) + round(abs(tw) + wu * -2);
+  const hx = tx(1) + 9 + round(tw * 2 - hu * 4 + su * 2), hy = hipY - tall + (hunch > 6 ? 5 : 2) + round(abs(tw) + wu * -2);
   LN(Sx, Sy - 1, hx + 1, hy + 3, ol, 4); LN(Sx + 1, Sy, hx + 2, hy + 4, f1, 2); R((Sx + hx) / 2 + 1, (Sy + hy) / 2 + 1, 1, 1, b1);
   if (v === 0) { // eyeless skull, jaw hanging by a strand, long teeth
-    R(hx - 1, hy - 1, 7, 6, ol); R(hx, hy, 5, 4, b0); R(hx + 1, hy, 3, 1, b1); R(hx + 4, hy + 1, 1, 2, b1); R(hx + 2, hy + 1, 2, 2, '#040306'); if (sin(time * 3 + e.ph) > -0.5) R(hx + 3, hy + 2, 1, 1, g2);
-    R(hx + 1, hy + 4, 5, jo + 1, '#0a0306'); R(hx + 2, hy + 4, 1, 2, b2); R(hx + 4, hy + 4, 1, 3, b2); R(hx + 5, hy + 4, 1, 2, b1);
-    R(hx, hy + 5 + jo, 7, 2, ol); R(hx + 1, hy + 5 + jo, 5, 1, b0); R(hx + 3, hy + 3 + jo, 1, 2, b2); R(hx + 5, hy + 3 + jo, 1, 2, b2); R(hx, hy + 3, 1, jo + 2, g0); R(hx + 2, hy + 7 + jo, 1, 2 + (sin(time * 5 + e.ph) > 0 ? 1 : 0), g1);
+    R(hx - 1, hy - 1, 8, 5, ol); R(hx, hy, 6, 3, b0); R(hx + 1, hy, 4, 1, b1); R(hx + 5, hy + 1, 1, 1, b1); R(hx + 2, hy + 1, 1, 1, '#040306'); if (sin(time * 3 + e.ph) > 0.3) R(hx + 2, hy + 1, 1, 1, g2);
+    R(hx, hy + 3, 2, jo + 1, g0); LN(hx - 1, hy + 3, hx + 5, hy + 5 + jo, ol, 2); LN(hx, hy + 3, hx + 5, hy + 4 + jo, b0, 1);
+    R(hx + 3, hy + 3, 1, 2, b2); R(hx + 5, hy + 3, 1, 3, b2); R(hx + 3, hy + 2 + round(jo * 0.6), 1, 2, b2); R(hx + 5, hy + 2 + jo, 1, 2, b2); R(hx + 1, hy + 4 + round(jo * 0.3), 1, 3 + (sin(time * 5 + e.ph) > 0 ? 1 : 0), g1);
     R(hx - 2, hy + 1, 1, 5, '#1c161c'); R(hx - 3, hy + 2, 1, 6 + sway, '#120e14');
   } else if (v === 1) { // skull cloven in two, the halves gaping around wet meat
     const sp = round(jo * 0.4); R(hx - 2 - sp, hy - 1, 5, 7, ol); R(hx + 2, hy - 2, 5 + sp, 7, ol);
@@ -91,17 +102,6 @@ function enmHusk(e, q) {
     R(hx + 6 - ow, hy + 1, ow, 5, '#0a0306'); for (let i = 0; i < 5; i++) R(hx + 5 - (i & 1) * (ow - 1), hy + 1 + i, 1, 1, b2); R(hx + 3, hy + 6, 1, 2, g1); R(hx + 5, hy + 6, 1, 1 + (sin(time * 4 + e.ph) > 0 ? 1 : 0), g1);
     R(hx - 2, hy + 1, 2, 1, '#272126'); R(hx - 3 + sway, hy + 2, 1, 5, '#191418'); R(hx - 1, hy + 6, 1, 4 - sway, '#191418');
   }
-  // scythe arm: drags its point along the ground, cocks back overhead, then whips through
-  const aa = st === 'wind' ? -2.4 - wu * 0.5 + sin(time * 45) * 0.05 * wu : st === 'strike' ? -2.9 + ease(su) * 4 : q.rec ? 1.25 : st === 'hurt' ? 1.5 + hu * 0.5 : 1.12 + s * 0.16 + tw * 0.05;
-  const ex = Sx + cos(aa - 0.4) * 8, ey = Sy + sin(aa - 0.4) * 8;
-  if (st === 'strike' && !WH && !q.raw) { enmArc(Sx, Sy, bl + 3, aa - 1.3, aa - 0.1, 'rgba(215,205,180,0.45)'); enmArc(Sx, Sy, bl - 4, aa - 0.9, aa - 0.1, 'rgba(160,30,40,0.4)'); }
-  enmSeg(Sx, Sy, ex, ey, 3, f1, f2); R(Sx - 2, Sy - 2, 4, 4, ol); R(Sx - 1, Sy - 1, 2, 2, b1);
-  let px = ex, py = ey, tipX = ex, tipY = ey;
-  for (let pass = 0; pass < 2; pass++) { px = ex; py = ey; for (let k = 0; k < bl; k++) { const a2 = aa + 0.25 - k * 0.035, wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; px += cos(a2); py = min(py + sin(a2), -1);
-    if (!pass) R(px - 1, py - 1, wd + 2, wd + 2, ol);
-    else { R(px, py, wd, wd, k % 4 === 3 ? b0 : b1); R(px, py, 1, 1, k > bl * 0.6 && k % 3 ? g1 : b2); if (k % 6 === 4 && k < bl - 4) R(px + sin(a2) * 3, py - cos(a2) * 3, 1, 1, b2); } } }
-  tipX = px; tipY = py;
-  { const dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -1) R(tipX, tipY + 2 + dr, 1, 2, g1); if (mov && tipY >= -2 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, b1); }
 }
 
 // bone lancer: a tall skeletal man-at-arms in rusted plate, narrow visored helm, tower shield, barbed spear
@@ -120,9 +120,9 @@ function enmLancer(e, q) {
   R(L - 6, -38 + by, 8, 5, ol); R(L - 5, -37 + by, 6, 3, s2); R(L - 5, -37 + by, 6, 1, s3); R(L - 5, -35 + by, 6, 1, s1); LN(L - 4, -38 + by, L - 6, -42 + by, s2, 1);
   // helm: a narrow barbute with one slit, a single cold glint, the jaw hanging loose beneath
   const hx = L - round(hu * 2), hy = -46 + by + (q.tw > 0.5 ? 1 : 0);
-  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(hx, hy, 1, 8, s0); R(hx + 4, hy + 1, 1, 6, s2); R(hx + 1, hy, 3, 1, s3); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206'); R(hx + 1, hy + 6, 1, 1, '#5a3324');
+  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(hx, hy, 1, 8, s0); R(hx + 4, hy + 1, 1, 6, s2); R(hx + 1, hy, 3, 1, s3); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206');
   R(hx + 1, hy + 8, 4, 1, b0); R(hx + 2, hy + 9, 1, 1, b2); R(hx + 4, hy + 9, 1, 1, b2);
-  LN(hx + 1, hy - 1, hx - 2, hy - 4, b1, 1); LN(hx - 2, hy - 4, hx - 3, hy - 9, b1, 1); R(hx - 3, hy - 10, 1, 1, b2); R(hx + 3, hy - 3, 1, 2, b0);
+  LN(hx, hy - 3, hx - 4, hy - 5, ol, 3); LN(hx + 1, hy - 2, hx - 3, hy - 4, b1, 2); LN(hx - 3, hy - 4, hx - 5, hy - 7, b1, 1); R(hx - 5, hy - 8, 1, 1, b2); R(hx + 3, hy - 3, 1, 2, b0);
   if (!q.raw) q.GL.push([hx + 3, hy + 3, 6, 'rgba(255,80,50,0.9)', 0.4]);
   // shield swings aside as the spear is drawn back
   { const sh = st === 'wind' ? wu : st === 'strike' ? 1 : 0, sx = 6 + L - round(sh * 7), sy = -38 + by + round(sh * 3);
@@ -132,7 +132,7 @@ function enmLancer(e, q) {
   // spear: slow shaking draw, instant thrust, slow recovery
   const off = st === 'wind' ? -13 * wu + sin(time * 50) * wu : st === 'strike' ? -13 + 33 * min(1, su * 2.5) : q.rec ? 20 * (1 - ease(min(1, q.ru * 1.4))) : s * 1.5, hy2 = -26 + by;
   if (st === 'strike' && !WH && !q.raw) { R(off - 2, hy2 - 3, 44, 1, 'rgba(230,234,244,0.55)'); R(off - 14, hy2 - 2, 50, 1, 'rgba(230,234,244,0.25)'); R(off - 8, hy2 - 4, 40, 1, 'rgba(230,234,244,0.2)'); }
-  LN(-10 + off, hy2 + 2, 34 + off, hy2 - 2, '#33261c', 1); R(-11 + off, hy2 + 1, 2, 2, s2); LN(34 + off, hy2 - 3, 45 + off, hy2 - 4, ol, 4); LN(34 + off, hy2 - 2, 45 + off, hy2 - 3, '#b9bcc8', 2); R(35 + off, hy2 - 4, 2, 1, s3); R(35 + off, hy2, 2, 1, s3); R(42 + off, hy2 - 3, 4, 1, g1); R(31 + off, hy2 - 2, 2, 3 + (sin(time * 6 + e.ph) > 0 ? 1 : 0), '#4a1018');
+  LN(-10 + off, hy2 + 2, 34 + off, hy2 - 2, '#33261c', 1); R(-11 + off, hy2 + 1, 2, 2, s2); R(33 + off, hy2 - 4, 9, 4, ol); R(41 + off, hy2 - 3, 5, 2, ol); R(34 + off, hy2 - 3, 7, 2, '#8d90a0'); R(34 + off, hy2 - 3, 7, 1, '#b9bcc8'); R(41 + off, hy2 - 3, 3, 1, '#b9bcc8'); R(44 + off, hy2 - 3, 2, 1, '#e6eaf4'); R(34 + off, hy2 - 5, 2, 1, s3); R(34 + off, hy2, 2, 1, s3); R(39 + off, hy2 - 2, 4, 1, g1); R(31 + off, hy2 - 2, 2, 3 + (sin(time * 6 + e.ph) > 0 ? 1 : 0), '#4a1018');
   if (st === 'wind' && sin(time * 30) > 0) { R(44 + off, hy2 - 5, 2, 4, '#ffffff'); R(43 + off, hy2 - 4, 4, 2, '#ffffff'); if (!q.raw) q.GL.push([45 + off, hy2 - 3, 10, 'rgba(255,255,255,0.9)', 0.5 * wu]); }
   { const [ex, ey, gx, gy] = enmIK(L + 1, -33 + by, 5 + off, hy2 + 1, 7, 8, 1); enmSeg(L + 1, -33 + by, ex, ey, 2, b0); enmSeg(ex, ey, gx, gy, 2, b1); R(gx - 2, gy - 2, 5, 5, ol); R(gx - 1, gy - 1, 3, 3, s2); R(gx - 1, gy - 1, 3, 1, s3); }
 }
@@ -144,7 +144,7 @@ function enmWraith(e, q) {
   const eyec = hot ? '#ff9aff' : '#b47aff';
   for (let j = 0; j < 7; j++) R(ox(1) - 1 + round(sin(time * 3 + j * 0.7 + e.ph) * j * 0.5 - j * drift * 0.2), -7 + j * 2, j < 5 ? 2 : 1, 1, j & 1 ? b1 : b0);
   if (hot) { const [ex, ey, ax, ay] = enmIK(ox(0.3) + 1, -24, 9, -20 - wu * 7, 8, 8, 1); LN(ox(0.3) + 1, -24, ex, ey, b0, 1); LN(ex, ey, ax, ay, b0, 1); for (let i = -1; i <= 1; i++) LN(ax, ay, ax + 4, ay + i * 3 - 1, b0, 1); }
-  for (const [x0, y0, x1, y1] of [[-3, -36, -7, -42], [0, -38, -2, -46], [3, -38, 4, -45], [6, -36, 9, -41], [-5, -34, -10, -35]]) { const sw = round(sin(time * 2 + x0 + e.ph)), o = ox(0.05); LN(x0 + o, y0, x1 + o + sw, y1, '#241c34', 1); R(x1 + o + sw, y1, 1, 1, '#6a5c94'); R((x0 + x1) / 2 + o + 1, (y0 + y1) / 2, 1, 1, '#241c34'); }
+  for (const [x0, y0, x1, y1] of [[-3, -36, -7, -42], [0, -38, -2, -46], [3, -38, 4, -45], [6, -36, 9, -41], [-5, -34, -10, -35]]) { const sw = round(sin(time * 2 + x0 + e.ph)), o = ox(0.05); LN(x0 + o, y0, x1 + o + sw, y1, '#3a2f52', 1); R(x1 + o + sw, y1, 1, 1, '#8a7ab8'); R((x0 + x1) / 2 + o + 1, (y0 + y1) / 2, 1, 1, '#3a2f52'); }
   for (let i = 0; i < 6; i++) { const bx = -8 + i * 3 + ox(0.68), Ln = 8 + (i * 5 % 4) * 3 + round(sin(time * 2.5 + i * 1.9 + e.ph) * 2);
     for (let j = 0; j < Ln; j++) R(bx + round(sin(time * 4 + j * 0.45 + i * 1.3 + e.ph) * j * 0.22 - j * drift * 0.12), -8 + j, j < Ln * 0.5 ? 2 : 1, 1, j === Ln - 1 ? '#4a3c74' : i & 1 ? '#141020' : '#1e1830'); }
   for (let y = -38; y <= -8; y++) { const k = (y + 38) / 44, hood = y < -28, w = hood ? 5 + round((y + 38) * 0.75) : 12 + round(k * 4 + sin(time * 5 + y * 0.5 + e.ph) * 1.5 * k), x0 = round(-w / 2) + ox(k) + (hood ? 1 : 0);
@@ -156,7 +156,7 @@ function enmWraith(e, q) {
     R(cx0 + 3, -22, 2, 3, hot ? '#ff9aff' : beat > 0.5 ? '#9a5ae0' : '#5a2e96'); R(cx0 + 2, -15, 1, 2, '#141020'); R(cx0 + 5, -15, 1, 3, '#141020');
     if (!q.raw) q.GL.push([cx0 + 4, -21, 9 + (hot ? 4 : 0), 'rgba(170,90,255,0.9)', 0.25 + 0.25 * beat]); }
   { const fx = ox(0.15) + 2, jd = hot ? 2 + round(wu * 2) : sin(time * 1.9 + e.ph) > 0.8 ? 1 : 0;
-    R(fx, -34, 6, 7, '#020104'); if (sin(time * 2.3 + e.ph) > -0.8) R(fx + 4, -32, 1, 2, eyec); if (hot) R(fx + 2, -29, 3, jd + 1, '#7a3ac0');
+    R(fx + 2, -35, 3, 1, '#020104'); R(fx + 1, -34, 5, 1, '#020104'); R(fx, -33, 6, 5, '#020104'); R(fx + 1, -28, 5, 2, '#020104'); R(fx + 6, -34, 1, 3, '#4a3c74'); if (sin(time * 2.3 + e.ph) > -0.8) R(fx + 4, -32, 1, 2, eyec); if (hot) R(fx + 2, -29, 3, jd + 1, '#7a3ac0');
     R(fx + 2, -30, 1, 2, b2); R(fx + 4, -30, 1, 1, b2); R(fx + 1, -27 + jd, 5, 1, b0); R(fx + 2, -28 + jd, 1, 1, b2); R(fx + 4, -28 + jd, 1, 1, b2);
     if (!q.raw) q.GL.push([fx + 4, -31, 6, 'rgba(190,120,255,0.9)', 0.45]); }
   { const tx = st === 'wind' ? 12 : st === 'strike' ? 17 : q.rec ? 13 : 11 + sin(time * 1.7 + e.ph), ty = st === 'wind' ? -22 - wu * 9 : st === 'strike' ? -19 : q.rec ? -14 : -11 + sin(time * 2 + e.ph) * 1.5, sx = ox(0.3) + 4;
@@ -181,7 +181,7 @@ function enmBrute(e, q) {
   // body: bruised, bloated, stitched; a leather apron torn away around the maw
   for (let i = 0; i < 33; i++) { const k = i / 32, y = -49 + Y + i, w = 18 + round(12 * sin(k ** 1.3 * PI)) + (k > 0.3 && k < 0.9 ? jig : 0), x = round(-w / 2 + 2 * sin(k * PI) + lean * (1 - k));
     R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, k > 0.82 ? '#2a1c18' : F1); R(x, y, round(w * 0.3), 1, k > 0.82 ? '#1c1410' : F0); R(x + w - 3, y, 3, 1, k > 0.82 ? '#3a2a22' : F2); R(x, y, 1, 1, T.rim);
-    if (k <= 0.82) { if (i * 7 % 5 === 0) R(x + 4 + i * 3 % 7, y, 3, 1, '#3e2a34'); const sx = x + 5 + round(i * 0.35); R(sx, y, 1, 1, '#160c10'); if (i % 3 === 0) { R(sx - 1, y, 1, 1, b1); R(sx + 1, y, 1, 1, b1); } if (i % 9 === 4) R(x + w - 6, y, 2, 1, g1); }
+    if (k <= 0.82) { if (k > 0.55) R(x + round(w * 0.3), y, w - round(w * 0.3) - 3, 1, i & 1 ? '#473437' : F1); if (i === 9 || i === 10) R(x + round(w * 0.45), y, round(w * 0.45), 1, F0); if (i * 7 % 5 === 0) R(x + 4 + i * 3 % 7, y, 5, 1, '#3e2a34'); if (i % 4 === 1) R(x + w - 5 - i % 3, y, 1, 2, '#5a2a3a'); const sx = x + 5 + round(i * 0.35); R(sx, y, 1, 1, '#160c10'); if (i % 3 === 0) { R(sx - 1, y, 1, 1, b1); R(sx + 1, y, 1, 1, b1); } if (i % 9 === 4) R(x + w - 6, y, 2, 1, g1); }
     else if (i % 2) R(x + 6 + i % 5, y, 4, 1, g0); }
   for (let i = 0; i < 6; i++) R(-9 + i * 4 + round(lean * 0.1), -16 + Y, 2, 2 + i * 5 % 4, i & 1 ? '#1c1410' : '#2a1c18');
   // belly maw
@@ -193,15 +193,17 @@ function enmBrute(e, q) {
     for (let i = 0; i < 2; i++) { const d = (time * 18 + e.ph * 5 + i * 7) % 14; R(mx - 1 + i * 3, my + 9 + d, 1, 2, i ? g1 : g2); } }
   // head: a small stump sunk between the shoulders, sewn into a burlap sack with one torn eyehole
   { const hx = 3 + L - round(hu * 3) + round(q.tw), hy = -56 + Y + (st === 'wind' ? -round(wu * 2) : 0);
-    R(hx - 1, hy - 1, 9, 9, ol); R(hx, hy, 7, 7, '#463a2e'); R(hx, hy, 2, 7, '#2c231d'); R(hx + 1, hy, 5, 1, '#62533f'); R(hx + 6, hy + 1, 1, 4, '#62533f'); R(hx + 4, hy + 2, 2, 1, '#040304'); if (sin(time * 2.7 + e.ph) > -0.7) R(hx + 5, hy + 2, 1, 1, '#c89038');
-    R(hx + 3, hy + 5, 4, 1, '#120808'); for (let i = 0; i < 3; i++) R(hx + 3 + i * 2 - (i & 1), hy + 4, 1, 3, '#6a6050'); R(hx + 4, hy + 6, 1, 2, g1); R(hx + 2, hy + 1, 1, 4, '#2c231d'); R(hx - 1, hy + 7, 9, 1, '#4a3a26'); R(hx + 1, hy + 8, 1, 3, '#4a3a26'); }
+    const HW = [3, 5, 7, 7, 7, 6, 6, 4], HO = [3, 2, 1, 0, 0, 0, 1, 2];
+    for (let i = 0; i < 8; i++) { const x = hx + HO[i] + (i < 3 ? -1 : 0), y = hy - 1 + i, w = HW[i]; R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 3 === 2 ? '#30281f' : '#3d3328'); R(x, y, 2, 1, '#251e18'); R(x + w - 1, y, 1, 1, '#574a38'); }
+    R(hx - 1, hy - 3, 2, 2, ol); R(hx, hy - 3, 1, 2, '#3d3328'); R(hx + 4, hy + 1, 2, 2, '#040304'); if (sin(time * 2.7 + e.ph) > -0.5) R(hx + 5, hy + 2, 1, 1, '#c89038'); R(hx + 4, hy + 3, 1, 2, g0);
+    R(hx + 3, hy + 5, 4, 1, '#120808'); for (let i = 0; i < 3; i++) R(hx + 3 + i * 2 - (i & 1), hy + 4, 1, 3, '#6a6050'); R(hx + 4, hy + 6, 1, 3, g1); R(hx + 6, hy + 6, 1, 2, g0); R(hx - 1, hy + 7, 9, 1, '#4a3a26'); R(hx - 2, hy + 7, 11, 1, ol); R(hx - 1, hy + 7, 9, 1, '#5a4630'); R(hx + 1, hy + 8, 1, 4, '#4a3a26'); }
   // rusted nails driven into the shoulder hump
   for (let i = 0; i < 4; i++) { R(-10 + i * 3 + L, -50 + Y - (i & 1) * 2, 1, 4, s2); R(-11 + i * 3 + L, -51 + Y - (i & 1) * 2, 3, 1, s3); }
   // cleaver arm: hauled back high, then brought down in one frame-snapping chop
   const aa = st === 'wind' ? -2.2 - wu * 0.8 + sin(time * 40) * 0.04 * wu : st === 'strike' ? -3 + ease(su) * 4.2 : q.rec ? 1.2 : st === 'hurt' ? 1.4 : 0.95 + s * 0.2 + q.br * 0.04;
   const sx = 7 + L, sy = -43 + Y, ex = sx + cos(aa - 0.3) * 10, ey = sy + sin(aa - 0.3) * 10, hx = ex + cos(aa) * 9, hy = ey + sin(aa) * 9, ca = cos(aa), sa = sin(aa);
   if (st === 'strike' && !WH && !q.raw) { enmArc(sx, sy, 40, aa - 1.4, aa - 0.15, 'rgba(225,225,235,0.45)'); enmArc(sx, sy, 33, aa - 1.1, aa - 0.15, 'rgba(180,30,40,0.4)'); enmArc(sx, sy, 26, aa - 0.8, aa - 0.15, 'rgba(225,225,235,0.25)'); }
-  enmSeg(sx, sy, ex, ey, 7, F1, F2); enmSeg(ex, ey, hx, hy, 6, F1, F2); R(hx - 3, hy - 3, 7, 7, ol); R(hx - 2, hy - 2, 5, 5, F0); LN(hx - ca * 2, hy - sa * 2, hx + ca * 7, hy + sa * 7, '#3a2a1c', 2);
+  enmSeg(sx, sy, ex, ey, 7, F1, F2); enmSeg(ex, ey, hx, hy, 6, F1, F2); for (let i = 2; i < 8; i += 2) R(ex + ca * i - 3, ey + sa * i - 3, 6, 1, i & 2 ? '#746d5a' : '#474236'); R(hx - 3, hy - 3, 7, 7, ol); R(hx - 2, hy - 2, 5, 5, F0); R(hx - 2, hy - 2, 5, 1, F1); R(hx, hy + 1, 3, 2, g1); LN(hx - ca * 2, hy - sa * 2, hx + ca * 7, hy + sa * 7, '#3a2a1c', 2);
   for (let k = 6; k < 28; k += 2) for (let d = 0; d < 11; d += 2) { if (d > 8 && (k === 12 || k === 20)) continue; if (k > 25 && d < 3) continue; R(hx + ca * k - sa * d, hy + sa * k + ca * d, 3, 3, d > 8 ? (k % 6 === 0 ? g1 : '#b9bcc8') : d === 0 || k === 6 ? s0 : (k + d) % 8 === 0 ? '#5a3324' : d > 5 ? (k > 14 ? g1 : s2) : s1); }
   R(hx + ca * 22 - sa * 3, hy + sa * 22 + ca * 3, 2, 2, ol);
   { const d = (time * 14 + e.ph * 3) % 16, tx = hx + ca * 20 - sa * 10, ty = hy + sa * 20 + ca * 10; if (ty + d < -1) R(tx, ty + 3 + d, 1, 2, g1); }
@@ -209,16 +211,16 @@ function enmBrute(e, q) {
 
 // the Grave Warden: a giant in tomb-plate, his head sealed inside a cracked bronze bell, wielding a headstone chained to a haft
 function enmBoss(e, q) {
-  const { ol, b1, g1, g2, s0, s1, s2, s3, z0, z1, z2, z3, au } = ENM, { st, s, c, wu, su, mov } = q, rim = T.rim;
+  const { ol, b1, g1, g2, s0, s1, s2, s3, z0, z1, z2, z3, au } = ENM, { st, t, s, c, wu, su, mov } = q, rim = T.rim;
   const p2 = e.hp < e.max / 2, eye = p2 ? '#ff3a2a' : T.ramp[11], eyeG = p2 ? 'rgba(255,60,40,0.9)' : T.glowc + '0.9)', by = round(abs(s) * 2), air = e.atk === 'leap' && st === 'strike';
-  let ang = -1.75 + q.br * 0.03, lean = -q.hu * 4, hx = 10, hy = -52, sq = 0, swing = 0;
-  if (st === 'wind') { if (e.atk === 'slam') { ang = -1.75 - wu * 1.1; hy = -52 - wu * 14; lean = -4 * wu; } else if (e.atk === 'sweep') { ang = -1.75 + wu * 4.5; hx = 10 - 16 * wu; hy = -40; lean = -3 * wu; } else { sq = round(8 * wu); ang = -1.6; } }
-  else if (st === 'strike') { const z = ease(su); if (air) { ang = -1.6; hy = -66; } else if (e.atk === 'sweep') { ang = 2.75 - 3.2 * z; hx = -6 + 22 * z; hy = -38; lean = 8 * z; swing = -1; } else { ang = -2.85 + 3.9 * z; hx = 14; hy = -66 + 30 * z; lean = 10 * z; sq = round(5 * z); swing = 1; } }
+  let ang = 0.55 + q.br * 0.03 + s * 0.05, lean = -q.hu * 4, hx = 8, hy = -44, sq = 0, swing = 0;
+  if (st === 'wind') { if (e.atk === 'slam') { ang = -1.75 - wu * 1.1; hy = -52 - wu * 14; lean = -4 * wu; } else if (e.atk === 'sweep') { ang = -1.75 + wu * 4.5; hx = 10 - 16 * wu; hy = -40; lean = -3 * wu; } else { sq = round(8 * wu); ang = -1.6; hx = 10; hy = -52; } const b = 1 - ease(min(1, t / 0.14)); ang += (0.55 - ang) * b; hx += (8 - hx) * b; hy += (-44 - hy) * b; }
+  else if (st === 'strike') { const z = ease(su); if (air) { ang = -1.6; hy = -66; } else if (e.atk === 'sweep') { ang = 2.75 - 3.2 * z; hx = -6 + 22 * z; hy = -38; lean = 8 * z; swing = -1; } else { ang = -2.85 + 3.9 * z; hx = 14 + 0; hy = -66 + 30 * z; lean = 10 * z; sq = round(5 * z); swing = 1; } }
   else if (q.rec) { ang = e.atk === 'sweep' ? -0.45 : 1.05; hx = 16; hy = -36; lean = 8 * (1 - ease(max(0, q.ru * 2 - 1))); sq = round(4 * (1 - ease(max(0, q.ru * 2 - 1)))); }
   const L = round(lean), Y = by + sq, hipY = -32 + Y, ring = st === 'wind' && wu > 0.5 ? round(sin(time * 60)) : 0;
-  const ca = cos(ang), sa = sin(ang), HX = hx + lean, HY = hy + sq;
+  const ca = cos(ang), sa = sin(ang), HX = hx + lean, HY = hy + sq - max(0, hy + sq + sa * 46 + abs(ca) * 13 + 2);
   // cape
-  enmCloth(-8 + L, -72 + Y, 20, 64, air ? 0.9 : mov ? 0.45 : 0.08, p2 ? '#140a0e' : '#0c0a12', p2 ? '#2a1014' : '#1a1622', p2 ? g2 : '#5a121c', 2.4, e.ph);
+  enmCloth(-6 + L, -72 + Y, 24, 64, air ? 0.9 : mov ? 0.45 : 0.08, p2 ? '#140a0e' : '#0c0a12', p2 ? '#2a1014' : '#1a1622', p2 ? g2 : '#5a121c', 2.4, e.ph);
   if (p2 && !WH) for (let i = 0; i < 6; i++) R(-10 + L - i * 3, -12 - (time * 22 + i * 7 + e.ph * 3) % 16, 1, 1, i & 1 ? '#ff6a2a' : '#ffb84a');
   const arm = (sx, sy, tx, ty, dark) => { const [ex, ey, ax, ay] = enmIK(sx, sy, tx, ty, 14, 14, 1); enmSeg(sx, sy, ex, ey, 7, dark ? s0 : s1, dark ? s1 : s2); enmSeg(ex, ey, ax, ay, 6, dark ? s1 : s2, dark ? s2 : s3); R(ex - 3, ey - 3, 6, 6, ol); R(ex - 2, ey - 2, 4, 4, dark ? s1 : s2); R(ax - 4, ay - 4, 8, 8, ol); R(ax - 3, ay - 3, 6, 6, dark ? s1 : s2); R(ax - 3, ay - 3, 6, 1, dark ? s2 : s3); R(ax - 3, ay + 1, 6, 1, au); };
   const leg = (bx, sg, dark) => { const tx = air ? bx - 4 + sg * 3 : bx + sg * s * 7, ty = air ? -8 - sg * 2 : -max(0, sg * c) * 4, [kx, ky, fx, fy] = enmIK(bx, hipY, tx, ty, 17, 17, -1);
@@ -270,17 +272,17 @@ function drawNpc() {
   if (!npc) return; const X = round(npc.x - camX), bobn = round(sin(time * 1.6) * 2), A = T.ramp, sw = sin(time * 2.2), bx = 11 + round(sw * 2), byy = -19 + round(abs(sw));
   g.globalAlpha = npc.a * 0.85; g.save(); g.translate(X, GY - 6 + bobn); g.scale(-1, 1);
   // crooked staff with a hanging chain
-  LN(-8, 4, -7, -50, A[2], 1); LN(-7, -50, -4, -54, A[2], 1); LN(-4, -54, -2, -51, A[2], 1); for (let j = 0; j < 4; j++) R(-2 + round(sin(time * 2 + j) * j * 0.3), -50 + j * 2, 1, 1, j & 1 ? A[7] : A[4]);
+  LN(-8, 4, -7, -50, A[4], 1); LN(-7, -50, -4, -54, A[4], 1); LN(-4, -54, -2, -51, A[4], 1); for (let j = 0; j < 4; j++) R(-2 + round(sin(time * 2 + j) * j * 0.3), -50 + j * 2, 1, 1, j & 1 ? A[7] : A[4]);
   // robe tails dissolving into mist
-  for (let i = 0; i < 6; i++) { const tx0 = -8 + i * 3, Ln = 7 + (i * 5 % 4) * 2 + round(sin(time * 2 + i * 1.7) * 2); for (let j = 0; j < Ln; j++) { if (j > Ln * 0.6 && (j & 1)) continue; R(tx0 + round(sin(time * 3 + j * 0.4 + i) * j * 0.2), -6 + j, j < Ln * 0.5 ? 2 : 1, 1, A[i & 1 ? 2 : 3]); } }
+  for (let i = 0; i < 6; i++) { const tx0 = -8 + i * 3, Ln = 7 + (i * 5 % 4) * 2 + round(sin(time * 2 + i * 1.7) * 2); for (let j = 0; j < Ln; j++) { if (j > Ln * 0.6 && (j & 1)) continue; R(tx0 + round(sin(time * 3 + j * 0.4 + i) * j * 0.2), -6 + j, j < Ln * 0.5 ? 2 : 1, 1, A[i & 1 ? 3 : 4]); } }
   for (let y = -48; y <= -6; y++) { const k = (y + 48) / 42, hood = y < -38, w = hood ? 5 + round((y + 48) * 0.7) : 11 + round(k * 5 + sin(time * 3 + y * 0.4) * 1.5 * k), x0 = round(-w / 2 + (1 - k) * (1 - k) * 5 + sin(time * 1.6 + k * 3) * k);
-    R(x0, y, w, 1, A[2]); R(x0, y, 2, 1, A[1]); R(x0 + w - 2, y, 2, 1, A[5]); R(x0 + w - 1, y, 1, 1, y % 3 ? A[8] : A[6]); if (!hood) { R(x0 + 3 + round(sin(time * 2 + y * 0.3) * 1.5), y, 2, 1, A[1]); if (y % 9 === 0) R(x0 + 2, y, w - 5, 1, A[3]); } }
+    R(x0, y, w, 1, A[3]); R(x0, y, 2, 1, A[2]); R(x0 + w - 2, y, 2, 1, A[6]); R(x0 + w - 1, y, 1, 1, y % 3 ? A[8] : A[6]); if (!hood) { R(x0 + 3 + round(sin(time * 2 + y * 0.3) * 1.5), y, 2, 1, A[2]); if (y % 9 === 0) R(x0 + 2, y, w - 5, 1, A[4]); } }
   // hood void, one faint light, a long thin beard of mist
-  R(4, -45, 6, 7, '#030206'); if (sin(time * 1.3) > -0.85) R(8, -42, 1, 1, A[11]); for (let j = 0; j < 9; j++) R(7 + round(sin(time * 2.4 + j * 0.6) * j * 0.15), -38 + j, 1, 1, j % 3 === 2 ? A[6] : A[9]);
+  R(6, -46, 3, 1, '#030206'); R(5, -45, 5, 1, '#030206'); R(4, -44, 6, 4, '#030206'); R(5, -40, 5, 2, '#030206'); if (sin(time * 1.3) > -0.85) R(8, -42, 1, 1, A[11]); for (let j = 0; j < 9; j++) R(7 + round(sin(time * 2.4 + j * 0.6) * j * 0.15), -38 + j, 1, 1, j % 3 === 2 ? A[6] : A[9]);
   // chain and keys at the waist
   for (let i = 0; i < 6; i++) R(-3 + i * 2, -22 + (i & 1), 1, 1, i & 1 ? A[8] : A[5]); R(6, -21, 1, 4, A[7]); R(5, -17, 3, 1, A[7]);
   // skeletal arm and the swinging bell
   { const [ex, ey, hx, hy] = enmIK(5, -32, bx, byy - 3, 8, 8, 1); LN(5, -32, ex, ey, A[6], 2); LN(ex, ey, hx, hy, A[8], 1); R(hx, hy - 1, 2, 2, A[9]); }
-  R(bx, byy - 3, 1, 4, A[3]); R(bx - 1, byy + 1, 3, 1, A[4]); R(bx - 2, byy + 2, 5, 4, A[3]); R(bx - 3, byy + 6, 7, 1, A[5]); R(bx + 1, byy + 2, 1, 4, A[7]); R(bx - 1 + round(sw * 2), byy + 7, 2, 2, A[12]);
+  R(bx, byy - 3, 1, 4, A[4]); R(bx - 1, byy + 1, 3, 1, A[5]); R(bx - 2, byy + 2, 5, 4, A[4]); R(bx - 3, byy + 6, 7, 1, A[6]); R(bx + 1, byy + 2, 1, 4, A[8]); R(bx - 1 + round(sw * 2), byy + 7, 2, 2, A[12]);
   g.restore(); g.globalAlpha = 1; glow(X - bx, GY - 6 + bobn + byy + 5, 26, T.glowc + '0.9)', (0.4 + 0.15 * abs(sw)) * npc.a);
 }

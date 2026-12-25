@@ -134,6 +134,53 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 #ban small{font:normal 1.9rem Georgia,serif;letter-spacing:.6em;padding-left:.6em;color:#e0281e;margin-top:.6rem}
 #card h2{font:normal 8rem 'Old English Text MT',Georgia,serif;letter-spacing:.06em;padding-left:0;background:linear-gradient(#fff0c0 15%,#e8b850 45%,#c01c20 75%,#5a0008);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 2rem #c02020aa)}
 #boss{font:normal 3rem 'Old English Text MT',Georgia,serif;letter-spacing:.1em;color:#f0d8b0;text-shadow:0 0 1.5rem #d0202c,0 .2rem 0 #2a0406}
+#hud{position:absolute;inset:0;pointer-events:none;transition:opacity .25s}
+.hd{position:absolute;left:1.6rem;top:1.8rem;width:46rem;height:18rem;filter:drop-shadow(0 .4rem 0 #000a) drop-shadow(0 0 1.2rem #000)}
+.hd.p1{left:auto;right:1.6rem;transform:scaleX(-1)}.hd.p1 .t{transform:scaleX(-1)}
+.hd .med{position:absolute;left:0;top:0;width:9.2rem;height:9.2rem;background:linear-gradient(#ffe6a0,#c8963c 42%,#6a4a1c);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.hd .med i{position:absolute;inset:.7rem;background:radial-gradient(circle at 40% 30%,#a01420,#5a0810 55%,#1c0306);clip-path:inherit;box-shadow:inset 0 0 0 .35rem #1c0a0c}
+.hd .med span{position:absolute;inset:0;text-align:center;font:5rem/9.2rem 'Segoe UI Symbol',sans-serif;color:#f0e0c8;text-shadow:0 .3rem 0 #2a0406}
+.hd.pal .med i{background:radial-gradient(circle at 40% 30%,#8a7428,#4a3a10 55%,#1c1404)}.hd.pal .med span{color:#fff4c8}
+.hd.wr .med i{background:radial-gradient(circle at 40% 30%,#ff8a3a,#c8280e 55%,#5a1004);animation:hpul .35s steps(2) infinite}
+.hd.low .med{animation:hpul .5s steps(2) infinite}@keyframes hpul{50%{filter:brightness(1.7)}}
+.hd.dead .med,.hd.dead .hpb{filter:grayscale(1) brightness(.5)}
+.hd .lv{position:absolute;left:2.4rem;top:8.3rem;width:4.4rem;height:2.5rem;line-height:2.5rem;text-align:center;font:bold 1.9rem/2.5rem Georgia,serif;color:#ffe6a0;background:#0a0608;box-shadow:0 0 0 .3rem #c8963c,0 0 0 .6rem #050308}
+.hd.up .lv{animation:hpul .2s steps(2) infinite;color:#fff}
+.hd .hpb{position:absolute;left:10.2rem;top:1.3rem;width:32rem;height:3.4rem;background:#14060a;box-shadow:0 0 0 .3rem #050308,0 -.3rem 0 .3rem #d8d0b8,0 .3rem 0 .3rem #4a3c44,0 0 0 .9rem #050308}
+.hd .spk{position:absolute;left:0;right:0;top:-1.5rem;height:.9rem;background:repeating-linear-gradient(90deg,transparent 0 2.2rem,#d8d0b8 2.2rem 3.1rem,transparent 3.1rem 6.4rem)}
+.hd .spk::after{content:'';position:absolute;left:0;right:0;top:-.5rem;height:.5rem;background:repeating-linear-gradient(90deg,transparent 0 2.5rem,#fff 2.5rem 2.8rem,transparent 2.8rem 6.4rem)}
+.hd .lag{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#f0d8c8 50%,#b89888 50%);transition:width .12s steps(3)}
+.hd .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff9a8a 0 14%,#f03030 14% 32%,#c8141e 32% 52%,#a81018 52% 70%,#840c14 70% 86%,#56060e 86%);box-shadow:inset 0 .3rem 0 #ffffff33}
+.hd .fill::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(100deg,transparent 0 5rem,#ffd0c855 5rem 5.6rem,transparent 5.6rem 14rem);background-size:28rem 100%;animation:hsh 2.4s steps(28) infinite}
+@keyframes hsh{to{background-position:28rem 0}}
+.hd .fill::after{content:'';position:absolute;right:-.3rem;top:0;bottom:0;width:.6rem;background:#ff5a4a;animation:hmen .5s steps(2) infinite}@keyframes hmen{50%{top:.4rem;background:#ffb0a0}}
+.hd .dr{position:absolute;right:.9rem;top:100%;width:.6rem;height:0;background:linear-gradient(#840c14,#e02a2a);animation:hdr 2.6s steps(9) infinite}.hd .dr.d2{right:42%;width:.5rem;animation-duration:3.7s;animation-delay:-1.4s}
+@keyframes hdr{0%{height:0;opacity:1}50%{height:2.4rem;opacity:1}80%{height:.6rem;transform:translateY(5rem);opacity:1}100%{height:.6rem;transform:translateY(7rem);opacity:0}}
+.hd .seg{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 6.1rem,#0007 6.1rem 6.4rem)}
+.hd .cap{position:absolute;right:-2.6rem;top:-.3rem;bottom:-.3rem;width:1.5rem;background:linear-gradient(#d8d0b8 0 20%,#8a8474 20%);box-shadow:.9rem 0 0 -.5rem #b8b09a,1.7rem 0 0 -1.1rem #fff}
+.hd.hit .hpb{animation:hhit .3s steps(3)}@keyframes hhit{0%{filter:brightness(3);transform:translateX(.6rem)}50%{transform:translateX(-.4rem)}}
+.hd.low .fill{animation:hpul .4s steps(2) infinite}
+.hd .mnb{position:absolute;left:10.2rem;top:6rem;width:24rem;height:1.3rem;background:#0a0c20;box-shadow:0 0 0 .3rem #050308,0 -.3rem 0 .3rem #5a5868}
+.hd .mnb div{height:100%;background:linear-gradient(#a8bcff 0 30%,#3a52e0 30% 66%,#1c2a90 66%);box-shadow:0 0 1.4rem #3a52e0aa}
+.hd .stb{position:absolute;left:10.2rem;top:8.3rem;width:17rem;height:.8rem;background:#1a160a;box-shadow:0 0 0 .3rem #050308}
+.hd .stb div{height:100%;background:linear-gradient(#f4e6a8 50%,#b8a050 50%)}
+.hd .xpb{position:absolute;left:10.2rem;top:10.1rem;width:27rem;height:.5rem;background:#2a1c0a;box-shadow:0 0 0 .3rem #050308}
+.hd .xpb div{height:100%;background:#e8b040;box-shadow:0 0 .9rem #e8a830}
+.hd .gem{--f:0%;position:absolute;left:36.6rem;top:5.6rem;width:5.2rem;height:5.2rem;background:linear-gradient(#ffe6a0,#c8963c 45%,#6a4a1c);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.hd .gem i{position:absolute;inset:.75rem;clip-path:inherit;background:linear-gradient(to top,#1a8a96 0,#3fd0c0 calc(var(--f)*.6),#bff8ee var(--f),#0a1418 var(--f))}
+.hd.pal .gem i{background:linear-gradient(to top,#c8963c 0,#ffd060 calc(var(--f)*.6),#fff8dc var(--f),#14100a var(--f))}
+.hd.full .gem{animation:hgem .3s steps(2) infinite;filter:drop-shadow(0 0 1.4rem #5fe8d0)}.hd.pal.full .gem{filter:drop-shadow(0 0 1.4rem #ffd060)}@keyframes hgem{50%{transform:scale(1.14);filter:brightness(1.8)}}
+.hd .sk{position:absolute;left:28.6rem;top:8rem;display:flex;gap:.7rem}
+.hd .sk b{width:2.6rem;height:2.6rem;line-height:2.6rem;text-align:center;font:bold 1.5rem/2.6rem Georgia,serif;color:#0a0608;background:#2a2a34;box-shadow:0 0 0 .3rem #050308;visibility:hidden}
+.hd .sk b.own{visibility:visible;color:#7a7a84}.hd .sk b.ok{background:linear-gradient(#bff8ee,#3fd0c0);color:#04201c;box-shadow:0 0 0 .3rem #050308,0 0 1.2rem #3fd0c0}.hd.pal .sk b.ok{background:linear-gradient(#fff8dc,#ffd060);color:#2a1c04;box-shadow:0 0 0 .3rem #050308,0 0 1.2rem #ffd060}
+.hd .pts{position:absolute;left:10.2rem;top:11.4rem;font:1.5rem Georgia,serif;letter-spacing:.25em;color:#ffd870;text-shadow:0 .15rem 0 #000,0 0 1rem #e8a830;animation:bl 1s steps(2) infinite;white-space:nowrap}
+.hd.p1 .pts{transform-origin:left;left:auto;right:10.2rem;transform:scaleX(-1)}
+.hd .ch{position:absolute;left:.4rem;top:14.5rem;opacity:0;white-space:nowrap}.hd .ch.on{opacity:1}
+.hd.p1 .ch{transform-origin:left;left:auto;right:.4rem}
+.hd .ch b{display:block;font:normal 3.6rem/1 'Old English Text MT',Georgia,serif;color:#f0e0c8;text-shadow:0 .25rem 0 #2a0406,0 0 1.4rem #c02020}
+.hd .ch i{display:block;font:normal 2rem Georgia,serif;letter-spacing:.35em;text-shadow:0 .15rem 0 #000,0 0 1rem currentColor}
+.hd .ch s{display:block;width:16rem;height:.4rem;background:#0a0608;margin-top:.4rem}.hd .ch u{display:block;height:100%;background:#c8141e;box-shadow:0 0 .8rem #e0202c}
+.hd .ch b{transform-origin:left center}.hd .ch.pop b{animation:hpop .18s steps(3)}@keyframes hpop{0%{transform:scale(1.5);color:#fff}}
 .hide{opacity:0!important;visibility:hidden}
 </style>
 </head>
@@ -143,6 +190,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 <div id="start" class="ov">ENTER &nbsp;EN SPELARE<br>2 &nbsp;TVÅ SPELARE</div>
 <div id="keys" class="ov">A / D gå &nbsp;·&nbsp; W eller mellanslag hoppa &nbsp;·&nbsp; J hugg &nbsp;·&nbsp; K tungt hugg &nbsp;·&nbsp; L rulla &nbsp;·&nbsp; S hoppa ner<br>U runbult &nbsp;·&nbsp; I runstöt när runmätaren är full<br>Spelare 2: pilar gå och hoppa &nbsp;·&nbsp; , hugg &nbsp;·&nbsp; . tungt hugg &nbsp;·&nbsp; - rulla &nbsp;·&nbsp; M runbult &nbsp;·&nbsp; N runstöt</div>
 <div id="sel" class="ov hide"><h3>VÄLJ DIN HJÄLTE</h3><div class="pn" id="pn0"><em></em><b>KRIGAREN</b><u>TVÅHANDSSVÄRD · VREDE</u><p>En ärrad svärdsman med ett svärd större än han själv. Tunga hugg, lång räckvidd och en vrede som sätter klingan i brand.</p><table><tr><td>STYRKA</td><td><i><s style="width:90%"></s></i></td></tr><tr><td>SMIDIGHET</td><td><i><s style="width:60%"></s></i></td></tr><tr><td>LIVSKRAFT</td><td><i><s style="width:70%"></s></i></td></tr><tr><td>ENERGI</td><td><i><s style="width:30%"></s></i></td></tr></table></div><div class="pn" id="pn1"><em></em><b>PALADINEN</b><u>HAMMARE OCH SKÖLD · LJUS</u><p>En edsvuren riddare av ljuset. Krossar med stridshammaren, stöter med skölden och helar sin vapenbroder.</p><table><tr><td>STYRKA</td><td><i><s style="width:60%"></s></i></td></tr><tr><td>SMIDIGHET</td><td><i><s style="width:40%"></s></i></td></tr><tr><td>LIVSKRAFT</td><td><i><s style="width:80%"></s></i></td></tr><tr><td>ENERGI</td><td><i><s style="width:80%"></s></i></td></tr></table></div><small id="selk"></small></div>
+<div id="hud" class="hide"></div>
 <div id="chr" class="ov hide"><div id="chrin"></div><div id="chrdeco"></div><div id="chrfx"></div></div>
 <div id="ban" class="ov"></div><div id="boss" class="ov hide"></div>
 <div id="dlg" class="ov hide"><b></b><span></span><i>ENTER</i></div>

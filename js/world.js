@@ -41,10 +41,13 @@ const ACTS = [
       after: [['KLOCKAREN', 'Han höll sin post längre än någon bad honom om. Ta kläppen, den är tyngre än den ser ut.'], ['KLOCKAREN', 'Bär den ner till katedralen. Klockan väntar i tornet.']] },
     talk: [['KLOCKAREN', 'De svor samma ed som du. Se vad kylan gjorde av den.'], ['KLOCKAREN', 'Kläppen ligger i kärntornet. Kommendanten släpper den inte, han tror att tystnaden håller de döda stilla.']],
     card: 'Uppe i passet tände vakten sina vårdkasar och väntade på hjälp som aldrig kom. Elden brinner än. De som tände den gör det inte.' },
-  /* next round: tower { x, rise } and a climb zone before the boss zone (the bell-tower climb above the burning nave) */
-  { key: 'cathedral', sty: 1, name: 'DEN RÖDA KATEDRALEN', sub: 'AKT IV', len: 1900, amb: 0.36, ramp: RED, sky: 'eclipse', wins: [140, 350, 560, 770, 980, 1190, 1400, 1610], lights: [[452, 196, 46, 0.9], [868, 196, 40, 0.8], [1290, 196, 46, 0.9], [1720, 196, 40, 0.8]], rim: '#d2302a', fogc: ['#2e0a16', '#440e1c', '#5e1220'], rain: 'rgba(210,120,130,0.3)', drift: '#ffae5c', ruinFrom: 1500, glowc: 'rgba(255,60,30,',
+  { key: 'cathedral', sty: 1, name: 'DEN RÖDA KATEDRALEN', sub: 'AKT IV', len: 2380, amb: 0.36, ramp: RED, sky: 'eclipse', wins: [140, 350, 560, 770, 980, 1190, 1400, 1610], lights: [[452, 196, 46, 0.9], [868, 196, 40, 0.8], [1290, 196, 46, 0.9], [1720, 196, 40, 0.8]], rim: '#d2302a', fogc: ['#2e0a16', '#440e1c', '#5e1220'], rain: 'rgba(210,120,130,0.3)', drift: '#ffae5c', ruinFrom: 1500, glowc: 'rgba(255,60,30,',
     ac: { rgb: '60,230,220', f: ['#0e7a8c', '#3fe0d8', '#e8fffa'] }, grade: 'rgba(150,24,10,0.16)', pad: 1,
-    zones: [{ x: 520, w: [[['lancer', 2]], [['husk', 3], ['wraith', 2]]] }, { x: 1060, w: [[['brute', 1]], [['riddare', 1], ['garg', 1], ['wraith', 2]]] }, { x: 1640, boss: 1, w: [[['boss', 1]]] }],
+    /* the bell tower at the east end: its arena is climbed while the nave burns below (see wTower*); rise is the height in pixels */
+    tower: { x: 2120, rise: 800, talk: [['KLOCKAREN', 'Bär kläppen upp i tornet. Skynda dig, de har tänt eld på bänkarna.']] },
+    zones: [{ x: 520, w: [[['lancer', 2]], [['husk', 3], ['wraith', 2]]] }, { x: 1060, w: [[['brute', 1]], [['riddare', 1], ['garg', 1], ['wraith', 2]]] }, { x: 1560, w: [[['brute', 1], ['husk', 4]]] },
+      { x: 2120, climb: 1, w: [[], [], [], [], [], [], [], [], [], []] }, // the climb holds this zone itself; the empty waves keep the arena locked meanwhile
+      { x: 2120, boss: 1, w: [[['boss', 1]]] }],
     boss: { key: 'priest', name: 'ÖVERSTEPRÄSTEN', sub: 'HAN SOM LOVADE DEM LJUS',
       intro: [['ÖVERSTEPRÄSTEN', 'Du bär järn in i Guds hus, edsvuren. Lägg ner det.'], ['ÖVERSTEPRÄSTEN', 'Vi bad om ljus och vi fick det. Det är inte min skuld att det brinner.']],
       after: [['KLOCKAREN', 'Kläppen hänger där den ska, och ändå tiger klockan.'], ['KLOCKAREN', 'Repet löper ner genom tornet, ända ner i kryptan. Någon håller i det.']] },
@@ -659,7 +662,7 @@ function drawBackFx(cx) {
   const F = WF; if (!F || !T) return; const A = T.ramp, AC = T.ac, on = x => x > cx - 50 && x < cx + W + 50;
   if (F.bolt && typeof lightning !== 'undefined' && lightning > 0.5) { for (const [px, py] of F.bolt) if (px >= 0 && px < L && topEdge[px] > py) { R(px - cx - 1, py, 3, 2, 'rgba(190,240,225,0.3)'); R(px - cx, py, 1, 2, '#f4fbe2'); }
     for (let sx = 0; sx < W; sx += 2) { const wx = sx + cx; if (wx >= 0 && wx < L) { const te = topEdge[wx]; if (te > 0 && te < GY) R(sx, te, 2, 1, A[11]); } } }
-  wPlats(cx);
+  wMechBack(cx); wPlats(cx);
   for (const e of F.eyes) { if (!on(e.x) || sin(time * 0.33 + e.p) < -0.25) continue; let nr = false; for (const h of heroes) if (abs(h.x - e.x) < 44) nr = true; if (nr) continue; const bl = (time * 0.6 + e.p) % 1, shut = bl < 0.09 && hash(floor(time * 0.6 + e.p), 3) < 0.6, X = round(e.x - cx); if (shut) continue; R(X - 2, e.y, 1, 1, AC.f[1]); R(X + 1, e.y, 1, 1, AC.f[1]); if (bl > 0.5) { R(X - 2, e.y, 1, 1, AC.f[2]); R(X + 1, e.y, 1, 1, AC.f[2]); } }
   for (const q of F.gl) if (q.a > 0 && on(q.x)) wglow(q.x - cx, q.y, q.r + sin(time * 9 + q.x) * 2, q.k ? GOLD : AC.rgb, q.a * (0.8 + 0.2 * sin(time * 13 + q.x * 0.7)));
   /* candle flames in three colours: a dark foot, a body, a white tip that leans as it flickers */
@@ -880,9 +883,6 @@ function wPlats(cx) { const F = WF, P = WPL || plats; if (!F) return;
   for (const q of P) { const x0 = round(q.x - q.w / 2 - cx); if (x0 > W || x0 + q.w < 0) continue; let s = F.ps.get(q); if (!s) F.ps.set(q, s = bPlat(q, WS)); const y = round(q.y);
     if (!q.noch && y > 0) for (const sx of [x0 + 3, x0 + q.w - 4]) g.drawImage(F.chain, 0, GY - y, 3, y, sx - 1, 0, 3, y);
     g.drawImage(s, x0 - 1, y); } }
-/* reserved for the mechanics of the next round (the surging flood, the tower climb) */
-function wMech(dt) { }
-function wMechFront(cx) { }
 
 /* ---------- five acts on an engine written for three: everything below goes through the act's key ---------- */
 if (typeof GRADE !== 'undefined') ACTS.forEach((a, n) => { GRADE[n] = a.grade; });
@@ -892,10 +892,92 @@ if (typeof render === 'function') { const r0 = render; render = function () { co
 if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { const A = ACTS[i]; if (A && typeof EDEF !== 'undefined') for (const z of A.zones) { if (!z.wA) z.wA = z.w; z.w = z.wA.map(wv => wv.map(p => EDEF[p[0]] ? p : [WFALL[p[0]] || 'husk', p[1]])); } } catch (e) { } return a0.apply(this, arguments); }; }
 /* Until every act has its own giant (js/boss.js), the engine's one boss stands in under the act's name and lines; and the
    death of a boss ends the game only in the last act: before that the watcher speaks and the way east opens. */
-const wBossOwn = () => !T || !T.boss || T.boss.key === 'brother';
+/* These stand-ins step aside by themselves once game.js reads T.boss on its own (nothing is wrapped then), and the gate
+   is never opened twice nor the closing lines played over a dialogue that is already running. */
+const wEngineBoss = (() => { try { return /T\.boss/.test(String(ending) + String(update) + String(spawnWave)); } catch (e) { return false; } })();
+const wBossOwn = () => wEngineBoss || !T || !T.boss || T.boss.key === 'brother';
 if (typeof say === 'function') { const s0 = say; say = function (lines, done) { if (!wBossOwn() && lines && lines[0] && lines[0][0] === 'GRAVVAKTEN' && T.boss.intro) lines = T.boss.intro; return s0.call(this, lines, done); }; }
 if (typeof banner === 'function') { const b0 = banner; banner = function (a, b) { if (!wBossOwn() && a === 'GRAVVAKTEN') { a = T.boss.name; b = T.boss.sub; } return b0.call(this, a, b); }; }
-if (typeof ending === 'function') { const e0 = ending; ending = function () { if (act >= ACTS.length - 1) return e0.apply(this, arguments); if (state !== 'play') return;
-    const open = () => { gateOpen = true; banner('VÄGEN ÄR FRI', 'GÅ VIDARE ÖSTERUT'); }; if (T.boss && T.boss.after) say(T.boss.after, open); else open(); }; }
+if (typeof ending === 'function' && !wEngineBoss) { const e0 = ending; ending = function () { if (act >= ACTS.length - 1) return e0.apply(this, arguments); if (state !== 'play' || gateOpen) return; if (dlgQ.length) { setTimeout(ending, 800); return; }
+    const open = () => { if (gateOpen) return; gateOpen = true; banner('VÄGEN ÄR FRI', 'GÅ VIDARE ÖSTERUT'); }; if (T.boss && T.boss.after) say(T.boss.after, open); else open(); }; }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments);
     if (!wBossOwn() && typeof bossRef !== 'undefined' && bossRef && typeof $ === 'function') { const el = $('boss'); if (el && el.textContent && el.textContent.indexOf('GRAVVAKTEN') === 0) el.textContent = T.boss.name + el.textContent.slice(10); } return r; }; }
+
+/* ---------- the bell tower: climbing while the nave burns below ----------
+   The tower is the last arena of the cathedral. Nothing really moves up: the shaft (a tall painted strip) scrolls down
+   behind the arena, the ledges ride down with it and burn away at the floor, and new ones come in at the top, so the
+   heroes must keep climbing to stay where they are. The floor is on fire for as long as the climb lasts.
+   How it sits on the engine, all from this file:
+   - the climb zone has only empty waves, so the engine locks the arena and never finds a wave to finish;
+   - the ledges are ordinary entries in plats (the hero code reads that list live), carried down a whole pixel at a time
+     together with whoever stands on them;
+   - the fire hurts through hurtHero, the same door the traps use, and only after a few seconds of warning;
+   - ordinary platforms, traps, props and candles are kept out of the arena when the act is built;
+   - at the top the engine's own boss zone takes over in the same arena. */
+const wPier = (q, y) => { if (y % 38 < 3) return MSTONE + (y % 38 === 2 ? 1 : 4); const u = q / 26; return MSTONE + (u < 0.16 ? 1 : u < 0.42 ? 2 : u < 0.64 ? 3 : u < 0.9 ? 4 : 3); };
+function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
+  for (const px of [XT - 260, XT + 234]) HB.f(px, 0, px + 26, GY, (x, y) => wPier(x - px, y));
+  w_rope(HB, XT - 10, 0, 168); w_rope(HB, XT + 10, 0, 150); HB.r(XT - 11, 168, 3, 4, MWOOD + 3); HB.r(XT + 9, 150, 3, 4, MWOOD + 3); }
+function wTowerInit() {
+  const XT = T.tower.x, RS = T.tower.rise, x0 = XT - 260, F = WF, B = WPB(520, RS), zi = T.zones.findIndex(z => z.climb);
+  /* the shaft: coursed stone between two piers, darker toward the corners and sooty toward the bottom */
+  B.f(0, 0, 520, RS, (x, y) => { if (x < 26) return wPier(x, y + 4); if (x >= 494) return wPier(x - 494, y + 4);
+    const rw = floor(y / 12), o = (rw % 2) * 14, jx = (x + o) % 28; if (y % 12 === 11 || jx === 0) return MWALL + 1;
+    let t = 2 + (hash(floor((x + o) / 28), rw + 900) < 0.3 ? 1 : 0); if (x < 64 || x > 456) t--; if (y > RS - 150 && hash(floor((x + o) / 28), rw + 901) < (y - RS + 150) / 200) t--; return MWALL + max(1, t) + (y % 12 === 0 && jx > 1 && t > 1 ? 1 : 0); });
+  /* the old stair, long since fallen in: its stringers still cross the shaft from side to side */
+  for (let k = 0, y = 250; y < RS - 60; k++, y += 116) { const a = k % 2 ? 470 : 50, b = k % 2 ? 50 : 470; B.l(a, y + 100, b, y, MWOOD + 1, 3); for (let q = 0; q < 14; q++) { const u = (q + 0.5) / 14, sx = a + (b - a) * u, sy = y + 100 - 100 * u; if (hash(q, k + 910) < 0.7) { B.r(sx - 6, sy - 3, 12, 2, MWOOD + 2); B.r(sx - 6, sy - 3, 12, 1, MWOOD + 3); } } }
+  /* slits glowing with the red sky, every so often */
+  for (let y = 300; y < RS - 80; y += 190) for (const sx of [96, 424]) { const yy = y + (sx > 200 ? 70 : 0); B.r(sx - 5, yy - 2, 12, 46, MSTONE + 2); B.r(sx - 5, yy - 2, 12, 1, MSTONE + 4); B.r(sx - 2, yy + 2, 6, 38, MGLS + 3); B.r(sx, yy + 4, 2, 30, MGLS + 4); B.r(sx - 2, yy + 22, 6, 1, MSTONE + 1); for (let q = 0; q < 26; q++) if (hash(q, sx + y) < 0.5) B.p(sx - 2 + (q % 6), yy + 42 + (q >> 1), MBLO + 2); }
+  /* the belfry at the top: three open arches on the eclipse, the timber frame, and the great bell with no clapper in it */
+  B.f(26, 0, 494, 214, (x, y) => { for (const cx of [130, 260, 390]) { const a = abs(x - cx), ins = y < 78 ? hypot(a, 78 - y) < 46 : a < 46 && y < 176; if (ins) { const d = hypot(x - 398, y - 92); if (d < 15) return MSKYM; if (d < 17) return MSKYM + 11; if (d < 19 + sin(Math.atan2(y - 92, x - 398) * 9) * 1.5) return MSKYM + 10; return MSKYM + clamp(3 + floor(y / 34 + (fbm(x * 0.02, y * 0.06) - 0.5) * 3 + exp(-(d - 16) / 30) * 3), 2, 9); }
+      const rim = y < 78 ? hypot(a, 78 - y) < 51 : a < 51 && y < 181; if (rim) return MSTONE + (y >= 176 ? 5 : x > cx ? 4 : 2); }
+    return -1; });
+  for (let x = 30; x < 490; x++) if (B.g(x, 180) >= MSKYM) { /* never: sills are stone */ }
+  B.r(26, 196, 468, 18, MSTONE + 2); B.r(26, 196, 468, 1, MSTONE + 5); B.r(26, 197, 468, 1, MSTONE + 4); for (let x = 40; x < 490; x += 22) B.r(x, 198, 1, 16, MSTONE + 1);
+  B.r(120, 14, 280, 9, MWOOD + 3); B.r(120, 14, 280, 1, MWOOD + 5); B.r(120, 22, 280, 1, MWOOD + 1); for (const px of [150, 362]) { B.r(px, 0, 8, 14, MWOOD + 2); B.l(px + 4, 23, px + (px < 260 ? 40 : -36), 60, MWOOD + 2, 3); } B.r(246, 23, 28, 8, MIRON + 3); B.r(246, 23, 28, 1, MIRON + 5); B.r(252, 31, 16, 6, MIRON + 2);
+  for (let y = 0; y < 70; y++) { const hw = y < 8 ? 12 + y * 1.6 : y < 52 ? 25 + (y - 8) * 0.22 : 34.7 + (y - 52) * 1.5; for (let x = round(260 - hw); x < round(260 + hw); x++) { const u = (x - 260) / hw; B.p(x, 37 + y, MGOLDM + (y > 66 ? 1 : y === 52 || y === 12 ? 2 : u > 0.72 ? 3 : u > 0.38 ? 4 : u > 0.2 ? (y % 23 < 16 ? 5 : 4) : u < -0.6 ? 1 : u < -0.2 ? 2 : 3)); } B.p(round(260 - hw) - 1, 37 + y, MGOLDM); B.p(round(260 + hw), 37 + y, MGOLDM); }
+  B.f(200, 100, 320, 114, (x, y) => ((x - 260) / 56) ** 2 + ((y - 107) / 5) ** 2 < 1 ? MDRK + (y > 107 ? 2 : 0) : -1); B.r(259, 96, 3, 5, MIRON + 4); // the hook where the clapper hung
+  for (let y = 150; y < 214; y++) { const hw = y < 168 ? round(sqrt(max(0, 324 - (168 - y) ** 2))) : 18; B.r(475 - hw - 3, y, hw * 2 + 6, 1, MSTONE + 3); B.r(475 - hw, y, hw * 2, 1, MDRK); B.p(475 + hw + 2, y, MSTONE + 5); } // the way on, east
+  w_rope(B, 250, 108, RS); w_rope(B, 270, 108, RS);
+  const strip = mk(520, GY + RS), sx = strip.getContext('2d'); sx.drawImage(B.cv(), 0, 0); sx.drawImage(hall, x0, 0, 520, GY, 0, RS, 520, GY);
+  for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) F[k] = F[k].filter(o => o.x < x0 - 4); F.crows = F.crows.filter(c => c.hx < x0 - 4);
+  /* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
+  const led = [], wd = twoP ? 66 : 56; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if (k % 3 === 1 && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); }
+  T.zones[zi + 1].x = XT;
+  WX = { k: 'tower', st: 0, s: 0, acc: 0, t: 0, fire: 0, drop: 0, zi, XT, R: RS, x0, strip, led, lockR: [XT - 236, XT + 236], lit: null };
+}
+function wLedges(X) { for (const d of X.led) { const y = GY - d.h + X.s;
+    if (!d.q && !d.gone && y > -14 && y < GY - 9) { d.q = { x: d.x, y, w: d.w, wood: 1, noch: 1, led: 1 }; plats.push(d.q); }
+    else if (d.q && y >= GY - 9) { const q = d.q; d.q = null; d.gone = 1; plats = plats.filter(p => p !== q); WF.ps.delete(q); for (let k = 0; k < 14; k++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y + rnd(0, 6), rnd(-40, 40), -rnd(30, 140), rnd(0.4, 1), k % 2 ? '#ff7a2a' : '#ffd060', { add: 1 }); } } }
+function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 = H0;
+  if (X.st === 0) { if (lock && zoneI === X.zi) { X.st = 1; wLedges(X);
+      say(T.tower.talk, () => { X.st = 2; X.t = 0; banner('KLOCKTORNET', 'KLÄTTRA. ELDEN STIGER'); X.lit = [[X.XT - 150, GY, 60, 0.9], [X.XT, GY, 60, 0.9], [X.XT + 150, GY, 60, 0.9]]; ACC.push(...X.lit); if (typeof noise === 'function') noise(1.2, 300, 0.4, 0.6, 0, 80); }); } return; }
+  if (X.st === 1 || X.st > 4) return;
+  if (X.st === 4) { X.fire = max(0, X.fire - dt * 1.5); return; }
+  if (X.st === 2) { X.t += dt; X.fire = min(1, X.t / 3.5); if (X.t >= 3.5) X.st = 3; }
+  else { const v = 15 + 7 * min(1, X.s / X.R); X.acc += v * dt; let n = floor(X.acc); X.acc -= n; n = min(n, X.R - X.s);
+    if (n > 0) { for (const q of plats) if (q.led) { for (const h of heroes) if (h.st !== 'dead' && h.onG && abs(h.y - q.y) < 0.6 && abs(h.x - q.x) < q.w / 2 + 3) h.y = q.y + n; q.y += n; } X.s += n; wLedges(X); }
+    X.fire = min(1, (X.R - X.s) / 40);
+    if (X.drop < 2 && X.s > [200, 500][X.drop]) { X.drop++; for (let i = 0; i < (twoP ? 2 : 1); i++) spawn(X.drop === 2 && EDEF.garg ? 'garg' : 'wraith', X.XT + (i ? -150 : 150)); }
+    if (X.fire >= 0.9) for (const h of heroes) if (h.st !== 'dead' && h.y > GY - 9 && !(h.inv > 0)) { /* burnt, and thrown up by the heat toward the nearest low ledge, with a moment's grace to get back on */
+        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(8, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp && h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.3); } } H0 = h0;
+    if (X.s >= X.R) { /* the top: the fire is shut out under the belfry floor, the fallen rise, and the boss zone takes the same arena */
+      X.st = 4; ACC = ACC.filter(a => !(X.lit || []).includes(a)); banner('KLOCKSTAPELN', 'UNDER DEN STORA KLOCKAN');
+      for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); }
+      lock = null; zoneI = X.zi + 1; waveI = 0; T.zones[zoneI].x = -9999; } }
+  if (random() < dt * 46 * X.fire) part(X.x0 + 24 + random() * 472, GY - rnd(0, 16), rnd(-14, 14), -rnd(40, 130), rnd(0.5, 1.3), random() < 0.5 ? '#ffd060' : '#ff7a2a', { add: 1 });
+  if (random() < dt * 8 * X.fire) part(X.x0 + 24 + random() * 472, GY - rnd(10, 30), rnd(-8, 8), -rnd(20, 50), rnd(1, 2), '#1c0a0c', {});
+}
+function wMechBack(cx) { const X = WX; if (!X || X.k !== 'tower' || X.s <= 0) return;
+  g.drawImage(X.strip, 0, X.R - X.s, 520, GY, round(X.x0 - cx), 0, 520, GY);
+  if (X.st >= 4 && gateOpen) { const gx = round(L - 46 - cx); for (let i = -14; i <= 14; i += 2) { const hh = round(40 + sin(time * 6 + i) * 14); R(gx + i, GY - hh, 2, hh, i % 4 ? T.ramp[9] : T.ramp[11]); } } }
+function wMechFront(cx) { const X = WX; if (!X || X.k !== 'tower' || X.fire <= 0) return; const f = X.fire, x0 = round(X.x0 - cx);
+  for (const q of WPL || plats) if (q.led && q.y > GY - 40) { const k = (q.y - (GY - 40)) / 30; for (let x = -(q.w >> 1) + 2; x < (q.w >> 1) - 3; x += 5) { const hh = 2 + round((1 + sin(time * 13 + x + q.x)) * 2.5 * k), X1 = round(q.x + x - cx); R(X1, q.y - hh, 2, hh, '#ff7a2a'); R(X1, q.y - 1, 2, 1, '#ffd060'); } }
+  g.globalAlpha = 0.85 * f; g.fillStyle = '#2a0606'; g.fillRect(x0, GY, 520, H - GY); g.globalAlpha = 1;
+  for (let x = 24; x < 496; x += 4) { const li = X.st === 2 ? clamp(f * 2.2 - (1 - abs(x - 260) / 260), 0, 1) : f, h1 = round((17 + 9 * sin(time * 7 + x * 0.31) + 7 * sin(time * 11.3 - x * 0.17) + 5 * sin(time * 3 + x * 0.05)) * li); if (h1 < 2) continue; const X1 = x0 + x, h2 = round(h1 * 0.62), h3 = round(h1 * 0.3);
+    R(X1, GY - h1, 4, h1 + 8, '#8a140c'); R(X1, GY - h2, 4, h2 + 6, '#e8501a'); if ((x >> 2) % 3 !== 1) R(X1, GY - h3 - ((x >> 2) % 2), 4, h3 + 5, '#ffc040'); R(X1, GY + 6, 4, 3, '#e8501a'); if (x % 12 === 0) R(X1 + 1, GY + 12 + ((x * 7) % 34), 2, 1, sin(time * 5 + x) > 0 ? '#ff7a2a' : '#8a140c'); }
+  for (const gx of [130, 260, 390]) wglow(x0 + gx, GY - 8, 96, '255,110,40', 0.32 * f); }
+/* the engine side of the climb: keep the arena locked on the climb zone while it lasts, then hand the same arena to the boss zone */
+if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments), X = WX;
+    if (X && X.k === 'tower') { if (X.st >= 1 && X.st <= 3) { if (!lock) lock = X.lockR.slice(); zoneI = X.zi; if (waveI > T.zones[X.zi].w.length - 3) waveI = 0; }
+      else if (X.st === 4 && lock) { lock = X.lockR.slice(); T.zones[X.zi + 1].x = X.XT; X.st = 5; } } return r; }; }

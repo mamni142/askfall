@@ -62,7 +62,7 @@ function updHero(dt) {
   if (h.wIn > 0) h.wIn -= dt;
   if (h.wOut > 0) { h.wOut -= dt; if (h.st !== 'dead' && random() < dt * 46 * h.wOut) part(h.x + rnd(-8, 8), h.y - rnd(22, 46), rnd(-10, 10), -rnd(18, 50), rnd(0.5, 1.1), h.id ? '#fff0c0' : random() < 0.25 ? '#ff7a3a' : '#a8a0aa', h.id ? { add: 1, g: -10 } : { s: 2, a: 0.4, dr: 1.5, g: -20 }); }
   if (h.wrath > 0 && h.st !== 'dead') {
-    if (random() < dt * 40) part(h.x + rnd(-8, 8), h.y - rnd(4, 40), rnd(-10, 10), -rnd(20, 60), rnd(0.3, 0.7), h.id ? (random() < 0.5 ? '#fff6d0' : '#ffc850') : random() < 0.5 ? '#ff7a3a' : '#ffd27a', { add: 1 });
+    if (random() < dt * (h.id ? 40 : 9)) part(h.x + rnd(-8, 8), h.y - rnd(4, 40), rnd(-10, 10), -rnd(20, 60), rnd(0.3, 0.7), h.id ? (random() < 0.5 ? '#fff6d0' : '#ffc850') : random() < 0.5 ? '#ff7a3a' : '#ffd27a', { add: 1 });
     if (!h.id) { const e = h.cape && h.cape.b; if (e && random() < dt * 30) { const q = e[4 + floor(random() * (e.length - 4))]; part(q.x, q.y, rnd(-12, 12), -rnd(10, 40), rnd(0.3, 0.6), '#ff9a4a', { add: 1 }); }
       if (random() < dt * (5 + abs(h.vx) / 14)) part(h.x + rnd(-6, 6), h.y - rnd(8, 32), rnd(-12, 12) - h.vx * 0.15, rnd(0, 30), rnd(0.5, 0.9), random() < 0.5 ? '#8a0a12' : '#5a060c', { g: 520, stick: 1 }); } }
   // the warrior's blade sheds embers of its dark flame; they follow the blade (h.bw is where drawHero last put it)
@@ -72,7 +72,7 @@ function updHero(dt) {
 
 // ───────────────────────── cape: two verlet strands (inner A / outer B) tied by a billowing width ─────────────────────────
 const CN = 10, CS = 3.4;
-const CAPEC = [['#040208', '#16040c', '#2e0812', '#4a0e1a', '#8a1a2a', '#6a2a1a'], ['#12131c', '#5e6078', '#a8a8b4', '#dcd8cc', '#ffffff', '#d89a28'], ['#0a0202', '#2a0604', '#4e0e06', '#7a180a', '#ff9a4a', '#ffd27a'], ['#3a2a10', '#b89a58', '#e8d49a', '#fff4d0', '#ffffff', '#ffe690']];
+const CAPEC = [['#040208', '#16040c', '#2e0812', '#4a0e1a', '#8a1a2a', '#6a2a1a'], ['#12131c', '#5e6078', '#a8a8b4', '#dcd8cc', '#ffffff', '#d89a28'], ['#050101', '#150403', '#260705', '#3a0b07', '#b83a14', '#ffb04a'], ['#3a2a10', '#b89a58', '#e8d49a', '#fff4d0', '#ffffff', '#ffe690']];
 function capeInit(h, ax, ay) { const mkS = o => Array.from({ length: CN }, (_, i) => { const x = ax - h.face * (o + i * (0.3 + o * 0.25)), y = ay + i * CS; return { x, y, px: x, py: y }; }); h.cape = { a: mkS(0), b: mkS(3) }; }
 function capeKick(h, kx, ky) { const c = h.cape; if (!c || !c.a) return; for (const S of [c.a, c.b]) for (let i = 1; i < CN; i++) { const w = i / (CN - 1) * (S === c.b ? 1 : 0.7); S[i].px -= kx * w; S[i].py -= ky * w; } }
 function updCape(h, dt) {
@@ -118,20 +118,20 @@ const mkSpr = rows => { const o = []; rows.forEach((r, y) => { for (let x = 0; x
 const spr = (S, x, y, p) => { for (const q of S) R(x + q[0], y + q[1], q[2], 1, p[q[3]]); };
 // 0 warrior (blackened plate, crimson cloth) · 1 paladin (cold steel, gold, ivory) · 2 warrior in wrath (charred, molten) · 3 paladin in judgement (white-gold)
 const HPAL = [
-  { o: '#040307', 1: '#110f1a', 2: '#1f1c2c', 3: '#343046', 4: '#565070', 5: '#9690b6', k: '#020103', e: '#ff3a6a', E: '#ffb0c8', d: '#3a1208', g: '#8a3a22', G: '#d8804a', c: '#6a0e1c', C: '#a81c2a', n: '#2a0610', L: '#20131a', l: '#3e242a', w: '#c8bfae' },
+  { o: '#040307', 1: '#181624', 2: '#2c283c', 3: '#474262', 4: '#726c96', 5: '#b4aed6', k: '#020103', e: '#ff3a6a', E: '#ffb0c8', d: '#3a1208', g: '#9a4226', G: '#e08a50', c: '#96121f', C: '#d82c3a', n: '#4a0a14', r: '#a9b6e6', L: '#20131a', l: '#3e242a', w: '#c8bfae' },
   { o: '#0a0c18', 1: '#27304e', 2: '#4a5a84', 3: '#7d90b8', 4: '#b9c8e4', 5: '#f6f9ff', k: '#04050a', e: '#ffd060', E: '#fff6d0', d: '#7a4e12', g: '#d89a28', G: '#ffe690', i: '#e9e2c8', j: '#a69c80', I: '#fffdf0', b: '#2f4fb8', B: '#6f93f0', n: '#16235e', L: '#4a3018', l: '#8a6230', w: '#f4f0e0' },
-  { o: '#020101', 1: '#0c0608', 2: '#180a0c', 3: '#2a1012', 4: '#4a1a14', 5: '#a8482a', k: '#000000', e: '#ff8a2a', E: '#fff0c0', d: '#5a1206', g: '#c8401a', G: '#ffb04a', c: '#5a0a08', C: '#b0240c', n: '#200404', L: '#140a08', l: '#2a120c', w: '#e8dcc0' },
+  { o: '#010000', 1: '#090506', 2: '#110809', 3: '#1b0c0d', 4: '#2a1211', 5: '#4e2018', k: '#000000', e: '#ff8a2a', E: '#fff0c0', d: '#3a0c04', g: '#7a2410', G: '#e8641a', c: '#4a0806', C: '#8a160a', n: '#1a0303', r: '#4a1c12', L: '#140a08', l: '#2a120c', w: '#e8dcc0' },
   { o: '#3a2a10', 1: '#8a7a5a', 2: '#c2b282', 3: '#e6d8a8', 4: '#fff4d0', 5: '#ffffff', k: '#5a3a08', e: '#ffffff', E: '#ffffff', d: '#a06a10', g: '#f0b838', G: '#fff6b8', i: '#fffbe8', j: '#d8c890', I: '#ffffff', b: '#e0a020', B: '#ffe690', n: '#a06a10', L: '#7a5420', l: '#c89a48', w: '#ffffff' }];
 const HELM = [mkSpr([ // warrior: horned barbute, one swept horn, a narrow burning slit
   '.oo...........',
-  'o54o..........',
-  'o344o...ooo...',
-  '.o334oo34455o.',
-  '..o3342334455o',
-  '..oo222334445o',
-  '..o1223ggggGGo',
-  '..o122kkeekeko',
-  '..o1223344k45o',
+  'or5o..........',
+  'or44o...ooo...',
+  '.or34oorr455o.',
+  '..or34r334455o',
+  '..oor22334445o',
+  '..or223ggggGGo',
+  '..or22kkeeeeko',
+  '..or223344k45o',
   '..o122334k4k4o',
   '...o12334k45o.',
   '....o112234o..',
@@ -150,12 +150,12 @@ const HELM = [mkSpr([ // warrior: horned barbute, one swept horn, a narrow burni
   '..o112233o..',
   '...oooooo...']), mkSpr([ // warrior in wrath: the visor shut into a snarl of teeth, a second spine through the crown
   'oo............',
-  'o5o...........',
-  'o45o.....o....',
-  '.o44oo..o5oo..',
-  '..o3442344455o',
-  '..oo223344445o',
-  '..o122kggggGGo',
+  'oro...........',
+  'or5o.....o....',
+  '.or4oo..oroo..',
+  '..or4r2344455o',
+  '..oor23344445o',
+  '..or22kggggGGo',
   '..o12kkeEkeEko',
   '..o122k3344k5o',
   '..o12wkwkwkwko',
@@ -195,12 +195,12 @@ const TORSO = [mkSpr([
   '..o1jjiiiIo..'])];
 const PAUL = [mkSpr([ // warrior: one heavy spiked pauldron
   '.o..........',
-  '.o5o........',
-  '..o4o.ooo...',
-  '..o34o3445o.',
-  '.o233444455o',
-  'o22334444g5o',
-  'o1223344gg4o',
+  '.oro........',
+  '..oro.ooo...',
+  '..or4orr45o.',
+  '.or33444455o',
+  'or2334444g5o',
+  'or223344gg4o',
   'o11223gggg4o',
   '.o1122334oo.',
   '..ooooooo...']), mkSpr([ // paladin: broad layered pauldron with a gold band
@@ -258,13 +258,13 @@ function blade(hx, hy, ang, L2, wr, k, cut, drift) { const ca = cos(ang), sa = s
   { const a = P(-6, 0), b = P(3, 0), pm = P(-8, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], wr ? '#4a2014' : '#4a2630', 2); for (let t = -5; t < 2; t += 3) { const q = P(t, 0); R(q[0], q[1], 1, 1, wr ? '#a85a2a' : '#8a4654'); }
     R(pm[0] - 2, pm[1] - 2, 5, 5, O); R(pm[0] - 1, pm[1] - 1, 3, 3, wr ? '#4a1a14' : '#3a3650'); R(pm[0], pm[1], 1, 1, wr ? '#ffb04a' : '#e03464'); }
   polyFill([P(3, 3), P(9, 3), P(9, -3), P(3, -3)], O, 1); polyFill(body, O, 1);
-  polyFill(body, wr ? '#1a0a0a' : '#1b1826', 0); polyFill([P(8, 2), P(c1, 2), P(c1, 4), P(8, 4)], wr ? '#5a2014' : '#454060', 0); polyFill([P(8, -4), P(c1 + (full ? 5 : 0), -4), P(c1 + (full ? 4 : 0), -3), P(8, -3)], wr ? '#0a0404' : '#0c0a14', 0);
+  polyFill(body, wr ? '#100606' : '#1b1826', 0); polyFill([P(8, 2), P(c1, 2), P(c1, 4), P(8, 4)], wr ? '#2a0e0a' : '#454060', 0); polyFill([P(8, -4), P(c1 + (full ? 5 : 0), -4), P(c1 + (full ? 4 : 0), -3), P(8, -3)], wr ? '#0a0404' : '#0c0a14', 0);
   { const a = P(9, 4), b = P(c1, 4), f0 = P(11, 0), f1 = P(min(c1 - 2, L2 - 17), 0), r0 = P(4, 0), r1 = P(8, 0); seg(a[0], a[1], b[0], b[1], wr ? '#e8823a' : '#9892ba'); if (full) { const tp = P(L2, -1); seg(b[0], b[1], tp[0], tp[1], wr ? '#ffd27a' : '#c4bfe0'); }
-    seg(f0[0], f0[1], f1[0], f1[1], wr ? '#050202' : '#07050c', 2); seg(r0[0], r0[1], r1[0], r1[1], wr ? '#3a1410' : '#2e2a40', 3); }
+    seg(f0[0], f0[1], f1[0], f1[1], wr ? '#050202' : '#07050c', 2); seg(r0[0], r0[1], r1[0], r1[1], wr ? '#221010' : '#2e2a40', 3); }
   for (const t of [19, 31, 42]) if (t < c1 - 2) { const q = P(t, 4); R(q[0], q[1], 2, 1, O); const s2 = P(t + 4, -2); R(s2[0], s2[1], 1, 1, wr ? '#7a2a14' : '#5a5478'); }
   for (let t = 14, i = 0; t < min(c1 - 1, L2 - 17); t += 5, i++) { const pu = sin(time * 5 - t * 0.32), q = P(t, i % 2 ? 0.6 : -0.6); R(q[0], q[1], 1, pu > 0.2 ? 2 : 1, wr ? (pu > 0.2 ? '#fff0c0' : pu > -0.5 ? '#ff8a2a' : '#8a2a0a') : pu > 0.2 ? '#ff6aa0' : pu > -0.5 ? '#b02a6a' : '#5a1a6a'); }
   // crossguard: a heavy bar with forward-swept tips and a stone that beats with the blade
-  polyFill([P(2, -9), P(2, 9), P(5, 9), P(5, -9)], O, 1); polyFill([P(2, -9), P(2, 9), P(5, 9), P(5, -9)], wr ? '#3a1410' : '#2a2638', 0); { const a = P(2, 8), b = P(2, -8), c = P(7, 9), d = P(7, -9), m = P(3.5, 0); seg(a[0], a[1], b[0], b[1], wr ? '#7a2a14' : '#565070');
+  polyFill([P(2, -9), P(2, 9), P(5, 9), P(5, -9)], O, 1); polyFill([P(2, -9), P(2, 9), P(5, 9), P(5, -9)], wr ? '#1e0c0c' : '#2a2638', 0); { const a = P(2, 8), b = P(2, -8), c = P(7, 9), d = P(7, -9), m = P(3.5, 0); seg(a[0], a[1], b[0], b[1], wr ? '#4a1a10' : '#565070');
     R(c[0] - 1, c[1] - 1, 3, 3, O); R(d[0] - 1, d[1] - 1, 3, 3, O); R(c[0], c[1], 1, 1, wr ? '#ffb04a' : '#9690b6'); R(d[0], d[1], 1, 1, wr ? '#c8401a' : '#565070'); R(m[0] - 1, m[1] - 1, 3, 3, O); R(m[0], m[1], 2, 2, wr ? '#ffd27a' : sin(time * 5) > 0 ? '#ff6aa0' : '#c0286a'); }
   if (WH || !(k > 0)) return;
   const C = wr ? FIRE.hot : FIRE.dark, a = P(11, 4), b = P(c1 + (full ? 6 : 0), full ? 2 : 4), c = P(13, -4), d = P(c1, -4), n = max(2, round((c1 - 8) / 3.2));
@@ -282,23 +282,22 @@ function hammer(hx, hy, ang, len, lit) { const ca = cos(ang), sa = sin(ang), O =
   polyFill(cap, lit ? '#ffffff' : '#b9c8e4', 0); { const a = P(k0 - 6, 8), b = P(k0 + 6, 8), c = P(k0 - 5, 3), d = P(k0 + 5, 3), e = P(k0 - 4, -3), f = P(k0 + 4, -3), m = P(k0, 0); seg(a[0], a[1], b[0], b[1], '#ffffff'); seg(c[0], c[1], d[0], d[1], '#d89a28'); seg(e[0], e[1], f[0], f[1], '#7a4e12');
     R(m[0] - 1, m[1] - 1, 3, 3, '#d89a28'); R(m[0], m[1], 1, 1, '#fff8d8'); }
   if (WH) return;
-  if (lit) { const a = P(k0 - 6, -4), b = P(k0 + 7, -2); tongues(a[0], a[1], b[0], b[1], 5, 1.5, FIRE.holy, 0, 3); }
+  if (lit) { const a = P(k0 - 6, -4), b = P(k0 + 7, -2); tongues(a[0], a[1], b[0], b[1], 4, 1.4, FIRE.holy, 0, 3); }
   glow(hx + ca * k0, hy + sa * k0, lit ? 17 : 13, 'rgba(255,214,120,0.9)', (lit ? 0.5 : 0.28) + 0.1 * sin(time * 6)); }
 // weapon trail: a ribbon swept through the samples in h.tr (world space), dissolving row by row as it ages
 function ribFill(P, col, thr, sd) { let y0 = 1e9, y1 = -1e9; const n = P.length, xs = []; for (const p of P) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
   for (let y = y0; y <= y1; y++) { if (thr > 0 && ((y * 7 + sd * 5) % 9 + 9) % 9 < thr * 9) continue; xs.length = 0; const yc = y + 0.01; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((u, v) => u - v);
     for (let i = 0; i + 1 < xs.length; i += 2) { const xa = round(xs[i]), xb = round(xs[i + 1]); R(xa, y, xb - xa + 1, 1, col); } } }
-function trailPush(h, F, hx, hy, a, b0, b1, life, m, dtd) { const S = h.tr || (h.tr = []); for (const s of S) s.l -= dtd; while (S.length && (S[0].l <= 0 || S.length > 26)) S.shift();
+function trailPush(h, F, hx, hy, a, b0, b1, life, m, dtd) { const S = h.tr || (h.tr = []); for (const s of S) s.l -= dtd; while (S.length && (S[0].l <= 0 || S.length > 18)) S.shift();
   const p = S[S.length - 1], s = { x: h.x, y: h.y, F, hx, hy, a, b0, b1, l: life, L: life, m };
-  if (p && p.F === F && abs(a - p.a) < 3) { const n = min(6, Math.ceil(abs(a - p.a) / 0.17)) - 1; for (let i = 1; i <= n; i++) { const u = i / (n + 1), q = {}; for (const k in s) q[k] = p[k] + (s[k] - p[k]) * u; q.F = F; q.L = life; q.l = life - dtd * (1 - u); S.push(q); } }
+  if (p && p.F === F && abs(a - p.a) < 3) { const n = min(4, Math.ceil(abs(a - p.a) / 0.22)) - 1; for (let i = 1; i <= n; i++) { const u = i / (n + 1), q = {}; for (const k in s) q[k] = p[k] + (s[k] - p[k]) * u; q.F = F; q.L = life; q.l = life - dtd * (1 - u); S.push(q); } }
   else s.cut = 1; S.push(s); }
-function trailDraw(h, C) { const S = h.tr; if (!S || S.length < 2 || WH) return; const pt = (s, d) => [round(s.x + s.F * (s.hx + cos(s.a) * d) - camX), round(s.y + s.hy + sin(s.a) * d)], Q = [];
-  for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i]; if (b.cut || !(b.m > 0.02)) continue; const u = 1 - b.l / b.L, a1 = pt(a, a.b1), b1 = pt(b, b.b1); if (u >= 1 || abs(a1[0] - b1[0]) + abs(a1[1] - b1[1]) < 2) continue;
-    Q.push([pt(a, a.b0), pt(b, b.b0), b1, a1, pt(a, a.b0 * 0.3 + a.b1 * 0.7), pt(b, b.b0 * 0.3 + b.b1 * 0.7), u, b.m, i]); }
-  if (!Q.length) return;
-  if (C[0]) for (const q of Q) { g.globalAlpha = min(1, 0.6 * (1 - q[6] * 0.6) * q[7]); ribFill([q[0], q[1], q[2], q[3]], C[0], clamp((q[6] - 0.3) / 0.7, 0, 1), q[8]); }
-  g.globalCompositeOperation = 'lighter';
-  for (const q of Q) { const u = q[6]; g.globalAlpha = min(1, 0.4 * (1 - u) ** 1.6 * q[7]); ribFill([q[4], q[5], q[2], q[3]], C[1], clamp((u - 0.25) / 0.75, 0, 1), q[8] + 3); g.globalAlpha = min(1, (1 - u) ** 2 * q[7]); seg(q[3][0], q[3][1], q[2][0], q[2][1], C[2], 2); }
+function trailDraw(h, C) { const S = h.tr; if (!S || S.length < 3 || WH) return; let i0 = 0; for (let i = 0; i < S.length; i++) if (S[i].cut) i0 = i; const n = S.length - i0, m = S[S.length - 1].m; if (n < 3 || !(m > 0.03)) return;
+  const pt = (s, d) => [round(s.x + s.F * (s.hx + cos(s.a) * d) - camX), round(s.y + s.hy + sin(s.a) * d)], T1 = [], T0 = []; for (let i = i0; i < S.length; i++) { T1.push(pt(S[i], S[i].b1)); T0.push(pt(S[i], S[i].b0)); }
+  if (abs(T1[0][0] - T1[n - 1][0]) + abs(T1[0][1] - T1[n - 1][1]) < 4) return;
+  g.globalCompositeOperation = 'lighter'; // three bands from old to new: the oldest is already breaking up into streaks
+  for (let k = 0; k < 3; k++) { const a = floor(n * k / 3), b = k === 2 ? n : floor(n * (k + 1) / 3) + 1; if (b - a < 2) continue; g.globalAlpha = min(1, [0.14, 0.28, 0.46][k] * m); ribFill(T1.slice(a, b).concat(T0.slice(a, b).reverse()), C[1], [0.56, 0.23, 0][k], k); }
+  for (let i = 1; i < n; i++) { g.globalAlpha = min(1, m * (i / n) ** 2); seg(T1[i - 1][0], T1[i - 1][1], T1[i][0], T1[i][1], C[2], 2); }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 
 // ───────────────────────── hero ─────────────────────────
@@ -313,7 +312,7 @@ function drawHero() {
   const dtd = clamp(time - (h.pt ?? time), 0, 0.05); h.pt = time; PM = null;
   // form: wrath (warrior) / judgement (paladin); the armour flickers between both looks while it snaps shut
   const wIn = h.wIn > 0 ? h.wIn / 0.5 : 0, wOut = h.wOut > 0 ? min(1, h.wOut / 0.9) : 0, formOn = h.wrath > 0 || pal && h.rad > 0, wr = formOn && !(wIn > 0.55 && floor(time * 30) % 2) || wOut > 0.8 && floor(time * 30) % 2 === 0, wb = formOn ? 1 - wIn : 0;
-  const p = HPAL[pal ? (wr ? 3 : 1) : wr ? 2 : 0], rim = wr ? (pal ? '#ffffff' : '#ff8a4a') : pal ? '#e6f0ff' : '#8f84c2', WL = pal ? 30 : 54;
+  const p = HPAL[pal ? (wr ? 3 : 1) : wr ? 2 : 0], rim = wr ? (pal ? '#ffffff' : '#4a1c12') : pal ? '#e6f0ff' : '#a9b6e6', WL = pal ? 30 : 54;
   // ── target pose (local space, facing +x, origin at the feet) ──
   const air = !h.onG && !dead, free = st === 'idle' || st === 'run', br = sin(time * 2.3 + h.id * 1.7), fwd = clamp(h.vx * h.face / 130, -1, 1), skl = st === 'skill' ? h.skill : '', ck = st === 'cast' ? h.ck || '' : '';
   let F = h.face, by = 0, lean = 0, hpx = 0, chy = 0, f1x = -5, f1l = 0, f2x = 5, f2l = 0, hdx = 0, hdy = 0, tw = 0, rate = 20, two = false, ty = 0, q4 = 0, pvx = 0, pvy = -20, beh = false, bury = false, wlK = 1, spn = null, ring = null, snap = false, trl = 0, pose = 0;
@@ -339,11 +338,11 @@ function drawHero() {
     if (pal) { ang = -2.4 + dn * 0.6; hx = 4 - up; hy = -26 - dn * 8 - ap * 2; ox = 9; oy = -26 - dn * 3; } else { ang = -2.45 + up * 0.25 + dn * 0.6; hx = 5 + dn; hy = -26 - dn * 8 - ap * 2 + up * 2; ox = 6 + dn * 2; oy = -25 - dn * 8 + up * 5; two = dn > 0.5; }
     if (h.flip > 0) { const u = clamp(1 - h.flip / 0.42, 0, 1), ph = min(4, floor(u * 5)); q4 = ph % 4; pvx = 2; pvy = -25; ring = [u * PI * 2, 17]; by = 4; lean = 4; f1x = -2; f1l = 9; f2x = 4; f2l = 12; hdx = 2; hdy = 3; hx = 6; hy = -22; ang = pal ? -2.3 : -2.5; wlK = 0.62; ox = 7; oy = -20; two = false; } }
   if (st === 'atk') { const A = ATK[h.combo], d = A.a1 > A.a0 ? 1 : -1, big = h.combo === 3 ? 1 : 0, w = ease(min(1, t / A.act[0])), u = clamp((t - A.act[0]) / (A.act[1] - A.act[0]), 0, 1), k = t < A.act[0] ? 0 : 1 - (1 - u) ** 3, v = clamp((t - A.act[1]) / (A.d - A.act[1]), 0, 1), rec = ease(v), m = 1 + 0.3 * wb;
-    ang = swingAng(h.combo, t); rate = 70; two = !pal; trl = 1;
-    if (d > 0) { lean = (-(2.5 + big * 1.5) * w * (1 - k) + (7 + big * 2) * k - 2.5 * rec) * m; by = -(1 + big * 2) * w * (1 - k) - big * 3 * sin(u * PI) * (1 - u) + (3 + big * 3) * k * m - 1.5 * rec; f1x = -6 - 2 * k; f1l = big * 2 * w * (1 - k) + 1.5 * k * (1 - rec); f2x = 4 + (6 + big * 2) * k; f2l = sin(k * PI) * (2.5 + big * 2); hpx = 2 * k - rec; hdx = k > 0.5 ? 1 : -w * (1 - k); hdy = k * (1 + big); tw = -w + 2 * k; }
-    else { lean = (5 - 2 * w * (1 - k) - 7 * k + 2 * rec) * m; by = 3 + w * (1 - k) - 5 * k + rec; f1x = -8 + 2 * k; f2x = 9 - 2 * k; f1l = sin(k * PI) * 1.5; f2l = 1.5 * k * (1 - rec); hpx = 1 - 2 * k; hdx = k > 0.5 ? -1 : 1; hdy = -k * (1 - rec); tw = w - 2 * k; }
+    { const pv = d > 0 ? A.a0 : A.a1; ang = pv + (swingAng(h.combo, t) - pv) * (pal ? 0.92 : big ? 0.86 : 0.8); } rate = 70; two = !pal; trl = 1; const cr = pal || big ? 1 : 0.45;
+    if (d > 0) { lean = (-(2.5 + big * 1.5) * w * (1 - k) + (7 + big * 2) * k - 2.5 * rec) * m; by = -(1 + big * 2) * w * (1 - k) - big * 3 * sin(u * PI) * (1 - u) + (3 + big * 3) * k * m * cr - 1.5 * rec * cr; f1x = -6 - 2 * k; f1l = big * 2 * w * (1 - k) + 1.5 * k * (1 - rec); f2x = 4 + (6 + big * 2) * k; f2l = sin(k * PI) * (2.5 + big * 2); hpx = 2 * k - rec; hdx = k > 0.5 ? 1 : -w * (1 - k); hdy = k * (1 + big); tw = -w + 2 * k; }
+    else { lean = (5 - 2 * w * (1 - k) - 7 * k + 2 * rec) * m; by = (3 + w * (1 - k)) * cr - 5 * k * cr + rec; f1x = -8 + 2 * k; f2x = 9 - 2 * k; f1l = sin(k * PI) * 1.5; f2l = 1.5 * k * (1 - rec); hpx = 1 - 2 * k; hdx = k > 0.5 ? -1 : 1; hdy = -k * (1 - rec); tw = w - 2 * k; }
     if (air) { f1x = -5; f1l = 5 - 2 * k; f2x = 5; f2l = 8 - 5 * k; by = min(by, 2); }
-    hx = lean + 2 + cos(ang * 0.6 - 0.2) * 8; hy = -30 + by + sin(ang * 0.6 - 0.2) * 7;
+    hx = lean + 2 + cos(ang * 0.6 - 0.2) * 8; hy = -30 + by + sin(ang * 0.6 - 0.2) * (pal ? 7 : 5);
     if (pal) { ox = lean + 6 - 4 * k + (d < 0 ? 3 : 0) + 2 * rec; oy = -26 + by * 0.5 + k * 3; } }
   if (st === 'heavy') { rate = 70; f1x = -8; f2x = 8; ang = heavyAng(t); two = !pal; trl = 1;
     if (t < 0.4) { const w = ease(min(1, t / 0.3)), r = ease(clamp((t - 0.27) / 0.13, 0, 1)); lean = -3.5 * w; by = 3 * w - 6 * r; hdx = -w; hdy = -r; tw = -w; f2l = r * 3; hpx = -w; }
@@ -386,7 +385,7 @@ function drawHero() {
     h.cax = a[0] * F * h.face; h.cay = a[1] + ty; if (spn) h.cax = 0; h.bw = [h.x + F * b0[0], h.y + b0[1] + ty, h.x + F * b1[0], h.y + b1[1] + ty]; }
   // weapon trail samples (world space)
   if (dtd > 0) { if (q4 || dead || noW || spn) { if (h.tr) h.tr.length = 0; } else { const pv = h.tp, tip = [h.x + F * (HX + cos(ANG) * wl), h.y + HY + sin(ANG) * wl], sp = pv ? hypot(tip[0] - pv[0], tip[1] - pv[1]) / dtd : 0; h.tp = tip;
-      trailPush(h, F, HX, HY, ANG, pal ? wl - 5 : wl * 0.45, pal ? wl + 8 : min(wl, cut), trl ? 0.15 : 0.13, pal ? (trl || 0) * (wr ? 1 : 0.8) : max(trl, clamp(sp / 260, 0, 0.75)) * (wr ? 1 : 0.9), dtd); } }
+      trailPush(h, F, HX, HY, ANG, pal ? wl - 5 : wl * 0.6, pal ? wl + 8 : min(wl, cut), trl ? 0.15 : 0.13, pal ? (trl || 0) * (wr ? 1 : 0.8) : max(trl, clamp(sp / 260, 0, 0.75)) * (wr ? 1 : 0.9), dtd); } }
   const blink = h.inv > 0 && st !== 'roll' && st !== 'dash' && !dead && st !== 'burst' && st !== 'skill' && !(st === 'hurt' && t < 0.12) && floor(time * 24) % 2;
   if (blink) return;
   const flashW = st === 'hurt' && t < 0.06 || wIn > 0.8 && wIn < 0.9; if (flashW) WH = true;
@@ -396,12 +395,12 @@ function drawHero() {
     if (h.gh) for (const q of h.gh) dashGhost(round(q.x - camX), round(q.y), q.f, max(0, q.l / 0.26) ** 1.5 * 0.3, col, pal);
     if (st === 'dash') { const fr = floor(time * 40); for (let i = 0; i < 7; i++) { const r1 = (sin(fr * 12.9 + i * 78.2) * 43758.5) % 1, r2 = (sin(fr * 3.1 + i * 41.7) * 2531.3) % 1, ln = 12 + abs(r2) * 26, yy = Y - 3 - round(abs(r1) * 42), x0 = X - h.face * (6 + abs(r2) * 18); g.globalAlpha = 0.25 + abs(r1) * 0.4; R(h.face > 0 ? x0 - ln : x0, yy, round(ln), 1, i % 3 ? col : '#ffffff'); } }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  drawCape(h);
   // paladin in judgement: wings of light sketched behind him, unfurling on the enter beat and folding on the release
   if (pal && !dead && !WH && (wb > 0 || wOut > 0)) { const k = formOn ? ease(clamp(wb * 1.6, 0, 1)) : ease(wOut), fl = sin(time * 3.2) * 0.07, wx = X + F * (shX - 4), wy = Y + shY + 4 + round(ty); g.globalCompositeOperation = 'lighter';
-    for (let s2 = 0; s2 < 2; s2++) for (let i = 0; i < 7; i++) { const a = s2 ? -0.95 + i * 0.13 - fl : -2.25 - i * 0.17 + fl, ln = (s2 ? 20 : 30) * k * (1 - i * 0.085) * (0.94 + 0.06 * sin(time * 7 + i * 1.7)), x1 = wx + F * cos(a) * ln, y1 = wy + sin(a) * ln + i * i * 0.35;
-      g.globalAlpha = (s2 ? 0.2 : 0.42) * k; seg(wx + F * cos(a) * 5, wy + sin(a) * 5, x1, y1, '#ffc850', 3); g.globalAlpha = (s2 ? 0.3 : 0.6) * k; seg(wx + F * cos(a) * 7, wy + sin(a) * 7, x1, y1, i % 2 ? '#fff6d0' : '#ffffff'); }
+    for (let s2 = 0; s2 < 2; s2++) for (let i = 0; i < 5; i++) { const a = s2 ? -1.3 + i * 0.2 - fl : -1.8 - i * 0.24 + fl, ln = (s2 ? 30 : 42) * k * (1 - i * 0.11) * (0.94 + 0.06 * sin(time * 7 + i * 1.7)), x1 = wx + F * cos(a) * ln, y1 = wy + sin(a) * ln + i * i * 0.5;
+      g.globalAlpha = (s2 ? 0.35 : 0.7) * k; seg(wx + F * cos(a) * 5, wy + sin(a) * 5, x1, y1, '#e8a020', 3); if (!s2) { g.globalAlpha = 0.95 * k; seg(wx + F * cos(a) * 7, wy + sin(a) * 7, x1, y1, i % 2 ? '#fff6d0' : '#ffffff'); } }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-  drawCape(h);
   trailDraw(h, wr ? (pal ? [null, '#ffc850', '#ffffff'] : ['#3a0a04', '#ff5a14', '#ffe0a0']) : pal ? [null, '#d89a28', '#fff6d0'] : ['#1c0626', '#a8163c', '#ff5a9a']);
   g.save(); g.translate(X, Y + round(ty)); g.scale(F, 1); if (q4) { const m = QM[q4]; g.translate(pvx, pvy); g.transform(m[0], m[1], m[2], m[3], 0, 0); g.translate(-pvx, -pvy); }
   const leg = (ox2, fx, fl, far) => { const ax = hipX + ox2, ay = hipY, b2 = -round(fl) - 4; let bx = round(fx); { const dy = b2 - ay, mx = sqrt(max(1, 17.6 * 17.6 - dy * dy)); bx = round(clamp(bx, ax - mx, ax + mx)); }
@@ -431,8 +430,8 @@ function drawHero() {
   leg(2 + TW, v.f2x, v.f2l, false);
   // tasset over the near thigh, then the cloth hanging from the belt (ivory tabard / crimson rag) swaying with the stride
   R(hipX - 4, hipY - 1, 8, 8, p.o); R(hipX - 3, hipY - 1, 6, 6, p[2]); R(hipX - 3, hipY - 1, 6, 1, p[4]); R(hipX, hipY, 3, 3, p[3]); R(hipX - 3, hipY + 4, 6, 1, p.g); R(hipX - 3, hipY, 1, 4, rim); R(hipX - 2, hipY + 6, 4, 1, p[1]);
-  { const sw = clamp(-h.vx * F / 45, -3, 3) + sin(time * 3.1) * 0.5 + (air ? clamp(-h.vy / 120, -2, 2) : 0), n = pal ? 13 : 12; for (let j = 0; j < n; j++) { const x = hipX + 3 + round(sw * (j / 11) ** 1.5), y = hipY + 1 + j; if (y > -1) break;
-      if (pal) { R(x - 1, y, 7, 1, p.o); R(x, y, 5, 1, j === n - 2 ? p.g : p.i); R(x, y, 1, 1, p.j); R(x + 4, y, 1, 1, p.I); if (j > 2 && j < 8) R(x + 2, y, 1, 1, p.b); if (j === 4 || j === 5) R(x + 1, y, 3, 1, p.b); }
+  { const sw = clamp(-h.vx * F / 34, -5, 5) + sin(time * 2.3) * 0.8 + (st === 'run' ? sin(h.ph + 1) * 1.8 : 0) + (air ? clamp(-h.vy / 90, -3, 3) : 0), n = pal ? 13 : 12; for (let j = 0; j < n; j++) { const u = j / (n - 1), x = hipX + 3 + round(sw * u * u + sin(time * 5.5 - j * 0.7) * u * (0.5 + h.stream * 1.2)), y = hipY + 1 + j; if (y > -1) break;
+      if (pal) { const o = j > n - 3 ? j - n + 3 : 0, w = 5 - o * 2; R(x - 1 + o, y, w + 2, 1, p.o); R(x + o, y, w, 1, j === n - 3 ? p.g : p.i); if (w > 2) { R(x + o, y, 1, 1, p.j); R(x + o + w - 1, y, 1, 1, p.I); } if (j > 2 && j < 8) R(x + 2, y, 1, 1, p.b); if (j === 4 || j === 5) R(x + 1, y, 3, 1, p.b); }
       else { const w = j > 9 ? 2 + (j & 1) : 4; R(x - 1, y, w + 2, 1, p.o); R(x, y, w, 1, p.c); R(x, y, 1, 1, p.n); if (w > 3) R(x + 3, y, 1, 1, p.C); if (j === 5 || j === 8) R(x + 1, y, 2, 1, p.n); } } }
   if (wBack) weapon();
   // crest: horsehair tail (warrior) / plume (paladin) trailing the head, reacting to speed and falls
@@ -444,7 +443,7 @@ function drawHero() {
   if (!WH && !dead) { const bl = !wr && sin(time * 0.9 + h.id) > 0.985; if (bl) R(hX - (pal ? 3 : 0), hY - 7 + (pal ? 0 : 2), 8, 1, p.k); else glow(hX + (pal ? 2 : 3), hY - (pal ? 7 : 5), wr ? 10 : 7, wr ? (pal ? 'rgba(255,255,220,0.9)' : 'rgba(255,120,40,0.9)') : pal ? 'rgba(255,215,110,0.9)' : 'rgba(255,50,100,0.9)', (wr ? 0.6 : 0.4) + 0.08 * br);
     if (wr && !pal) { const fl = floor(time * 14); R(hX + 6, hY - 6 - (fl & 1), 1, 2, '#ff8a2a'); R(hX + 3, hY - 6 - ((fl >> 1) & 1), 1, 2, '#ffd27a'); } } // eyes: a blink now and then; in wrath they burn
   if (pal && !dead && !WH) { const hy2 = hY - 15 + round(sin(time * 2) * 0.6), c = wb > 0 ? '#ffffff' : '#ffe690'; R(hX - 5, hy2 + 1, 3, 1, c); R(hX + 5, hy2 + 1, 3, 1, c); R(hX - 2, hy2 + 2, 7, 1, c);
-    if (wb > 0) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + time * 0.8, r = 9 + 3 * sin(time * 6 + i * 2); g.globalAlpha = 0.6 * wb; seg(hX + 1 + cos(a) * 5, hy2 + sin(a) * 3, hX + 1 + cos(a) * r, hy2 + sin(a) * r * 0.7, '#ffe690'); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; glow(hX + 1, hy2, 13, 'rgba(255,240,170,0.9)', 0.4 * wb); } }
+    if (wb > 0) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + time * 0.8, r = 9 + 3 * sin(time * 6 + i * 2); g.globalAlpha = 0.6 * wb; seg(hX + 1 + cos(a) * 5, hy2 + sin(a) * 3, hX + 1 + cos(a) * r, hy2 + sin(a) * r * 0.7, '#ffe690'); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; glow(hX + 1, hy2, 13, 'rgba(255,240,170,0.9)', 0.4 * wb); } }
   // off arm (+ kite shield for the paladin)
   if (!beh) arm(shX + 3 + TW, msy, OX, OY, true);
   if (pal) { const sx = OX - 4, sy = OY - 9; spr(SHLD, sx, sy, p); R(sx + 1, sy + 2, 1, 7, rim); R(sx + 4, sy + 4, 3, 3, p.o); R(sx + 5, sy + 4, 1, 3, p.G); R(sx + 4, sy + 5, 3, 1, p.G); if (!WH && (st === 'roll' || st === 'cast' && ck === 'bolt')) glow(sx + 5, sy + 7, 15, 'rgba(255,225,140,0.9)', 0.35); }
@@ -453,13 +452,13 @@ function drawHero() {
   // main arm, pauldron (in wrath it grows spines)
   if (!beh) arm(msx, msy, HX, HY, false);
   if (pal) { spr(PAUL[1], shX - 8 - TW, shY - 1, { ...p, r: rim }); R(shX - 8 - TW, shY + 1, 1, 4, rim); }
-  else { spr(PAUL[0], shX - 9 - TW, shY - 4, p); R(shX - 9 - TW, shY + 1, 1, 3, rim); R(shX - 8 - TW, shY - 4, 1, 2, rim);
+  else { spr(PAUL[0], shX - 9 - TW, shY - 4, { ...p, r: rim }); R(shX - 9 - TW, shY + 1, 1, 3, rim); R(shX - 8 - TW, shY - 4, 1, 2, rim);
     if (wb > 0) { const l = round(5 * wb); seg(shX - 4 - TW, shY - 1, shX - 5 - TW, shY - 1 - l, p.o, 3); seg(shX - 4 - TW, shY - 1, shX - 5 - TW, shY - 1 - l, p[4]); seg(shX - 8 - TW, shY + 2, shX - 9 - l - TW, shY, p.o, 3); seg(shX - 8 - TW, shY + 2, shX - 8 - l - TW, shY, p[4]); seg(rowX(5) - 6, rowY(5), rowX(5) - 6 - l, rowY(5) - 2, p.o, 2); seg(rowX(8) - 5, rowY(8), rowX(8) - 4 - l, rowY(8) - 1, p.o, 2); } }
   spinRing(true);
   // skill and form effects in the hero's own space
   if (!WH) { g.globalCompositeOperation = 'lighter';
     if (wb > 0 && !pal) { CRACKS.forEach(([r, dx], i) => { const fl = sin(time * 18 + i * 2.3); R(rowX(r) + dx, rowY(r), 1, 1, fl > 0.2 ? '#ffd27a' : '#ff5a1a'); if (fl > 0.6) R(rowX(r) + dx - 1, rowY(r), 3, 1, '#7a1a08'); }); R(shX - 5 - TW, shY + 1, 1, 2, '#ff7a3a'); R(shX - 3 - TW, shY + 2, 2, 1, '#ffd27a'); R(hipX, hipY + 1, 1, 2, '#ff7a3a'); }
-    if (wb > 0 && !pal) { g.globalCompositeOperation = 'source-over'; tongues(rowX(9) - 6, rowY(9), shX - 7, shY - 1, 4, 1.1 * wb, FIRE.hot, drift - 0.3, 9); R(msx - 1, msy + 5, 1, 2 + (floor(time * 3) & 1), '#8a0a12'); R(hipX + 3, hipY + 7, 1, 2 + (floor(time * 2.3) & 1), '#8a0a12'); R(HX - 1, HY + 3, 1, 1 + (floor(time * 4) & 1), '#b0101a'); g.globalCompositeOperation = 'lighter'; }
+    if (wb > 0 && !pal) { g.globalCompositeOperation = 'source-over'; R(msx - 1, msy + 5, 1, 2 + (floor(time * 3) & 1), '#8a0a12'); R(hipX + 3, hipY + 7, 1, 2 + (floor(time * 2.3) & 1), '#8a0a12'); R(HX - 1, HY + 3, 1, 1 + (floor(time * 4) & 1), '#b0101a'); g.globalCompositeOperation = 'lighter'; }
     if (ck === 'kast' && t < 0.16) { const f = 1 - t / 0.16; for (let i = 0; i < 12; i++) { const a = -2.6 + i * 0.21; g.globalAlpha = 0.5 * f * (0.3 + i / 12); R(msx + cos(a) * 15 - 1, msy + sin(a) * 15 - 1, 3, 3, i > 8 ? '#ffffff' : '#ffe9a8'); } for (let i = 0; i < 3; i++) { g.globalAlpha = 0.6 * f; R(HX + 2, HY - 3 + i * 3, round(10 + 8 * f + i * 3), 1, '#fff6d0'); } }
     if (ck === 'vigd') { const u = clamp(t / 0.36, 0, 1), f = sin(u * PI), r = round(8 + 30 * ease(min(1, t / 0.14))); g.globalAlpha = 0.7 * f; R(-r, -1, r * 2, 1, '#ffe690'); R(-(r >> 1), -2, r, 1, '#fff6d0'); R(-1, -4, 3, 3, '#ffffff');
       for (let i = 0; i < 7; i++) { const x = round((i - 3) * 9 + sin(i * 5.1) * 3), hgt = round((14 + 22 * abs(sin(i * 2.3 + 1))) * f * (0.6 + 0.4 * sin(time * 20 + i))); g.globalAlpha = 0.34 * f; R(x - 1, -hgt, 3, hgt, '#ffc850'); g.globalAlpha = 0.6 * f; R(x, -hgt - 2, 1, hgt + 2, '#fff6d0'); } }
@@ -470,10 +469,10 @@ function drawHero() {
       if (random() < 0.4 + ch * 0.5) { let px = HX + cAng * rnd(10, ln - 4), py = HY + sAng * rnd(10, ln - 4); for (let k = 0; k < 4; k++) { const nx = px + rnd(-9, 9), ny = py + rnd(-9, 7); seg(px, py, nx, ny, k % 2 ? '#ffffff' : wCol); px = nx; py = ny; } }
       const tx = HX + cAng * (ln + 2), ty3 = HY + sAng * (ln + 2), r = round(2 + ch * 10 + sin(time * 50) * 2); R(tx - r, ty3, r * 2 + 1, 1, '#ffffff'); R(tx, ty3 - r, 1, r * 2 + 1, '#ffffff'); R(tx - (r >> 1), ty3 - 1, r + 1, 3, wCol); R(tx - 1, ty3 - (r >> 1), 3, r + 1, wCol); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    if (wb > 0 && !pal) glow(shX, shY + 8, 16, 'rgba(255,90,30,0.9)', (0.2 + 0.1 * sin(time * 20)) * wb); }
+    if (wb > 0 && !pal) glow(shX, shY + 8, 12, 'rgba(255,90,30,0.9)', (0.12 + 0.06 * sin(time * 20)) * wb); }
   g.restore();
   // tumbling: a curved smear follows the roll / flip so the stepped frames read as one motion
   if (ring && !WH) { const cx = X + F * pvx, cy = Y + round(ty) + pvy; g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) for (let s2 = 0; s2 < 2; s2++) { const a = ring[0] - 1.2 - i * 0.24 + s2 * PI; g.globalAlpha = 0.3 * (1 - i / 9); R(cx + F * cos(a) * ring[1] - 1, cy + sin(a) * ring[1] - 1, 3, 3, i < 3 ? '#ffffff' : wCol); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-  if (wb > 0 && !pal && !WH) glow(X, Y - 20, 36, 'rgba(255,80,30,0.8)', (0.2 + 0.08 * sin(time * 20)) * wb);
+  if (wb > 0 && !pal && !WH) glow(X, Y - 20, 30, 'rgba(255,80,30,0.8)', (0.1 + 0.04 * sin(time * 20)) * wb);
   if (flashW) WH = false;
 }

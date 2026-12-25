@@ -82,6 +82,14 @@ function monCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn) {
 const monFast = e => e.elite === 'snabb' ? 1.6 : 1;
 
 /* ---------- shared sprite frame: shadow, spawn, elite fire, hit flash, crown, tell glint, eye glows ---------- */
+/* a thin cold rim on the lit side (up and forward) so the dark hides read against dark places */
+MON.rim = { hund: 'rgba(150,160,196,0.8)', riddare: 'rgba(150,158,190,0.7)', hangd: 'rgba(176,196,150,0.85)', pest: 'rgba(170,200,110,0.8)', garg: 'rgba(170,178,204,0.8)', bodel: 'rgba(196,150,130,0.75)' };
+function monRim(e, q, M) { let ok = false; const old = g;
+  try { const S = MON.sc || (MON.sc = [mk(240, 300), mk(240, 300)]), a = S[0], b = S[1], ax = a.getContext('2d'), bx = b.getContext('2d');
+    ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.clearRect(0, 0, 240, 300); ax.translate(120, 270); g = ax; try { M.draw(e, q); } finally { g = old; }
+    bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = MON.rim[e.type]; bx.fillRect(0, 0, 240, 300);
+    g.drawImage(b, -119, -271); g.drawImage(b, -120, -271); g.drawImage(a, -120, -270); ok = true; } catch (x) { g = old; monErr(x); MON.rim = {}; }
+  return ok; }
 function monDraw(e, raw) {
   const M = MON.def[e.type], st = MON.rend && e._st ? e._st : e.st, t = e.t, a = e.atk || '', A = M.atk[a], fast = monFast(e);
   const wd = (A ? A.wind : 0.5) / fast, sd = A ? min(A.st, 0.6) : 0.2, rd = (A ? A.rec : 0.5) / fast;
@@ -104,7 +112,7 @@ function monDraw(e, raw) {
       if ((e.elite || e.pack) && typeof AFX !== 'undefined' && AFX[e.elite || e.pack]) { const al0 = g.globalAlpha; glow(0, -M.h / 2, max(22, M.h) * (e.elite ? 1 : 0.8), AFX[e.elite || e.pack].c, (e.elite ? 0.42 : 0.2) + 0.12 * sin(time * 8)); g.globalAlpha = al0; if (typeof enmEliteBack === 'function') enmEliteBack(e, M); }
     }
     WH = e.flash > 0;
-    M.draw(e, q);
+    if (raw || WH || !MON.rim[e.type] || !monRim(e, q, M)) M.draw(e, q);
     const fl = WH; WH = false;
     if (!raw) {
       if (e.elite && st !== 'spawn' && typeof enmEliteCrown === 'function' && ENM_EL[e.type]) enmEliteCrown(e);
@@ -349,7 +357,7 @@ function monHang(e, q) {
   if (strike && sl && !WH && !raw) for (let i = 0; i < 4; i++) R(lx(0) - 14 - i * 2, -3 - i * 7, 10 - i, 1, i & 1 ? 'rgba(190,230,90,0.3)' : 'rgba(215,205,180,0.28)');
 }
 function monHangInit(e) { e.ax = e.x; e.ang = 0; e.av = 0; e.len = -20; e.y = -20; e.sd = 1; e.sp = rnd(1, 3); }
-function monHangHi(h) { return min(GY - 62, clamp(h.y, GY - 90, GY) - 50); }
+function monHangHi(h) { return min(GY - 52, clamp(h.y, GY - 90, GY) - 44); }
 function monHangPhys(e, dt, h, X) {
   if (!isFinite(e.len)) e.len = e.y; if (!isFinite(e.ang)) e.ang = 0; if (!isFinite(e.av)) e.av = 0; if (!isFinite(e.ax)) e.ax = e.x;
   if (e.vx) { e.av = clamp(e.av + e.vx * 0.012, -4, 4); e.vx = 0; } e.vy = 0;
@@ -491,7 +499,7 @@ function monGarg(e, q) {
 function monGargInit(e) { e.dn = 0; e.y = GY - 64; e.py = null; }
 function monGargPhys(e, dt, h, X) { if (e.st === 'hurt' || !MON_ST[e.st]) { e.vy = (e.vy || 0) + 300 * dt; e.y += e.vy * dt * 0.5; } else e.vy = 0; e.y = clamp(e.y, max(GY - 150, min(GY - 40, h.y - 110)), GY); }
 function monGargAI(e, dt, h, X) {
-  const M = MON.def.garg, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.dyk, hov = min(GY - 60, h.y - 50) + sin(time * 2 + e.ph) * 5;
+  const M = MON.def.garg, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.dyk, hov = min(GY - 50, h.y - 42) + sin(time * 2 + e.ph) * 5;
   switch (e.st) {
     case 'mv': { e.cd -= dt; e.face = dx >= 0 ? 1 : -1;
       e.rt -= dt; if (!(e.rt > 0)) { e.rt = rnd(1.5, 3); e.slot = random() < 0.3 ? -(e.slot || 1) : (e.x < h.x ? -1 : 1); }
@@ -570,7 +578,7 @@ function monBodelAI(e, dt, h, X) {
     case 'wind': if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; e.lh = -9; e.nh = 0; e.wh = 0; noise(0.2, 600, 0.3, 0.8, 0, 2000); } break;
     case 'strike': if (e.atk === 'snurr') { const dir = dx >= 0 ? 1 : -1; e.vx += ((X.ok && ad > 8 ? dir : 0) * 64 * X.fast - e.vx) * min(1, dt * 3);
         e.wh -= dt; if (e.wh <= 0) { e.wh = 0.225; noise(0.16, 700, 0.2, 0.8, 0, 2200); if (e.y >= GY - 1) dust(e.x + rnd(-30, 30), 2); }
-        if (e.t > 0.12 && e.t - e.lh > 0.8 && e.nh < 2 && ad < M.reach2 && h.y > GY - 20 && e.y >= GY - 6) { if (monHit(e, h, M.dmg2, sign(h.x - e.x) || 1)) { e.lh = e.t; e.nh++; shake = max(shake, 5); } }
+        if (e.t > 0.12 && e.t - e.lh > 0.8 && e.nh < 1 && ad < M.reach2 && h.y > GY - 20 && e.y >= GY - 6) { if (monHit(e, h, M.dmg2, sign(h.x - e.x) || 1)) { e.lh = e.t; e.nh++; shake = max(shake, 5); } }
         if (e.t > A.st) { e.st = 'rec'; e.t = 0; e.face = dx >= 0 ? 1 : -1; } }
       else { if (!e.did && e.t > A.st * 0.45) { e.did = true; const f = dx * e.face, ix = e.x + e.face * 38; if (f > -6 && f < M.reach && h.y > e.y - 70) { if (monHit(e, h, M.dmg, e.face)) kickX += e.face * 5; }
           dust(ix, 12); sparks(ix, GY - 2, 10); shake = max(shake, 8); kickY += 4; sfx.boom(); star(ix, GY - 4, 40, 1); shockRing(ix, GY - 1, 40, 1); for (const p of props) if (!p.dead && abs(p.x - ix) < 22) hitProp(p, 9, e.face, true);

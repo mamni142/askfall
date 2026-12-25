@@ -880,7 +880,7 @@ const WLV = {
    render() is wrapped below so that game.js finds no platforms to draw its own flat slabs over these. */
 function wPlats(cx) { const F = WF, P = WPL || plats; if (!F) return;
   if (!F.chain) { const S = WPB(3, GY); w_chain(S, 1, 0, GY); F.chain = S.cv(); }
-  for (const q of P) { const x0 = round(q.x - q.w / 2 - cx); if (x0 > W || x0 + q.w < 0) continue; let s = F.ps.get(q); if (!s) F.ps.set(q, s = bPlat(q, WS)); const y = round(q.y);
+  for (const q of P) { if (q.led) continue; const x0 = round(q.x - q.w / 2 - cx); if (x0 > W || x0 + q.w < 0) continue; let s = F.ps.get(q); if (!s) F.ps.set(q, s = bPlat(q, WS)); const y = round(q.y);
     if (!q.noch && y > 0) for (const sx of [x0 + 3, x0 + q.w - 4]) g.drawImage(F.chain, 0, GY - y, 3, y, sx - 1, 0, 3, y);
     g.drawImage(s, x0 - 1, y); } }
 
@@ -913,71 +913,176 @@ if (typeof update === 'function') { const u0 = update; update = function (dt) { 
      together with whoever stands on them;
    - the fire hurts through hurtHero, the same door the traps use, and only after a few seconds of warning;
    - ordinary platforms, traps, props and candles are kept out of the arena when the act is built;
-   - at the top the engine's own boss zone takes over in the same arena. */
+   - at the top the engine's own boss zone takes over in the same arena.
+   STATE. Everything that decides the climb is in one plain object, WF.climb (also reachable as WX): numbers only, no
+   canvases, no closures: { k:'tower', st, t, s, acc, fire, drop, seed, zi, XT, R, x0 }.
+     st   0 waiting for the arena to lock, 1 the watcher speaks, 2 the floor takes fire (warning), 3 climbing,
+          4 the top is reached (waiting for the boss zone to lock), 5 handed over to the boss zone
+     t    seconds spent in st 2          s     pixels climbed so far, 0..R (whole numbers)      acc  fraction of the next pixel
+     fire 0..1, how high the fire stands   drop  how many of the two drop-in groups have been sent
+     seed kept for anything that must be drawn the same on two machines
+     zi   index of the climb zone   XT  centre of the arena   R  height of the climb   x0  left edge of the strip
+   Everything else follows from it: wClimbSync() rebuilds the ledges in plats (each carries led: its number + 1), the
+   fire light in ACC and the rain switch from st and s alone, so a second machine that copies WF.climb and calls
+   wClimbSync() stands in the same tower. Sparks, smoke and sound are decoration and use the ordinary random(). */
 const wPier = (q, y) => { if (y % 38 < 3) return MSTONE + (y % 38 === 2 ? 1 : 4); const u = q / 26; return MSTONE + (u < 0.16 ? 1 : u < 0.42 ? 2 : u < 0.64 ? 3 : u < 0.9 ? 4 : 3); };
 function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
   for (const px of [XT - 260, XT + 234]) HB.f(px, 0, px + 26, GY, (x, y) => wPier(x - px, y));
-  w_rope(HB, XT - 10, 0, 168); w_rope(HB, XT + 10, 0, 150); HB.r(XT - 11, 168, 3, 4, MWOOD + 3); HB.r(XT + 9, 150, 3, 4, MWOOD + 3); }
+  for (const [rx, ry] of [[XT - 10, 168], [XT + 10, 150]]) { w_rope(HB, rx, 0, ry); w_rope(HB, rx + 1, 1, ry); HB.r(rx - 1, ry, 4, 5, MWOOD + 3); HB.r(rx - 1, ry, 4, 1, MWOOD + 5); } }
+
+/* ---------- fire ----------
+   wFlames(w, h, n, cols, sd, dens) bakes a row of fire w wide as n frames that loop. The row is a crowd of tongues, each
+   with its own width, height, lean and phase, so no two move together: a tongue tapers to a point, leans and curls as it
+   climbs, swells and sinks over the loop, and at its tallest tears off a lick that rises and thins out above the tip.
+   Tones go by depth into the flame: cols[0] is the dark skin where fire meets smoke, then crimson, orange, yellow and a
+   white-hot heart low in the widest tongues. Nothing is blended; every pixel is one of cols.
+   WFIRE holds the three rows the game uses (back: dim and tall; main; fore: bright, sparse, big tongues) and is baked
+   once. wFireRow() draws one of them with a surface that surges and settles; braziers, arenas and burning props can call
+   it with any width. */
+const WFB = ['#1c0408', '#4a0a0c', '#7a140c', '#a82a0e', '#c8481a', '#d86a24'], WFM = ['#3a0608', '#8a120c', '#d02c12', '#ff6a1e', '#ffb030', '#ffe890', '#fffbe0'], WFN = ['#4a0808', '#a81c0c', '#e8441a', '#ff8a2a', '#ffc848', '#fff0a8', '#ffffff'];
+let WFIRE = null;
+function wFlames(w, h, n, cols, sd, dens) { const out = [], tg = [], top = cols.length - 1, pk = cols.map(c => { const p = hex(c); return (0xff000000 | p[2] << 16 | p[1] << 8 | p[0]) >>> 0; });
+  for (let k = 0; k < floor(w / dens); k++) { const big = hash(k, sd + 6) < 0.3; tg.push({ x: (k + 0.15 + hash(k, sd) * 0.7) * dens, w: (big ? 7 : 3.5) + hash(k, sd + 1) * 5, h: (h - 12) * (big ? 0.7 + hash(k, sd + 2) * 0.3 : 0.3 + hash(k, sd + 2) * 0.4), p: hash(k, sd + 3) * 6.283, m: 1 + floor(hash(k, sd + 4) * 2), s: (hash(k, sd + 5) - 0.5) * 22, c: (hash(k, sd + 7) - 0.5) * 9 }); }
+  for (let f = 0; f < n; f++) { const a = f / n * 6.283, v = new Float32Array(w * h), set = (x, y, b) => { x = round(x); y = h - 1 - floor(y); if (x >= 0 && x < w && y >= 0 && y < h && b > v[y * w + x]) v[y * w + x] = b; };
+    for (const t of tg) { const ph = t.p + a * t.m, hh = t.h * (0.58 + 0.42 * sin(ph)), sw = t.s * sin(t.p * 1.7 + a), wide = t.w * (0.85 + 0.15 * cos(ph));
+      for (let y = 0; y < hh; y += 0.5) { const u = y / hh, cx = t.x + sw * u * u + t.c * sin(u * 4.2 + a * 2 + t.p) * u, hw = wide * (1 - u) ** 0.8 * (1 + 0.25 * sin(u * 9 - a * 3 + t.p) * u) + 0.4; for (let x = floor(cx - hw); x <= cx + hw; x++) { const e = abs(x - cx) / (hw + 0.5); set(x, y + 3, (1 - u) ** 0.9 * (1 - e * e) * min(1, wide / 6) + 0.08); } }
+      /* the lick that tears loose: it leaves the tip, rises, shrinks and is gone */
+      const lk = (ph / 6.283 + 0.5) % 1; if (lk < 0.5) { const r = lk / 0.5, ly = t.h + 4 + r * 16, lx = t.x + sw + t.c * 0.6 + sin(r * 5 + t.p) * 3, ln = round((1 - r) * 5) + 1; for (let q = 0; q < ln; q++) { const ww = q === 0 || q === ln - 1 ? 0 : 1; for (let dx = -ww; dx <= ww; dx++) set(lx + dx + round(sin((q + f) * 0.9) * 0.8), ly + q, r < 0.5 && q && q < ln - 1 && !dx ? 0.42 : 0.2); } } }
+    for (let x = 0; x < w; x++) { const bh = 4 + round(1.5 * sin(x * 0.21 + a) + 1.2 * sin(x * 0.53 - a * 2)); for (let y = 0; y < bh; y++) set(x, y, 0.5 + 0.34 * (1 - y / bh) + 0.1 * sin(x * 0.9 + a * 3)); }
+    const c = mk(w, h), cx2 = c.getContext('2d'), im = cx2.createImageData(w, h), u32 = new Uint32Array(im.data.buffer);
+    for (let k = 0; k < v.length; k++) { const b = v[k]; if (b > 0.01) u32[k] = pk[min(top, b < 0.14 ? 0 : b < 0.27 ? 1 : b < 0.42 ? 2 : b < 0.58 ? 3 : b < 0.74 ? 4 : b < 0.9 ? 5 : 6)]; } cx2.putImageData(im, 0, 0); out.push(c); }
+  return out; }
+function wFireInit() { if (!WFIRE) WFIRE = { back: wFlames(520, 84, 8, WFB, 31, 12), main: wFlames(520, 60, 8, WFM, 57, 7), fore: wFlames(520, 72, 8, WFN, 83, 22) }; return WFIRE; }
+/* one row of fire: frames f0.. of row, from source x sx0, wd wide, standing on screen line yb at screen x X0; li 0..1 is how
+   far it has risen (a function of the slice, so a fire can spread), and the surface heaves slice by slice */
+function wFireRow(row, X0, yb, wd, sx0, li, ph) { const fr = floor(time * 11), h = row[0].height; for (let sl = 0; sl * 40 < wd; sl++) { const l = typeof li === 'function' ? li(sl * 40 / wd) : li; if (l <= 0.02) continue;
+    const sg = round(3 * sin(time * 2.3 + sl * 0.7 + ph) + 2 * sin(time * 4.1 - sl * 1.9 + ph)), vis = max(2, round(h * l) + sg), ww = min(26, wd - sl * 26); g.drawImage(row[(fr + ((sl * 5 + (ph | 0)) >> 2)) & 7], (sx0 + sl * 26) % (520 - 26), 0, ww, min(h, vis), X0 + sl * 26, yb - min(h, vis), ww, min(h, vis)); } }
+
+/* a landing of scaffold timber: deck planks on a heavy beam, iron straps, rope lashings, knee braces into the wall.
+   v: 0 sound, 1 charred and smoking, 2 alight (embers in the cracks) */
+function wLedgeSpr(w, v) { const S = WPB(w + 2, 24), em = MGL2;
+  for (let x = 0; x < w; x++) { const gap = x % 13 === 12; S.p(x + 1, 0, MWOOD + (gap ? 1 : 5)); S.p(x + 1, 1, MWOOD + (gap ? 0 : 4)); S.p(x + 1, 2, MWOOD + (gap ? 0 : 3)); if (x % 13 === 3 || x % 13 === 9) S.p(x + 1, 1, MIRON + 5);
+    for (let y = 3; y < 10; y++) S.p(x + 1, y, MWOOD + (y === 3 ? 1 : y === 9 ? 1 : y === 4 ? (hash(x >> 2, w) < 0.6 ? 4 : 3) : 3 - (hash(x >> 2, y + w) < 0.34 ? 1 : 0) + (x > w - 6 && y < 8 ? 1 : 0))); }
+  S.r(1, 4, 2, 5, MWOOD + 4); S.p(1, 6, MWOOD + 2); S.r(w - 1, 4, 2, 5, MWOOD + 5); S.p(w, 6, MWOOD + 3);
+  for (const sx of [6, w - 9]) { S.r(sx, 2, 4, 9, MIRON + 3); S.r(sx, 2, 4, 1, MIRON + 5); S.r(sx + 3, 3, 1, 7, MIRON + 4); S.r(sx, 10, 4, 1, MIRON + 1); S.p(sx + 1, 4, MIRON + 5); S.p(sx + 1, 8, MIRON + 5);
+    const rx = sx < w / 2 ? sx + 6 : sx - 4; for (let y = 1; y < 11; y++) { S.p(rx, y, MRAG + ((y & 1) ? 4 : 2)); S.p(rx + 1, y, MRAG + ((y & 1) ? 3 : 5)); }
+    const d = sx < w / 2 ? -1 : 1, ex = sx < w / 2 ? 9 : w - 8; for (let k = 0; k < 11; k++) { const bx = round(ex + d * k * 0.75); S.r(bx - 1, 10 + k, 3, 1, MWOOD + (k < 2 ? 3 : 2)); S.p(bx + (d > 0 ? 1 : -1), 10 + k, MWOOD + (d > 0 ? 4 : 1)); } S.r(round(ex + d * 8) - 2, 20, 5, 3, MSTONE + 3); S.r(round(ex + d * 8) - 2, 20, 5, 1, MSTONE + 5); }
+  { const kx = (w >> 1) + 5; for (let y = 10; y < 17; y++) S.p(kx, y, MRAG + ((y & 1) ? 4 : 2)); S.r(kx - 1, 17, 3, 2, MRAG + 3); S.p(kx, 19, MRAG + 2); }
+  if (v) S.f(0, 0, w + 2, 24, (x, y) => { const c = S.g(x, y); if (!((c >= MWOOD && c < MWOOD + 6) || (c >= MRAG && c < MRAG + 6))) return -1; const hsh = hash(x >> 1, y * 3 + w);
+      if (v === 2) return hsh < 0.13 ? em + 4 : hsh < 0.3 ? em + 2 : MDRK + (hsh < 0.6 ? 1 : 2); return hsh < 0.55 || x < 8 || x > w - 8 ? MDRK + (hsh < 0.25 ? 1 : 3) : hsh < 0.6 ? em + 2 : c - (c % WNT > 1 ? 1 : 0); });
+  S.edge(); return S.cv(); }
 function wTowerInit() {
   const XT = T.tower.x, RS = T.tower.rise, x0 = XT - 260, F = WF, B = WPB(520, RS), zi = T.zones.findIndex(z => z.climb);
+  if (T.rain0 !== undefined) T.rain = T.rain0; T.rain0 = T.rain;
   /* the shaft: coursed stone between two piers, darker toward the corners and sooty toward the bottom */
   B.f(0, 0, 520, RS, (x, y) => { if (x < 26) return wPier(x, y + 4); if (x >= 494) return wPier(x - 494, y + 4);
     const rw = floor(y / 12), o = (rw % 2) * 14, jx = (x + o) % 28; if (y % 12 === 11 || jx === 0) return MWALL + 1;
     let t = 2 + (hash(floor((x + o) / 28), rw + 900) < 0.3 ? 1 : 0); if (x < 64 || x > 456) t--; if (y > RS - 150 && hash(floor((x + o) / 28), rw + 901) < (y - RS + 150) / 200) t--; return MWALL + max(1, t) + (y % 12 === 0 && jx > 1 && t > 1 ? 1 : 0); });
-  /* the old stair, long since fallen in: its stringers still cross the shaft from side to side */
-  for (let k = 0, y = 250; y < RS - 60; k++, y += 116) { const a = k % 2 ? 470 : 50, b = k % 2 ? 50 : 470; B.l(a, y + 100, b, y, MWOOD + 1, 3); for (let q = 0; q < 14; q++) { const u = (q + 0.5) / 14, sx = a + (b - a) * u, sy = y + 100 - 100 * u; if (hash(q, k + 910) < 0.7) { B.r(sx - 6, sy - 3, 12, 2, MWOOD + 2); B.r(sx - 6, sy - 3, 12, 1, MWOOD + 3); } } }
-  /* slits glowing with the red sky, every so often */
-  for (let y = 300; y < RS - 80; y += 190) for (const sx of [96, 424]) { const yy = y + (sx > 200 ? 70 : 0); B.r(sx - 5, yy - 2, 12, 46, MSTONE + 2); B.r(sx - 5, yy - 2, 12, 1, MSTONE + 4); B.r(sx - 2, yy + 2, 6, 38, MGLS + 3); B.r(sx, yy + 4, 2, 30, MGLS + 4); B.r(sx - 2, yy + 22, 6, 1, MSTONE + 1); for (let q = 0; q < 26; q++) if (hash(q, sx + y) < 0.5) B.p(sx - 2 + (q % 6), yy + 42 + (q >> 1), MBLO + 2); }
+  /* ribs up the wall and a string course on corbels every storey, so the height can be counted as it passes */
+  for (const rx of [150, 364]) { B.r(rx, 214, 6, RS - 214, MSTONE + 2); B.r(rx + 4, 214, 2, RS - 214, MSTONE + 3); B.r(rx, 214, 1, RS - 214, MSTONE + 1); }
+  for (let y = 300; y < RS - 20; y += 196) { B.r(26, y, 468, 5, MSTONE + 3); B.r(26, y, 468, 1, MSTONE + 5); B.r(26, y + 5, 468, 2, MSTONE + 1); for (let x = 40; x < 486; x += 26) { B.r(x, y + 7, 7, 3, MSTONE + 2); B.r(x + 1, y + 10, 5, 2, MSTONE + 2); B.p(x + 6, y + 7, MSTONE + 4); B.r(x + 2, y + 12, 3, 2, MSTONE + 1); } }
+  /* tall windows on the red sky, with a mullion, a pointed head and light spilling on the stone round them; the eclipse stands in one */
+  for (let k = 0, y = 330; y < RS - 110; k++, y += 196) { const wx = k % 2 ? 420 : 100;
+    B.f(wx - 46, y - 10, wx + 46, y + 98, (x, yy) => { const a = abs(x - wx), dy = yy - y, ins = dy < 22 ? hypot(a, (22 - dy) * 0.8) < 16 : a < 16 && dy < 84, rim = dy < 22 ? hypot(a, (22 - dy) * 0.8) < 20 : a < 20 && dy < 89;
+      if (ins) { if (a < 1 || (dy > 20 && dy % 28 === 0)) return MSTONE + 1; if (k === 1) { const d = hypot(x - wx - 6, dy - 44); if (d < 7) return MSKYM; if (d < 9) return MSKYM + 11; if (d < 10.5) return MSKYM + 10; } return MSKYM + clamp(4 + floor(dy / 18 + (fbm(x * 0.08, yy * 0.08) - 0.5) * 3), 3, 9); }
+      if (rim) return MSTONE + (dy >= 84 ? 5 : x > wx ? 4 : 2); const c = B.g(x, yy); return c >= MWALL + 1 && c < MWALL + 4 && hypot(a, dy - 44) < 44 ? c + 1 : -1; }); }
+  /* the stair that winds round the wall: stone treads let into the masonry, flight after flight, a rope for a rail */
+  for (let k = 0, y = 236; y < RS - 70; k++, y += 98) { const a = k % 2 ? 462 : 58, b = k % 2 ? 58 : 462; for (let q = 0; q < 26; q++) { const u = (q + 0.5) / 26, sx = round(a + (b - a) * u), sy = round(y + 90 - 90 * u); if (hash(q, k + 910) < 0.1 || B.g(sx, sy) >= MSKYM) continue; B.r(sx - 7, sy, 14, 2, MSTONE + 4); B.r(sx - 7, sy, 14, 1, MSTONE + 5); B.r(sx - 7, sy + 2, 14, 2, MSTONE + 2); B.r(sx - 6, sy + 4, 12, 2, MWALL); B.p(sx + (b > a ? 6 : -7), sy + 1, MSTONE + 3); }
+    for (let q = 0; q < 400; q++) { const u = q / 400, sx = round(a + (b - a) * u), sy = round(y + 74 - 90 * u + sin(u * 40) * 1.5); if (B.g(sx, sy) < MSKYM) B.p(sx, sy, MWOOD + ((q >> 1) & 1 ? 4 : 2)); } }
+  /* beams across the shaft with the lesser bells hung from them, and banners left to burn */
+  for (let k = 0, y = 410; y < RS - 90; k++, y += 196) { B.r(26, y, 468, 6, MWOOD + 2); B.r(26, y, 468, 1, MWOOD + 4); B.r(26, y + 5, 468, 1, MWOOD); for (let x = 60; x < 480; x += 47) { B.r(x, y, 2, 6, MIRON + 3); B.p(x, y + 1, MIRON + 5); }
+    for (const bx of k % 2 ? [200, 330] : [120, 300, 410]) { w_chain(B, bx, y + 6, y + 14); for (let r = 0; r < 12; r++) { const hw = r < 2 ? 2 + r : r < 9 ? 4 + (r - 2) * 0.15 : 5 + (r - 9) * 1.3; for (let x = round(bx - hw); x <= round(bx + hw); x++) B.p(x, y + 14 + r, MGOLDM + (r === 9 ? 2 : x - bx > hw * 0.3 ? 4 : x - bx < -hw * 0.4 ? 1 : 3)); } B.p(bx + 2, y + 18, MGOLDM + 5); B.r(bx, y + 26, 1, 3, MIRON + 3); }
+    const nx = k % 2 ? 70 : 440; B.r(nx - 1, y + 6, 20, 2, MIRON + 3); for (let r = 0; r < 54; r++) for (let x = 0; x < 18; x++) { if (r > 40 && hash(x, r + k) < (r - 40) / 16) continue; B.p(nx + x, y + 8 + r, r > 46 && hash(x + 3, r) < 0.4 ? MGL2 + 3 + (x % 2) : x === 0 ? MBLO + 1 : x > 14 ? MBLO + 4 : x % 6 === 2 ? MBLO + 2 : MBLO + 3); } B.r(nx + 6, y + 18, 6, 6, MGOLDM + 3); B.r(nx + 8, y + 15, 2, 12, MGOLDM + 4); }
   /* the belfry at the top: three open arches on the eclipse, the timber frame, and the great bell with no clapper in it */
   B.f(26, 0, 494, 214, (x, y) => { for (const cx of [130, 260, 390]) { const a = abs(x - cx), ins = y < 78 ? hypot(a, 78 - y) < 46 : a < 46 && y < 176; if (ins) { const d = hypot(x - 398, y - 92); if (d < 15) return MSKYM; if (d < 17) return MSKYM + 11; if (d < 19 + sin(Math.atan2(y - 92, x - 398) * 9) * 1.5) return MSKYM + 10; return MSKYM + clamp(3 + floor(y / 34 + (fbm(x * 0.02, y * 0.06) - 0.5) * 3 + exp(-(d - 16) / 30) * 3), 2, 9); }
       const rim = y < 78 ? hypot(a, 78 - y) < 51 : a < 51 && y < 181; if (rim) return MSTONE + (y >= 176 ? 5 : x > cx ? 4 : 2); }
-    return -1; });
-  for (let x = 30; x < 490; x++) if (B.g(x, 180) >= MSKYM) { /* never: sills are stone */ }
+    const rw = floor(y / 12), o = (rw % 2) * 14, jx = (x + o) % 28; return y % 12 === 11 || jx === 0 ? MWALL + 1 : MWALL + 2 + (hash(floor((x + o) / 28), rw + 950) < 0.3 ? 1 : 0); });
   B.r(26, 196, 468, 18, MSTONE + 2); B.r(26, 196, 468, 1, MSTONE + 5); B.r(26, 197, 468, 1, MSTONE + 4); for (let x = 40; x < 490; x += 22) B.r(x, 198, 1, 16, MSTONE + 1);
   B.r(120, 14, 280, 9, MWOOD + 3); B.r(120, 14, 280, 1, MWOOD + 5); B.r(120, 22, 280, 1, MWOOD + 1); for (const px of [150, 362]) { B.r(px, 0, 8, 14, MWOOD + 2); B.l(px + 4, 23, px + (px < 260 ? 40 : -36), 60, MWOOD + 2, 3); } B.r(246, 23, 28, 8, MIRON + 3); B.r(246, 23, 28, 1, MIRON + 5); B.r(252, 31, 16, 6, MIRON + 2);
   for (let y = 0; y < 70; y++) { const hw = y < 8 ? 12 + y * 1.6 : y < 52 ? 25 + (y - 8) * 0.22 : 34.7 + (y - 52) * 1.5; for (let x = round(260 - hw); x < round(260 + hw); x++) { const u = (x - 260) / hw; B.p(x, 37 + y, MGOLDM + (y > 66 ? 1 : y === 52 || y === 12 ? 2 : u > 0.72 ? 3 : u > 0.38 ? 4 : u > 0.2 ? (y % 23 < 16 ? 5 : 4) : u < -0.6 ? 1 : u < -0.2 ? 2 : 3)); } B.p(round(260 - hw) - 1, 37 + y, MGOLDM); B.p(round(260 + hw), 37 + y, MGOLDM); }
   B.f(200, 100, 320, 114, (x, y) => ((x - 260) / 56) ** 2 + ((y - 107) / 5) ** 2 < 1 ? MDRK + (y > 107 ? 2 : 0) : -1); B.r(259, 96, 3, 5, MIRON + 4); // the hook where the clapper hung
   for (let y = 150; y < 214; y++) { const hw = y < 168 ? round(sqrt(max(0, 324 - (168 - y) ** 2))) : 18; B.r(475 - hw - 3, y, hw * 2 + 6, 1, MSTONE + 3); B.r(475 - hw, y, hw * 2, 1, MDRK); B.p(475 + hw + 2, y, MSTONE + 5); } // the way on, east
-  w_rope(B, 250, 108, RS); w_rope(B, 270, 108, RS);
+  for (const rx of [250, 270]) { w_rope(B, rx, 108, RS); w_rope(B, rx + 1, 109, RS); }
   const strip = mk(520, GY + RS), sx = strip.getContext('2d'); sx.drawImage(B.cv(), 0, 0); sx.drawImage(hall, x0, 0, 520, GY, 0, RS, 520, GY);
   for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) F[k] = F[k].filter(o => o.x < x0 - 4); F.crows = F.crows.filter(c => c.hx < x0 - 4);
-  /* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
-  const led = [], wd = twoP ? 66 : 56; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if (k % 3 === 1 && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); }
-  T.zones[zi + 1].x = XT;
-  WX = { k: 'tower', st: 0, s: 0, acc: 0, t: 0, fire: 0, drop: 0, zi, XT, R: RS, x0, strip, led, lockR: [XT - 236, XT + 236], lit: null };
+  T.zones[zi + 1].x = XT; wFireInit();
+  const puff = [1, 2, 3].map(t => w_obj(22, 16, S => { S.e(7, 9, 6, 5, MDRK + t); S.e(14, 7, 6, 6, MDRK + t); S.e(11, 11, 8, 4, MDRK + max(1, t - 1)); S.e(15, 4, 3, 2, MDRK + min(4, t + 1)); S.e(5, 6, 2, 2, MDRK + min(4, t + 1)); }).cv());
+  F.tw = { strip, led: wLedgeDefs(XT, RS), lsp: {}, puff, lit: null, rt: 0 };
+  F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0 };
 }
-function wLedges(X) { for (const d of X.led) { const y = GY - d.h + X.s;
-    if (!d.q && !d.gone && y > -14 && y < GY - 9) { d.q = { x: d.x, y, w: d.w, wood: 1, noch: 1, led: 1 }; plats.push(d.q); }
-    else if (d.q && y >= GY - 9) { const q = d.q; d.q = null; d.gone = 1; plats = plats.filter(p => p !== q); WF.ps.delete(q); for (let k = 0; k < 14; k++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y + rnd(0, 6), rnd(-40, 40), -rnd(30, 140), rnd(0.4, 1), k % 2 ? '#ff7a2a' : '#ffd060', { add: 1 }); } } }
-function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 = H0;
-  if (X.st === 0) { if (lock && zoneI === X.zi) { X.st = 1; wLedges(X);
-      say(T.tower.talk, () => { X.st = 2; X.t = 0; banner('KLOCKTORNET', 'KLÄTTRA. ELDEN STIGER'); X.lit = [[X.XT - 150, GY, 60, 0.9], [X.XT, GY, 60, 0.9], [X.XT + 150, GY, 60, 0.9]]; ACC.push(...X.lit); if (typeof noise === 'function') noise(1.2, 300, 0.4, 0.6, 0, 80); }); } return; }
-  if (X.st === 1 || X.st > 4) return;
+/* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
+function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 66 : 56; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if (k % 3 === 1 && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); } return led; }
+/* fire thrown up where something falls into it */
+function wFireBurst(x, n) { for (let k = 0; k < n; k++) part(x + rnd(-10, 10), GY - rnd(0, 10), rnd(-90, 90), -rnd(60, 220), rnd(0.4, 1.2), k % 3 === 0 ? '#fff0a8' : k % 3 === 1 ? '#ffb030' : '#ff6a1e', { add: 1, g: 160 }); for (let k = 0; k < 5; k++) part(x + rnd(-12, 12), GY - 8, rnd(-30, 30), -rnd(40, 90), rnd(0.8, 1.5), '#1c0a0c', { s: 2 }); if (typeof star === 'function') star(x, GY - 10, 46, 1); if (typeof noise === 'function') noise(0.35, 260, 0.3, 0.8, 0, 90); }
+/* make plats, the fire light and the rain agree with WF.climb; safe to call at any time, on either machine */
+function wClimbSync() { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const D = F.tw.led, on = X.st >= 1;
+  for (let k = 0; k < D.length; k++) { const d = D[k], y = GY - d.h + X.s, want = on && y > -14 && y < GY - 9; let q = d.q && plats.includes(d.q) ? d.q : null;
+    if (want) { if (!q) { q = d.q = { x: d.x, y, w: d.w, noch: 1, led: k + 1 }; plats.push(q); } q.y = y; }
+    else if (q) { d.q = null; plats = plats.filter(p => p !== q); if (X.st === 3) { wFireBurst(q.x - 14, 9); wFireBurst(q.x + 14, 9); for (let n = 0; n < 5; n++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y, rnd(-40, 40), -rnd(0, 60), rnd(0.8, 1.4), '#2a1416', { g: 300, s: 2 }); } } }
+  const lit = X.st === 2 || X.st === 3; if (lit && !F.tw.lit) { F.tw.lit = [[X.XT - 150, GY + 40, 90, 0.5], [X.XT, GY + 40, 90, 0.5], [X.XT + 150, GY + 40, 90, 0.5]]; ACC.push(...F.tw.lit); } else if (!lit && F.tw.lit) { const l = F.tw.lit; ACC = ACC.filter(a => !l.includes(a)); F.tw.lit = null; }
+  T.rain = on ? null : T.rain0; }
+function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 = H0, F = WF;
+  if (X.st === 0) { if (lock && zoneI === X.zi) { X.st = 1; wClimbSync(); say(T.tower.talk, () => { X.st = 2; X.t = 0; banner('KLOCKTORNET', 'KLÄTTRA. ELDEN STIGER'); if (typeof noise === 'function') noise(1.2, 300, 0.4, 0.6, 0, 80); }); } return; }
+  wClimbSync(); if (X.st === 1 || X.st > 4) return;
   if (X.st === 4) { X.fire = max(0, X.fire - dt * 1.5); return; }
   if (X.st === 2) { X.t += dt; X.fire = min(1, X.t / 3.5); if (X.t >= 3.5) X.st = 3; }
   else { const v = 15 + 7 * min(1, X.s / X.R); X.acc += v * dt; let n = floor(X.acc); X.acc -= n; n = min(n, X.R - X.s);
-    if (n > 0) { for (const q of plats) if (q.led) { for (const h of heroes) if (h.st !== 'dead' && h.onG && abs(h.y - q.y) < 0.6 && abs(h.x - q.x) < q.w / 2 + 3) h.y = q.y + n; q.y += n; } X.s += n; wLedges(X); }
+    if (n > 0) { for (const q of plats) if (q.led) for (const h of heroes) if (h.st !== 'dead' && h.onG && abs(h.y - q.y) < 0.6 && abs(h.x - q.x) < q.w / 2 + 3) h.y = q.y + n; X.s += n; wClimbSync(); }
     X.fire = min(1, (X.R - X.s) / 40);
     if (X.drop < 2 && X.s > [200, 500][X.drop]) { X.drop++; for (let i = 0; i < (twoP ? 2 : 1); i++) spawn(X.drop === 2 && EDEF.garg ? 'garg' : 'wraith', X.XT + (i ? -150 : 150)); }
     if (X.fire >= 0.9) for (const h of heroes) if (h.st !== 'dead' && h.y > GY - 9 && !(h.inv > 0)) { /* burnt, and thrown up by the heat toward the nearest low ledge, with a moment's grace to get back on */
-        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(8, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp && h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.3); } } H0 = h0;
+        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(8, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp) { wFireBurst(h.x, 16); if (h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.3); } } } H0 = h0;
     if (X.s >= X.R) { /* the top: the fire is shut out under the belfry floor, the fallen rise, and the boss zone takes the same arena */
-      X.st = 4; ACC = ACC.filter(a => !(X.lit || []).includes(a)); banner('KLOCKSTAPELN', 'UNDER DEN STORA KLOCKAN');
+      X.st = 4; banner('KLOCKSTAPELN', 'UNDER DEN STORA KLOCKAN'); if (typeof sfx !== 'undefined' && sfx.bell) sfx.bell();
       for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); }
-      lock = null; zoneI = X.zi + 1; waveI = 0; T.zones[zoneI].x = -9999; } }
-  if (random() < dt * 46 * X.fire) part(X.x0 + 24 + random() * 472, GY - rnd(0, 16), rnd(-14, 14), -rnd(40, 130), rnd(0.5, 1.3), random() < 0.5 ? '#ffd060' : '#ff7a2a', { add: 1 });
-  if (random() < dt * 8 * X.fire) part(X.x0 + 24 + random() * 472, GY - rnd(10, 30), rnd(-8, 8), -rnd(20, 50), rnd(1, 2), '#1c0a0c', {});
+      lock = null; zoneI = X.zi + 1; waveI = 0; T.zones[zoneI].x = -9999; wClimbSync(); } }
+  /* decoration: burning scraps coming down, smoke off the ledges about to go, the roar growing with the height */
+  const f = X.fire, p = X.s / X.R;
+  if (X.st === 3 && random() < dt * 3) part(X.x0 + 40 + random() * 440, -4, rnd(-20, 20), rnd(40, 90), 3, random() < 0.5 ? '#ff8a2a' : '#e8441a', { g: 120, s: 2, add: 1 });
+  for (const q of plats) if (q.led && q.y > GY - 62 && random() < dt * (q.y > GY - 36 ? 26 : 9)) part(q.x + rnd(-q.w / 2, q.w / 2), q.y - 1, rnd(-8, 8), -rnd(20, 60), rnd(0.5, 1.1), q.y > GY - 36 && random() < 0.5 ? '#ff8a2a' : '#2a1416', {});
+  F.tw.rt -= dt; if (F.tw.rt <= 0 && f > 0.2) { F.tw.rt = rnd(0.45, 0.8); if (typeof noise === 'function') noise(0.8, 110 + 160 * p, (0.05 + 0.13 * p) * f, 0.5, 0, 60);
+    for (const q of plats) if (q.led && q.y > GY - 40 && !q.crk) { q.crk = 1; if (typeof tone === 'function') tone(140, 70, 0.3, 0.12, 'sawtooth'); } }
 }
-function wMechBack(cx) { const X = WX; if (!X || X.k !== 'tower' || X.s <= 0) return;
-  g.drawImage(X.strip, 0, X.R - X.s, 520, GY, round(X.x0 - cx), 0, 520, GY);
-  if (X.st >= 4 && gateOpen) { const gx = round(L - 46 - cx); for (let i = -14; i <= 14; i += 2) { const hh = round(40 + sin(time * 6 + i) * 14); R(gx + i, GY - hh, 2, hh, i % 4 ? T.ramp[9] : T.ramp[11]); } } }
-function wMechFront(cx) { const X = WX; if (!X || X.k !== 'tower' || X.fire <= 0) return; const f = X.fire, x0 = round(X.x0 - cx);
-  for (const q of WPL || plats) if (q.led && q.y > GY - 40) { const k = (q.y - (GY - 40)) / 30; for (let x = -(q.w >> 1) + 2; x < (q.w >> 1) - 3; x += 5) { const hh = 2 + round((1 + sin(time * 13 + x + q.x)) * 2.5 * k), X1 = round(q.x + x - cx); R(X1, q.y - hh, 2, hh, '#ff7a2a'); R(X1, q.y - 1, 2, 1, '#ffd060'); } }
-  g.globalAlpha = 0.85 * f; g.fillStyle = '#2a0606'; g.fillRect(x0, GY, 520, H - GY); g.globalAlpha = 1;
-  for (let x = 24; x < 496; x += 4) { const li = X.st === 2 ? clamp(f * 2.2 - (1 - abs(x - 260) / 260), 0, 1) : f, h1 = round((17 + 9 * sin(time * 7 + x * 0.31) + 7 * sin(time * 11.3 - x * 0.17) + 5 * sin(time * 3 + x * 0.05)) * li); if (h1 < 2) continue; const X1 = x0 + x, h2 = round(h1 * 0.62), h3 = round(h1 * 0.3);
-    R(X1, GY - h1, 4, h1 + 8, '#8a140c'); R(X1, GY - h2, 4, h2 + 6, '#e8501a'); if ((x >> 2) % 3 !== 1) R(X1, GY - h3 - ((x >> 2) % 2), 4, h3 + 5, '#ffc040'); R(X1, GY + 6, 4, 3, '#e8501a'); if (x % 12 === 0) R(X1 + 1, GY + 12 + ((x * 7) % 34), 2, 1, sin(time * 5 + x) > 0 ? '#ff7a2a' : '#8a140c'); }
-  for (const gx of [130, 260, 390]) wglow(x0 + gx, GY - 8, 96, '255,110,40', 0.32 * f); }
+function wMechBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const tw = F.tw, x0 = round(X.x0 - cx), f = X.fire, FI = WFIRE, li = X.st === 2 ? u => clamp(f * 2.2 - (1 - abs(u - 0.5) * 2), 0, 1) : f;
+  if (X.s > 0) g.drawImage(tw.strip, 0, X.R - X.s, 520, GY, x0, 0, 520, GY);
+  if (X.st >= 4 && gateOpen) { const gx = round(L - 46 - cx); for (let i = -14; i <= 14; i += 2) { const hh = round(40 + sin(time * 6 + i) * 14); R(gx + i, GY - hh, 2, hh, i % 4 ? T.ramp[9] : T.ramp[11]); } }
+  if (f > 0) {
+    /* the fire throws its light up the wall in hard-edged bands that jump with the flames */
+    const fl = 0.75 + 0.25 * sin(time * 17) * sin(time * 7.3); g.globalCompositeOperation = 'lighter';
+    for (const [hh, a] of [[150, 0.05], [96, 0.07], [54, 0.1], [26, 0.13]]) { g.fillStyle = `rgba(255,110,40,${a * f * fl})`; const top = GY - round(hh * (0.9 + 0.1 * sin(time * 9 + hh))); g.fillRect(x0 + 26, top, 468, GY - top); }
+    g.globalCompositeOperation = 'source-over';
+    /* birds that roosted in the shaft, fleeing upward past the climbers */
+    if (X.st === 3 && F.spr.up) for (let k = 0; k < 5; k++) { const ph = k * 1.9 + X.seed, cyc = (time * 0.11 + k * 0.23) % 1; if (cyc > 0.55) continue; const y = round(GY - 30 - cyc / 0.55 * 230), x = x0 + 70 + round(hash(k + floor(time * 0.11 + k * 0.23), 5) * 380 + sin(time * 3 + ph) * 16); g.drawImage(F.spr[sin(time * 24 + ph) > 0 ? 'up' : 'dn'][k & 1], x - 6, y - 6); }
+    /* smoke rolling up the shaft in three stepped tones, small and dense low down, big and thin higher */
+    for (let k = 0; k < 14; k++) { const cyc = (time * (0.13 + (k % 3) * 0.035) + k * 0.37) % 1, y = round(GY - 30 - cyc * 200), x = x0 + 40 + round(hash(k, 9) * 440 + sin(time * 0.8 + k * 2) * 16 + cyc * 20), sc = cyc < 0.35 ? 1 : 2; g.globalAlpha = (cyc < 0.3 ? 0.7 : cyc < 0.65 ? 0.45 : 0.22) * f; g.drawImage(tw.puff[cyc < 0.3 ? 0 : cyc < 0.65 ? 1 : 2], x - 11 * sc, y - 8 * sc, 22 * sc, 16 * sc); } g.globalAlpha = 1;
+    /* the far row of the fire, dim and tall, behind everyone */
+    wFireRow(FI.back, x0, GY + 3, 520, 0, li, 0); }
+  /* the ledges: sound, then charred, then alight and shaking before they go */
+  for (const q of WPL || plats) { if (!q.led) continue; const v = f > 0 && q.y > GY - 36 ? 2 : f > 0 && q.y > GY - 62 ? 1 : 0, key = q.w * 4 + v, s = tw.lsp[key] || (tw.lsp[key] = wLedgeSpr(q.w, v)), X1 = round(q.x - q.w / 2 - cx) + (v === 2 ? round(sin(time * 43 + q.x)) : 0), y = round(q.y);
+    g.drawImage(s, X1 - 1, y);
+    if (f > 0) { const ul = 0.5 + 0.5 * sin(time * 13 + q.x); R(X1 + 2, y + 9, q.w - 4, 1, ul > 0.6 ? '#ff8a2a' : '#c8481a'); if (q.y > GY - 110) R(X1 + 8, y + 10, q.w - 16, 1, '#a82a0e'); }
+    if (v === 2) wFireRow(FI.main, X1 + 2, y + 2, q.w - 4, q.led * 53, 0.55, q.led); } }
+function wMechFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const f = X.fire, x0 = round(X.x0 - cx), FI = WFIRE, fr = floor(time * 11), li = X.st === 2 ? u => clamp(f * 2.2 - (1 - abs(u - 0.5) * 2), 0, 1) : f;
+  if (f > 0) {
+    /* heat: the air above the flames wavers, two rows at a time, a pixel either way */
+    const cv = g.canvas, hb = F.tw.heat || (F.tw.heat = mk(W, 56)); if (cv) { const hx = hb.getContext('2d'); hx.globalCompositeOperation = 'copy'; hx.drawImage(cv, 0, GY - 96, W, 56, 0, 0, W, 56); for (let y = 0; y < 56; y += 2) { const o = round(sin(time * 9 + y * 0.45) * (0.4 + y / 56) * f); if (o) g.drawImage(hb, 0, y, W, 2, o, GY - 96 + y, W, 2); } }
+    /* fire light from below on whoever is in the shaft: a hard warm rim under them */
+    g.globalCompositeOperation = 'lighter'; const rim = o => { const X1 = round(o.x - cx), a = clamp(1 - (GY - o.y) / 190, 0.15, 1) * f * (0.75 + 0.25 * sin(time * 15 + o.x)); g.fillStyle = `rgba(255,120,40,${0.3 * a})`; g.fillRect(X1 - 7, round(o.y) - 14, 14, 14); g.fillStyle = `rgba(255,170,70,${0.34 * a})`; g.fillRect(X1 - 6, round(o.y) - 5, 12, 5); };
+    for (const h of heroes) if (h.st !== 'dead') rim(h); for (const e of ens) if (!e.dead) rim(e); g.globalCompositeOperation = 'source-over';
+    /* the sea of fire: the main row at the floor in front of the feet, the glowing bed under it, and big bright tongues at the very front */
+    g.globalAlpha = 0.92 * f; g.fillStyle = '#3a0608'; g.fillRect(x0, GY + 4, 520, H - GY - 4); g.globalAlpha = 1;
+    wFireRow(FI.main, x0, GY + 15, 520, 0, li, 1); wFireRow(FI.main, x0, GY + 40, 520, 130, li, 3); wFireRow(FI.main, x0, H - 6, 520, 260, li, 5); wFireRow(FI.fore, x0, H + 6, 520, 60, li, 7);
+    /* embers streaming up on curved paths: white-hot as they leave the fire, orange, then a dull red before they go out */
+    for (let k = 0; k < 34; k++) { const sp = 0.22 + hash(k, 71) * 0.3, cyc = (time * sp + hash(k, 72)) % 1; if (cyc > f) continue; const bx = hash(k + floor(time * sp + hash(k, 72)), 73) * 470 + 24, y = round(GY - 4 - cyc * (120 + hash(k, 74) * 110)), x = x0 + round(bx + sin(cyc * (5 + hash(k, 75) * 6) + k) * (6 + 22 * cyc) + cyc * cyc * (hash(k, 76) - 0.5) * 60);
+      if (cyc > 0.7 && ((fr + k) & 1)) continue; R(x, y, cyc < 0.25 && k % 3 === 0 ? 2 : 1, 1, cyc < 0.22 ? '#fff0a8' : cyc < 0.5 ? '#ffb030' : cyc < 0.75 ? '#ff6a1e' : '#a81c0c'); if (cyc < 0.4 && k % 4 === 0) R(x, y + 1, 1, 1, '#ff6a1e'); }
+    /* glowing ash, drifting down slowly through it all */
+    for (let k = 0; k < 10; k++) { const cyc = (time * 0.09 + hash(k, 81)) % 1, x = x0 + 30 + round(hash(k, 82) * 460 + sin(time * 0.9 + k) * 10), y = round(cyc * GY); if ((fr + k * 3) % 5) R(x, y, 1, 1, k % 2 ? '#d02c12' : '#ffb030'); }
+ }
+  /* how far there is to go: a mark on the left pier, the bell at the top of it, the fire at the foot */
+  if (X.st >= 2 && X.st <= 3) { const gx = x0 + 34, top = 34, bot = 150, my = round(bot - (bot - top) * X.s / X.R); R(gx, top, 1, bot - top, '#2e0918'); for (let y = top; y <= bot; y += 29) R(gx - 1, y, 3, 1, '#600e22');
+    R(gx - 3, top - 9, 7, 2, '#c8963c'); R(gx - 2, top - 11, 5, 2, '#c8963c'); R(gx - 4, top - 7, 9, 2, '#ffe08a'); R(gx, top - 5, 1, 2, '#9a6c1c');
+    R(gx - 2, bot + 3, 5, 3, '#e8441a'); R(gx - 1, bot + 1, 3, 2, '#ff8a2a'); R(gx, bot - 1 - (fr & 1), 1, 2, '#ffc848'); R(gx - 3, my - 1, 7, 3, '#050207'); R(gx - 2, my, 5, 1, '#ffe8b4'); } }
 /* the engine side of the climb: keep the arena locked on the climb zone while it lasts, then hand the same arena to the boss zone */
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments), X = WX;
-    if (X && X.k === 'tower') { if (X.st >= 1 && X.st <= 3) { if (!lock) lock = X.lockR.slice(); zoneI = X.zi; if (waveI > T.zones[X.zi].w.length - 3) waveI = 0; }
-      else if (X.st === 4 && lock) { lock = X.lockR.slice(); T.zones[X.zi + 1].x = X.XT; X.st = 5; } } return r; }; }
+    if (X && X.k === 'tower') { if (X.st >= 1 && X.st <= 3) { if (!lock) lock = [X.XT - 236, X.XT + 236]; zoneI = X.zi; if (waveI > T.zones[X.zi].w.length - 3) waveI = 0; }
+      else if (X.st === 4 && lock) { lock = [X.XT - 236, X.XT + 236]; T.zones[X.zi + 1].x = X.XT; X.st = 5; } } return r; }; }

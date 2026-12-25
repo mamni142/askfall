@@ -483,7 +483,7 @@ function render() {
       for (let r = a.r - th; r <= a.r; r += 1.4) { const rr = (a.r - r) / th; if (rr > 0.45 && hash(floor(k * 97), floor(r)) > q * 1.5) continue; g.fillStyle = rr < 0.16 ? '#ffffff' : rr < 0.42 ? C[0] : rr < 0.75 ? C[1] : C[2]; g.fillRect(round(ox + ca * r), round(oy + sa * r), 2, 2); }
       if (q > 0.55) { g.fillStyle = C[0]; g.fillRect(round(ox + ca * (a.r + 2)), round(oy + sa * (a.r + 2)), 1, 1); } }
     if (u < 0.45) { const an = a.a0 + span * head, X = round(ox + cos(an) * a.f * a.r), Y = round(oy + sin(an) * a.r); g.fillStyle = '#ffffff'; g.fillRect(X - 4, Y, 9, 1); g.fillRect(X, Y - 4, 1, 9); } }
-  for (const b of bursts) { const u = 1 - b.life / b.max, n = 30, c1 = b.col === 3 ? '#ffe08a' : b.col === 2 ? '#ff2a4a' : b.col ? '#ff5a2a' : '#3fd0c0', c2 = b.col === 3 ? '#c8963c' : b.col ? '#8c1420' : '#1a7a8a';
+  for (const b of bursts) { const u = 1 - b.life / b.max, n = 30, c1 = b.col === 3 ? '#ffe08a' : b.col === 2 ? '#ff2a4a' : b.col ? '#ff5a2a' : '#e04a9a', c2 = b.col === 3 ? '#c8963c' : b.col ? '#8c1420' : '#6a1a6a';
     for (let i = 0; i < n; i++) { const a = -PI * (i + 0.5) / n + sin(b.seed + i * 3.7) * 0.07, len = b.r * (0.3 + 0.7 * hash(i, floor(b.seed * 9))) * (0.25 + 0.75 * min(1, u * 3)), r0 = len * u * 0.55; g.globalAlpha = (1 - u) ** 1.5;
       line(g, b.x + cos(a) * r0, b.y + sin(a) * r0 * 0.9, b.x + cos(a) * len, b.y + sin(a) * len * 0.9, i % 3 ? c1 : c2, i % 4 === 0 ? 2 : 1); if (i % 2) line(g, b.x + cos(a) * r0, b.y + sin(a) * r0 * 0.9, b.x + cos(a) * len * 0.6, b.y + sin(a) * len * 0.54, '#ffffff', 1); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; glow(b.x, b.y, 30 + b.r * 0.8 * u, b.col === 3 ? 'rgba(255,220,120,0.9)' : b.col === 2 ? 'rgba(255,40,80,0.9)' : b.col ? 'rgba(255,90,40,0.9)' : 'rgba(90,230,220,0.9)', (1 - u) * 0.85); g.globalCompositeOperation = 'lighter'; }
@@ -512,7 +512,7 @@ function render() {
   if (lbar > 0.02) { const hh = round(22 * ease(clamp(lbar, 0, 1))); g.fillStyle = '#000'; g.fillRect(0, 0, W, hh); g.fillRect(0, H - hh, W, hh); g.fillStyle = '#5a1420'; g.fillRect(0, hh, W, 1); g.fillRect(0, H - hh - 1, W, 1); }
   if (state === 'play') { if (lbar < 0.5) drawHud(); if (charUI) drawChar(); }
 }
-const FXC = [['#5fe8d0', '#1a8a8a', '#0a3a48'], ['#ff7a3a', '#c8280e', '#5a0c08'], ['#ff2a4a', '#8c1420', '#3a060c'], ['#ffd060', '#c8963c', '#5a4410']];
+const FXC = [['#ff5a9a', '#a8163c', '#3a0a3c'], ['#ff7a3a', '#c8280e', '#5a0c08'], ['#ff2a4a', '#8c1420', '#3a060c'], ['#ffd060', '#c8963c', '#5a4410']];
 const GRADE = ['rgba(40,96,84,0.2)', 'rgba(150,24,10,0.16)', 'rgba(24,56,150,0.22)'], RANKS = [[5, 'RÅ', '#b8b09a'], [10, 'GRYM', '#e0a040'], [18, 'BLODIG', '#e02a2a'], [28, 'SKONINGSLÖS', '#ff5a2a'], [40, 'DÖDSÄNGEL', '#ffffff']];
 const vigR = (() => { const c = mk(W, H), x = c.getContext('2d'), gr = x.createRadialGradient(W / 2, H * 0.5, 70, W / 2, H * 0.5, 290); gr.addColorStop(0, 'rgba(160,0,10,0)'); gr.addColorStop(0.6, 'rgba(160,0,10,0.25)'); gr.addColorStop(1, 'rgba(200,10,16,0.85)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); return c; })();
 const blA = mk(120, 68), blX = blA.getContext('2d'), chA = mk(W, H), chX = chA.getContext('2d'), chB = mk(W, H), chY = chB.getContext('2d');

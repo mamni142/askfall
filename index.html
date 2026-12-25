@@ -79,6 +79,51 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 #chr footer b{font-weight:normal;font-size:2rem;letter-spacing:.25em;color:#f0d890}#chr footer em{float:right;font-style:normal;font-size:1.3rem;letter-spacing:.2em;color:#d8281e}
 #chr footer p{margin:.6rem 0 0;font-size:1.75rem;line-height:1.4;color:#c8b4a8;font-style:italic}
 #chr .hint{grid-column:1/3;text-align:center;font-size:1.25rem;letter-spacing:.25em;color:#7a6066}
+#chr{pointer-events:auto;cursor:default;z-index:9}
+#chrin{position:absolute;inset:0}
+#chrdeco,#chrfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+#chr .fr{background:radial-gradient(ellipse at 0 100%,#4a0610 0,transparent 38%),radial-gradient(ellipse at 100% 100%,#3a040c 0,transparent 34%),radial-gradient(ellipse at 50% 0,#30101a 0,transparent 50%),repeating-linear-gradient(0deg,#0000 0 2.9rem,#0006 2.9rem 3rem),repeating-linear-gradient(90deg,#0000 0 6.9rem,#0005 6.9rem 7rem),linear-gradient(#150c10,#070408);border-color:#5a3a14;box-shadow:inset 0 0 0 .25rem #0a0608,inset 0 0 0 .45rem #a87a2c,inset 0 0 0 .75rem #2a0a10,inset 0 0 0 .9rem #000,inset 0 0 10rem #000,0 0 6rem #000}
+.drip{position:absolute;top:.7rem;height:0;background:linear-gradient(#4a0008,#c00c1a);border-radius:0 0 .4rem .4rem;box-shadow:0 0 .5rem #70000099,inset .1rem 0 0 #ff5a5a55;animation:drip var(--d) ease-in infinite}
+@keyframes drip{0%{height:0;opacity:1}55%{height:var(--h);opacity:1}85%{height:calc(var(--h) + 1.5rem);opacity:.9}100%{height:calc(var(--h) + 1.5rem);opacity:0}}
+.spl{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a00c18,#5a0410 60%,#2a0208);box-shadow:0 0 .3rem #2a0208;opacity:.85}
+.bl{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a4a,#b00c18 55%,#4a0008);animation:spurt .75s cubic-bezier(.2,.7,.4,1) forwards}
+.bl.g{background:radial-gradient(#fff8d0,#e8a830);box-shadow:0 0 1rem #e8a830}
+@keyframes spurt{0%{transform:translate(-50%,-50%) scale(1.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3);opacity:0}}
+.ring{position:absolute;width:2rem;height:2rem;border-radius:50%;border:.35rem solid #e0202c;box-shadow:0 0 2rem #e0202c,inset 0 0 1rem #e0202c;animation:ringx .5s ease-out forwards}
+.ring.g{border-color:#ffe8a0;box-shadow:0 0 3rem #e8a830,inset 0 0 1.5rem #e02030}
+@keyframes ringx{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(-50%,-50%) scale(7);opacity:0}}
+#chr.shk{animation:shk .28s}@keyframes shk{20%{transform:translateX(-.8rem)}40%{transform:translateX(.7rem)}60%{transform:translateX(-.5rem)}80%{transform:translateX(.3rem)}}
+#chr.fl #chrin{animation:flx .5s}@keyframes flx{0%{filter:brightness(2.2) saturate(1.6)}100%{filter:none}}
+#chr .x{position:absolute;right:2.2rem;top:1.6rem;width:3rem;height:3rem;line-height:3rem;text-align:center;font-size:1.8rem;color:#c8a878;border:.15rem solid #6a4a1c;background:#12080c;cursor:pointer;z-index:3}
+#chr .x:hover{color:#fff;background:#7a1420;box-shadow:0 0 1.4rem #d0202c}
+#chr .sk{position:absolute;left:50%;top:9.1rem;transform:translateX(-50%);font:normal 3.2rem 'Segoe UI Symbol',sans-serif;color:#d8c8b0;background:#12090d;padding:0 1.4rem;text-shadow:0 0 1.2rem #d0202c,0 .3rem 0 #5a0008;z-index:1}
+#chr header{border-bottom:.2rem solid #5a0c14;box-shadow:0 .5rem 0 -.3rem #a87a2c;padding-right:5rem}
+#chr h2{background:linear-gradient(#fff0c0 20%,#e8b850 52%,#c01c20 78%,#5a0008);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 .25rem 0 #2a0406) drop-shadow(0 0 1.2rem #c02020aa)}
+#chr .lv{border-color:#a87a2c;background:radial-gradient(circle at 40% 30%,#b01420,#4a060c 55%,#150204);box-shadow:0 0 0 .25rem #12080c,0 0 0 .4rem #5a0c14,0 0 2rem #d0202caa,inset 0 0 1.2rem #000}
+#chr .xp div{height:1.6rem;border-color:#5a3a14;background:#0a0406}
+#chr .xp s{background:linear-gradient(#ff7a6a,#d01420 35%,#7a0810 75%,#3a0206);box-shadow:0 0 1.2rem #e0202c,inset 0 .2rem 0 #ffb0a088}
+#chr section{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#3a0810aa 0,transparent 55%),linear-gradient(#0e080cee,#060408ee);border:.15rem solid #4a2a18;box-shadow:inset 0 0 0 .3rem #000,inset 0 0 0 .4rem #2a0a10,inset 0 0 4rem #000}
+#chr h4{color:#e0281e;text-shadow:0 0 1rem #a0101888;border-bottom:.15rem solid #5a0c14}
+#chr .at{cursor:pointer;border-left-color:#3a1418;background:linear-gradient(90deg,#1a0a0e99,transparent)}
+#chr .at:hover{background:linear-gradient(90deg,#4a0a14cc,#1a060a66 75%,transparent)}
+#chr .at.cur{background:radial-gradient(ellipse at 0 50%,#a01420 0,#5a0c18cc 30%,#2a0a1066 70%,transparent);border-color:#a01420;border-left-color:#ff4a3a;box-shadow:0 0 2rem #a0142088,inset 0 0 1.5rem #2a0208}
+#chr .at u{color:#fff0d0;background:radial-gradient(circle at 40% 30%,#ff5a4a,#b00c18 55%,#4a0008);box-shadow:0 0 1.2rem #e0202c,0 0 0 .15rem #e8c060;animation:bl 1.1s infinite}
+#chr .at em{border-color:#5a3a14;color:#ffe0a0}
+#chr .emb{position:absolute;left:0;right:0;bottom:-2rem;text-align:center;font:26rem/1 'Segoe UI Symbol',sans-serif;color:#1c0509;text-shadow:0 0 2rem #a0142033,0 -.12rem 0 #3a0810;pointer-events:none;z-index:0;opacity:.9}
+#chr .at,#chr dl,#chr h4{position:relative;z-index:1}
+#chr h5{color:#d8b878;text-shadow:0 0 1rem #a0142088;border-bottom:.12rem solid #5a0c14;padding:0 1.5rem .4rem}
+#chr .nd{cursor:pointer;width:7.6rem;height:7.6rem;background:radial-gradient(circle at 40% 30%,#241418,#0a0608 60%,#000);border:.35rem solid #3a2a24;box-shadow:inset 0 0 1.4rem #000,0 0 0 .25rem #000,0 0 0 .4rem #2a1a14;transition:transform .12s}
+#chr .nd.act{width:6.2rem;height:6.2rem;margin:.7rem 0}
+#chr .nd span{font-size:4rem}
+#chr .nd:hover{transform:scale(1.1)}#chr .nd.act:hover{transform:rotate(45deg) scale(1.1)}
+#chr .nd.av{border-color:#d0202c;color:#ff6a5a;background:radial-gradient(circle at 40% 30%,#5a0c14,#1a0408 60%,#000);box-shadow:inset 0 0 1.4rem #000,0 0 0 .25rem #000,0 0 2.4rem #e0202c}
+#chr .nd.own{border-color:#e8c060;color:#fff0c0;background:radial-gradient(circle at 40% 30%,#e02030,#8a0c18 50%,#2a0408);box-shadow:inset 0 0 1.2rem #3a0008,0 0 0 .25rem #000,0 0 0 .45rem #7a1420,0 0 2.6rem #e0202c}
+#chr .nd.own::after{content:'';position:absolute;left:50%;top:96%;width:.7rem;height:2.2rem;margin-left:-.35rem;background:linear-gradient(#b00c18,#5a0008);border-radius:0 0 .4rem .4rem}
+#chr .nd.act.own::after{display:none}
+#chr .ln{width:.7rem;background:linear-gradient(90deg,#000,#2a1a1c,#000);box-shadow:0 0 0 .15rem #000}
+#chr .ln.on{background:linear-gradient(90deg,#5a0008,#ff3a3a,#7a0810);box-shadow:0 0 1.4rem #e0202c}
+#chr .nm{font-size:1.5rem}#chr .nm.own{color:#ffe0a0;text-shadow:0 0 .8rem #d0202c}
+#chr footer{border:.15rem solid #5a3a14;border-left:.5rem solid #a01420;background:radial-gradient(ellipse at 0 50%,#3a0810aa,transparent 45%),linear-gradient(#140a0eee,#07050aee)}
 .hide{opacity:0!important;visibility:hidden}
 </style>
 </head>
@@ -88,7 +133,7 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;backg
 <div id="start" class="ov">ENTER &nbsp;EN SPELARE<br>2 &nbsp;TVÅ SPELARE</div>
 <div id="keys" class="ov">A / D gå &nbsp;·&nbsp; W eller mellanslag hoppa &nbsp;·&nbsp; J hugg &nbsp;·&nbsp; K tungt hugg &nbsp;·&nbsp; L rulla &nbsp;·&nbsp; S hoppa ner<br>U runbult &nbsp;·&nbsp; I runstöt när runmätaren är full<br>Spelare 2: pilar gå och hoppa &nbsp;·&nbsp; , hugg &nbsp;·&nbsp; . tungt hugg &nbsp;·&nbsp; - rulla &nbsp;·&nbsp; M runbult &nbsp;·&nbsp; N runstöt</div>
 <div id="sel" class="ov hide"><h3>VÄLJ DIN HJÄLTE</h3><div class="pn" id="pn0"><em></em><b>KRIGAREN</b><u>TVÅHANDSSVÄRD · VREDE</u><p>En ärrad svärdsman med ett svärd större än han själv. Tunga hugg, lång räckvidd och en vrede som sätter klingan i brand.</p><table><tr><td>STYRKA</td><td><i><s style="width:90%"></s></i></td></tr><tr><td>SMIDIGHET</td><td><i><s style="width:60%"></s></i></td></tr><tr><td>LIVSKRAFT</td><td><i><s style="width:70%"></s></i></td></tr><tr><td>ENERGI</td><td><i><s style="width:30%"></s></i></td></tr></table></div><div class="pn" id="pn1"><em></em><b>PALADINEN</b><u>HAMMARE OCH SKÖLD · LJUS</u><p>En edsvuren riddare av ljuset. Krossar med stridshammaren, stöter med skölden och helar sin vapenbroder.</p><table><tr><td>STYRKA</td><td><i><s style="width:60%"></s></i></td></tr><tr><td>SMIDIGHET</td><td><i><s style="width:40%"></s></i></td></tr><tr><td>LIVSKRAFT</td><td><i><s style="width:80%"></s></i></td></tr><tr><td>ENERGI</td><td><i><s style="width:80%"></s></i></td></tr></table></div><small id="selk"></small></div>
-<div id="chr" class="ov hide"></div>
+<div id="chr" class="ov hide"><div id="chrin"></div><div id="chrdeco"></div><div id="chrfx"></div></div>
 <div id="ban" class="ov"></div><div id="boss" class="ov hide"></div>
 <div id="dlg" class="ov hide"><b></b><span></span><i>ENTER</i></div>
 <div id="card" class="ov hide"><h2></h2><p></p><small>ENTER</small></div>

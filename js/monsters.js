@@ -10,7 +10,15 @@ const MONSTERS = [
   { key: 'hund', name: 'LIKHUND', tier: 1, places: ['moor', 'plague', 'crypt'], pack: [2, 3], like: 'husk',
     desc: 'Flådd gravhund i bruten kedja. Jagar i flock, kretsar, hoppar över dig och biter bakifrån.' },
   { key: 'riddare', name: 'GRAVRIDDARE', tier: 2, places: ['cathedral', 'crypt', 'fortress'], pack: [1, 2], like: 'lancer',
-    desc: 'Död riddare bakom ett kistlock. Lätta hugg framifrån studsar; bryt garden med ett tungt slag eller ta honom i ryggen.' }];
+    desc: 'Död riddare bakom ett kistlock. Lätta hugg framifrån studsar; bryt garden med ett tungt slag eller ta honom i ryggen.' },
+  { key: 'hangd', name: 'HÄNGLING', tier: 2, places: ['plague', 'crypt', 'moor'], pack: [1, 2], like: 'wraith',
+    desc: 'Hängd som aldrig togs ner. Firar sig ner ur mörkret, spyr galla och svingar sig genom dig som en klockkläpp. Hugg när den klättrar.' },
+  { key: 'pest', name: 'PESTBÄRARE', tier: 2, places: ['plague', 'moor'], pack: [1, 2], like: 'lancer',
+    desc: 'Uppsvälld dränkt med pestklocka. Spricker i ett moln som hänger kvar; svårt sårad tänder den sin egen stubin och vaggar mot dig.' },
+  { key: 'garg', name: 'STENGAST', tier: 2, places: ['fortress', 'cathedral'], pack: [1, 3], like: 'wraith',
+    desc: 'Vattenkastare som vaknat. Kretsar utom räckhåll, störtdyker i en båge och måste efter två dyk landa och stelna till sten.' },
+  { key: 'bodel', name: 'BÖDEL', tier: 3, places: ['fortress', 'cathedral'], pack: [1, 1], like: 'brute',
+    desc: 'Fästningens skarprättare. Lätta hugg rubbar honom inte. Hoppa över eller rulla genom hans långa snurr och slå medan han vacklar.' }];
 
 /* real numbers of each kind. EDEF gets an inert copy (no speed, no range, endless phases) so the stock AI never moves them. */
 const MON = { fx: [], errs: {}, rend: false, atkN: 0,
@@ -18,10 +26,20 @@ const MON = { fx: [], errs: {}, rend: false, atkN: 0,
     hund: { hp: 4, spd: 84, w: 13, h: 17, range: 30, dmg: 9, reach: 19, xp: 12, eye: [15, -15],
       atk: { bett: { wind: 0.34, st: 0.2, rec: 0.5 }, bak: { wind: 0.3, st: 0.2, rec: 0.55 }, hopp: { wind: 0.42, st: 9, rec: 0.4 }, sprang: { wind: 0.44, st: 9, rec: 0.6 } } },
     riddare: { hp: 14, spd: 21, w: 13, h: 44, range: 44, dmg: 18, dmg2: 8, reach: 46, xp: 30, turn: 0.5, eye: [3, -40],
-      atk: { hugg: { wind: 0.7, st: 0.2, rec: 1.0 }, stot: { wind: 0.36, st: 0.18, rec: 0.55 } } } },
+      atk: { hugg: { wind: 0.7, st: 0.2, rec: 1.0 }, stot: { wind: 0.36, st: 0.18, rec: 0.55 } } },
+    hangd: { hp: 7, spd: 46, w: 10, h: 40, range: 150, dmg: 12, dmg2: 8, reach: 72, xp: 20, fly: 1, spawnFx: 'drop', eye: [3, -37],
+      atk: { slang: { wind: 0.65, st: 0.6, rec: 1.3 }, spott: { wind: 0.6, st: 0.25, rec: 0.8 } } },
+    pest: { hp: 12, spd: 17, w: 15, h: 32, range: 34, dmg: 12, dmg2: 16, reach: 42, xp: 26, eye: [8, -33],
+      atk: { spy: { wind: 0.6, st: 0.4, rec: 0.9 } } },
+    garg: { hp: 6, spd: 72, w: 12, h: 24, range: 170, dmg: 12, reach: 14, xp: 22, fly: 1, eye: [7, -22],
+      atk: { dyk: { wind: 0.55, st: 0.75, rec: 0.7 }, sitta: { wind: 0.1, st: 0.1, rec: 2.0 } } },
+    bodel: { hp: 24, spd: 19, w: 17, h: 52, range: 52, dmg: 20, dmg2: 14, reach: 56, reach2: 42, xp: 45, eye: [3, -44],
+      atk: { klyv: { wind: 0.8, st: 0.22, rec: 1.0 }, snurr: { wind: 0.9, st: 2.0, rec: 1.5 } } } },
   pal: { ol: '#07050a', h0: '#1d1719', h1: '#3a2d2e', h2: '#5a4644', h3: '#7a6258', b0: '#474236', b1: '#746d5a', b2: '#a0987f', tt: '#d8d0b8', g0: '#3a0810', g1: '#74101a', g2: '#b3202a',
     s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', p0: '#14141c', p1: '#2a2b38', p2: '#454759', p3: '#6f728a', p4: '#a9acc4', r1: '#5a3020', r2: '#8a4a2a', au: '#8a6a2c',
-    c0: '#15101a', c1: '#261c2a', c2: '#3a2a3c', l0: '#5a534e', l1: '#8a8074', l2: '#b4aa98', w0: '#1a1210', w1: '#2e2018', w2: '#4a3424', w3: '#6a4c30', x0: '#a89c80', x1: '#d8d0b8', k0: '#0a0a10' } };
+    c0: '#15101a', c1: '#261c2a', c2: '#3a2a3c', l0: '#5a534e', l1: '#8a8074', l2: '#b4aa98', w0: '#1a1210', w1: '#2e2018', w2: '#4a3424', w3: '#6a4c30', x0: '#a89c80', x1: '#d8d0b8', k0: '#0a0a10',
+    v0: '#1c221f', v1: '#34423a', v2: '#566a56', v3: '#869878', bi0: '#9ac83c', bi1: '#d8f070', rp0: '#6a5a3a', rp1: '#9a8a5a', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650',
+    t0: '#16171d', t1: '#2c2f3a', t2: '#4a4f5e', t3: '#767c8c', t4: '#a8aebc', m0: '#150f17', m1: '#2a1d2a', m2: '#4a3446', q0: '#2e2226', q1: '#4e3a3a', q2: '#6e5450', q3: '#8e7064', a0: '#1e140f', a1: '#3a281c', a2: '#5a3e2c', d0: '#141218', d1: '#24202a' } };
 function monErr(x) { const k = String(x && x.stack || x).slice(0, 300); if (!MON.errs[k]) { MON.errs[k] = 1; try { console.error('[monsters]', x); } catch (_) { } } else MON.errs[k]++; }
 
 /* ---------- registration ---------- */
@@ -29,7 +47,7 @@ try {
   for (const k in MON.def) { const M = MON.def[k]; M.key = k;
     EDEF[k] = { hp: M.hp, spd: 0, w: M.w, h: M.h, range: -1e9, wind: 1e9, st: 1e9, rec: 1e9, dmg: M.dmg, reach: 0, mon: 1 }; if (M.fly) EDEF[k].fly = 1;
     if (typeof XPV !== 'undefined') XPV[k] = M.xp; }
-  if (typeof ENM_EL !== 'undefined') { ENM_EL.hund = [14, -27]; ENM_EL.riddare = [1, -57]; }
+  if (typeof ENM_EL !== 'undefined') { ENM_EL.hund = [14, -27]; ENM_EL.riddare = [1, -57]; ENM_EL.hangd = [2, -52]; ENM_EL.pest = [6, -43]; ENM_EL.garg = [5, -36]; ENM_EL.bodel = [2, -66]; }
   for (const m of MONSTERS) { const M = MON.def[m.key]; m.hp = M.hp; m.dmg = M.dmg; m.spd = M.spd; m.reach = M.reach; m.xp = M.xp; }
 } catch (x) { monErr(x); }
 
@@ -77,7 +95,8 @@ function monDraw(e, raw) {
       const u = 1 - q.sp;
       if (!M.fly) { const sw = round(M.w * (1 - min(0.5, max(0, GY - e.y) / 110))) + (e.elite ? 3 : 0); R(X - sw, GY, sw * 2, 2, 'rgba(0,0,0,0.5)'); }
       g.save(); saved = true; g.translate(X, round(e.y)); g.scale(e.face, 1);
-      if (st === 'spawn') { // claws up out of a heaving mound of grave dirt, like everything else that rises here
+      if (st === 'spawn' && M.fly) { if (M.spawnFx !== 'drop') { for (let i = 0; i < 6; i++) { const an = time * 7 + i * 1.05, r = q.sp * 26 + 2; R(cos(an) * r, -14 + sin(an) * r * 0.8, 1, 1, i & 1 ? '#767c8c' : '#c8ccd8'); } g.globalAlpha = u * u; g.translate(0, round((1 - ease(u)) * -16)); } }
+      else if (st === 'spawn') { // claws up out of a heaving mound of grave dirt, like everything else that rises here
         for (let i = 0; i < 7; i++) { const mh = round((1 - u) * (3 + 4 * abs(sin(i * 2.1 + e.ph))) + sin(time * 30 + i) * (1 - u)); if (mh > 0) R(-M.w + i * (M.w * 2 / 7), -mh, round(M.w * 2 / 7) + 1, mh, i & 1 ? '#0c0a10' : '#16121a'); }
         for (let i = 0; i < 4; i++) { const k = (time * 2.6 + i * 0.27 + e.ph) % 1; if (k < u + 0.2) R((i - 1.5) * M.w * 0.5 + (i - 1.5) * k * 10, -round(sin(k * PI) * (10 + i * 3)) * (1 - u) - 1, 2, 2, i & 1 ? '#16121a' : '#241c22'); }
         g.beginPath(); g.rect(-80, -140, 160, 140); g.clip(); g.translate(round(sin(time * 38) * (1 - u) * 1.5), round(M.h * (1 - ease(u))));
@@ -279,7 +298,8 @@ function monRiddPre(e, d, dir, heavy) {
   if (!monRiddGuard(e, dir)) return;
   const hx = e.x - dir * 9, hy = e.y - 24, h = H0;
   if (heavy) { e.gb = 1.5; e.blkN = 0; sparks(hx, hy, 14); sfx.clang(); dmgNum(hx, hy - 20, 'GARDEN BRUTEN', '#ffe08a', 1); for (let i = 0; i < 5; i++) part(e.x + rnd(-3, 3), e.y - 56, rnd(-12, 12), -rnd(8, 26), rnd(0.5, 1), '#8a8088', { s: 2, a: 0.45, dr: 1.5, g: -14 }); return d * 0.5; }
-  critF = false; e.blk = 0.16; e.blkN = (e.blkN || 0) + 1; e.vx = dir * 45; sparks(hx, hy, 10); impact(hx, hy, 11, 3); sfx.clang(); hs = max(hs, 0.04); shake = max(shake, 2); kickX -= dir * 2; if (h && h.st !== 'dead') h.vx = -dir * 70;
+  critF = false; e.blk = 0.16; e.blkN = (e.blkN || 0) + 1; e.blkT = (e.blkT || 0) + 1;
+  if (e.blkT >= (e.elite === 'skold' ? 3 : 5)) { e.blkT = 0; e.gb = 1.5; e.blkN = 0; dmgNum(hx, hy - 24, 'GARDEN BRUTEN', '#ffe08a', 1); sparks(hx, hy, 12); shake = max(shake, 4); } e.vx = dir * 45; sparks(hx, hy, 10); impact(hx, hy, 11, 3); sfx.clang(); hs = max(hs, 0.04); shake = max(shake, 2); kickX -= dir * 2; if (h && h.st !== 'dead') h.vx = -dir * 70;
   dmgNum(hx, hy - 14, 'BLOCKAD', '#b8b6d0'); return false;
 }
 
@@ -288,6 +308,294 @@ MON.def.hund.post = (e, hp0) => { if (e.hp < hp0 && e.hp > 0) { e.go = 0; tone(9
 MON.def.riddare.draw = monRidd; MON.def.riddare.ai = monRiddAI; MON.def.riddare.rate = 5; MON.def.riddare.pre = monRiddPre;
 MON.def.riddare.post = (e, hp0) => { if (e.hp < hp0 && e.st === 'hurt') e.vx *= 0.45; e.turn = 0; };
 MON.def.riddare.gibs = (e, dir) => { for (let i = 0; i < 3; i++) mkGib('plate', e, dir, { bl: 0, bnc: 0.45 }); };
+
+function monPoly(P, col, gr) { let y0 = 1e9, y1 = -1e9; const n = P.length, xs = []; for (const p of P) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } y0 = round(y0); y1 = round(y1);
+  for (let y = y0; y <= y1; y++) { xs.length = 0; const yc = y + 0.01; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((u, v) => u - v);
+    for (let i = 0; i + 1 < xs.length; i += 2) { const xa = round(xs[i]), xb = round(xs[i + 1]); R(xa - gr, y - gr, xb - xa + 1 + gr * 2, 1 + gr * 2, col); } } }
+function monFlies(x, y, e, n) { if (WH) return; for (let i = 0; i < n; i++) { const an = time * (5 + i * 1.7) + e.ph * (i + 1); R(x + cos(an) * (5 + i * 2), y + sin(an * 1.3) * 4, 1, 1, i & 1 ? '#0c0a10' : '#2a2a20'); } }
+
+/* ================= HÄNGLING: a hanged corpse that never came down =================
+   it rides its rope above the fight, lets itself down to retch bile, or drops low, hauls back and swings through like a bell clapper.
+   Hitting it sets it swinging; after a swing it has to climb the rope hand over hand, and that is when it can be cut down. */
+function monHang(e, q) {
+  const P = MON.pal, { ol, v0, v1, v2, v3, b1, c0, c1, c2, l0, l1, l2, k0, s2, s3, rp0, rp1, bi0, bi1 } = P, { st, a, wl, wu, su, hu, raw } = q;
+  const wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', sl = a === 'slang', sk = -sin(e.ang || 0) * e.face, lg = clamp(-(e.av || 0) * e.face * 3, -4, 4), xo = h => round(sk * h);
+  let kick = 0, tuck = 0, H1 = [xo(12) + 3 + lg, -12], H2 = [xo(12) - 3 + lg, -13], hdx = 2, hdy = 0, bulge = 0, spew = 0, eye = '#c8e060';
+  if (wind && sl) { tuck = ease(min(1, wl * 2)); H1 = [xo(26) + 9, -27 + sin(time * 30) * wu]; H2 = [xo(22) + 7, -22]; eye = wu > 0.6 ? '#ffffff' : eye; }
+  else if (strike && sl) { kick = 9 * sin(min(1, su * 1.4) * PI); H1 = [xo(20) - 8, -19]; H2 = [xo(18) - 9, -15]; hdx = 3; }
+  else if (wind) { hdx = 2 - round(3 * wu); hdy = -round(wu); bulge = wu > 0.3 ? 1 + (sin(time * 28) > 0 ? 1 : 0) : 0; H1 = [xo(30) + 3, -31]; H2 = [xo(30) + 1, -29]; eye = wu > 0.6 ? '#ffffff' : eye; }
+  else if (strike) { hdx = 5; hdy = 1; spew = 1; H1 = [xo(22) + 7, -24]; H2 = [xo(22) + 5, -20]; }
+  else if (rec) { const cl = sin(time * 6 + e.ph); H1 = [xo(46) + 1, -45 - 3 * cl]; H2 = [xo(44), -44 + 3 * cl]; hdx = 1; }
+  else if (hu > 0) { H1 = [xo(22) + 9, -22 - 4 * hu]; H2 = [xo(22) - 9, -22 - 4 * hu]; hdx = 2 - round(3 * hu); kick = -4 * hu; }
+  const LL = 14 - round(tuck * 5), lx = h => xo(h) + round((lg + kick + tuck * 5) * (1 - h / 14));
+  // rope: from the noose up out of sight; it kinks where the weight hangs
+  { const nx = xo(42), tx = raw ? xo(62) : round((e.ax - e.x) * e.face), ty = raw ? -62 : -round(e.y) - 6; monLn(nx - 1, -41, tx - 1, ty, '#1a140c', 3); monLn(nx, -41, tx, ty, rp0, 1); for (let i = 1; i < 4; i++) R(nx + (tx - nx) * i / 14, -41 - (i * 7) % 20 - i * 2, 1, 1, rp1); }
+  // far arm, bound legs with a snapped shackle, winding rags
+  { const [ex, ey, hx, hy] = monIK(xo(29) - 3, -29, H2[0], H2[1], 9, 9, -1); monSeg(xo(29) - 3, -29, ex, ey, 2, v0); monSeg(ex, ey, hx, hy, 2, v0); for (let i = 0; i < 3; i++) monLn(hx, hy, hx + i - 1, hy + 3, b1, 1); }
+  for (let h = 0; h < LL; h += 2) { const x = lx(h + (14 - LL)), y = -h - 2 - (14 - LL); R(x - 3, y, 6, 2, ol); R(x - 2, y, 2, 2, v0); R(x, y, 2, 2, v1); R(x + 1, y, 1, 2, v2); if (h === 4 || h === 8) { R(x - 2, y, 4, 1, rp0); R(x, y, 1, 1, rp1); } }
+  { const x = lx(14 - LL), y = -(14 - LL); R(x - 3, y - 1, 7, 2, ol); R(x - 2, y - 1, 5, 1, v1); R(x + 2, y - 1, 1, 1, v2); R(x - 4, y - 5, 3, 3, ol); R(x - 3, y - 4, 1, 1, s3); for (let j = 0; j < 4; j++) R(x - 3 + round(sin(time * 5 + e.ph + j * 0.6) * j * 0.4 + lg * j * 0.2), y - 2 + j, 1, 1, j & 1 ? s2 : s3); }
+  for (let i = 0; i < 4; i++) { const len = 4 + (i * 5) % 4 + round(sin(time * 4 + e.ph + i * 1.3) * 0.8), x = xo(15) - 3 + i * 2 + round(lg * 0.4); R(x, -15, 1, len, i & 1 ? c2 : c1); R(x, -15 + len, 1, 1, c0); }
+  // torso: a shift of grave cloth over a hollow belly and a cage of ribs
+  for (let h = 14; h < 32; h += 2) { const w = h < 18 ? 5 : h >= 28 ? 9 : 7 + (h === 20 || h === 22 ? bulge : 0), x = xo(h + 1) - (w >> 1), y = -h - 2, rag = h < 22;
+    R(x - 1, y, w + 2, 2, ol); R(x, y, w, 2, rag ? c1 : v1); R(x + w - 2, y, 2, 2, rag ? c2 : v2); R(x, y, 1, 2, rag ? c0 : v0); if (!rag && h < 28) { R(x + 1, y, w - 2, 1, b1); R(x + w - 1, y, 1, 1, v3); } else if (rag && (h & 2)) R(x + 2, y + 1, 2, 1, c0); }
+  // head in a sack, neck broken forward; one eye still looks out
+  { const hx = xo(36) + hdx, hy = -32 + hdy; R(xo(32) - 2, -34, 5, 3, ol); R(xo(32) - 1, -33, 3, 1, rp1); R(xo(32) - 1, -32, 3, 1, rp0);
+    R(hx - 3, hy - 9, 7, 9, ol); R(hx - 2, hy - 8, 5, 7, l0); R(hx + 1, hy - 7, 2, 5, l1); R(hx - 2, hy - 8, 5, 1, l2); R(hx - 3, hy - 1, 7, 1, rp0); R(hx - 1, hy - 10, 2, 2, ol); R(hx - 1, hy - 9, 1, 1, l1);
+    R(hx + 1, hy - 5, 2, 2, k0); R(hx + 2, hy - 5, 1, 1, eye); R(hx, hy - 2, 3, 1, k0); R(hx + 1, hy - 2, 1, 1 + (spew ? 2 : (sin(time * 3 + e.ph) > 0.6 ? 2 : 1)), bi0);
+    if (bulge && !WH) R(hx + 1, hy - 3, 2, 2, bi1);
+    if (spew && !WH && !raw) for (let i = 0; i < 5; i++) R(hx + 3 + i * 2, hy - 2 + round(i * i * 0.3), 2, 2, i & 1 ? bi0 : bi1);
+    q.GL.push([hx + 2, hy - 5, 6, 'rgba(190,230,90,0.9)', 0.45 + wu * 0.4]); q.TG = sl ? [H1[0], H1[1], '#ffffff'] : [hx + 3, hy - 3, '#d8f070']; if (!raw) monFlies(hx, hy - 8, e, 3); }
+  { const [ex, ey, hx, hy] = monIK(xo(29) + 3, -29, H1[0], H1[1], 9, 9, 1); monSeg(xo(29) + 3, -29, ex, ey, 2, v1, v2); monSeg(ex, ey, hx, hy, 2, v1, v3); for (let i = 0; i < 3; i++) monLn(hx, hy, hx + i, hy + 3, b1, 1); }
+  if (strike && sl && !WH && !raw) for (let i = 0; i < 4; i++) R(lx(0) - 14 - i * 2, -3 - i * 7, 10 - i, 1, i & 1 ? 'rgba(190,230,90,0.3)' : 'rgba(215,205,180,0.28)');
+}
+function monHangInit(e) { e.ax = e.x; e.ang = 0; e.av = 0; e.len = -20; e.y = -20; e.sd = 1; e.sp = rnd(1, 3); }
+function monHangHi(h) { return min(GY - 62, clamp(h.y, GY - 90, GY) - 50); }
+function monHangPhys(e, dt, h, X) {
+  if (!isFinite(e.len)) e.len = e.y; if (!isFinite(e.ang)) e.ang = 0; if (!isFinite(e.av)) e.av = 0; if (!isFinite(e.ax)) e.ax = e.x;
+  if (e.vx) { e.av = clamp(e.av + e.vx * 0.012, -4, 4); e.vx = 0; } e.vy = 0;
+  const up = clamp(h.y, GY - 90, GY), sl = e.atk === 'slang', hiL = monHangHi(h); let tl = hiL, ta = null, scr = false;
+  if (e.st === 'wind' && sl) { tl = up - 6; ta = e.sd * 0.36; } else if (e.st === 'strike' && sl) { tl = up - 6; scr = true; }
+  else if ((e.st === 'wind' || e.st === 'strike') && e.atk === 'spott') tl = up - 30; else if (e.st === 'rec') tl = max(hiL, e.len - 22 * dt * X.fast); else if (e.st === 'hurt') tl = max(hiL, e.len);
+  e.len += clamp(tl - e.len, -110 * dt, 190 * dt);
+  if (scr) { const u = clamp(e.t / 0.55, 0, 1); e.ang = e.sd * 0.36 * cos(u * PI); e.av = 0; }
+  else if (ta !== null) { e.ang += (ta - e.ang) * min(1, dt * 5); e.av = 0; } else { e.av += (-e.ang * 22 - e.av * 1.6) * dt; e.ang = clamp(e.ang + e.av * dt, -0.6, 0.6); }
+  e.ax = clamp(e.ax, X.lo + 16, X.hi - 16); e.x = clamp(e.ax + sin(e.ang) * max(40, e.len), X.lo, X.hi); e.y = min(GY - 2, cos(e.ang) * e.len);
+}
+function monHangAI(e, dt, h, X) {
+  const M = MON.def.hangd, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.slang;
+  switch (e.st) {
+    case 'mv': { e.cd -= dt; e.sp -= dt; e.face = dx >= 0 ? 1 : -1; if (!X.ok) break;
+      const tx = clamp(h.x, X.lo + 40, X.hi - 40); e.ax += clamp(tx - e.ax, -M.spd * X.fast * dt, M.spd * X.fast * dt);
+      if (e.cd <= 0 && MON.atkN < X.atkMax && e.len < monHangHi(h) + 14) {
+        if (abs(h.x - e.ax) < 44 && abs(e.ang) < 0.2) { e.sd = e.x > h.x ? 1 : e.x < h.x ? -1 : (random() < 0.5 ? 1 : -1); if (e.ax + e.sd * 80 > X.hi - 4 || e.ax + e.sd * 80 < X.lo + 4) e.sd = -e.sd; monBegin(e, 'slang'); tone(160, 90, 0.5, 0.1, 'sawtooth'); noise(0.5, 300, 0.1, 6, 0, 180); }
+        else if (e.sp <= 0 && ad > 40 && ad < 200) { e.sp = rnd(3, 5); monBegin(e, 'spott'); noise(0.5, 500, 0.12, 5, 0, 260); }
+        else if (e.sp <= -3) e.sp = 0; }
+      break; }
+    case 'wind': if (e.atk === 'slang') e.face = -e.sd; else e.face = dx >= 0 ? 1 : -1;
+      if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false;
+        if (e.atk === 'spott') { const sx = e.x + e.face * 5, sy = e.y - 35, tt = clamp(ad / 220, 0.4, 0.85); monGlob(sx, sy, (h.x - sx) / tt, (h.y - 18 - sy) / tt - 210 * tt, M.dmg2); noise(0.18, 900, 0.3, 3, 0, 300); tone(240, 90, 0.18, 0.12, 'sawtooth'); }
+        else noise(0.4, 500, 0.3, 0.8, 0, 1500); } break;
+    case 'strike': if (e.atk === 'slang') { if (!e.did && e.t > 0.1 && e.t < 0.5 && ad < 18 && h.y > e.y - 46 && h.y - 40 < e.y + 4) { e.did = true; if (monHit(e, h, M.dmg, -e.sd)) { kickX -= e.sd * 3; shake = max(shake, 4); } } if (e.t > 0.58) { e.st = 'rec'; e.t = 0; e.av = e.sd * 1.2; } }
+      else if (e.t > A.st) { e.st = 'rec'; e.t = 0; } break;
+    case 'rec': e.face = dx >= 0 ? 1 : -1; if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(1.2, 2.2) / X.fast; } break;
+  }
+}
+/* bile: an arcing glob that bursts on the first hero or on the floor */
+function monGlob(x, y, vx, vy, dmg) { MON.fx.push({ t: 0, life: 2.6, x, y, vx, vy, dmg, type: 'hangd', st: 'strike', atk: 'galla',
+  upd(f, dt) { f.vy += 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt; let hit = f.y >= GY - 2 || (lock && (f.x < lock[0] || f.x > lock[1]));
+    for (const h of heroes) if (!hit && h.st !== 'dead' && abs(h.x - f.x) < 8 && abs(f.y - (h.y - 18)) < 18) { hit = true; monHit(f, h, f.dmg, sign(f.vx) || 1); }
+    if (random() < dt * 40) part(f.x, f.y, rnd(-10, 10), rnd(0, 30), 0.35, '#9ac83c', { g: 200 });
+    if (hit) { f.life = 0; for (let i = 0; i < 10; i++) part(f.x, min(f.y, GY - 2), rnd(-70, 70), -rnd(20, 130), rnd(0.3, 0.7), i & 1 ? '#9ac83c' : '#d8f070', { g: 420 }); noise(0.1, 600, 0.2, 4, 0, 200); } },
+  draw(f) { const X = round(f.x), Y = round(f.y), sx = sign(f.vx) || 1; R(X - 3, Y - 3, 6, 6, '#1c2a10'); R(X - 2, Y - 2, 4, 4, '#9ac83c'); R(X - 1, Y - 2, 2, 2, '#d8f070'); R(X - sx * 4, Y - 1 - sign(f.vy), 2, 2, '#5a7a24'); R(X - sx * 6, Y - 2 * sign(f.vy), 1, 1, '#5a7a24'); glow(X, Y, 10, 'rgba(170,220,70,0.9)', 0.5); } }); }
+
+/* ================= PESTBÄRARE: a drowned, gas-swollen corpse that still rings its bell =================
+   slow and soft, it retches a short cone of bile. Killing it bursts it into a cloud that hangs for seconds; badly hurt it lights its own fuse and waddles at you. */
+function monPest(e, q) {
+  const P = MON.pal, { ol, v0, v1, v2, v3, tt, g1, c0, c1, c2, k0, z1, z2, z3, bi0, bi1, rp0, rp1 } = P, { st, wu, su, hu, ru, raw, mov, s, c } = q;
+  const wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', fz = e.fuse > 0 ? 1 - clamp(e.fuse / 1.8, 0, 1) : 0, hot = fz > 0 && sin(time * (18 + fz * 30)) > 0 && !raw;
+  let lean = 0, sw = 1 + q.br * 0.02 + fz * 0.28, hdY = 0, jaw = 1, spew = 0, bell = 0;
+  if (wind) { lean = -3 * wu; sw = 1 + 0.16 * wu + sin(time * 40) * 0.02 * wu; hdY = -2 * wu; jaw = 0; bell = -4 * wu; }
+  else if (strike) { const z = min(1, su * 3); lean = -3 + 8 * z; sw = 1.16 - 0.26 * su; hdY = 2 * z; jaw = 4; spew = su < 0.85 ? 1 : 0; }
+  else if (rec) { const k = ease(ru); lean = 5 - 5 * k; sw = 0.9 + 0.1 * k; hdY = 3 * (1 - k); jaw = 2; }
+  else if (hu > 0) { lean = -4 * hu; hdY = -2 * hu; jaw = 3; sw += 0.05 * sin(time * 50) * hu; }
+  const wob = mov ? round(s * 1.2) : 0, by = mov ? round(abs(c) * 1.5) : 0, rx = 11 * sw, ry = 10 * (sw - (mov ? cos(q.ph * 2) * 0.05 : 0)), cx = 1 + wob + round(lean * 0.4), cy = -8 - round(ry) + by, sy0 = cy - round(ry) + 2;
+  const leg = (bx, sg, fr) => { const fx = bx + sg * s * 3, fy = -max(0, sg * c) * (mov ? 2 : 0); monSeg(bx, cy + round(ry * 0.6), fx, fy - 3, 4, fr ? v1 : v0, fr ? v2 : 0); R(fx - 3, fy - 2, 8, 3, ol); R(fx - 2, fy - 1, 6, 1, fr ? v1 : v0); R(fx + 2, fy - 1, 2, 1, fr ? v2 : v1); };
+  if (fz > 0 && !WH && !raw) for (const sx of [-1, 1]) { R(sx * 38 - 1, -1, 3, 1, hot ? '#d8f070' : '#5a7a24'); R(sx * 30, -1, 2, 1, '#5a7a24'); R(sx * 22, -1, 1, 1, '#5a7a24'); }
+  monSeg(cx - 5, sy0 + 1, cx - 9, sy0 + 10 + round(s), 2, v0); leg(cx - 4, -1, 0);
+  for (let i = 0; i < 5; i++) { const len = 4 + (i * 3) % 3 + round(sin(time * 4 + e.ph + i) * 0.7); R(cx - 6 + i * 3, cy + round(ry * 0.75), 2, len, i & 1 ? c2 : c1); R(cx - 6 + i * 3, cy + round(ry * 0.75) + len, 1, 1, c0); }
+  leg(cx + 3, 1, 1);
+  // hunched shoulders and the head sunk between them
+  { const x = cx - 5 + round(lean * 0.5); R(x - 2, sy0 - 4, 13, 7, ol); R(x - 1, sy0 - 3, 11, 5, v1); R(x + 6, sy0 - 3, 4, 4, v2); R(x - 1, sy0 - 3, 11, 1, v3); R(x - 1, sy0 - 2, 2, 4, v0); R(x + 1, sy0 - 5, 4, 2, ol); R(x + 2, sy0 - 4, 2, 1, v2); }
+  // the belly: lit from above, stitched shut down the front, cinched by a rope it has long outgrown
+  for (let x = -Math.ceil(rx); x <= Math.ceil(rx); x++) { const hh = round(ry * sqrt(max(0, 1 - (x / rx) * (x / rx)))); if (hh < 1) continue; const X = cx + x, top = cy - hh, lo = round(hh * 0.45);
+    R(X, top - 1, 1, hh * 2 + 2, ol); R(X, top, 1, hh * 2, hot ? v3 : x > rx * 0.25 ? v2 : v1); if (x > -rx * 0.6) R(X, top, 1, min(2, hh), hot ? '#e8f0b0' : v3); R(X, cy + lo, 1, hh - lo, x > rx * 0.5 ? v1 : v0); }
+  R(cx - round(rx) + 1, cy + 2, round(rx) * 2 - 1, 1, rp0); for (let i = 0; i < 4; i++) R(cx - round(rx) + 3 + i * 5, cy + 2, 2, 1, rp1); R(cx - round(rx) + 1, cy + 3, round(rx) * 2 - 1, 1, v0);
+  for (let j = 0; j < 4; j++) { const y = cy - round(ry) + 4 + j * 4; R(cx + 4, y, 1, 2, k0); R(cx + 3, y + 1, 3, 1, rp1); }
+  { const B = [[0.5, -0.4], [-0.25, 0.05], [0.68, 0.38], [0.05, -0.7], [-0.6, -0.35], [0.25, 0.62]]; for (let i = 0; i < 6; i++) { const bx = cx + round(B[i][0] * rx), byy = cy + round(B[i][1] * ry), on = hot || sin(time * 3 + i * 1.9 + e.ph) > 0.2; R(bx - 1, byy - 1, 4, 4, '#2a3414'); R(bx, byy, 2, 2, on ? bi1 : bi0); R(bx + 1, byy, 1, 1, on ? '#ffffff' : bi1); if (i < 2) q.GL.push([bx + 1, byy + 1, 6 + fz * 8, 'rgba(170,220,70,0.9)', 0.3 + fz * 0.5]); }
+    R(cx - 3, cy - 3, 1, 3, g1); R(cx - 4, cy, 2, 1, g1); R(cx + 7, cy - 5, 1, 2, g1); }
+  { const hx = cx + 6 + round(lean * 0.6), hy = sy0 - 4 + round(hdY); R(hx - 3, hy - 4, 7, 9, ol); R(hx - 2, hy - 3, 5, 6, v2); R(hx - 2, hy - 3, 5, 1, v3); R(hx - 2, hy + 1, 2, 2, v1); if (wind) { R(hx + 3, hy, 2, 4, ol); R(hx + 3, hy + 1, 1, 2, v3); }
+    R(hx, hy - 1, 4, 1, k0); R(hx + 1, hy - 1, 1, 1, bi1); R(hx + 3, hy - 1, 1, 1, bi1); R(hx, hy + 2, 4, 1 + jaw, k0); R(hx + 3, hy + 2, 1, 1, tt); R(hx + 1, hy + 2 + jaw, 1, 1, tt); R(hx + 2, hy + 3 + jaw, 1, 2 + (sin(time * 2.5 + e.ph) > 0 ? 1 : 0), bi0);
+    if (spew && !WH && !raw) for (let i = 0; i < 11; i++) { const k = i / 10; R(hx + 4 + i * 3, hy + 3 + round(k * k * 9 + sin(time * 40 + i) * 1.2), 3, 2 + round(k * 3), i % 3 ? bi0 : bi1); }
+    q.TG = [hx + 3, hy + 2, '#d8f070']; if (!raw) monFlies(hx - 4, hy - 6, e, 4); }
+  // the bell arm
+  { const bx = cx + 12 + round(lean * 0.5), byy = sy0 + 8 + round(bell) + (mov ? round(c * 1.5) : 0), cl = round(sin(time * (mov ? 9 : 2) + e.ph) * 1.4); monSeg(cx + 5, sy0, cx + 9, sy0 + 5 + round(bell * 0.5), 2, v1, v2); monSeg(cx + 9, sy0 + 5 + round(bell * 0.5), bx, byy, 2, v1, v3);
+    R(bx - 1, byy, 2, 2, z1); R(bx - 3, byy + 1, 6, 6, ol); R(bx - 2, byy + 2, 4, 4, z2); R(bx - 2, byy + 2, 1, 4, z1); R(bx + 1, byy + 2, 1, 2, z3); R(bx - 3, byy + 6, 6, 1, z1); R(bx + cl, byy + 7, 1, 2, z3); }
+}
+function monPestAI(e, dt, h, X) {
+  const M = MON.def.pest, dx = h.x - e.x, ad = abs(dx), A = M.atk.spy;
+  switch (e.st) {
+    case 'mv': { e.cd -= dt; e.face = dx >= 0 ? 1 : -1; const k = e.fuse > 0 ? 2.8 : ad > 120 ? 1.5 : 1;
+      e.vx += ((X.ok && ad > (e.fuse > 0 ? 6 : 26) ? e.face : 0) * M.spd * X.fast * k - e.vx) * min(1, dt * 6);
+      e.bt = (e.bt || 0) - dt * (abs(e.vx) > 4 ? 1 : 0); if (e.bt <= 0) { e.bt = 0.9; if (abs(e.x - camX - W / 2) < W / 2 + 40) { tone(1320, 1300, 0.5, 0.035, 'triangle'); tone(1975, 1960, 0.3, 0.015, 'sine'); } }
+      if (X.ok && !(e.fuse > 0) && e.cd <= 0 && MON.atkN < X.atkMax && ad < M.range && abs(h.y - e.y) < 30 && e.y >= GY - 1) { monBegin(e, 'spy'); noise(0.55, 300, 0.14, 5, 0, 500); }
+      break; }
+    case 'wind': if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; noise(0.35, 700, 0.3, 2, 0, 250); } break;
+    case 'strike': if (!e.did && e.t > 0.06 && e.t < 0.3) { const f = dx * e.face; if (f > -2 && f < M.reach && abs(h.y - e.y) < 28) { e.did = true; monHit(e, h, M.dmg, e.face); } }
+      if (random() < dt * 60) part(e.x + e.face * rnd(12, 38), e.y - rnd(8, 24), e.face * rnd(20, 80), rnd(10, 60), 0.4, random() < 0.5 ? '#9ac83c' : '#d8f070', { g: 300 });
+      if (e.t > A.st) { e.st = 'rec'; e.t = 0; } break;
+    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.8, 1.6) / X.fast; } break;
+  }
+}
+function monPestPhys(e, dt, h, X) {
+  const M = MON.def.pest; if (!(e.fuse > 0)) { if (!e.fused && !e.elite && e.hp < e.max * 0.4 && e.st !== 'spawn') { e.fused = 1; e.fuse = 1.8; e.bp = 0; } return; }
+  e.fuse -= dt; e.bp -= dt; if (e.bp <= 0) { e.bp = 0.08 + e.fuse * 0.14; tone(500 + (1.8 - e.fuse) * 500, 400, 0.05, 0.08, 'square'); }
+  if (e.st === 'wind' || e.st === 'strike' || e.st === 'rec') { e.st = 'mv'; e.t = 0; }
+  if (e.fuse <= 0) { e.fuse = 0; for (const x of heroes) if (abs(x.x - e.x) < 38 && abs(x.y - e.y) < 46) monHit({ type: 'pest', st: 'strike', atk: 'small' }, x, M.dmg2, sign(x.x - e.x) || 1); H0 = h; e.inv = 0; kill(e, e.face, true); }
+}
+/* the cloud a burst plague-bearer leaves: half a second of swelling warning, then it hurts whoever stands in it */
+function monCloud(x) { MON.fx.push({ t: 0, life: 4.6, x, tk: 0.6, type: 'pest', st: 'strike', atk: 'moln', _wn: 0,
+  upd(f, dt) { f.tk -= dt; if (f.tk <= 0 && f.life > 0.5) { f.tk = 0.5; f._wn++; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - f.x) < 34 && h.y > GY - 44) monHit(f, h, 4, sign(h.x - f.x) || 1); }
+    if (random() < dt * 26) part(f.x + rnd(-32, 32), GY - rnd(0, 30), rnd(-8, 8), -rnd(8, 30), rnd(0.5, 1.1), random() < 0.5 ? '#9ac83c' : '#5a7a24', { s: 2, a: 0.5, dr: 1, g: -8 }); },
+  draw(f) { const u = min(1, f.t / 0.6) * min(1, f.life / 0.8), X = round(f.x), al = g.globalAlpha;
+    for (let i = 0; i < 9; i++) { const an = time * (0.5 + i * 0.07) + i * 2.4, r = 34 * u, px = X + cos(an) * r * (0.35 + (i % 3) * 0.3), py = GY - 9 - (i % 4) * 7 * u + sin(an * 1.7) * 3, w = round((7 + (i * 5) % 6) * u); if (w < 1) continue;
+      g.globalAlpha = al * 0.34; R(px - w, py - (w >> 1), w * 2, w, i & 1 ? '#5a7a24' : '#3c5418'); g.globalAlpha = al * 0.4; R(px - w + 2, py - (w >> 1) - 1, max(1, w * 2 - 4), 1, '#9ac83c'); }
+    g.globalAlpha = al; for (let i = 0; i < 5; i++) { const k = (time * 0.6 + i * 0.23) % 1; R(X + round(sin(i * 4.1) * 28 * u), GY - 2 - round(k * 30), 1, 1, k < 0.5 ? '#d8f070' : '#9ac83c'); }
+    for (const sx of [-1, 1]) R(X + sx * 34 * u - 1, GY - 1, 3, 1, f.t < 0.6 ? '#d8f070' : '#5a7a24'); glow(X, GY - 12, 40 * u + 2, 'rgba(150,210,60,0.9)', 0.3 * u); } }); }
+
+/* ================= STENGAST: a waterspout imp that wakes when something warm walks under it =================
+   it circles out of reach, stoops in a long arc through the hero and out the other side, and after two stoops it must land and turn back to stone for a breath */
+function monGarg(e, q) {
+  const P = MON.pal, { ol, tt, m0, m1, m2, k0 } = P, { st, a, wl, wu, su, hu, raw } = q, M = MON.def.garg;
+  const wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', perch = a === 'sitta' && rec, down = perch ? ease(clamp(q.t / 0.4, 0, 1)) : 0, wake = perch && q.t > M.atk.sitta.rec / monFast(e) - 0.4, stone = perch && down >= 1 && !wake;
+  const [t0, t1, t2, t3] = stone ? [P.t1, P.t2, P.t3, P.t4] : [P.t0, P.t1, P.t2, P.t3], ember = stone ? P.t1 : '#ff8a2a';
+  const f = sin(time * (rec && !perch ? 8 : 11) + e.ph), jit = wake ? round(sin(time * 60)) : 0;
+  let hip = [-3, -8], sh = [2, -17], hd = [6, -21], wa = -2.4 + f * 0.9, fold = 0, F1 = [-1, 0], F2 = [-4, -1], A1 = [7, -11], tl = -2.9, jaw = 0;
+  if (perch) { hip = [-2 + jit, -6]; sh = [2 + jit, -14 + round(2 * (1 - down))]; hd = [5 + jit, -17 + round(2 * (1 - down)) + 1]; fold = down; wa = -2.0; F1 = [3, 0]; F2 = [0, 0]; A1 = [5, -1]; tl = 0.25; }
+  else if (wind) { const k = ease(min(1, wl * 2.2)); sh = [1 - round(k), -18 - round(2 * k)]; hd = [5 - round(k), -23 - round(2 * k)]; wa = -1.75 + sin(time * 34) * 0.05 * wu; A1 = [8, -16 - round(3 * k)]; tl = -2.2; jaw = 1 + round(wu * 2); F1 = [1, -2]; F2 = [-2, -3]; }
+  else if (strike) { hip = [-6, -9]; sh = [3, -10]; hd = [8, -9]; wa = -3.05; fold = 0.45; A1 = [12, -4]; F1 = [-12, -6]; F2 = [-13, -9]; tl = -3.2; jaw = 3; }
+  else if (hu > 0) { wa = -2.0 + sin(time * 30) * 0.3; fold = 0.5 * hu; hd = [5 - round(2 * hu), -22]; A1 = [6, -15]; jaw = 2; }
+  const wing = (ox, oy, colM, colB, far) => { const S = [sh[0] - 2 + ox, sh[1] + 1 + oy], sp = 1 - fold * 0.75, L = 1 - fold * 0.35, w = far ? wa - 0.12 : wa, W2 = [S[0] + cos(w) * 9 * L, S[1] + sin(w) * 9 * L], d = [0.25 * sp + fold * 1.9, 1.1 * sp + fold * 2.1, 1.9 * sp + fold * 2.3], Ln = [12, 13, 10];
+    const T = d.map((dd, i) => [W2[0] + cos(w - dd) * Ln[i] * L, W2[1] + sin(w - dd) * Ln[i] * L]), mid = (p, r) => [(p[0] + r[0]) / 2 * 0.75 + W2[0] * 0.25, (p[1] + r[1]) / 2 * 0.75 + W2[1] * 0.25], B = [hip[0] + ox, hip[1] - 3 + oy];
+    const Pg = [S, W2, T[0], mid(T[0], T[1]), T[1], mid(T[1], T[2]), T[2], mid(T[2], B), B]; monPoly(Pg, ol, 1); monPoly(Pg, colM, 0);
+    for (let i = 0; i < 3; i++) monLn(W2[0], W2[1], T[i][0], T[i][1], colB, 1); monLn(S[0], S[1], W2[0], W2[1], t2, 2); R(W2[0] - 1, W2[1] - 2, 2, 2, t3); };
+  if (strike && !WH && !raw) for (let i = 0; i < 4; i++) R(-24 - i * 3, -16 + i * 4, 12 - i * 2, 1, i & 1 ? 'rgba(255,150,60,0.3)' : 'rgba(200,205,220,0.28)');
+  wing(-3, 1, m0, m1, 1);
+  // tail with a spade tip
+  { let px = hip[0] - 1, py = hip[1] + 1; const tx = [], ty = []; for (let i = 0; i < 7; i++) { const an = tl + (perch ? i * 0.12 : sin(time * 5 + e.ph - i * 0.6) * 0.3 - i * 0.12); px += cos(an) * 2; py = min(-1, py + sin(an) * 2); tx.push(round(px)); ty.push(round(py)); }
+    for (let i = 0; i < 7; i++) R(tx[i] - 1, ty[i] - 1, 3, 3, ol); for (let i = 0; i < 7; i++) R(tx[i], ty[i], 1, 1, i & 1 ? t1 : t2); R(tx[6] - 2, ty[6] - 2, 4, 4, ol); R(tx[6] - 1, ty[6] - 1, 2, 2, t2); }
+  const limb = (ax, ay, T, l1, l2, dir, c1, c2, claw) => { const [jx, jy, fx, fy] = monIK(ax, ay, T[0], T[1], l1, l2, dir); monSeg(ax, ay, jx, jy, 2, c1); monSeg(jx, jy, fx, fy, 2, c1, c2); for (let i = 0; i < 3; i++) monLn(fx, fy, fx + i + (claw ? 1 : 0), fy + (claw ? 1 : 2) - (i & 1), tt, 1); };
+  limb(hip[0] - 1, hip[1], F2, 6, 6, -1, t0, 0, 0);
+  // torso: a barrel of weathered stone, cracked across the chest
+  monSeg(hip[0], hip[1] - 1, sh[0], sh[1] + 2, 6, t1, t3); R(hip[0] - 2, hip[1] - 2, 5, 3, t0); R(sh[0] - 1, sh[1] + 3, 1, 2, ember); R(sh[0], sh[1] + 5, 1, 2, ember); R(sh[0] + 1, sh[1] + 7, 1, 1, ember); if (stone) { R(hip[0], hip[1] - 4, 2, 1, '#3e5a3a'); R(sh[0] - 3, sh[1] + 2, 1, 2, '#3e5a3a'); }
+  limb(hip[0] + 1, hip[1], F1, 6, 6, -1, t1, t2, 0);
+  // head: horns swept back, a blunt muzzle, one ember of an eye
+  { const hx = hd[0], hy = hd[1]; monLn(hx - 2, hy - 3, hx - 6, hy - 6, ol, 3); monLn(hx - 1, hy - 2, hx - 5, hy - 5, t2, 1); R(hx - 6, hy - 6, 1, 1, t3);
+    R(hx - 3, hy - 3, 7, 7, ol); R(hx - 2, hy - 2, 5, 5, t1); R(hx - 2, hy - 2, 5, 1, t3); R(hx + 1, hy - 1, 2, 3, t2); R(hx + 3, hy - 1, 4, 4, ol); R(hx + 3, hy, 3, 2, t2); R(hx + 3, hy, 3, 1, t3);
+    if (jaw) { R(hx + 1, hy + 3, 5, jaw + 1, ol); R(hx + 2, hy + 3, 3, jaw, stone ? t1 : '#74101a'); } R(hx + 5, hy + 2, 1, 2, tt); R(hx + 3, hy + 2 + jaw, 1, 1, tt);
+    R(hx, hy - 2, 3, 1, t0); R(hx, hy - 1, 2, 2, k0); R(hx + 1, hy - 1, 1, 1, ember); R(hx - 3, hy, 2, 3, ol); R(hx - 3, hy, 1, 2, t2);
+    if (!stone) q.GL.push([hx + 1, hy - 1, 6, 'rgba(255,140,40,0.9)', 0.5 + wu * 0.4]); q.TG = [hx + 2, hy, '#ffffff']; }
+  limb(sh[0] + 1, sh[1] + 3, A1, 5, 6, 1, t1, t3, 1);
+  wing(0, 0, m1, m2, 0);
+  if (wake && !WH && !raw) for (let i = 0; i < 3; i++) R(-6 + i * 5, -2 - ((time * 40 + i * 5) % 8), 1, 1, P.t4);
+}
+function monGargInit(e) { e.dn = 0; e.y = GY - 64; e.py = null; }
+function monGargPhys(e, dt, h, X) { if (e.st === 'hurt' || !MON_ST[e.st]) { e.vy = (e.vy || 0) + 300 * dt; e.y += e.vy * dt * 0.5; } else e.vy = 0; e.y = clamp(e.y, max(GY - 150, min(GY - 40, h.y - 110)), GY); }
+function monGargAI(e, dt, h, X) {
+  const M = MON.def.garg, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.dyk, hov = min(GY - 60, h.y - 50) + sin(time * 2 + e.ph) * 5;
+  switch (e.st) {
+    case 'mv': { e.cd -= dt; e.face = dx >= 0 ? 1 : -1;
+      e.rt -= dt; if (!(e.rt > 0)) { e.rt = rnd(1.5, 3); e.slot = random() < 0.3 ? -(e.slot || 1) : (e.x < h.x ? -1 : 1); }
+      const tx = clamp(h.x + (e.slot || 1) * (84 + (e.ph % 1) * 24), X.lo + 6, X.hi - 6), want = X.ok && abs(tx - e.x) > 6 ? sign(tx - e.x) : 0;
+      e.vx += (want * M.spd * X.fast - e.vx) * min(1, dt * 5); e.y += (hov - e.y) * min(1, dt * 3);
+      if (X.ok && e.cd <= 0 && MON.atkN < X.atkMax && abs(e.y - hov) < 14) {
+        if (e.dn >= 2) { e.dn = 0; e.st = 'rec'; e.t = 0; e.atk = 'sitta'; e.py = e.y; e.vx *= 0.3; }
+        else if (ad > 46 && ad < 170) { monBegin(e, 'dyk'); tone(300, 520, 0.4, 0.08, 'sawtooth'); noise(0.4, 1400, 0.08, 6, 0, 2600); } }
+      break; }
+    case 'wind': e.vx -= e.vx * min(1, dt * 8); e.y -= 12 * dt; if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; const sd = dx >= 0 ? 1 : -1; e.face = sd; e.x0 = e.x; e.y0 = e.y; e.px = h.x; e.py = min(GY - 6, h.y - 8); e.x1 = clamp(e.x + 2 * (h.x - e.x), X.lo + 4, X.hi - 4); e.y1 = min(GY - 40, h.y - 30); if (abs(e.x1 - e.x0) < 40) e.x1 = clamp(e.x0 + sd * 90, X.lo + 4, X.hi - 4); noise(0.5, 900, 0.22, 0.8, 0, 2600); } break;
+    case 'strike': { const u = clamp(e.t / A.st, 0, 1), v = 1 - u; e.vx = 0; e.x = e.x0 + (e.x1 - e.x0) * u; e.y = min(GY - 2, v * v * e.y0 + 2 * u * v * (2 * e.py - (e.y0 + e.y1) / 2) + u * u * e.y1);
+      if (!e.did && e.t > 0.12 && ad < 14 && abs((e.y - 10) - (h.y - 18)) < 22) { e.did = true; if (monHit(e, h, M.dmg, e.face)) kickX += e.face * 3; }
+      if (u >= 1) { e.st = 'rec'; e.t = 0; e.atk = 'dyk'; e.dn = (e.dn || 0) + 1; } break; }
+    case 'rec': if (e.atk === 'sitta') { const fl = GY; e.vx -= e.vx * min(1, dt * 8); if (e.t < 0.4) e.y = e.py + (fl - e.py) * ease(e.t / 0.4); else { if (e.y < fl) { e.y = fl; dust(e.x, 5); noise(0.1, 240, 0.3); } } if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.5, 1); for (let i = 0; i < 6; i++) part(e.x + rnd(-8, 8), e.y - rnd(2, 20), rnd(-40, 40), -rnd(20, 80), 0.5, '#767c8c', { g: 400 }); } }
+      else { e.vx -= e.vx * min(1, dt * 4); if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.7, 1.5) / X.fast; } } break;
+  }
+}
+
+/* ================= BÖDEL: the fortress headsman, hooded, with an axe meant for the block =================
+   light blows do not stop him. His chop is slow and leaves the axe buried; his long spin sweeps knee-high across the floor: jump it or roll through, then punish while he reels */
+function monBodel(e, q) {
+  const P = MON.pal, { ol, q0, q1, q2, q3, a0, a1, a2, g1, g2, c0, c1, c2, s1, s2, s3, au, k0, d0, d1 } = P, { st, a, wl, wu, su, hu, ru, raw, mov, s, c } = q;
+  const wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', sn = a === 'snurr', spin = strike && sn, sp = spin ? q.t * 14 : 0, cs = cos(sp), dz = rec && sn ? 1 - ease(ru) : 0;
+  let lean = 1 + q.br * 0.5, crouch = 0, spread = 0, G = [4, 9], aa = -2.25, bs = -1, front = 0, tw = 1, face = 1;
+  if (wind && sn) { const k = ease(min(1, wl * 2)); lean = 1 - 4 * k; crouch = 3 * k; spread = 4 * k; G = [4 - 7 * k, 9 + 2 * k]; aa = -2.25 - 1.15 * k + sin(time * 36) * 0.03 * wu; }
+  else if (spin) { tw = 0.72 + 0.28 * abs(cs); face = cs >= -0.2 ? 1 : 0; crouch = 2; spread = 3; lean = cs * 2; }
+  else if (rec && sn) { lean = 3 + sin(time * 5) * 3 * dz; crouch = 2; G = [9, 11]; aa = 1.2 + sin(time * 5) * 0.06 * dz; front = 1; spread = 2; }
+  else if (wind) { const k = ease(min(1, wl * 2)); lean = 1 - 6 * wu; G = [2, 9 - 17 * k]; aa = -2.25 + 0.3 * k - 0.5 * wu + sin(time * 40) * 0.03 * wu; crouch = wu; }
+  else if (strike) { const z = 1 - (1 - su) ** 3; lean = -5 + 13 * z; G = [2 + 11 * z, -8 + 22 * z]; aa = -2.45 + 3.35 * z; crouch = 4 * z; spread = 4 * z; front = 1; }
+  else if (rec) { const k = ease(clamp((ru - 0.5) / 0.5, 0, 1)); lean = 8 - 7 * k; G = [13 - 9 * k, 14 - 5 * k]; aa = 0.9 - 3.15 * k + (ru < 0.45 ? sin(time * 28) * 0.04 : 0); crouch = 4 * (1 - k); spread = 4 * (1 - k); front = k < 0.6 ? 1 : 0; }
+  else if (hu > 0) { lean = 1 - 7 * hu; G = [1, 10]; aa = -2.25 - 0.7 * hu; }
+  const by = mov ? round(max(0, s) * 2) : 0, hipX = 0, hipY = -19 + by + round(crouch), SX = hipX + round(lean), SY = hipY - 19, vl = q.vl;
+  const leg = (bx, sg, fr) => { const [kx, ky, fx, fy] = monIK(bx, hipY, bx + sg * (s * 4 + spread) + (fr ? 2 : -2), -max(0, sg * c) * (mov ? 2 : 0), 9.5, 10, -1);
+    monSeg(bx, hipY, kx, ky, 4, fr ? d1 : d0, 0); monSeg(kx, ky, fx, fy - 3, 4, fr ? d1 : d0, fr ? P.c2 : 0); R(fx - 3, fy - 4, 8, 5, ol); R(fx - 2, fy - 3, 6, 3, a0); R(fx - 2, fy - 3, 6, 1, fr ? a2 : a1); R(fx + 2, fy - 1, 2, 1, a1); };
+  const axe = () => { let gx = SX + G[0], gy = SY + 3 + G[1], an = aa, hx2, hy2;
+    if (spin) { gx = hipX + cs * 9; gy = -25 + round(sin(sp) * 1.5); an = cs >= 0 ? 0.04 : PI - 0.04; }
+    const ca = cos(an), sa = sin(an), ext = spin ? max(0.25, abs(cs)) : 1, pt = (u, v) => [gx + ca * u * ext - sa * v * bs, gy + sa * u * ext + ca * v * bs];
+    hx2 = gx - ca * 9 * ext; hy2 = gy - sa * 9 * ext;
+    for (const [sx0, col, hi] of [[SX - 3, q0, 0], [SX + 3, q1, q2]]) { const tx = sx0 < SX ? hx2 : gx, ty = sx0 < SX ? hy2 : gy, [ex, ey] = monIK(sx0, SY + 3, tx, ty, 10, 10, 1); monSeg(sx0, SY + 3, ex, ey, 4, col, hi); monSeg(ex, ey, tx, ty, 3, col, hi); R(tx - 2, ty - 2, 4, 4, ol); R(tx - 1, ty - 1, 2, 2, a1); }
+    const b = pt(-12, 0), t = pt(27, 0); monSeg(b[0], b[1], t[0], t[1], 2, '#3a2416', '#6a4c30'); R(b[0] - 1, b[1] - 1, 3, 3, ol); R(b[0], b[1], 1, 1, s3);
+    const Pg = spin && abs(cs) < 0.45 ? [[gx - 5, gy - 8], [gx + 5, gy - 8], [gx + 7, gy], [gx + 5, gy + 7], [gx - 5, gy + 7], [gx - 7, gy]] : [pt(17, 1), pt(18, 8), pt(23, 13), pt(31, 12), pt(28, 6), pt(31, 1)];
+    monPoly(Pg, ol, 1); monPoly(Pg, s2, 0);
+    if (Pg.length === 6 && !(spin && abs(cs) < 0.45)) { const e1 = pt(18, 9), e2 = pt(23, 13), e3 = pt(31, 12), r1 = pt(22, -1), r2 = pt(25, -5); monLn(e1[0], e1[1], e2[0], e2[1], '#d8dcf0', 1); monLn(e2[0], e2[1], e3[0], e3[1], '#d8dcf0', 1); const m = pt(24, 7); R(m[0] - 1, m[1] - 1, 3, 2, s1); const bl = pt(27, 12); R(bl[0] - 1, bl[1] - 1, 3, 2, g2); R(bl[0], bl[1] + 1, 1, 2, g1); monSeg(r1[0], r1[1], r2[0], r2[1], 1, s3);
+      if (wind) q.TG = [e2[0], e2[1], sn ? '#ffb04a' : '#ffffff']; } else { R(gx - 3, gy - 6, 6, 1, '#d8dcf0'); R(gx - 5, gy + 6, 10, 1, '#d8dcf0'); R(gx - 2, gy, 4, 2, g2); } };
+  // the sweep of the axe on the floor, drawn as arcs of light and kicked dust
+  if (spin && !WH && !raw) for (let i = 1; i < 9; i++) { const an = sp - i * 0.3, x = cos(an) * 38, b = sin(an) > 0; R(x - 3, -25 + round(sin(an) * 3), 7 - (i >> 1), b ? 2 : 1, b ? 'rgba(235,240,255,' + (0.6 - i * 0.06) + ')' : 'rgba(150,170,220,' + (0.3 - i * 0.03) + ')'); }
+  if (spin && !WH && !raw) for (let i = 0; i < 4; i++) R(-40 + i * 26 + round(sin(sp + i) * 4), -2 - ((i * 3 + round(q.t * 20)) % 4), 3, 2, 'rgba(120,110,110,0.4)');
+  // hood tail and mantle behind, the axe at rest behind the body
+  monCloth(SX - 4, SY + 2, 5, 13, clamp(abs(e.vx) / 60, 0, 1) + (spin ? 0.8 : 0), c0, c1, '#5a121c', 1.6, e.ph, 2);
+  if (!front && !(spin && sin(sp) > 0)) axe();
+  leg(hipX - 2, -1, 0); leg(hipX + 3, 1, 1);
+  // torso: a slab of scarred flesh; from the front, a butcher's apron stiff with old blood
+  for (let i = 0; i < 20; i++) { const kq = i / 19, y = hipY - i, w0 = i < 8 ? 13 : i < 15 ? 12 : 14 - (i - 15), w = max(5, round(w0 * tw)), x0 = hipX + round(lean * kq) - (w >> 1);
+    R(x0 - 1, y, w + 2, 1, ol); R(x0, y, w, 1, q1); R(x0 + w - 4, y, 3, 1, q2); R(x0 + w - 1, y, 1, 1, i > 9 ? q3 : q2); R(x0, y, 2, 1, q0);
+    if (face && i < 13) { const aw = min(w - 3, 7); R(x0 + w - aw - 1, y, aw, 1, a1); R(x0 + w - 2, y, 1, 1, a2); R(x0 + w - aw - 1, y, 1, 1, a0); if (i === 4 || i === 9) R(x0 + w - aw + 1, y, 3, 1, i === 4 ? g1 : g2); } else if (face && i < 18) R(x0 + w - 3 - (i - 13), y, 2, 1, a1);
+    if (i === 6) { R(x0, y, w, 1, a0); R(x0 + 2, y, 1, 1, au); } if (i === 11 && !face) R(x0 + 3, y, 4, 1, g1); if (i === 19) R(x0 - 1, y - 1, w + 2, 1, ol); }
+  if (face) for (let i = 0; i < 7; i++) { const len = 9 - (i === 0 || i === 6 ? 2 : 0) + round(sin(time * 4 + e.ph + i * 0.7) * 0.8 - vl * 0.3), x = hipX - 1 + i + round(-vl * 0.5); R(x, hipY + 1, 1, len, i === 5 ? a2 : i & 1 ? a1 : a0); R(x, hipY + len, 1, 1, i & 1 ? g1 : a0); }
+  // ring of keys at the hip
+  { const kx = hipX - 5, ky = hipY - 5; R(kx - 1, ky, 3, 3, ol); R(kx, ky + 1, 1, 1, au); for (let j = 0; j < 4; j++) R(kx + round(sin(time * 5 + e.ph + j * 0.6) * j * 0.4 - vl * j * 0.4), ky + 3 + j, 1, 1, j & 1 ? s2 : s3); }
+  // hood: a pointed sack with two burnt holes, mantle over the shoulders
+  { const HX = SX + 1, HY = SY - 1; R(SX - 8, SY - 1, 17, 5, ol); R(SX - 7, SY, 15, 3, c1); R(SX + 1, SY, 7, 2, c2); R(SX - 7, SY + 2, 15, 1, '#5a121c'); for (let i = 0; i < 5; i++) R(SX - 6 + i * 3, SY + 3, 2, 1 + (i & 1), c0);
+    R(HX - 4, HY - 9, 9, 10, ol); R(HX - 3, HY - 8, 7, 8, c1); R(HX + 1, HY - 7, 3, 6, c2); R(HX - 3, HY - 7, 1, 7, c0); R(HX - 3, HY - 12, 6, 4, ol); R(HX - 2, HY - 11, 4, 3, c1); R(HX, HY - 11, 2, 2, c2); R(HX - 4, HY - 14, 4, 3, ol); R(HX - 3, HY - 13, 2, 2, c1);
+    if (face) { R(HX + 1, HY - 5, 1, 2, dz > 0 ? '#7a3a20' : '#ff5a2a'); R(HX + 3, HY - 5, 1, 2, dz > 0 ? '#7a3a20' : '#ff5a2a'); R(HX, HY - 2, 4, 1, c0); if (dz <= 0) q.GL.push([HX + 2, HY - 4, 7, 'rgba(255,90,40,0.9)', 0.45 + wu * 0.4]); }
+    if (dz > 0 && !WH && !raw) for (let i = 0; i < 3; i++) { const an = time * 5 + i * 2.1; R(HX + cos(an) * 8, HY - 15 + sin(an) * 2, 1, 1, i & 1 ? '#ffe6ae' : '#ffffff'); } }
+  if (front || (spin && sin(sp) > 0)) axe();
+}
+function monBodelAI(e, dt, h, X) {
+  const M = MON.def.bodel, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.klyv;
+  switch (e.st) {
+    case 'mv': { e.cd -= dt; e.sp -= dt; e.face = dx >= 0 ? 1 : -1;
+      e.vx += ((X.ok && ad > 34 ? e.face : 0) * M.spd * X.fast * (ad > 120 ? 1.6 : 1) - e.vx) * min(1, dt * 6);
+      if (X.ok && e.cd <= 0 && MON.atkN < X.atkMax && e.y >= GY - 1) {
+        if (e.sp <= 0 && ad < 120 && h.y > GY - 30) { e.sp = rnd(5, 8); monBegin(e, 'snurr'); tone(70, 110, 0.9, 0.3, 'sawtooth'); noise(0.9, 200, 0.14, 2, 0, 900); }
+        else if (ad < M.range && h.y > e.y - 70) { monBegin(e, 'klyv'); tone(90, 60, 0.6, 0.2, 'sawtooth'); } }
+      break; }
+    case 'wind': if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; e.lh = -9; e.nh = 0; e.wh = 0; noise(0.2, 600, 0.3, 0.8, 0, 2000); } break;
+    case 'strike': if (e.atk === 'snurr') { const dir = dx >= 0 ? 1 : -1; e.vx += ((X.ok && ad > 8 ? dir : 0) * 64 * X.fast - e.vx) * min(1, dt * 3);
+        e.wh -= dt; if (e.wh <= 0) { e.wh = 0.225; noise(0.16, 700, 0.2, 0.8, 0, 2200); if (e.y >= GY - 1) dust(e.x + rnd(-30, 30), 2); }
+        if (e.t > 0.12 && e.t - e.lh > 0.8 && e.nh < 2 && ad < M.reach2 && h.y > GY - 20 && e.y >= GY - 6) { if (monHit(e, h, M.dmg2, sign(h.x - e.x) || 1)) { e.lh = e.t; e.nh++; shake = max(shake, 5); } }
+        if (e.t > A.st) { e.st = 'rec'; e.t = 0; e.face = dx >= 0 ? 1 : -1; } }
+      else { if (!e.did && e.t > A.st * 0.45) { e.did = true; const f = dx * e.face, ix = e.x + e.face * 38; if (f > -6 && f < M.reach && h.y > e.y - 70) { if (monHit(e, h, M.dmg, e.face)) kickX += e.face * 5; }
+          dust(ix, 12); sparks(ix, GY - 2, 10); shake = max(shake, 8); kickY += 4; sfx.boom(); star(ix, GY - 4, 40, 1); shockRing(ix, GY - 1, 40, 1); for (const p of props) if (!p.dead && abs(p.x - ix) < 22) hitProp(p, 9, e.face, true);
+          if (e.elite === 'skold') shots.push({ x: e.x + e.face * 30, y: GY - 6, vx: e.face * 130, vy: 0, life: 0.6, wave: 1 }); }
+        if (e.t > A.st) { e.st = 'rec'; e.t = 0; } } break;
+    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.6, 1.3) / X.fast; } break;
+  }
+}
+/* poise: only a heavy blow staggers him, and nothing stops the spin once it turns */
+function monBodelPre(e) { e._sv = [e.st, e.t, e.atk, e.did, e.vx]; }
+function monBodelPost(e, hp0, dir, heavy) { const sv = e._sv; e._sv = null; if (!sv || e.hp <= 0 || e.st !== 'hurt') return; const spin = sv[0] === 'strike' && sv[2] === 'snurr';
+  if (sv[0] !== 'spawn' && sv[0] !== 'hurt' && (!heavy || spin)) { e.st = sv[0]; e.t = sv[1]; e.atk = sv[2]; e.did = sv[3]; e.vx = sv[4] + (e.vx - sv[4]) * 0.15; e.vy = 0; } else e.vx *= 0.4; }
+
+/* the hound's own skull for the head that flies off */
+function monSkullCv() { if (MON.skull) return MON.skull; const c = mk(16, 10), old = g; g = c.getContext('2d'); try { const P = MON.pal; R(1, 1, 7, 7, P.ol); R(2, 2, 5, 5, P.b1); R(2, 2, 5, 1, P.b2); R(2, 6, 5, 1, P.b0); R(7, 3, 8, 4, P.ol); R(7, 4, 7, 2, P.b1); R(7, 4, 6, 1, P.b2); R(14, 4, 1, 1, '#12080c'); R(9, 6, 1, 1, P.tt); R(12, 6, 1, 2, P.tt); R(4, 3, 2, 2, '#12080c'); R(5, 3, 1, 1, '#ff3a2a'); R(1, 0, 3, 2, P.ol); R(2, 0, 1, 1, P.h2); R(3, 8, 8, 2, P.ol); R(4, 8, 6, 1, P.b0); R(0, 5, 2, 3, P.g1); } finally { g = old; } return MON.skull = c; }
+MON.def.hund.gibs = e => { for (let i = gibs.length - 1; i >= 0 && i > gibs.length - 30; i--) { const q = gibs[i]; if (q.kind === 'head' && q.sk === 'hund' && !q.cv) { q.cv = monSkullCv(); q.px = 8; q.py = 5; q.sc = 0; q.flip = e.face; break; } } };
+
+MON.def.hangd.draw = monHang; MON.def.hangd.ai = monHangAI; MON.def.hangd.phys = monHangPhys; MON.def.hangd.init = monHangInit;
+MON.def.pest.draw = monPest; MON.def.pest.ai = monPestAI; MON.def.pest.phys = monPestPhys; MON.def.pest.rate = 6; MON.def.pest.init = e => { e.fuse = 0; e.fused = 0; };
+MON.def.pest.gibs = e => { monCloud(e.x); for (let i = 0; i < 26; i++) part(e.x + rnd(-10, 10), e.y - rnd(4, 28), rnd(-140, 140), -rnd(20, 200), rnd(0.4, 0.9), i % 3 ? '#9ac83c' : '#d8f070', { g: 380, s: 1 + (i & 1) }); noise(0.4, 300, 0.5, 2, 0, 80); shockRing(e.x, GY - 1, 40, 0, 0.5); };
+MON.def.garg.draw = monGarg; MON.def.garg.ai = monGargAI; MON.def.garg.phys = monGargPhys; MON.def.garg.init = monGargInit;
+MON.def.garg.post = (e, hp0, dir, heavy) => { if (e.hp < hp0 && e.st === 'hurt') { e.vy = heavy ? 220 : 60; if (heavy) e.dn = 2; } };
+MON.def.garg.gibs = (e, dir) => { for (let i = 0; i < 6; i++) gibs.push({ x: e.x + rnd(-6, 6), y: e.y - rnd(2, 22), vx: dir * rnd(10, 150) + rnd(-60, 60), vy: -rnd(40, 260), rot: 0, vr: rnd(-14, 14), life: rnd(3, 6), stone: 1, hh: 1, sz: 2 + floor(random() * 3), c: MON.pal.t2, c2: MON.pal.t4 }); };
+MON.def.bodel.draw = monBodel; MON.def.bodel.ai = monBodelAI; MON.def.bodel.rate = 5; MON.def.bodel.pre = monBodelPre; MON.def.bodel.post = monBodelPost;
+MON.def.bodel.gibs = (e, dir) => { for (let i = 0; i < 2; i++) mkGib('plate', e, dir, { bl: 0, bnc: 0.45 }); mkGib('limb', e, dir, { len: 12, bnc: 0.3 }); };
 
 /* ---------- shared AI plumbing ---------- */
 function monBegin(e, a) { e.st = 'wind'; e.t = 0; e.atk = a; e.did = false; e.go = 0; MON.atkN++; }
@@ -301,13 +609,14 @@ function monUpdate(dt) {
   for (const e of ens) { const M = MON.def[e.type]; if (!M || e.dead) continue;
     try {
       if (!isFinite(e.x)) e.x = clamp(H && isFinite(H.x) ? H.x + 60 : lo + 20, lo, hi); if (!isFinite(e.y)) e.y = GY; if (!isFinite(e.vx)) e.vx = 0; if (!isFinite(e.vy)) e.vy = 0; if (!isFinite(e.t)) e.t = 0; if (!isFinite(e.cd)) e.cd = 0.5;
-      e.x = clamp(e.x, lo, hi); if (!M.fly) { if (e.y > GY) { e.y = GY; e.vy = 0; } if (e.y < GY - 170) { e.y = GY - 170; e.vy = max(0, e.vy); } }
+      e.x = clamp(e.x, lo, hi); if (e.y > GY) { e.y = GY; e.vy = 0; } if (!M.fly && e.y < GY - 170) { e.y = GY - 170; e.vy = max(0, e.vy); }
+      const h = near(e) || H; if (!h) continue; const X = { fast: monFast(e), ok: h.st !== 'dead', lo, hi, atkMax };
+      if (M.phys) { M.phys(e, dt, h, X); if (e.dead) continue; }
       if (e.st === 'walk') { e.st = 'mv'; e.t = 0; e.go = 0; }                                   // the stock states hand back to 'walk': that is ours to take
       else if (e.st === 'hurt') { if (e.t > 1.4 && e.y >= GY - 1) { e.st = 'mv'; e.t = 0; } }    // staggers are driven by game.js; this is only a net under it
       else if (!MON_ST[e.st]) { e.fT = (e.fT || 0) + dt; if (e.fT > 3) { e.fT = 0; e.st = 'mv'; e.t = 0; } continue; } // a state we do not know (a launch, a stun): leave it alone, but never for ever
       e.fT = 0; if (e.st === 'spawn' || e.st === 'hurt') continue;
-      const h = near(e); if (!h) continue;
-      M.ai(e, dt, h, { fast: monFast(e), ok: h.st !== 'dead', lo, hi, atkMax });
+      M.ai(e, dt, h, X);
     } catch (x) { monErr(x); e.st = 'mv'; e.t = 0; }
   }
   H0 = H;
@@ -336,12 +645,13 @@ function monMix(i) {
     z.w = z.w0.map((wv, wi) => { if (wi < z.w0.length - 1 && !(i > 0 && zi > 0)) return wv; const out = wv.map(p => p.slice()); let ch = false;
       for (const p of out) { if (p[0] === 'husk' && p[1] >= 3) { p[1] -= 2; out.push(['hund', 2]); ch = true; break; } }
       for (const p of out) { if (p[0] === 'lancer' && p[1] >= 2 && i > 0) { p[1] -= 1; out.push(['riddare', 1]); ch = true; break; } }
-      if (!ch) out.push(['hund', 2]); return out; }); });
+      for (const p of out) { if (p[0] === 'wraith' && p[1] >= 2) { p[1] -= 1; out.push([zi % 2 ? 'hangd' : 'garg', 1]); ch = true; break; } }
+      if (!ch) out.push(['hund', 2]); if (zi === Z.length - 1 || (Z[zi + 1] && Z[zi + 1].boss)) { if (wi === z.w0.length - 1) out.push(['pest', 1]); } return out; }); });
 }
 
 /* ---------- hooks ---------- */
 if (typeof spawn === 'function') { const s0 = spawn; spawn = function (type, x) { const e = s0.apply(this, arguments);
-    try { const M = e && MON.def[e.type]; if (M) { e.mon = 1; e.y = M.fly ? e.y : GY; e.go = 0; e.turn = 0; e.gb = 0; e.blk = 0; e.blkN = 0; e.snap = 0; e.fT = 0; if (e.type === 'hund') e.sp = rnd(0.3, 2.5); if (!isFinite(e.x)) e.x = H0 ? H0.x + 80 : 100; } } catch (x) { monErr(x); } return e; }; }
+    try { const M = e && MON.def[e.type]; if (M) { e.mon = 1; e.y = M.fly ? e.y : GY; e.go = 0; e.turn = 0; e.gb = 0; e.blk = 0; e.blkN = 0; e.snap = 0; e.fT = 0; e.blkT = 0; if (M.init) M.init(e); if (e.type === 'hund') e.sp = rnd(0.3, 2.5); if (!isFinite(e.x)) e.x = H0 ? H0.x + 80 : 100; } } catch (x) { monErr(x); } return e; }; }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments); try { monUpdate(dt); } catch (x) { monErr(x); } return r; }; }
 if (typeof damage === 'function') { const d0 = damage; damage = function (e, d, dir, heavy) {
     let M = null; try { M = e && !e.dead && !(e.inv > 0) && MON.def[e.type]; } catch (_) { } if (!M) return d0.apply(this, arguments);

@@ -510,7 +510,7 @@ function render() {
   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${min(1, flash)})`; g.fillRect(0, 0, W, H); }
   if (chromaT > 0) chromaPass(clamp(round(chromaT * 9), 1, 4));
   if (lbar > 0.02) { const hh = round(22 * ease(clamp(lbar, 0, 1))); g.fillStyle = '#000'; g.fillRect(0, 0, W, hh); g.fillRect(0, H - hh, W, hh); g.fillStyle = '#5a1420'; g.fillRect(0, hh, W, 1); g.fillRect(0, H - hh - 1, W, 1); }
-  if (state === 'play') { if (lbar < 0.5) drawHud(); if (charUI) drawChar(); }
+  if (state === 'play') { if (lbar < 0.5 && !dlgQ.length) drawHud(); if (charUI) drawChar(); }
 }
 const FXC = [['#ff5a9a', '#a8163c', '#3a0a3c'], ['#ff7a3a', '#c8280e', '#5a0c08'], ['#ff2a4a', '#8c1420', '#3a060c'], ['#ffd060', '#c8963c', '#5a4410']];
 const GRADE = ['rgba(40,96,84,0.2)', 'rgba(150,24,10,0.16)', 'rgba(24,56,150,0.22)'], RANKS = [[5, 'RÅ', '#b8b09a'], [10, 'GRYM', '#e0a040'], [18, 'BLODIG', '#e02a2a'], [28, 'SKONINGSLÖS', '#ff5a2a'], [40, 'DÖDSÄNGEL', '#ffffff']];

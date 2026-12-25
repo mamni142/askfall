@@ -74,3 +74,44 @@ addEventListener('keydown', e => { if (e.repeat || state !== 'select') return; i
 addEventListener('pointerup', () => { SEL.just = false; });
 { const r0 = render; render = function () { if (state === 'select') drawSel(); else r0(); }; }
 { const f0 = drawFrontFx; drawFrontFx = function (cx) { f0(cx); lightPass(cx); }; }
+/* ---------- character screen: attributes and talent tree as a crisp gothic panel over the game ---------- */
+const CH = { sig: '', on: false };
+const TICO = { blod: '♥', virvel: '❂', bodel: '☠', steg: '➶', fall: '⚔', skarp: '✦', hunger: '☾', glod: '✹', vrede: '♨', tyngd: '⚒', kast: '⚔', dom: '☩', hud: '⛨', varn: '❖', torn: '✴', nad: '✚', vigd: '☼', gryn: '☀' };
+function charHtml(s, h) {
+  const p = h.pg, cls = h.id ? 1 : 0, p2 = twoP && (h.slot ?? h.id) === 1, need = xpNeed(p.lvl), sk = p2 ? ['B', 'V'] : ['O', 'P'], pct = v => (v >= 0 ? '+' : '') + round(v * 100) + '%';
+  let a = ''; ATTR.forEach((A, r) => { a += `<div class="at${s.c === 0 && s.r === r ? ' cur' : ''}"><b>${A[1]}</b><i>${A[2]}</i><em>${p[A[0]]}</em>${p.ap > 0 ? '<u>+</u>' : ''}</div>`; });
+  let tr = '', tip = ['', '', ''];
+  TAL[cls].forEach((B, c) => { tr += `<div class="br"><h5>${B.n}</h5>`; B.t.forEach((t, r) => { const own = !!p.tal[t[0]], av = canLearn(h, c, r), cur = s.c === c + 1 && s.r === r; if (cur) tip = [t[1], t[2].replace('{1}', sk[0]).replace('{2}', sk[1]), own ? 'INLÄRD' : av ? 'TRYCK HUGG FÖR ATT LÄRA' : p.lvl < TREQ[r] ? 'KRÄVER NIVÅ ' + TREQ[r] : r > 0 && !p.tal[B.t[r - 1][0]] ? 'KRÄVER ' + B.t[r - 1][1].toUpperCase() : 'INGA TALANGPOÄNG'];
+      tr += (r ? `<div class="ln${p.tal[B.t[r - 1][0]] ? ' on' : ''}"></div>` : '') + `<div class="nd${own ? ' own' : av ? ' av' : ''}${cur ? ' cur' : ''}${t[3] ? ' act' : ''}"><span>${TICO[t[0]] || '✦'}</span><small>${TREQ[r]}</small></div><div class="nm${own ? ' own' : ''}">${t[1]}</div>`; }); tr += '</div>'; });
+  if (s.c === 0) { const long = ['Styrka ökar all skada du gör med vapnet, sex procent per poäng.', 'Smidighet gör dig snabbare, ökar huggtakten och gör rullningen billigare.', 'Livskraft ger tolv mer i maximal hälsa per poäng.', 'Energi ger tolv mer mana per poäng och snabbare återhämtning.']; tip = [ATTR[s.r][1], long[s.r], p.ap > 0 ? 'TRYCK HUGG FÖR ATT LÄGGA EN POÄNG' : 'INGA POÄNG ATT LÄGGA']; }
+  return `<div class="fr"><i class="co a"></i><i class="co b"></i><i class="co c"></i><i class="co d"></i>
+<header><h2>${cls ? 'Paladinen' : 'Krigaren'}</h2><div class="lv"><span>NIVÅ</span><b>${p.lvl}</b></div><div class="xp"><label>ERFARENHET ${floor(p.xp)} / ${need}</label><div><s style="width:${clamp(p.xp / need * 100, 0, 100)}%"></s></div></div></header>
+<section class="l"><h4>EGENSKAPER<span class="${p.ap > 0 ? 'has' : ''}">${p.ap} POÄNG</span></h4>${a}
+<dl><dt>Hälsa</dt><dd>${round(h.mhp)}</dd><dt>Mana</dt><dd>${round(h.mmana)}</dd><dt>Skada</dt><dd>${pct(h.dmgM - 1)}</dd><dt>Fart</dt><dd>${pct(h.spdM - 1)}</dd><dt>Huggtakt</dt><dd>${pct(h.atkM - 1)}</dd><dt>Återhämtning</dt><dd>${pct(h.regM - 1)}</dd></dl></section>
+<section class="r"><h4>TALANGER<span class="${p.tp > 0 ? 'has' : ''}">${p.tp} POÄNG</span></h4><div class="tree">${tr}</div></section>
+<footer><b>${tip[0]}</b><em>${tip[2]}</em><p>${tip[1]}</p></footer>
+<div class="hint">${p2 ? 'PILAR' : 'W A S D'} FLYTTAR &nbsp;·&nbsp; ${p2 ? ',' : 'J'} ELLER ENTER VÄLJER &nbsp;·&nbsp; ${p2 ? 'BACKSTEG' : 'TAB'} STÄNGER</div></div>`;
+}
+drawChar = function () { const s = charUI, h = heroes[s.p]; if (!h) { charUI = null; return; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(2,1,4,0.78)'; g.fillRect(0, 0, W, H);
+  const sig = JSON.stringify([s.p, s.c, s.r, h.pg, h.id]); if (sig !== CH.sig) { CH.sig = sig; $('chr').innerHTML = charHtml(s, h); } if (!CH.on) { CH.on = true; $('chr').classList.remove('hide'); } };
+{ const r1 = render; render = function () { r1(); if (CH.on && (!charUI || state !== 'play')) { CH.on = false; $('chr').classList.add('hide'); } }; }
+/* ---------- full-resolution light layer: smooth bloom and vignette drawn at the screen's own pixel density ---------- */
+const HI = { cv: null, x: null, w: 0, h: 0 };
+function hiPass() {
+  if (!HI.cv) { HI.cv = document.createElement('canvas'); HI.cv.id = 'hi'; cv.after(HI.cv); HI.x = HI.cv.getContext('2d'); }
+  const d = min(2, window.devicePixelRatio || 1), w = round(cv.clientWidth * d), h = round(cv.clientHeight * d); if (!w || !h) return; if (w !== HI.w || h !== HI.h) { HI.w = HI.cv.width = w; HI.h = HI.cv.height = h; }
+  const x = HI.x, k = w / W; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); if (state !== 'play' || !T) return;
+  const cx = camX; x.globalCompositeOperation = 'lighter';
+  const gl = (wx, y, r, rgb, a) => { const X = (wx - cx) * k, Y = y * k, R2 = r * k; if (X < -R2 || X > w + R2 || a <= 0) return; const gr = x.createRadialGradient(X, Y, 0, X, Y, R2); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.4, `rgba(${rgb},${a * 0.35})`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(X - R2, Y - R2, R2 * 2, R2 * 2); };
+  const ac = (T.glowc || 'rgba(255,170,80,').replace('rgba(', '').replace(/,\s*$/, ''), fk = i => 0.85 + 0.15 * sin(time * 8 + i * 3.1) * sin(time * 4.7 + i);
+  ACC.forEach((a, i) => gl(a[0], a[1], a[2] * 2.2, ac, 0.22 * a[3] * fk(i)));
+  (T.lights || []).forEach((a, i) => gl(a[0], a[1] - 12, a[2] * 2, ac, 0.2 * fk(i + 30)));
+  for (const wx of T.wins) gl(wx, 108, 110, ac, 0.1);
+  for (const f of fires) gl(f.x, (f.y ?? GY) - 10, 70, '255,140,60', 0.3 * fk(f.x));
+  for (const h of heroes) { if (h.st === 'dead') continue; if (h.wrath > 0) gl(h.x, h.y - 24, 90, '255,90,40', 0.32); else if (h.id) gl(h.x, h.y - 26, 70, '255,215,130', 0.2 + 0.05 * sin(time * 3)); }
+  for (const s of shots) gl(s.x, s.y, 44, '255,230,190', 0.4);
+  for (const e of ens) if (e.elite || e.type === 'boss') gl(e.x, e.y - 22, 60, '255,70,50', 0.16);
+  x.globalCompositeOperation = 'source-over'; const vg = x.createRadialGradient(w / 2, h * 0.52, h * 0.42, w / 2, h * 0.52, h * 1.05); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); x.fillStyle = vg; x.fillRect(0, 0, w, h);
+}
+let REMH = 0;
+{ const r2 = render; render = function () { r2(); const ch = cv.clientHeight; if (ch && ch !== REMH) { REMH = ch; document.documentElement.style.fontSize = ch / 100 + 'px'; } try { hiPass(); } catch (e) { } }; }

@@ -29,6 +29,7 @@ const ACTS = [
     boss: { key: 'doctor', name: 'PESTDOKTORN', sub: 'HAN SOM BEHÖLL SLUSSNYCKELN',
       intro: [['PESTDOKTORN', 'Stilla. Febern går över när vattnet har stigit färdigt.'], ['PESTDOKTORN', 'Jag låste slussen själv. En dränkt stad smittar ingen.']],
       after: [['KLOCKAREN', 'Nyckeln satt i hans bälte hela tiden. Nu sjunker vattnet, för de få som finns kvar att märka det.'], ['KLOCKAREN', 'Kläppen är uppe i passet, hos vakten. Klä dig varmt, edsvuren.']] },
+    flood: { x0: 1392, x1: 1800, talk: [['KLOCKAREN', 'Slussen brister. Upp ur vattnet när det stiger, det bär pesten med sig.']] },
     talk: [['KLOCKAREN', 'De ringde pestklockan tills repet ruttnade. Sedan kom vattnet.'], ['KLOCKAREN', 'Vakten tog kläppen ur den stora klockan och flydde upp mot passet. Utan den är klockan stum.']],
     card: 'När klockorna tystnade öppnade ingen slussarna. Nedre staden drunknade i sitt eget vatten, och pesten tog dem som floden lämnade kvar.' },
   { key: 'fortress', sty: 4, name: 'FROSTFÄSTET', sub: 'AKT III', len: 2000, amb: 0.56, ramp: FROST, sky: 'storm', wins: [], lights: [[300, 196, 44, 0.8], [900, 196, 44, 0.9], [1480, 196, 44, 0.8]], rim: '#a8c0d2', fogc: ['#1a2436', '#2a3a50', '#3e5068'], rain: 'rgba(225,235,250,0.4)', drift: '#ffffff', glowc: 'rgba(255,130,70,',
@@ -1011,7 +1012,7 @@ function wTowerInit() {
   F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0 };
 }
 /* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
-function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 66 : 56; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if (k % 3 === 1 && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); } return led; }
+function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 68 : 62; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if (k % 3 === 1 && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); } return led; }
 /* fire thrown up where something falls into it */
 function wFireBurst(x, n) { for (let k = 0; k < n; k++) part(x + rnd(-10, 10), GY - rnd(0, 10), rnd(-90, 90), -rnd(60, 220), rnd(0.4, 1.2), k % 3 === 0 ? '#fff0a8' : k % 3 === 1 ? '#ffb030' : '#ff6a1e', { add: 1, g: 160 }); for (let k = 0; k < 5; k++) part(x + rnd(-12, 12), GY - 8, rnd(-30, 30), -rnd(40, 90), rnd(0.8, 1.5), '#1c0a0c', { s: 2 }); if (typeof star === 'function') star(x, GY - 10, 46, 1); if (typeof noise === 'function') noise(0.35, 260, 0.3, 0.8, 0, 90); }
 /* make plats, the fire light and the rain agree with WF.climb; safe to call at any time, on either machine */
@@ -1020,9 +1021,11 @@ function wClimbSync() { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw
     if (want) { if (!q) { q = d.q = { x: d.x, y, w: d.w, noch: 1, led: k + 1 }; plats.push(q); } q.y = y; }
     else if (q) { d.q = null; plats = plats.filter(p => p !== q); if (X.st === 3) { wFireBurst(q.x - 14, 9); wFireBurst(q.x + 14, 9); for (let n = 0; n < 5; n++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y, rnd(-40, 40), -rnd(0, 60), rnd(0.8, 1.4), '#2a1416', { g: 300, s: 2 }); } } }
   const lit = X.st === 2 || X.st === 3; if (lit && !F.tw.lit) { F.tw.lit = [[X.XT - 150, GY + 40, 90, 0.5], [X.XT, GY + 40, 90, 0.5], [X.XT + 150, GY + 40, 90, 0.5]]; ACC.push(...F.tw.lit); } else if (!lit && F.tw.lit) { const l = F.tw.lit; ACC = ACC.filter(a => !l.includes(a)); F.tw.lit = null; }
-  T.rain = on ? null : T.rain0; }
+  T.rain = on ? null : T.rain0;
+  /* the level's foreground dressing has no place in front of the shaft */
+  const hide = X.st >= 1 && X.st <= 3; if (hide && fore !== F.tw.nofore) { F.tw.fore0 = fore; fore = F.tw.nofore || (F.tw.nofore = mk(fore.width, fore.height)); } else if (!hide && F.tw.fore0 && fore === F.tw.nofore) fore = F.tw.fore0; }
 function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 = H0, F = WF;
-  if (X.st === 0) { if (lock && zoneI === X.zi) { X.st = 1; wClimbSync(); say(T.tower.talk, () => { X.st = 2; X.t = 0; banner('KLOCKTORNET', 'KLÄTTRA. ELDEN STIGER'); if (typeof noise === 'function') noise(1.2, 300, 0.4, 0.6, 0, 80); }); } return; }
+  if (X.st === 0) { if (lock && zoneI === X.zi) { X.st = 1; clearTimeout(talkTm); WCKP = act; wClimbSync(); say(T.tower.talk, () => { X.st = 2; X.t = 0; banner('KLOCKTORNET', 'KLÄTTRA. ELDEN STIGER'); if (typeof noise === 'function') noise(1.2, 300, 0.4, 0.6, 0, 80); }); } return; }
   wClimbSync(); if (X.st === 1 || X.st > 4) return;
   if (X.st === 4) { X.fire = max(0, X.fire - dt * 1.5); return; }
   if (X.st === 2) { X.t += dt; X.fire = min(1, X.t / 3.5); if (X.t >= 3.5) X.st = 3; }
@@ -1031,7 +1034,7 @@ function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 =
     X.fire = min(1, (X.R - X.s) / 40);
     if (X.drop < 2 && X.s > [200, 500][X.drop]) { X.drop++; for (let i = 0; i < (twoP ? 2 : 1); i++) spawn(X.drop === 2 && EDEF.garg ? 'garg' : 'wraith', X.XT + (i ? -150 : 150)); }
     if (X.fire >= 0.9) for (const h of heroes) if (h.st !== 'dead' && h.y > GY - 9 && !(h.inv > 0)) { /* burnt, and thrown up by the heat toward the nearest low ledge, with a moment's grace to get back on */
-        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(8, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp) { wFireBurst(h.x, 16); if (h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.3); } } } H0 = h0;
+        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(6, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp) { wFireBurst(h.x, 16); if (h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.3); } } } H0 = h0;
     if (X.s >= X.R) { /* the top: the fire is shut out under the belfry floor, the fallen rise, and the boss zone takes the same arena */
       X.st = 4; banner('KLOCKSTAPELN', 'UNDER DEN STORA KLOCKAN'); if (typeof sfx !== 'undefined' && sfx.bell) sfx.bell();
       for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); }
@@ -1086,3 +1089,58 @@ function wMechFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments), X = WX;
     if (X && X.k === 'tower') { if (X.st >= 1 && X.st <= 3) { if (!lock) lock = [X.XT - 236, X.XT + 236]; zoneI = X.zi; if (waveI > T.zones[X.zi].w.length - 3) waveI = 0; }
       else if (X.st === 4 && lock) { lock = [X.XT - 236, X.XT + 236]; T.zones[X.zi + 1].x = X.XT; X.st = 5; } } return r; }; }
+/* nothing but the tower's own words may open a dialogue while the climb runs: a dialogue would freeze the heroes over the fire */
+if (typeof say === 'function') { const s0 = say; say = function (lines, cb) { const X = WX; if (X && X.k === 'tower' && X.st >= 2 && X.st <= 3) { if (cb) cb(); return; } return s0.apply(this, arguments); }; }
+/* checkpoint: once the tower has been reached, a death starts again at its foot instead of at the cathedral door */
+let WCKP = -1;
+if (typeof startAct === 'function') { const a1 = startAct; startAct = function (i, fresh) { const ck = fresh && i === WCKP; if (!ck) WCKP = -1; const r = a1.apply(this, arguments), X = WX;
+    if (ck && X && X.k === 'tower') { clearTimeout(talkTm); if (npc) npc.leave = true; zoneI = X.zi; waveI = 0; heroes.forEach((h, k) => { h.x = X.XT - 150 - k * 18; h.y = GY; }); camX = clamp(X.XT - 150 - W / 2, 0, L - W); banner('KLOCKTORNET', 'VID TORNETS FOT'); } return r; }; }
+
+/* ---------- the plague town: the sluice gives way ----------
+   Past the broken sluice the canal comes down the street in surges. Each surge is announced (a rumble, foam running
+   ahead over the cobbles, the water creeping up), then the street is under water for a few seconds and whoever stands
+   in it is hurt and swept along; the landings along the houses are dry. It ends when the boss arena locks.
+   STATE: one plain object, WF.flood (also WX in this act), numbers only: { k:'flood', st, t, lvl, n, x0, x1 }.
+     st 0 not yet reached, 1 the watcher speaks, 2 running, 3 draining (the boss arena has locked), 4 over
+     t  seconds into the current cycle (st 2)   lvl 0..1 height of the water now   n  surges so far   x0,x1  the stretch
+   The cycle is a pure function of t (WFLT): calm, warning, rise, high, fall. Perches are plats tagged fl:1, rebuilt by
+   wFloodSync(). Spray, foam and sound are decoration. */
+const WFLT = [5, 2.6, 0.5, 2.4, 1.1], WFLP = 11.6, WFLH = 22, WFLC = ['#12241c', '#1e3c2a', '#346040', '#5a9450', '#9cc878', '#e0f0b8'];
+const wFloodLvl = t => { const [a, b, c, d, e] = WFLT; return t < a ? 0 : t < a + b ? 0.22 * (t - a) / b : t < a + b + c ? 0.22 + 0.78 * (t - a - b) / c : t < a + b + c + d ? 1 : max(0, 1 - (t - a - b - c - d) / e); };
+function wFloodInit() { const D = T.flood, F = WF; plats = plats.filter(q => q.x + q.w / 2 < D.x0 - 10 || q.x - q.w / 2 > D.x1 + 10); traps = traps.filter(t => t.x < D.x0 - 20 || t.x > D.x1 + 20);
+  F.fl = { lsp: {}, rt: 0, warned: -1 }; F.flood = WX = { k: 'flood', st: 0, t: 0, lvl: 0, n: 0, x0: D.x0, x1: D.x1 }; wFloodSync(); }
+function wFloodSync() { const X = WX; if (!X || X.k !== 'flood') return; if (plats.some(q => q.fl)) return; for (let x = X.x0 + 44, k = 0; x < X.x1 - 20; x += 88, k++) plats.push({ x, y: GY - (k % 2 ? 50 : 40), w: 54, noch: 1, led: -1, fl: 1 }); }
+function wFlood(dt) { const X = WX; if (!X || X.k !== 'flood') return; const F = WF, h0 = H0; wFloodSync();
+  if (X.st === 0) { if (heroes.some(h => h.st !== 'dead' && h.x > X.x0)) { X.st = 1; say(T.flood.talk, () => { X.st = 2; X.t = WFLT[0] - 1.5; banner('SLUSSEN BRISTER', 'UPP UR VATTNET'); }); } return; }
+  if (X.st === 1 || X.st === 4) return;
+  if (X.st === 2) { const z = T.zones[zoneI]; if (lock && z && z.boss) X.st = 3; else { X.t += dt; if (X.t >= WFLP) { X.t -= WFLP; X.n++; } X.lvl = wFloodLvl(X.t); } }
+  if (X.st === 3) { X.lvl = max(0, X.lvl - dt * 0.8); if (X.lvl <= 0) { X.st = 4; return; } }
+  const lv = X.lvl, wy = GY - lv * WFLH;
+  if (lv > 0.8) for (const h of heroes) if (h.st !== 'dead' && h.x > X.x0 && h.x < X.x1 && h.y > wy + 8 && !(h.inv > 0)) { const hp = h.hp; H0 = h; hurtHero(7, 1); if (h.hp < hp) { for (let k = 0; k < 12; k++) part(h.x + rnd(-8, 8), wy, rnd(-70, 70), -rnd(60, 170), rnd(0.4, 0.9), k % 3 ? WFLC[4] : WFLC[5], { g: 420 }); if (h.st !== 'dead') h.inv = max(h.inv, 1.1); } } H0 = h0;
+  /* decoration and sound */
+  const warn = X.st === 2 && X.t > WFLT[0] && X.t < WFLT[0] + WFLT[1];
+  if (warn && F.fl.warned !== X.n) { F.fl.warned = X.n; if (typeof noise === 'function') noise(2.4, 90, 0.3, 0.3, 0, 60); if (typeof tone === 'function') tone(70, 50, 1.2, 0.14, 'sawtooth'); shake = max(shake, 2); }
+  if (warn) shake = max(shake, 0.8);
+  if (lv > 0.3 && X.st === 2) { if (random() < dt * 40) part(X.x0 - 16 + rnd(0, 26), GY - rnd(10, 60), rnd(40, 190), -rnd(20, 120), rnd(0.4, 0.9), random() < 0.4 ? WFLC[5] : WFLC[4], { g: 420 });
+    F.fl.rt -= dt; if (F.fl.rt <= 0) { F.fl.rt = 0.5; if (typeof noise === 'function') noise(0.6, 160, 0.14 * lv, 0.5, 0, 70); } }
+}
+/* one sheet of water from screen x a to b with its surface at about wy: a broken wave line, foam on the crests, stepped tones below */
+function wWater(cx, a, b, wy, lv, ph, dim) { const C = WFLC, sp = time * (2 + 3 * lv); for (let x = a & ~1; x < b; x += 2) { const wx = x + cx, s = sin(wx * 0.09 - sp * 2 + ph) * 2 * lv + sin(wx * 0.23 - sp * 3.1 + ph * 2) * 1.4 * lv + sin(wx * 0.045 + sp + ph) * 2.4 * lv, y = round(wy - s), crest = s > 1.6 * lv;
+    R(x, y, 2, H - y, C[dim ? 1 : 2]); R(x, y, 2, 1, crest ? C[dim ? 4 : 5] : C[dim ? 3 : 4]); if (!dim) { R(x, y + 1, 2, 1 + (crest ? 1 : 0), C[3]); if (GY + 6 > y + 5) R(x, y + 5 + ((wx >> 3) & 1) * 2, 2, GY + 6 - y - 5, C[1]); } }
+  if (!dim) for (let k = 0; k < 16; k++) { const wx = (hash(k, 91) * 900 + time * (60 + 70 * lv + hash(k, 92) * 40)) % 900, x = round(a + wx % max(1, b - a)), y = round(wy + 4 + hash(k, 93) * max(2, GY + 2 - wy)); R(x, y, 3 + (k % 3) * 2, 1, k % 4 ? C[3] : C[4]); } }
+function wFloodBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood') return; const lv = X.lvl, a = max(0, round(X.x0 - 30 - cx)), b = min(W, round(X.x1 + 14 - cx));
+  if (lv > 0.01 && b > a) wWater(cx, a, b, GY - lv * WFLH - 4, lv, 2.1, 1);
+  /* the landings along the houses */
+  for (const q of WPL || plats) { if (!q.fl) continue; const X1 = round(q.x - q.w / 2 - cx); if (X1 > W || X1 + q.w < 0) continue; const s = F.fl.lsp[q.w] || (F.fl.lsp[q.w] = wLedgeSpr(q.w, 0)); g.drawImage(s, X1 - 1, round(q.y)); const py = round(q.y) + 22; R(X1 + 4, py, 3, GY - py, '#1c1410'); R(X1 + q.w - 7, py, 3, GY - py, '#1c1410'); R(X1 + 6, py, 1, GY - py, '#3a2a1c'); R(X1 + q.w - 5, py, 1, GY - py, '#3a2a1c'); } }
+function wFloodFront(cx) { const X = WX; if (!X || X.k !== 'flood' || X.st < 2) return; const lv = X.lvl, a = max(0, round(X.x0 - 30 - cx)), b = min(W, round(X.x1 + 14 - cx)), warn = X.st === 2 && X.t > WFLT[0] && X.t < WFLT[0] + WFLT[1];
+  if (b <= a) return;
+  /* the warning: foam running ahead over the cobbles, and a mark that fills as the surge comes */
+  if (warn) { const u = (X.t - WFLT[0]) / WFLT[1]; for (let k = 0; k < 26; k++) { const wx = (hash(k, 95) * 460 + time * (120 + hash(k, 96) * 90)) % 460, x = round(X.x0 - 20 + wx - cx), y = GY + 1 + (k % 5); if (x >= a && x < b) { R(x, y, 4 + (k % 3) * 2, 1, k % 3 ? WFLC[4] : WFLC[5]); if (k % 4 === 0) R(x + 2, y - 1, 2, 1, WFLC[5]); } }
+    if ((floor(time * 6) & 1) || u < 0.5) { const mx = W >> 1, my = 40; R(mx - 26, my, 52, 5, '#050207'); R(mx - 25, my + 1, round(50 * u), 3, u > 0.7 ? WFLC[5] : WFLC[4]); for (let k = -1; k <= 1; k++) { R(mx + k * 14 - 3, my - 7, 2, 2, WFLC[4]); R(mx + k * 14 - 1, my - 9, 2, 2, WFLC[5]); R(mx + k * 14 + 1, my - 7, 2, 2, WFLC[4]); } } }
+  if (lv > 0.01) { wWater(cx, a, b, GY - lv * WFLH, lv, 0, 0);
+    /* the head of the water where it pours out of the sluice */
+    const sx = round(X.x0 - 26 - cx); if (X.st === 2 && lv > 0.2 && sx > -40 && sx < W) for (let k = 0; k < 70; k++) { const u = hash(k, 97), fr = floor(time * 12 + k * 0.37), x = sx + round(u * 46), top = (18 + 34 * lv) * (1 - u) * (1 - u), y = round(GY - lv * WFLH - hash(k, 98 + fr) * top); R(x, y, 1 + (k & 1), 1 + ((k >> 1) & 1), hash(k, fr) < 0.35 ? WFLC[5] : WFLC[4]); } } }
+{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wFlood(dt); }; wMechBack = function (cx) { b0(cx); wFloodBack(cx); if (T.key === 'fortress') wBraziers(cx); }; wMechFront = function (cx) { f0(cx); wFloodFront(cx); }; }
+/* the fortress braziers burn with the same fire as the tower, over the engine's own pale flames */
+function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4))), fr = floor(time * 11); T.lights.forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -20 || X1 > W + 20) return; g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);
+    for (let n = 0; n < 4; n++) { const cyc = (time * (0.5 + n * 0.13) + hash(n, k + 60)) % 1; R(X1 + round(sin(cyc * 6 + n + k) * 5), round(l[1] - 22 - cyc * 34), 1, 1, cyc < 0.4 ? '#ffe890' : cyc < 0.7 ? '#ff6a1e' : '#8a120c'); } }); }

@@ -1097,49 +1097,92 @@ if (typeof startAct === 'function') { const a1 = startAct; startAct = function (
     if (ck && X && X.k === 'tower') { clearTimeout(talkTm); if (npc) npc.leave = true; zoneI = X.zi; waveI = 0; heroes.forEach((h, k) => { h.x = X.XT - 150 - k * 18; h.y = GY; }); camX = clamp(X.XT - 150 - W / 2, 0, L - W); banner('KLOCKTORNET', 'VID TORNETS FOT'); } return r; }; }
 
 /* ---------- the plague town: the sluice gives way ----------
-   Past the broken sluice the canal comes down the street in surges. Each surge is announced (a rumble, foam running
-   ahead over the cobbles, the water creeping up), then the street is under water for a few seconds and whoever stands
-   in it is hurt and swept along; the landings along the houses are dry. It ends when the boss arena locks.
-   STATE: one plain object, WF.flood (also WX in this act), numbers only: { k:'flood', st, t, lvl, n, x0, x1 }.
+   When the heroes pass the sluice its gate bursts, and from then on the canal comes down the street in surges. Each
+   surge is announced (a rumble, foam running ahead over the cobbles, the water creeping up), then a wave front rolls in
+   from the sluice and the street is under water for a few seconds; whoever stands in it is hurt and swept along. The
+   lamp-lit landings along the houses are dry. It ends when the boss arena locks.
+   STATE: one plain object, WF.flood (also WX in this act), numbers only: { k:'flood', st, t, lvl, n, dr, x0, x1 }.
      st 0 not yet reached, 1 the watcher speaks, 2 running, 3 draining (the boss arena has locked), 4 over
-     t  seconds into the current cycle (st 2)   lvl 0..1 height of the water now   n  surges so far   x0,x1  the stretch
-   The cycle is a pure function of t (WFLT): calm, warning, rise, high, fall. Perches are plats tagged fl:1, rebuilt by
-   wFloodSync(). Spray, foam and sound are decoration. */
-const WFLT = [5, 2.6, 0.5, 2.4, 1.1], WFLP = 11.6, WFLH = 22, WFLC = ['#12241c', '#1e3c2a', '#346040', '#5a9450', '#9cc878', '#e0f0b8'];
-const wFloodLvl = t => { const [a, b, c, d, e] = WFLT; return t < a ? 0 : t < a + b ? 0.22 * (t - a) / b : t < a + b + c ? 0.22 + 0.78 * (t - a - b) / c : t < a + b + c + d ? 1 : max(0, 1 - (t - a - b - c - d) / e); };
+     t  seconds into the current cycle (st 2)   n  surges so far   dr 1..0 while draining   x0,x1  the stretch
+     lvl  the water level in the middle of the stretch, for whoever wants one number
+   The height of the water at any x is a pure function of the state: wFloodAt(X, x). The cycle is WFLT: calm, warning,
+   the front rolling in, high water, fall. Landings are plats tagged fl:1, rebuilt by wFloodSync(). Everything floating,
+   foaming and sounding is decoration. */
+const WFLT = [5, 2.6, 1.1, 2.2, 1.2], WFLP = 12.1, WFLH = 22, WFLC = ['#142a22', '#22483a', '#3a7052', '#62a468', '#a8d488', '#eaf6c8'];
+function wFloodAt(X, x) { if (X.st < 2 || X.st > 3) return 0; const [a, b, c, d, e] = WFLT, t = X.t, ed = clamp((x - (X.x0 - 36)) / 30, 0, 1) * clamp((X.x1 + 16 - x) / 24, 0, 1); let l;
+  if (t < a) l = 0.08; else if (t < a + b) l = 0.08 + 0.16 * (t - a) / b;
+  else if (t < a + b + c) { const q = X.x0 - 40 + (X.x1 - X.x0 + 130) * (t - a - b) / c - x; l = q < 0 ? 0.24 : 0.24 + 0.76 * min(1, q / 22) + 0.4 * exp(-(((q - 12) / 9) ** 2)); }
+  else if (t < a + b + c + d) l = 1; else l = max(0.08, 1 - 0.92 * (t - a - b - c - d) / e);
+  return l * ed * X.dr; }
 function wFloodInit() { const D = T.flood, F = WF; plats = plats.filter(q => q.x + q.w / 2 < D.x0 - 10 || q.x - q.w / 2 > D.x1 + 10); traps = traps.filter(t => t.x < D.x0 - 20 || t.x > D.x1 + 20);
-  F.fl = { lsp: {}, rt: 0, warned: -1 }; F.flood = WX = { k: 'flood', st: 0, t: 0, lvl: 0, n: 0, x0: D.x0, x1: D.x1 }; wFloodSync(); }
+  F.fl = { lsp: {}, rt: 0, warned: -1, ft: 0 }; F.flood = WX = { k: 'flood', st: 0, t: 0, lvl: 0, n: 0, dr: 1, x0: D.x0, x1: D.x1 }; wFloodSync();
+  for (const q of plats) if (q.fl) ACC.push([q.x + q.w / 2 - 7, q.y - 14, 30, 0.8]);
+  /* what the water carries: a barrel, a plank, a swimming rat, a shrouded body, a crate */
+  F.fl.deb = [w_obj(11, 9, S => { S.e(5, 4, 5, 4, MWOOD + 3); S.r(1, 2, 9, 1, MIRON + 4); S.r(1, 6, 9, 1, MIRON + 3); S.r(3, 1, 5, 1, MWOOD + 5); S.p(8, 3, MWOOD + 4); S.edge(); }),
+    w_obj(14, 3, S => { S.r(0, 1, 14, 2, MWOOD + 3); S.r(1, 0, 12, 1, MWOOD + 5); S.p(4, 1, MIRON + 4); S.p(10, 1, MIRON + 4); }),
+    w_obj(10, 4, S => { S.r(2, 1, 5, 2, MDRK + 3); S.r(6, 0, 3, 2, MDRK + 3); S.p(9, 1, MFLESH + 3); S.p(7, 0, MBLO + 4); S.r(0, 2, 2, 1, MFLESH + 2); }),
+    w_obj(20, 6, S => { S.e(10, 3, 9, 2.6, MRAG + 4); S.r(4, 1, 11, 1, MRAG + 5); S.e(17, 3, 2.4, 2.4, MRAG + 5); S.r(6, 2, 1, 3, MRAG + 2); S.r(12, 2, 1, 3, MRAG + 2); S.p(1, 3, MRAG + 3); S.edge(); }),
+    w_obj(9, 8, S => { S.r(0, 0, 9, 8, MWOOD + 3); S.r(0, 0, 9, 1, MWOOD + 5); S.r(0, 7, 9, 1, MWOOD + 1); S.l(1, 1, 7, 6, MWOOD + 2, 1); S.r(8, 1, 1, 6, MWOOD + 4); })].map(S => S.cv());
+  /* the gate after it has burst: a torn hole in the oak, splinters round it */
+  F.fl.gate = w_obj(84, 104, S => S.f(14, 30, 70, 102, (x, y) => { const r = ((x - 42) / 21) ** 2 + ((y - 74) / 30) ** 2 + (hash(x >> 1, y >> 2) - 0.5) * 0.4; return r < 1 ? MDRK + (r < 0.6 ? 0 : 1) : r < 1.22 && hash(x, y + 7) < 0.45 ? MWOOD + (hash(x, y) < 0.5 ? 5 : 4) : -1; })).cv(); }
 function wFloodSync() { const X = WX; if (!X || X.k !== 'flood') return; if (plats.some(q => q.fl)) return; for (let x = X.x0 + 44, k = 0; x < X.x1 - 20; x += 88, k++) plats.push({ x, y: GY - (k % 2 ? 50 : 40), w: 54, noch: 1, led: -1, fl: 1 }); }
-function wFlood(dt) { const X = WX; if (!X || X.k !== 'flood') return; const F = WF, h0 = H0; wFloodSync();
-  if (X.st === 0) { if (heroes.some(h => h.st !== 'dead' && h.x > X.x0)) { X.st = 1; say(T.flood.talk, () => { X.st = 2; X.t = WFLT[0] - 1.5; banner('SLUSSEN BRISTER', 'UPP UR VATTNET'); }); } return; }
+function wFlood(dt) { const X = WX; if (!X || X.k !== 'flood') return; const F = WF, h0 = H0, C = WFLC; wFloodSync();
+  if (X.st === 0) { if (heroes.some(h => h.st !== 'dead' && h.x > X.x0)) { X.st = 1; say(T.flood.talk, () => { X.st = 2; X.t = WFLT[0] - 1.5; banner('SLUSSEN BRISTER', 'UPP UR VATTNET');
+        /* the gate goes: oak and iron thrown down the street, the first water behind it */
+        const gx = X.x0 - 54; if (typeof rubble === 'function') rubble(gx, GY - 6, GY - 66, 14, 1); for (let k = 0; k < 40; k++) part(gx + rnd(-16, 16), GY - rnd(8, 70), rnd(30, 260), -rnd(20, 200), rnd(0.6, 1.5), k % 4 === 0 ? C[5] : k % 4 === 1 ? C[4] : k % 2 ? '#6a4628' : '#3e2816', { g: 420, s: k % 4 < 2 ? 1 : 3 });
+        shake = max(shake, 7); if (typeof noise === 'function') { noise(0.5, 500, 0.5, 0.7, 0, 60); noise(2, 110, 0.35, 0.4, 0, 60); } if (typeof tone === 'function') tone(90, 40, 0.7, 0.2, 'sawtooth'); }); } return; }
   if (X.st === 1 || X.st === 4) return;
-  if (X.st === 2) { const z = T.zones[zoneI]; if (lock && z && z.boss) X.st = 3; else { X.t += dt; if (X.t >= WFLP) { X.t -= WFLP; X.n++; } X.lvl = wFloodLvl(X.t); } }
-  if (X.st === 3) { X.lvl = max(0, X.lvl - dt * 0.8); if (X.lvl <= 0) { X.st = 4; return; } }
-  const lv = X.lvl, wy = GY - lv * WFLH;
-  if (lv > 0.8) for (const h of heroes) if (h.st !== 'dead' && h.x > X.x0 && h.x < X.x1 && h.y > wy + 8 && !(h.inv > 0)) { const hp = h.hp; H0 = h; hurtHero(7, 1); if (h.hp < hp) { for (let k = 0; k < 12; k++) part(h.x + rnd(-8, 8), wy, rnd(-70, 70), -rnd(60, 170), rnd(0.4, 0.9), k % 3 ? WFLC[4] : WFLC[5], { g: 420 }); if (h.st !== 'dead') h.inv = max(h.inv, 1.1); } } H0 = h0;
+  if (X.st === 2) { const z = T.zones[zoneI]; if (lock && z && z.boss) X.st = 3; else { X.t += dt; if (X.t >= WFLP) { X.t -= WFLP; X.n++; } } }
+  if (X.st === 3) { X.dr = max(0, X.dr - dt * 0.7); if (X.dr <= 0) { X.st = 4; X.lvl = 0; return; } }
+  X.lvl = wFloodAt(X, (X.x0 + X.x1) / 2);
+  for (const h of heroes) if (h.st !== 'dead' && h.x > X.x0 - 20 && h.x < X.x1 + 10 && !(h.inv > 0)) { const l = wFloodAt(X, h.x), wy = GY - l * WFLH; if (l <= 0.8 || h.y <= wy + 8) continue; const hp = h.hp; H0 = h; hurtHero(7, 1);
+      if (h.hp < hp) { for (let k = 0; k < 14; k++) part(h.x + rnd(-8, 8), wy, rnd(-70, 90), -rnd(60, 190), rnd(0.4, 0.9), k % 3 ? C[4] : C[5], { g: 420 }); if (h.st !== 'dead') h.inv = max(h.inv, 1.1); } } H0 = h0;
   /* decoration and sound */
-  const warn = X.st === 2 && X.t > WFLT[0] && X.t < WFLT[0] + WFLT[1];
+  const [a, b, c] = WFLT, warn = X.st === 2 && X.t > a && X.t < a + b, roll = X.st === 2 && X.t >= a + b && X.t < a + b + c;
   if (warn && F.fl.warned !== X.n) { F.fl.warned = X.n; if (typeof noise === 'function') noise(2.4, 90, 0.3, 0.3, 0, 60); if (typeof tone === 'function') tone(70, 50, 1.2, 0.14, 'sawtooth'); shake = max(shake, 2); }
   if (warn) shake = max(shake, 0.8);
-  if (lv > 0.3 && X.st === 2) { if (random() < dt * 40) part(X.x0 - 16 + rnd(0, 26), GY - rnd(10, 60), rnd(40, 190), -rnd(20, 120), rnd(0.4, 0.9), random() < 0.4 ? WFLC[5] : WFLC[4], { g: 420 });
-    F.fl.rt -= dt; if (F.fl.rt <= 0) { F.fl.rt = 0.5; if (typeof noise === 'function') noise(0.6, 160, 0.14 * lv, 0.5, 0, 70); } }
+  if (roll) { const xf = X.x0 - 40 + (X.x1 - X.x0 + 130) * (X.t - a - b) / c; shake = max(shake, 2.5); if (xf < X.x1) for (let k = 0; k < 3; k++) part(xf - rnd(4, 18), GY - rnd(14, 34), rnd(40, 200), -rnd(40, 170), rnd(0.3, 0.8), k ? C[5] : C[4], { g: 420 }); }
+  if (X.lvl > 0.3) { F.fl.rt -= dt; if (F.fl.rt <= 0) { F.fl.rt = 0.5; if (typeof noise === 'function') noise(0.6, 160, 0.14 * min(1, X.lvl), 0.5, 0, 70); } }
 }
-/* one sheet of water from screen x a to b with its surface at about wy: a broken wave line, foam on the crests, stepped tones below */
-function wWater(cx, a, b, wy, lv, ph, dim) { const C = WFLC, sp = time * (2 + 3 * lv); for (let x = a & ~1; x < b; x += 2) { const wx = x + cx, s = sin(wx * 0.09 - sp * 2 + ph) * 2 * lv + sin(wx * 0.23 - sp * 3.1 + ph * 2) * 1.4 * lv + sin(wx * 0.045 + sp + ph) * 2.4 * lv, y = round(wy - s), crest = s > 1.6 * lv;
-    R(x, y, 2, H - y, C[dim ? 1 : 2]); R(x, y, 2, 1, crest ? C[dim ? 4 : 5] : C[dim ? 3 : 4]); if (!dim) { R(x, y + 1, 2, 1 + (crest ? 1 : 0), C[3]); if (GY + 6 > y + 5) R(x, y + 5 + ((wx >> 3) & 1) * 2, 2, GY + 6 - y - 5, C[1]); } }
-  if (!dim) for (let k = 0; k < 16; k++) { const wx = (hash(k, 91) * 900 + time * (60 + 70 * lv + hash(k, 92) * 40)) % 900, x = round(a + wx % max(1, b - a)), y = round(wy + 4 + hash(k, 93) * max(2, GY + 2 - wy)); R(x, y, 3 + (k % 3) * 2, 1, k % 4 ? C[3] : C[4]); } }
-function wFloodBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood') return; const lv = X.lvl, a = max(0, round(X.x0 - 30 - cx)), b = min(W, round(X.x1 + 14 - cx));
-  if (lv > 0.01 && b > a) wWater(cx, a, b, GY - lv * WFLH - 4, lv, 2.1, 1);
-  /* the landings along the houses */
-  for (const q of WPL || plats) { if (!q.fl) continue; const X1 = round(q.x - q.w / 2 - cx); if (X1 > W || X1 + q.w < 0) continue; const s = F.fl.lsp[q.w] || (F.fl.lsp[q.w] = wLedgeSpr(q.w, 0)); g.drawImage(s, X1 - 1, round(q.y)); const py = round(q.y) + 22; R(X1 + 4, py, 3, GY - py, '#1c1410'); R(X1 + q.w - 7, py, 3, GY - py, '#1c1410'); R(X1 + 6, py, 1, GY - py, '#3a2a1c'); R(X1 + q.w - 5, py, 1, GY - py, '#3a2a1c'); } }
-function wFloodFront(cx) { const X = WX; if (!X || X.k !== 'flood' || X.st < 2) return; const lv = X.lvl, a = max(0, round(X.x0 - 30 - cx)), b = min(W, round(X.x1 + 14 - cx)), warn = X.st === 2 && X.t > WFLT[0] && X.t < WFLT[0] + WFLT[1];
+/* the water from screen x a to b: a broken wave line with foam on the crests, a lit band under the surface, moving
+   glints, shadow at the bed. dim: the far side, drawn behind everyone a little higher */
+function wWater(X, cx, a, b, dim) { const C = WFLC, tm = time, gl = floor(tm * 28); for (let x = a & ~1; x < b; x += 2) { const wx = x + cx, l = wFloodAt(X, wx); if (l < 0.03) continue; const am = min(1, l * 1.6), sp = tm * (2 + 3 * am),
+      s = (sin(wx * 0.09 - sp * 2 + (dim ? 2 : 0)) * 1.8 + sin(wx * 0.23 - sp * 3.1) * 1.2 + sin(wx * 0.045 + sp) * 2) * am, y = round(GY - l * WFLH - s - (dim ? 4 : 0)), bot = GY + 2; if (y >= bot) continue;
+    if (dim) { R(x, y, 2, bot - y, C[1]); R(x, y, 2, 1, C[3]); continue; }
+    const crest = s > 1.5 * am || l > 1.06; R(x, y, 2, bot - y, C[2]); R(x, y, 2, 1, crest ? C[5] : C[4]);
+    if (bot - y > 3) { R(x, y + 1, 2, crest ? 2 : 1, C[3]); if (l > 1.06 && hash(wx >> 1, gl >> 1) < 0.6) R(x, y - 2 - (hash(wx, gl) < 0.4 ? 1 : 0), 2, 2, C[5]); }
+    if (bot - y > 8) { if (((wx + gl) >> 2) % 5 < 2) R(x, y + 4 + ((wx >> 4) & 1), 2, 1, C[3]); if (((wx * 3 + gl * 2) >> 3) % 7 === 0) R(x, y + 8 + ((wx >> 3) % 3) * 2, 2, 1, C[4]); R(x, bot - 3, 2, 3, C[1]); } } }
+const wFloodY = (X, wx) => GY - wFloodAt(X, wx) * WFLH;
+function wFloodBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood') return; const C = WFLC, a = max(0, round(X.x0 - 40 - cx)), b = min(W, round(X.x1 + 18 - cx)), gx = round(X.x0 - 96 - cx);
+  /* the burst gate and the water pouring through it */
+  if (X.st >= 2 && gx > -90 && gx < W) { g.drawImage(F.fl.gate, gx, GY - 104); const p = X.st === 2 ? clamp(wFloodAt(X, X.x0 + 60) + 0.3, 0.3, 1) : X.dr * 0.3, d = floor(time * 80);
+    if (X.st < 4) for (let k = 0; k < 17; k++) { if (hash(k, 40) > p) continue; const x = gx + 26 + k * 2, top = GY - 104 + 50 + round(abs(k - 8) * 1.6 + hash(k, 41) * 8); R(x, top, 2, GY + 1 - top, hash(k, 44) < 0.5 ? C[3] : C[2]); for (let y = top + (d + k * 7) % 22 - 8; y < GY - 2; y += 22) if (y >= top) { R(x, y, 2, 7, C[4]); R(x, y + 5, 2, 2, C[5]); } }
+    if (X.st < 4) for (let k = 0; k < 26; k++) { const fr = floor(time * 12 + k * 0.4), x = gx + 20 + round(hash(k, 42) * 50), y = GY - round(hash(k, 43 + fr) * 14 * p); R(x, y, 1 + (k & 1), 1 + ((k >> 1) & 1), hash(k, fr) < 0.4 ? C[5] : C[4]); } }
+  if (X.st >= 2 && X.st < 4 && b > a) wWater(X, cx, a, b, 1);
+  /* the landings along the houses: pale scrubbed decks on posts, each with its lamp: the dry places */
+  for (const q of WPL || plats) { if (!q.fl) continue; const X1 = round(q.x - q.w / 2 - cx), y = round(q.y); if (X1 > W + 8 || X1 + q.w < -8) continue; const s = F.fl.lsp[q.w] || (F.fl.lsp[q.w] = wLedgeSpr(q.w, 0)), py = y + 10;
+    for (const px of [X1 + 5, X1 + q.w - 8]) { R(px, py, 4, GY - py, '#241a14'); R(px + 3, py, 1, GY - py, '#4a3826'); R(px, py, 1, GY - py, '#120c0a'); for (let yy = py + 6; yy < GY; yy += 11) R(px, yy, 4, 1, '#5a5a62'); }
+    g.drawImage(s, X1 - 1, y); R(X1, y, q.w, 1, '#d8d0a8'); R(X1, y + 1, q.w, 1, '#a8a07c'); for (let x = X1 + 6; x < X1 + q.w; x += 13) R(x, y, 1, 2, '#6a644c');
+    const lx = X1 + q.w - 8, fl = sin(time * 9 + q.x) > -0.7; R(lx, y - 16, 2, 16, '#2a2018'); R(lx + 1, y - 16, 1, 16, '#5a4630'); R(lx - 4, y - 17, 6, 1, '#2a2018'); R(lx - 5, y - 16, 4, 6, '#1a140e'); R(lx - 4, y - 15, 2, 4, fl ? '#fff2a0' : '#e8c850'); R(lx - 4, y - 12, 2, 1, '#e8a030');
+    wglow(lx - 3, y - 13, 20, '240,220,110', 0.3 + 0.05 * sin(time * 11 + q.x)); } }
+function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.st < 2) return; const C = WFLC, [ta, tb, tc, td, te] = WFLT, a = max(0, round(X.x0 - 40 - cx)), b = min(W, round(X.x1 + 18 - cx)), warn = X.st === 2 && X.t > ta && X.t < ta + tb, span = X.x1 - X.x0 + 40;
   if (b <= a) return;
+  /* wet shine left on the cobbles once the water has been through */
+  if (X.n > 0 || X.t > ta + tb + tc || X.st > 2) for (let k = 0; k < 46; k++) { const wx = X.x0 - 10 + hash(k, 88) * span, x = round(wx - cx); if (x < a || x >= b || hash(k, floor(time * 2.5 + k * 0.3)) < 0.35) continue; if (X.st < 4 && wFloodAt(X, wx) > 0.3) continue; R(x, GY + 1 + (k % 4), 3 + (k % 3) * 2, 1, k % 5 === 0 ? '#a8c8b0' : '#4e6e62'); }
   /* the warning: foam running ahead over the cobbles, and a mark that fills as the surge comes */
-  if (warn) { const u = (X.t - WFLT[0]) / WFLT[1]; for (let k = 0; k < 26; k++) { const wx = (hash(k, 95) * 460 + time * (120 + hash(k, 96) * 90)) % 460, x = round(X.x0 - 20 + wx - cx), y = GY + 1 + (k % 5); if (x >= a && x < b) { R(x, y, 4 + (k % 3) * 2, 1, k % 3 ? WFLC[4] : WFLC[5]); if (k % 4 === 0) R(x + 2, y - 1, 2, 1, WFLC[5]); } }
-    if ((floor(time * 6) & 1) || u < 0.5) { const mx = W >> 1, my = 40; R(mx - 26, my, 52, 5, '#050207'); R(mx - 25, my + 1, round(50 * u), 3, u > 0.7 ? WFLC[5] : WFLC[4]); for (let k = -1; k <= 1; k++) { R(mx + k * 14 - 3, my - 7, 2, 2, WFLC[4]); R(mx + k * 14 - 1, my - 9, 2, 2, WFLC[5]); R(mx + k * 14 + 1, my - 7, 2, 2, WFLC[4]); } } }
-  if (lv > 0.01) { wWater(cx, a, b, GY - lv * WFLH, lv, 0, 0);
-    /* the head of the water where it pours out of the sluice */
-    const sx = round(X.x0 - 26 - cx); if (X.st === 2 && lv > 0.2 && sx > -40 && sx < W) for (let k = 0; k < 70; k++) { const u = hash(k, 97), fr = floor(time * 12 + k * 0.37), x = sx + round(u * 46), top = (18 + 34 * lv) * (1 - u) * (1 - u), y = round(GY - lv * WFLH - hash(k, 98 + fr) * top); R(x, y, 1 + (k & 1), 1 + ((k >> 1) & 1), hash(k, fr) < 0.35 ? WFLC[5] : WFLC[4]); } } }
+  if (warn) { const u = (X.t - ta) / tb; for (let k = 0; k < 26; k++) { const wx = (hash(k, 95) * 460 + time * (120 + hash(k, 96) * 90)) % 460, x = round(X.x0 - 20 + wx - cx), y = GY - 1 + (k % 4); if (x >= a && x < b) { R(x, y, 4 + (k % 3) * 2, 1, k % 3 ? C[4] : C[5]); if (k % 4 === 0) R(x + 2, y - 1, 2, 1, C[5]); } }
+    if ((floor(time * 6) & 1) || u < 0.5) { const mx = W >> 1, my = 40; R(mx - 26, my, 52, 5, '#050207'); R(mx - 25, my + 1, round(50 * u), 3, u > 0.7 ? C[5] : C[4]); for (let k = -1; k <= 1; k++) { R(mx + k * 14 - 3, my - 7, 2, 2, C[4]); R(mx + k * 14 - 1, my - 9, 2, 2, C[5]); R(mx + k * 14 + 1, my - 7, 2, 2, C[4]); } } }
+  if (X.st === 4) return;
+  /* what the water carries east, riding the surface */
+  for (let k = 0; k < 7; k++) { const s = F.fl.deb[k % 5], wx = X.x0 - 20 + (time * (34 + k * 9) + k * 137) % span, l = wFloodAt(X, wx); if (l < 0.5) continue; const x = round(wx - cx); if (x < -24 || x > W + 4) continue; g.drawImage(s, x - (s.width >> 1), round(GY - l * WFLH - s.height + 4 + sin(time * 3.1 + k * 2))); }
+  wWater(X, cx, a, b, 0);
+  /* lamp light lying broken on the water, spray where it breaks on the posts, and the run-off from the landings as it falls */
+  const fall = X.st === 3 || (X.st === 2 && (X.t > ta + tb + tc + td || (X.n > 0 && X.t < 1.6))), d = floor(time * 70);
+  for (const q of WPL || plats) { if (!q.fl) continue; const X1 = round(q.x - q.w / 2 - cx); if (X1 > W + 8 || X1 + q.w < -8) continue; const lxw = q.x + q.w / 2 - 11, l = wFloodAt(X, lxw), sy = round(GY - l * WFLH);
+    if (l > 0.15) for (let r = 0; r < 7 && sy + 3 + r * 2 < GY + 1; r++) R(round(lxw - cx) - 2 + round(sin(time * 5 + r * 1.3 + q.x) * 2), sy + 3 + r * 2, 5 - (r >> 1), 1, r < 3 ? '#f0e078' : '#b89c38');
+    if (l > 0.5) for (const px of [X1 + 5, X1 + q.w - 8]) for (let k = 0; k < 6; k++) { const fr = floor(time * 12 + k); R(px - 3 + round(hash(k, fr + px) * 9), sy - round(hash(k + 9, fr) * 5), 1 + (k & 1), 1, k % 3 ? C[5] : C[4]); }
+    if (fall) for (const ex of [X1 + 2, X1 + 17, X1 + q.w - 15]) { const top = round(q.y) + 10; for (let y = top; y < sy; y += 2) { const m = (y + d + ex * 3) % 10; if (m < 6) R(ex + (m < 2 ? 1 : 0), y, 1, 2, m < 2 ? C[5] : C[4]); } R(ex - 1, sy - 1, 3, 1, C[5]); } }
+  for (const lt of T.lights) { if (lt[0] < X.x0 - 30 || lt[0] > X.x1 + 10) continue; const l = wFloodAt(X, lt[0]), sy = round(GY - l * WFLH); if (l > 0.15) for (let r = 0; r < 6 && sy + 3 + r * 2 < GY + 1; r++) R(round(lt[0] - cx) - 3 + round(sin(time * 5 + r * 1.3 + lt[0]) * 2), sy + 3 + r * 2, 6 - (r >> 1), 1, r < 3 ? '#f0e078' : '#b89c38'); } }
 { const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wFlood(dt); }; wMechBack = function (cx) { b0(cx); wFloodBack(cx); if (T.key === 'fortress') wBraziers(cx); }; wMechFront = function (cx) { f0(cx); wFloodFront(cx); }; }
 /* the fortress braziers burn with the same fire as the tower, over the engine's own pale flames */
 function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4))), fr = floor(time * 11); T.lights.forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -20 || X1 > W + 20) return; g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);

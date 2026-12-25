@@ -8,281 +8,428 @@ function enmIK(ax, ay, bx, by, l1, l2, dir) {
   const a = Math.atan2(dy, dx) + dir * Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
   return [ax + cos(a) * l1, ay + sin(a) * l1, ax + dx, ay + dy];
 }
+// same pixels as line() with a w*w brush, but each straight run is one rect instead of one rect per pixel
+function enmLn(x0, y0, x1, y1, c, w) {
+  x0 = round(x0); y0 = round(y0); x1 = round(x1); y1 = round(y1); w = w || 1; g.fillStyle = WH ? '#ffffff' : PM && PM[c] || c;
+  const dx = abs(x1 - x0), dy = abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, xm = dx >= dy; let er = dx - dy, rx = x0, ry = y0;
+  for (let i = 0; i < 400; i++) {
+    const fin = x0 === x1 && y0 === y1; let nx = x0, ny = y0;
+    if (!fin) { const e2 = er * 2; if (e2 > -dy) { er -= dy; nx += sx; } if (e2 < dx) { er += dx; ny += sy; } }
+    if (fin || (xm ? ny !== y0 : nx !== x0)) { if (xm) g.fillRect(min(rx, x0), y0, abs(x0 - rx) + w, w); else g.fillRect(x0, min(ry, y0), w, abs(y0 - ry) + w); rx = nx; ry = ny; }
+    if (fin) break; x0 = nx; y0 = ny;
+  }
+}
 // outlined limb segment, centred on the line, with an optional highlight on the front edge
 function enmSeg(x0, y0, x1, y1, w, c, hi) {
-  const o = w >> 1; LN(x0 - o - 1, y0 - o - 1, x1 - o - 1, y1 - o - 1, ENM.ol, w + 2); LN(x0 - o, y0 - o, x1 - o, y1 - o, c, w);
-  if (hi) LN(x0 - o + w - 1, y0 - o, x1 - o + w - 1, y1 - o, hi, 1);
+  const o = w >> 1; enmLn(x0 - o - 1, y0 - o - 1, x1 - o - 1, y1 - o - 1, ENM.ol, w + 2); enmLn(x0 - o, y0 - o, x1 - o, y1 - o, c, w);
+  if (hi) enmLn(x0 - o + w - 1, y0 - o, x1 - o + w - 1, y1 - o, hi, 1);
+}
+// a hanging strand (hair, chain, tendril, drool): off(j) is the sideways offset of row j; equal rows merge into one rect
+function enmDangle(x, y, n, off, c, w, tip) {
+  let j0 = 0, o0 = round(off(0));
+  for (let j = 1; j <= n; j++) { const o = j < n ? round(off(j)) : 1e9; if (o !== o0) { R(x + o0, y + j0, w || 1, j - j0, c); j0 = j; o0 = o; } }
+  if (tip) R(x + round(off(n - 1)), y + n - 1, 1, 1, tip);
 }
 // cloth hanging behind a figure: columns run backwards from x0, a wave travels to the trailing edge
-function enmCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph) {
+function enmCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn) {
   for (let i = 0; i < n; i++) {
-    const a = time * 5 - i * 0.55 + ph, top = y0 + round(i * (0.8 - stream * 0.5)), hh = max(2, round(len - i * (taper + stream * 0.3) - stream * len * 0.3 + sin(a) * (0.6 + i * 0.2 * (0.5 + stream))));
-    R(x0 - i, top, 1, hh, cos(a) > 0.3 ? c1 : c0); R(x0 - i, top + hh - 1, 1, 1, hem);
-    if (i * 7 % 5 < 2) R(x0 - i, top + hh, 1, 1 + i % 3, c0);
+    const a = time * 5 - i * 0.55 + ph, top = y0 + round(i * (0.8 - stream * 0.5)), hh = max(2, round(len - i * (taper + stream * 0.3) - stream * len * 0.3 + sin(a) * (0.6 + i * 0.2 * (0.5 + stream))) - (torn && i * 5 % 7 < 3 ? torn : 0));
+    R(x0 - i, top, 1, hh, cos(a) > 0.3 ? c1 : c0); R(x0 - i, top + hh - 1, 1, 1 + (i * 7 % 5 < 2 ? 1 + i % 3 : 0), hem);
   }
   R(x0 - n, y0 + round(n * (0.8 - stream * 0.5)), 1, max(2, round(len - n * taper - stream * len * 0.3) - 3), ENM.ol);
 }
 function enmArc(cx, cy, r, a0, a1, col) { const n = max(2, round(abs(a1 - a0) * r / 3)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, w = 1 + round(2 * i / n); R(cx + cos(a) * r, cy + sin(a) * r, w, w, col); } }
+// elites: tongues of affix-coloured fire rising behind the body and a burning sigil on the ground, then a floating crown in front
+const ENM_EL = { husk: [9, -40], lancer: [2, -61], wraith: [2, -53], brute: [6, -67], boss: [1, -112] };
+function enmEliteBack(e, D) {
+  const c = AFX[e.elite || e.pack].p, n = e.elite ? 7 : 3, al = g.globalAlpha;
+  for (let i = 0; i < n; i++) { const u = (time * 1.4 + i * 0.37 + e.ph) % 1, x = round((i / (n - 1) - 0.5) * D.w * 2.4 + sin(time * 6 + i * 2) * 1.5), y = -round(u * D.h * (0.75 + (i * 7 % 3) * 0.25)); g.globalAlpha = al * (1 - u) * 0.8; R(x, y - 4, 1, 5, c); R(x + (i & 1 ? 1 : -1), y - 2, 1, 3, c); R(x, y - 6, 1, 2, '#ffffff'); }
+  if (e.elite) { g.globalAlpha = al * (0.55 + 0.35 * sin(time * 8)); const hw = D.w + 4; R(-hw, -1, hw * 2 + 1, 1, c); for (let i = -2; i <= 2; i++) R(round(i * hw / 2.4), -2 - (i & 1 ? 0 : 1), 1, 2, c); }
+  g.globalAlpha = al;
+}
+function enmEliteCrown(e) {
+  const c = AFX[e.elite].p, o = ENM_EL[e.type], x = o[0], y = o[1] + round(sin(time * 3 + e.ph) * 1.5);
+  R(x - 5, y - 1, 11, 3, ENM.ol); R(x - 4, y, 9, 1, c); R(x - 4, y - 3, 1, 3, c); R(x, y - 5, 1, 5, c); R(x + 4, y - 3, 1, 3, c); R(x - 2, y - 1, 1, 1, c); R(x + 2, y - 1, 1, 1, c); R(x, y - 6, 1, 1, '#ffffff'); R(x, y, 1, 1, '#ffffff');
+}
 
 function drawEnemy(e, raw) {
-  const D = EDEF[e.type], st = e.st, t = e.t, mov = st === 'walk' && abs(e.vx) > 4, ph = time * (e.type === 'boss' ? 5 : e.type === 'brute' ? 6 : 8) + e.ph;
-  const q = { st, t, raw, mov, ph, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: st === 'wind' ? ease(min(1, t / D.wind)) : 0, su: st === 'strike' ? min(1, t / D.st) : 0, hu: st === 'hurt' ? 1 - min(1, t / 0.32) : 0, rec: st === 'rec', ru: st === 'rec' ? min(1, t / D.rec) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [] };
+  const ty = e.type, D = EDEF[ty], st = e.st, t = e.t, a = e.atk || '', boss = ty === 'boss';
+  // the same speed-up the AI applies to wind-up and recovery, so the pose always lands on the frame the hit does
+  const fast = (boss ? [1, 1.15, 1.4][(e.phase || 1) - 1] : 1) * (e.elite === 'snabb' ? 1.6 : 1);
+  const wd = a === 'roar' ? 0.8 : a === 'pillars' ? 0.6 : D.wind / fast, sd = a === 'charge' ? 0.62 : a === 'pillars' ? 0.5 : a === 'roar' ? 0.6 : D.st;
+  const vl = clamp(e.vx * e.face / 40, -3, 3), mov = st === 'walk' && abs(e.vx) > 4, ph = (time * (boss ? 5 : ty === 'brute' ? 6 : 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp(t / wd, 0, 1) : 0;
+  const q = { st, t, a, raw, mov, ph, vl, wl, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: ease(wl), su: st === 'strike' ? clamp(t / sd, 0, 1) : 0, hu: raw ? 1 : st === 'hurt' ? 1 - min(1, t / 0.32) : 0, rec: st === 'rec', ru: st === 'rec' ? clamp(t / (D.rec / fast), 0, 1) : 0,
+    sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [] };
   let X = 0;
   if (!raw) {
     X = round(e.x - camX); if (X < -90 || X > W + 90) return; if (st === 'spawn' && e.t < 0) return;
-    const u = st === 'spawn' ? clamp(e.t / 0.7, 0, 1) : 1;
-    if (!D.fly) R(X - D.w, GY, D.w * 2, 2, 'rgba(0,0,0,0.5)');
+    const u = 1 - q.sp;
+    if (!D.fly) { const sw = round(D.w * (1 - min(0.5, max(0, GY - e.y) / 110))) + (e.elite ? 3 : 0); R(X - sw, GY, sw * 2, 2, 'rgba(0,0,0,0.5)'); }
     g.save(); g.translate(X, round(e.y)); g.scale(e.face, 1);
     if (st === 'spawn') {
-      if (D.fly) { g.globalAlpha = u; g.translate(0, round((1 - ease(u)) * -16)); }
-      else { // claw up out of a heaving mound of grave dirt
+      if (D.fly) { // condenses out of the air: motes spiral inwards while the shade fades in and sinks into place
+        for (let i = 0; i < 6; i++) { const an = time * 7 + i * 1.05, r = q.sp * 26 + 2; R(cos(an) * r, -22 + sin(an) * r * 0.8, 1, 1, i & 1 ? '#c880ff' : '#ffd0ff'); }
+        g.globalAlpha = u * u; g.translate(0, round((1 - ease(u)) * -16));
+      } else { // claw up out of a heaving mound of grave dirt, weapon first
         for (let i = 0; i < 7; i++) { const mh = round((1 - u) * (3 + 4 * abs(sin(i * 2.1 + e.ph))) + sin(time * 30 + i) * (1 - u)); if (mh > 0) R(-D.w + i * (D.w * 2 / 7), -mh, ceilW(D.w), mh, i & 1 ? '#0c0a10' : '#16121a'); }
+        for (let i = 0; i < 4; i++) { const k = (time * 2.6 + i * 0.27 + e.ph) % 1; if (k < u + 0.2) R((i - 1.5) * D.w * 0.5 + (i - 1.5) * k * 10, -round(sin(k * PI) * (10 + i * 3)) * (1 - u) - 1, 2, 2, i & 1 ? '#16121a' : '#241c22'); }
         g.beginPath(); g.rect(-80, -140, 160, 140); g.clip(); g.translate(round(sin(time * 38) * (1 - u) * 1.5), round(D.h * (1 - ease(u))));
       }
-    }
-    if (e.elite || e.pack) glow(0, -D.h / 2, D.h * 0.85, AFX[e.elite || e.pack].c, (e.elite ? 0.4 : 0.2) + 0.12 * sin(time * 8));
+    } else if (D.fly && st === 'hurt' && sin(time * 60) > 0) g.globalAlpha = 0.55;
+    if (e.elite || e.pack) { const al0 = g.globalAlpha; glow(0, -D.h / 2, D.h * (e.elite ? 1 : 0.8), AFX[e.elite || e.pack].c, (e.elite ? 0.42 : 0.2) + 0.12 * sin(time * 8)); g.globalAlpha = al0; enmEliteBack(e, D); }
   }
   WH = e.flash > 0;
-  if (e.type === 'husk') enmHusk(e, q); else if (e.type === 'lancer') enmLancer(e, q); else if (e.type === 'wraith') enmWraith(e, q); else if (e.type === 'brute') enmBrute(e, q); else enmBoss(e, q);
+  if (ty === 'husk') enmHusk(e, q); else if (ty === 'lancer') enmLancer(e, q); else if (ty === 'wraith') enmWraith(e, q); else if (ty === 'brute') enmBrute(e, q); else enmBoss(e, q);
   const fl = WH; WH = false;
-  if (!raw) { g.restore(); if (!fl && st !== 'spawn') for (const G of q.GL) glow(X + e.face * round(G[0]), round(e.y) + round(G[1]), G[2], G[3], G[4]); }
+  if (!raw) { if (e.elite && st !== 'spawn') enmEliteCrown(e); g.restore(); if (!fl && st !== 'spawn') for (const G of q.GL) glow(X + e.face * round(G[0]), round(e.y) + round(G[1]), G[2], G[3], G[4]); }
 }
 function ceilW(w) { return round(w * 2 / 7) + 1; }
 
 // ash-husk: a gaunt hunched corpse, ribcage torn open, one arm fused into a long jagged bone scythe. Three body variants.
+// slash: blade cocked overhead, whipped through. pounce: coils low with the blade trailing, springs, comes down blade first.
+const ENM_BX = new Float32Array(32), ENM_BY = new Float32Array(32);
 function enmHusk(e, q) {
-  const { ol, b0, b1, b2, f0, f1, f2, g0, g1, g2 } = ENM, { st, s, c, wu, su, hu, mov, tw } = q;
-  const v = (e.ph * 97 | 0) % 3, tall = [20, 23, 17][v], hunch = [7, 4, 10][v], bl = [24, 22, 26][v];
-  const by = round(max(0, s) * 2.5 + abs(s)), lean = 3 - wu * 5 + su * 8 - hu * 6 + q.br * 0.5, hipX = -2, hipY = -15 + by;
-  const tx = k => round(hipX - 2 + lean * k + hunch * k * k), sway = round(sin(time * 5 + e.ph) - (mov ? 1 : 0));
-  const Sx = tx(1) + 3, Sy = hipY - tall + 3, jo = 1 + round(wu * 4) + (st === 'strike' ? 4 : 0) + (tw > 0.4 ? 1 : 0);
-  const legF = (bx, sg, col, bone, lf) => { const [kx, ky, fx, fy] = enmIK(bx, hipY, bx + sg * s * 5 + (lf ? 1 : -1), -max(0, sg * c) * (lf ? 3 : 1), 8, 8.5, -1); enmSeg(bx, hipY, kx, ky, 2, col); enmSeg(kx, ky, fx, fy - 1, 2, col); if (bone) LN(kx, ky + 1, fx, fy - 2, b0, 1); R(fx - 2, fy - 2, 6, 3, ol); R(fx - 1, fy - 1, 4, 1, col); R(fx + 2, fy - 1, 2, 1, b0); };
-  // rear leg and the long rear arm with dragging knuckles
+  const { ol, b0, b1, b2, f0, f1, f2, g0, g1, g2 } = ENM, { st, a, s, c, wl, wu, su, hu, ru, mov, tw, vl } = q;
+  const v = (e.ph * 97 | 0) % 3, tall = [20, 23, 17][v], hunch = [7, 4, 9][v], bl = [18, 17, 19][v];
+  const wind = st === 'wind', strike = st === 'strike', pn = a === 'pounce', air = pn && strike, fall = air ? clamp(e.vy / 240, -1, 1) : 0;
+  let crouch = 0, lean = 3 + q.br * 0.6 - hu * 7, aa = 1.12 + s * 0.16 + tw * 0.05, jo = 1 + (tw > 0.4 ? 1 : 0), hf = 0, hup = 0, spread = 0, ram = 0;
+  if (st === 'spawn') { aa = -1.5 + 2.62 * ease(1 - q.sp); jo = 1 + round(q.sp * 4); ram = q.sp > 0.3 ? 1 : 0; hup = -2 * q.sp; }
+  else if (wind && pn) { const k = ease(min(1, wl * 2.5)); crouch = 6 * k; lean = 3 + 4 * k; aa = 1.12 + 1.55 * k + sin(time * 40) * 0.05 * wu; jo = 2 + round(wu * 3); hf = 2 * k; hup = -2 * k; spread = 3 * k; ram = 2; }
+  else if (wind) { const k = ease(min(1, wl * 3)); crouch = 2 * wu; lean = 3 - 7 * wu; aa = 1.12 - 3.65 * k - 0.4 * wu + sin(time * 45) * 0.05 * wu; jo = 1 + round(wu * 4); hup = -2 * wu; hf = -wu; ram = 1; }
+  else if (air) { const z = ease(clamp(fall * 1.4, 0, 1)); lean = 8 - 2 * z; aa = -2.75 + 3.75 * z; jo = 5; hf = 2; ram = 1; crouch = -1; }
+  else if (strike) { const z = 1 - (1 - su) * (1 - su); lean = -4 + 6 * z; aa = -2.95 + 4.25 * z; crouch = 2 * z; jo = 5; hf = 2 * z; spread = 3 * z; ram = 3; }
+  else if (q.rec) { const k = ease(ru); crouch = (pn ? 5 : 2) * (1 - k); lean = (pn ? 5 : 2) + (pn ? -2 : 1) * k; aa = 1.3 - 0.18 * k + (ru < 0.45 ? sin(time * 50) * 0.03 : 0); jo = 3 - round(k * 2); spread = 3 * (1 - k); }
+  else if (hu > 0) { aa = 1.45 + hu * 0.6; jo = 2 + round(hu * 3); hup = -hu * 2; ram = 3; }
+  const by = round(max(0, s) * 2.5 + abs(s)), hipX = -2, hipY = -15 + by + round(crouch), bre = mov ? 0 : round(q.br * 0.7);
+  const tx = k => round(hipX - 2 + lean * k + hunch * k * k), sway = round(sin(time * 5 + e.ph) - vl * 0.7);
+  const Sx = tx(1) + 2, Sy = hipY - tall + 3 - bre, gnd = air ? 99 : 0;
+  const legF = (bx, sg, col, bone, lf) => {
+    const fxT = air ? bx + (lf ? 4 : -7 + fall * 2) : bx + sg * (s * 5 + spread) + (lf ? 1 : -1), fyT = air ? hipY + (lf ? 9 : 13) + round(max(0, fall) * 3) : -max(0, sg * c) * (lf ? 3 : 1);
+    const [kx, ky, fx, fy] = enmIK(bx, hipY, fxT, fyT, 8, 8.5, -1); enmSeg(bx, hipY, kx, ky, 2, col); enmSeg(kx, ky, fx, fy - 1, 2, col); if (bone) enmLn(kx, ky + 1, fx, fy - 2, b0, 1);
+    R(fx - 2, fy - 2, 6, 3, ol); R(fx - 1, fy - 1, 4, 1, col); R(fx + 2, fy - 1, 2, 1, b0); };
+  if (air && !WH && !q.raw) for (let i = 0; i < 3; i++) R(-22 + i * 3 - round(fall * 3), hipY - 14 + i * 6 + round(fall * (i - 1) * 3), 12 - i * 2, 1, i & 1 ? 'rgba(255,90,70,0.3)' : 'rgba(215,205,180,0.28)');
+  // rear leg and the long rear arm: knuckles drag, claw forward, plant like a sprinter, or fling back
   legF(hipX - 1, -1, f0, 0, 0);
-  { const hot = st === 'wind', [ex, ey, hx, hy] = enmIK(Sx - 1, Sy + 1, hot ? Sx + 9 : Sx + 3 - s * 5, hot ? Sy + 2 - wu * 3 : -4, 10, 11, 1); enmSeg(Sx - 1, Sy + 1, ex, ey, 2, f0); enmSeg(ex, ey, hx, hy, 2, f0); for (let i = 0; i < 3; i++) LN(hx, hy, hx + i * 2 - 1 + (hot ? 2 : 0), hy + 3, b0, 1); }
+  { const tX = ram === 1 ? Sx + 9 : ram === 2 ? Sx + 7 : ram === 3 ? Sx - 7 : Sx + 3 - s * 5, tY = ram === 1 ? Sy + 3 - wu * 4 : ram === 3 ? Sy + 2 - hu * 6 : min(gnd, 0) - (ram === 2 ? 1 : 4);
+    const [ex, ey, hx, hy] = enmIK(Sx - 1, Sy + 1, tX, tY, 10, 11, ram === 3 ? -1 : 1); enmSeg(Sx - 1, Sy + 1, ex, ey, 2, f0); enmSeg(ex, ey, hx, hy, 2, f0); for (let i = 0; i < 3; i++) enmLn(hx, hy, hx + i * 2 - 1 + (ram === 1 ? 2 : 0), hy + (ram === 2 ? 1 : 3), b0, 1); }
   // torn shroud and a loop of gut swinging from the belly
   for (let i = 0; i < 4; i++) { const len = 4 + (i * 3 + v) % 3 * 2; R(hipX - 4 + i * 2, hipY, 1, len, '#1c161c'); R(hipX - 4 + i * 2 + sway, hipY + len, 1, 2, '#120e14'); }
   legF(hipX + 2, 1, f1, 1, 1);
-  // torso: knotted spine down the back, open ribs at the front
+  // torso: knotted spine down the back, open ribs at the front; the chest swells as it breathes
   for (let i = 0; i < tall; i++) {
-    const k = i / (tall - 1), y = hipY - i, w = 5 + round(4 * sin(k * 2.6)), x = tx(k);
-    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 5 === 3 ? f0 : f1); R(x + w - 1, y, 1, 1, f2);
+    const k = i / (tall - 1), y = hipY - i, w = 5 + round(4 * sin(k * 2.6) + (k > 0.45 && k < 0.85 ? max(0, q.br) * 0.8 : 0)), x = tx(k), rib = k > 0.4 && k < 0.92;
+    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 5 === 3 ? f0 : f1); if (!rib || !(i & 1)) R(x + w - 1, y, 1, 1, f2);
     if (i % 3 === 1) R(x - 1, y, 2, 1, b1);
-    if (k > 0.4 && k < 0.92) { if (v === 1) { R(x + 2, y, w - 2, 1, '#0e0408'); if (i & 1) { R(x + 2, y, 1, 1, b1); R(x + w - 1, y, 2, 1, b2); } } else { R(x + 2, y, w - 3, 1, i & 1 ? b1 : '#0e0408'); if (i & 1) R(x + w - 2, y, 1, 1, b2); } }
+    if (rib) { if (v === 1) { R(x + 2, y, w - 2, 1, '#0e0408'); if (i & 1) { R(x + 2, y, 1, 1, b1); R(x + w - 1, y, 2, 1, b2); } } else { R(x + 2, y, w - 3, 1, i & 1 ? b1 : '#0e0408'); if (i & 1) R(x + w - 2, y, 1, 1, b2); } }
     else if (k > 0.08 && k <= 0.4) R(x + w - 2, y, 2, 1, i & 1 ? g1 : g0);
   }
-  { const hk = 0.66, px = tx(hk) + 4, py = hipY - round(hk * (tall - 1)), beat = sin(time * 7 + e.ph) > 0.2; R(px, py, 2 + (beat ? 1 : 0), 2, beat ? g2 : g1); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7, 'rgba(255,40,40,0.9)', 0.35]);
-    const gx = tx(0.2) + 5; LN(gx, hipY - 3, gx + 1 + sway, hipY + 3, g1, 1); R(gx + 1 + sway, hipY + 4, 1, 2, g2); }
-  // scythe arm: drags its point along the ground, cocks back overhead, then whips through
-  const aa = st === 'wind' ? -2.4 - wu * 0.5 + sin(time * 45) * 0.05 * wu : st === 'strike' ? -2.9 + ease(su) * 4 : q.rec ? 1.25 : st === 'hurt' ? 1.5 + hu * 0.5 : 1.12 + s * 0.16 + tw * 0.05;
-  const ex = Sx + cos(aa + 0.4) * 8, ey = Sy + sin(aa + 0.4) * 8;
-  if (st === 'strike' && !WH && !q.raw) { enmArc(Sx, Sy, bl + 3, aa - 1.3, aa - 0.1, 'rgba(215,205,180,0.45)'); enmArc(Sx, Sy, bl - 4, aa - 0.9, aa - 0.1, 'rgba(160,30,40,0.4)'); }
+  { const hk = 0.66, px = tx(hk) + 4, py = hipY - round(hk * (tall - 1)), beat = sin(time * (wind ? 18 : 7) + e.ph) > 0.2; R(px, py, 2 + (beat ? 1 : 0), 2, beat ? g2 : g1); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7 + (wind ? 4 : 0), 'rgba(255,40,40,0.9)', 0.35 + (wind ? 0.25 * wu : 0)]);
+    const gx = tx(0.2) + 5; enmLn(gx, hipY - 3, gx + 1 + sway, hipY + 3, g1, 1); R(gx + 1 + sway, hipY + 4, 1, 2, g2); }
+  // scythe arm: drags its point along the ground, cocks back, whips through. The blade never sinks below the ground line.
+  const ex = Sx + cos(aa + 0.4) * 6, ey = Sy + sin(aa + 0.4) * 6;
+  if ((strike && (!air || fall > 0)) && !WH && !q.raw) { enmArc(Sx, Sy, bl + 2, aa - 1.3, aa - 0.1, 'rgba(215,205,180,0.45)'); enmArc(Sx, Sy, bl - 4, aa - 0.9, aa - 0.1, 'rgba(160,30,40,0.4)'); }
   enmSeg(Sx, Sy, ex, ey, 3, f1, f2); R(Sx - 2, Sy - 2, 4, 4, ol); R(Sx - 1, Sy - 1, 2, 2, b1);
-  let px = ex, py = ey, tipX = ex, tipY = ey;
-  for (let pass = 0; pass < 2; pass++) { px = ex; py = ey; for (let k = 0; k < bl; k++) { const a2 = aa + 0.25 - k * 0.035, wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; px += cos(a2); py = min(py + sin(a2), -1);
-    if (!pass) R(px - 1, py - 1, wd + 2, wd + 2, ol);
-    else { R(px, py, wd, wd, k % 4 === 3 ? b0 : b1); R(px, py, 1, 1, k > bl * 0.6 && k % 3 ? g1 : b2); if (k % 6 === 4 && k < bl - 4) R(px + sin(a2) * 3, py - cos(a2) * 3, 1, 1, b2); } } }
-  tipX = px; tipY = py;
-  { const dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -1) R(tipX, tipY + 2 + dr, 1, 2, g1); if (mov && tipY >= -2 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, b1); }
-  // neck and head (snaps on a twitch, whips back when hurt)
-  const hx = tx(1) + 9 + round(tw * 2 - hu * 4 + su * 2), hy = hipY - tall + (hunch > 6 ? 5 : 2) + round(abs(tw) + wu * -2);
-  LN(Sx, Sy - 1, hx + 1, hy + 3, ol, 4); LN(Sx + 1, Sy, hx + 2, hy + 4, f1, 2); R((Sx + hx) / 2 + 1, (Sy + hy) / 2 + 1, 1, 1, b1);
+  { let px = ex, py = ey; for (let k = 0; k < bl; k++) { const a2 = aa + 0.3 - k * 0.062, wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; px += cos(a2); py = min(py + sin(a2), gnd - wd - 1); ENM_BX[k] = px; ENM_BY[k] = py; }
+    for (let k = 0; k < bl; k += 2) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; R(ENM_BX[k] - 1, ENM_BY[k] - 1, wd + 3, wd + 2, ol); }
+    for (let k = 0; k < bl; k++) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1, x = ENM_BX[k], y = ENM_BY[k]; R(x, y, wd, wd, k % 4 === 3 ? b0 : b1); if (k & 1) R(x, y, 1, 1, k > bl * 0.6 ? g1 : b2); if (k % 6 === 4 && k < bl - 4) { const a2 = aa + 0.3 - k * 0.062; R(x + sin(a2) * 3, min(gnd - 1, y - cos(a2) * 3), 1, 1, b2); } }
+    const tipX = ENM_BX[bl - 1], tipY = ENM_BY[bl - 1], dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -4) R(tipX, tipY + 2 + dr, 1, 2, g1); if (mov && tipY >= -3 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, b1);
+    if (wind && sin(time * 30) > 0 && wl > 0.5) { R(tipX - 1, tipY, 3, 1, '#ffffff'); R(tipX, tipY - 1, 1, 3, '#ffffff'); } }
+  // neck and head (snaps on a twitch, rears before a blow, whips back when hurt)
+  const hx = tx(1) + 9 + round(tw * 2 - hu * 5 + hf), hy = hipY - tall + (hunch > 6 ? 5 : 2) + round(abs(tw) + hup) - bre, lag = round(vl * 0.7 + hu * 2);
+  enmLn(Sx, Sy - 1, hx + 1, hy + 3, ol, 4); enmLn(Sx + 1, Sy, hx + 2, hy + 4, f1, 2); R((Sx + hx) / 2 + 1, (Sy + hy) / 2 + 1, 1, 1, b1);
+  if (wind && pn && !q.raw) q.GL.push([hx + 3, hy + 2, 6 + wu * 7, 'rgba(255,60,40,0.9)', 0.3 + 0.4 * wu]);
   if (v === 0) { // eyeless skull, jaw hanging by a strand, long teeth
-    R(hx - 1, hy - 1, 8, 5, ol); R(hx, hy, 6, 3, b0); R(hx + 1, hy, 4, 1, b1); R(hx + 5, hy + 1, 1, 1, b1); R(hx + 2, hy + 1, 1, 1, '#040306'); if (sin(time * 3 + e.ph) > 0.3) R(hx + 2, hy + 1, 1, 1, g2);
-    R(hx, hy + 3, 2, jo + 1, g0); LN(hx - 1, hy + 3, hx + 5, hy + 5 + jo, ol, 2); LN(hx, hy + 3, hx + 5, hy + 4 + jo, b0, 1);
+    R(hx - 1, hy - 1, 8, 5, ol); R(hx, hy, 6, 3, b0); R(hx + 1, hy, 4, 1, b1); R(hx + 5, hy + 1, 1, 1, b1); R(hx + 2, hy + 1, 1, 1, wind || sin(time * 3 + e.ph) > 0.3 ? g2 : '#040306');
+    R(hx, hy + 3, 2, jo + 1, g0); enmLn(hx - 1, hy + 3, hx + 5, hy + 5 + jo, ol, 2); enmLn(hx, hy + 3, hx + 5, hy + 4 + jo, b0, 1);
     R(hx + 3, hy + 3, 1, 2, b2); R(hx + 5, hy + 3, 1, 3, b2); R(hx + 3, hy + 2 + round(jo * 0.6), 1, 2, b2); R(hx + 5, hy + 2 + jo, 1, 2, b2); R(hx + 1, hy + 4 + round(jo * 0.3), 1, 3 + (sin(time * 5 + e.ph) > 0 ? 1 : 0), g1);
-    R(hx - 2, hy + 1, 1, 5, '#1c161c'); R(hx - 3, hy + 2, 1, 6 + sway, '#120e14');
+    R(hx - 2, hy + 1, 1, 5, '#1c161c'); R(hx - 3 - lag, hy + 2, 1, 6 + sway, '#120e14'); R(hx - 4 - lag * 2, hy + 4, 1, 3, '#1c161c');
   } else if (v === 1) { // skull cloven in two, the halves gaping around wet meat
     const sp = round(jo * 0.4); R(hx - 2 - sp, hy - 1, 5, 7, ol); R(hx + 2, hy - 2, 5 + sp, 7, ol);
     R(hx - 1 - sp, hy, 3, 5, b0); R(hx - 1 - sp, hy, 2, 1, b1); R(hx + 3 + sp, hy - 1, 3, 5, b0); R(hx + 4 + sp, hy - 1, 2, 1, b1); R(hx + 5 + sp, hy, 1, 3, b1);
-    R(hx + 2 - sp, hy, 1 + sp * 2, 5, g0); R(hx + 2, hy + 1, 1, 3, sin(time * 7 + e.ph) > 0 ? g2 : g1); R(hx + 2 - sp, hy + 1, 1, 1, b2); R(hx + 2 + sp, hy + 3, 1, 1, b2); R(hx + 2 - sp, hy + 4, 1, 1, b2);
-    LN(hx - sp, hy + 5, hx - 1 - sp, hy + 8 + sp, b1, 1); LN(hx + 4 + sp, hy + 4, hx + 6 + sp, hy + 8 + sp, b1, 1); R(hx + 2, hy + 5, 1, 3 + sp, g1); R(hx + 4 + sp, hy + 1, 1, 1, '#040306');
+    R(hx + 2 - sp, hy, 1 + sp * 2, 5, g0); R(hx + 2, hy + 1, 1, 3, wind || sin(time * 7 + e.ph) > 0 ? g2 : g1); R(hx + 2 - sp, hy + 1, 1, 1, b2); R(hx + 2 + sp, hy + 3, 1, 1, b2); R(hx + 2 - sp, hy + 4, 1, 1, b2);
+    enmLn(hx - sp, hy + 5, hx - 1 - sp - lag, hy + 8 + sp, b1, 1); enmLn(hx + 4 + sp, hy + 4, hx + 6 + sp - lag, hy + 8 + sp, b1, 1); R(hx + 2, hy + 5, 1, 3 + sp, g1); R(hx + 4 + sp, hy + 1, 1, 1, '#040306');
   } else { // head bound in a rotten shroud, only a vertical row of teeth showing
     const ow = 2 + (jo > 3 ? 1 : 0); R(hx - 1, hy - 1, 8, 8, ol); R(hx, hy, 6, 6, '#272126'); R(hx + 1, hy, 4, 1, '#463d42'); R(hx, hy + 2, 6, 1, '#191418'); R(hx + 1, hy + 4, 5, 1, '#191418'); R(hx + 5, hy + 1, 1, 4, '#463d42');
-    R(hx + 6 - ow, hy + 1, ow, 5, '#0a0306'); for (let i = 0; i < 5; i++) R(hx + 5 - (i & 1) * (ow - 1), hy + 1 + i, 1, 1, b2); R(hx + 3, hy + 6, 1, 2, g1); R(hx + 5, hy + 6, 1, 1 + (sin(time * 4 + e.ph) > 0 ? 1 : 0), g1);
-    R(hx - 2, hy + 1, 2, 1, '#272126'); R(hx - 3 + sway, hy + 2, 1, 5, '#191418'); R(hx - 1, hy + 6, 1, 4 - sway, '#191418');
+    R(hx + 6 - ow, hy + 1, ow, 5, wind ? g0 : '#0a0306'); for (let i = 0; i < 5; i++) R(hx + 5 - (i & 1) * (ow - 1), hy + 1 + i, 1, 1, b2); R(hx + 3, hy + 6, 1, 2, g1); R(hx + 5, hy + 6, 1, 1 + (sin(time * 4 + e.ph) > 0 ? 1 : 0), g1);
+    R(hx - 2, hy + 1, 2, 1, '#272126'); R(hx - 3 + sway - lag, hy + 2, 1, 5, '#191418'); R(hx - 1 - lag, hy + 6, 1, max(1, 4 - sway), '#191418');
   }
 }
 
 // bone lancer: a tall skeletal man-at-arms in rusted plate, narrow visored helm, tower shield, barbed spear
+// thrust: shield swings aside, the spear is drawn back level and stabbed. throw: the spear goes up over the shoulder, point high, and is hurled; a fresh one is pulled from the back.
 function enmLancer(e, q) {
-  const { ol, b0, b1, b2, g1, s0, s1, s2, s3 } = ENM, { st, s, c, wu, su, hu, mov } = q, rim = T.rim;
-  const by = round(abs(s) * 1.4), lean = 1 - wu * 4 + su * 7 - hu * 5, hipY = -17 + by, L = round(lean);
-  enmCloth(-3 + L, -35 + by, 7, 25, mov ? 0.5 : 0.1, '#120a10', '#22101a', '#4a1018', 1.7, e.ph);
-  const leg = (bx, sg, dark) => { const [kx, ky, fx, fy] = enmIK(bx, hipY, bx + sg * s * 5, -max(0, sg * c) * 3, 9, 9, -1); enmSeg(bx, hipY, kx, ky, 3, dark ? s0 : s1); enmSeg(kx, ky, fx, fy - 2, 3, dark ? s0 : s1, dark ? s2 : s3); R(kx - 2, ky - 2, 4, 4, ol); R(kx - 1, ky - 1, 2, 2, dark ? s1 : s2); R(fx - 2, fy - 3, 7, 4, ol); R(fx - 1, fy - 2, 5, 2, dark ? s0 : s1); R(fx + 3, fy - 2, 1, 1, s3); };
+  const { ol, b0, b1, b2, g1, s0, s1, s2, s3 } = ENM, { st, a, s, c, wl, wu, su, hu, ru, mov, vl } = q, rim = T.rim;
+  const wind = st === 'wind', strike = st === 'strike', th = a === 'throw';
+  let lean = 1 - hu * 5, sh = 0, off = s * 1.5, sa = -0.09, gx = 5, gy = -25, has = 1, spread = 0, shx = 0;
+  if (st === 'spawn') { sa = -0.09 - 1.3 * q.sp; gy = -25 - 6 * q.sp; }
+  else if (wind && th) { const k = ease(min(1, wl * 2.2)); lean = 1 - 6 * k; sa = -0.09 - 0.5 * k; gx = 5 - 10 * k + sin(time * 50) * wu * 0.6; gy = -25 - 14 * k; spread = 2 * k; shx = 2 * k; }
+  else if (wind) { lean = 1 - 4 * wu; off = -12 * wu + sin(time * 50) * wu; sh = wu; spread = 2 * wu; }
+  else if (strike && th) { const k = min(1, su / 0.4), z = ease(k); has = su < 0.4; lean = -5 + 12 * z; sa = -0.59 + 0.35 * z; gx = -5 + 17 * z; gy = -39 + 6 * z + (su > 0.4 ? (su - 0.4) * 14 : 0); spread = 4 * z; shx = 2 - 4 * z; }
+  else if (strike) { const z = min(1, su * 2.5); lean = -3 + 9 * z; off = -12 + 26 * z; sh = 1; spread = 4 * z; }
+  else if (q.rec && th) { // reaches over the shoulder and draws the next spear
+    if (ru < 0.45) { const k = ease(ru / 0.45); has = 0; lean = 7 - 7 * k; gx = 12 - 17 * k; gy = -25 - 16 * k; spread = 4 * (1 - k); }
+    else { const k = ease((ru - 0.45) / 0.55); lean = k; sa = -1.35 + 1.26 * k; gx = -5 + 10 * k; gy = -41 + 16 * k; off = -6 * (1 - k); } }
+  else if (q.rec) { const k = ease(min(1, ru * 1.4)); off = 14 * (1 - k); lean = 1 + 5 * (1 - ease(ru)); sh = 1 - ease(ru); spread = 4 * (1 - k); }
+  const by = round(abs(s) * 1.4 + spread * 0.5) + (mov ? 0 : round(q.br * 0.6 + 0.5)), hipY = -17 + by, L = round(lean);
+  enmCloth(-3 + L, -35 + by, 7, 25, clamp(0.1 + abs(vl) * 0.25 + (strike ? 0.5 : 0), 0, 0.9), '#120a10', '#22101a', '#4a1018', 1.7, e.ph);
+  // spare spears slung across the back
+  enmLn(-7 + L, -22 + by, -11 + L, -50 + by, '#2a2018', 1); enmLn(-5 + L, -24 + by, -7 + L, -52 + by, '#33261c', 1); R(-12 + L, -53 + by, 2, 3, '#8d90a0'); R(-8 + L, -55 + by, 2, 3, '#b9bcc8');
+  const leg = (bx, sg, dark) => { const [kx, ky, fx, fy] = enmIK(bx, hipY, bx + sg * (s * 5 + spread), -max(0, sg * c) * 3, 9, 9, -1); enmSeg(bx, hipY, kx, ky, 3, dark ? s0 : s1); enmSeg(kx, ky, fx, fy - 2, 3, dark ? s0 : s1, dark ? s2 : s3); R(kx - 2, ky - 2, 4, 4, ol); R(kx - 1, ky - 1, 2, 2, dark ? s1 : s2); R(fx - 2, fy - 3, 7, 4, ol); R(fx - 1, fy - 2, 5, 2, dark ? s0 : s1); R(fx + 3, fy - 2, 1, 1, s3); };
   leg(-2, -1, 1); leg(1, 1, 0);
-  { const x = -4 + round(lean * 0.3); for (let y = -21; y <= -15; y++) { R(x - 1, y + by, 10, 1, ol); R(x, y + by, 8, 1, y & 1 ? s1 : s0); R(x + 6 - (y & 1) * 3, y + by, 1, 1, s2); } for (let i = 0; i < 4; i++) R(x + i * 2 + (i & 1), -14 + by, 1, 1 + i * 3 % 3, s0); }
+  { const x = -4 + round(lean * 0.3); R(x - 1, -21 + by, 10, 7, ol); for (let y = -21; y <= -15; y++) { R(x, y + by, 8, 1, y & 1 ? s1 : s0); R(x + 6 - (y & 1) * 3, y + by, 1, 1, s2); } for (let i = 0; i < 4; i++) R(x + i * 2 + (i & 1), -14 + by, 1, 1 + i * 3 % 3, s0); }
   for (let i = 0; i < 14; i++) { const k = i / 13, y = -22 - i + by, w = 7 + round(k * 2), x = -4 + round(lean * k);
     R(x - 1, y, w + 2, 1, ol);
     if (k < 0.5) { R(x, y, w, 1, '#0e080c'); R(x + 1, y, 2, 1, i & 1 ? b1 : b0); if (i & 1) { R(x + 3, y, w - 3, 1, b1); R(x + w - 1, y, 1, 1, b2); } }
-    else { R(x, y, w, 1, i === 10 ? s0 : s1); R(x + w - 2, y, 2, 1, s2); R(x + w - 1, y, 1, 1, i % 3 ? s2 : s3); R(x, y, 1, 1, rim); } }
-  for (let j = 0; j < 10; j++) R(2 + round(lean * (1 - j / 13) + sin(time * 4 + j * 0.5 + e.ph) * j / 9), -34 + by + j, 2, 1, j % 4 === 3 ? '#2a0a10' : '#4a1018');
-  R(L - 6, -38 + by, 8, 5, ol); R(L - 5, -37 + by, 6, 3, s2); R(L - 5, -37 + by, 6, 1, s3); R(L - 5, -35 + by, 6, 1, s1); LN(L - 4, -38 + by, L - 6, -42 + by, s2, 1);
-  // helm: a narrow barbute with one slit, a single cold glint, the jaw hanging loose beneath
-  const hx = L - round(hu * 2), hy = -46 + by + (q.tw > 0.5 ? 1 : 0);
-  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(hx, hy, 1, 8, s0); R(hx + 4, hy + 1, 1, 6, s2); R(hx + 1, hy, 3, 1, s3); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206');
-  R(hx + 1, hy + 8, 4, 1, b0); R(hx + 2, hy + 9, 1, 1, b2); R(hx + 4, hy + 9, 1, 1, b2);
-  LN(hx, hy - 3, hx - 4, hy - 5, ol, 3); LN(hx + 1, hy - 2, hx - 3, hy - 4, b1, 2); LN(hx - 3, hy - 4, hx - 5, hy - 7, b1, 1); R(hx - 5, hy - 8, 1, 1, b2); R(hx + 3, hy - 3, 1, 2, b0);
-  if (!q.raw) q.GL.push([hx + 3, hy + 3, 6, 'rgba(255,80,50,0.9)', 0.4]);
-  // shield swings aside as the spear is drawn back
-  { const sh = st === 'wind' ? wu : st === 'strike' ? 1 : 0, sx = 6 + L - round(sh * 7), sy = -38 + by + round(sh * 3);
-    for (let y = 0; y < 24; y++) { const w = y < 3 ? 6 + y : y > 17 ? max(1, 9 - floor((y - 17) * 1.5)) : 9, x = sx + ((9 - w) >> 1); R(x - 1, sy + y, w + 2, 1, ol); R(x, sy + y, w, 1, y % 8 === 5 ? s0 : s1); R(x + w - 1, sy + y, 1, 1, s3); R(x, sy + y, 1, 1, s0); }
-    R(sx + 4, sy + 4, 1, 13, '#5a121c'); R(sx + 2, sy + 8, 5, 1, '#5a121c'); LN(sx + 2, sy + 3, sx + 6, sy + 15, '#0c0a12', 1); R(sx + 1, sy + 2, 1, 1, s3); R(sx + 7, sy + 2, 1, 1, s3); R(sx + 9, sy + 10, 2, 1, s3);
-    for (let j = 0; j < 4; j++) R(sx + 4 + round(sin(time * 5 + j + e.ph) * j * 0.4), sy + 24 + j * 2, 1, 2, j & 1 ? s3 : s2); }
-  // spear: slow shaking draw, instant thrust, slow recovery
-  const off = st === 'wind' ? -13 * wu + sin(time * 50) * wu : st === 'strike' ? -13 + 33 * min(1, su * 2.5) : q.rec ? 20 * (1 - ease(min(1, q.ru * 1.4))) : s * 1.5, hy2 = -26 + by;
-  if (st === 'strike' && !WH && !q.raw) { R(off - 2, hy2 - 3, 44, 1, 'rgba(230,234,244,0.55)'); R(off - 14, hy2 - 2, 50, 1, 'rgba(230,234,244,0.25)'); R(off - 8, hy2 - 4, 40, 1, 'rgba(230,234,244,0.2)'); }
-  LN(-10 + off, hy2 + 2, 34 + off, hy2 - 2, '#33261c', 1); R(-11 + off, hy2 + 1, 2, 2, s2); R(33 + off, hy2 - 4, 9, 4, ol); R(41 + off, hy2 - 3, 5, 2, ol); R(34 + off, hy2 - 3, 7, 2, '#8d90a0'); R(34 + off, hy2 - 3, 7, 1, '#b9bcc8'); R(41 + off, hy2 - 3, 3, 1, '#b9bcc8'); R(44 + off, hy2 - 3, 2, 1, '#e6eaf4'); R(34 + off, hy2 - 5, 2, 1, s3); R(34 + off, hy2, 2, 1, s3); R(39 + off, hy2 - 2, 4, 1, g1); R(31 + off, hy2 - 2, 2, 3 + (sin(time * 6 + e.ph) > 0 ? 1 : 0), '#4a1018');
-  if (st === 'wind' && sin(time * 30) > 0) { R(44 + off, hy2 - 5, 2, 4, '#ffffff'); R(43 + off, hy2 - 4, 4, 2, '#ffffff'); if (!q.raw) q.GL.push([45 + off, hy2 - 3, 10, 'rgba(255,255,255,0.9)', 0.5 * wu]); }
-  { const [ex, ey, gx, gy] = enmIK(L + 1, -33 + by, 5 + off, hy2 + 1, 7, 8, 1); enmSeg(L + 1, -33 + by, ex, ey, 2, b0); enmSeg(ex, ey, gx, gy, 2, b1); R(gx - 2, gy - 2, 5, 5, ol); R(gx - 1, gy - 1, 3, 3, s2); R(gx - 1, gy - 1, 3, 1, s3); }
+    else { R(x, y, w, 1, i === 10 ? s0 : s1); R(x + w - 2, y, 2, 1, i % 3 ? s2 : s3); R(x, y, 1, 1, rim); } }
+  enmDangle(2, -34 + by, 10, j => lean * (1 - j / 13) + sin(time * 4 + j * 0.5 + e.ph) * j / 9 - vl * j * 0.25, '#4a1018', 2);
+  R(L - 6, -38 + by, 8, 5, ol); R(L - 5, -37 + by, 6, 3, s2); R(L - 5, -37 + by, 6, 1, s3); R(L - 5, -35 + by, 6, 1, s1); enmLn(L - 4, -38 + by, L - 6, -42 + by, s2, 1);
+  // helm: a narrow barbute with one slit, a single cold glint, the jaw hanging loose beneath, a bone crest that trails
+  const hx = L - round(hu * 3) + (strike ? 1 : 0), hy = -46 + by + (q.tw > 0.5 ? 1 : 0) + round(hu), cl = round(vl * 0.8 + hu * 2);
+  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(hx, hy, 1, 8, s0); R(hx + 4, hy + 1, 1, 6, s2); R(hx + 1, hy, 3, 1, s3); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, wind ? '#ffb04a' : '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206');
+  R(hx + 1, hy + 8 + (wind || strike ? 1 : 0), 4, 1, b0); R(hx + 2, hy + 9, 1, 1, b2); R(hx + 4, hy + 9, 1, 1, b2);
+  enmLn(hx, hy - 3, hx - 4 - cl, hy - 5, ol, 3); enmLn(hx + 1, hy - 2, hx - 3 - cl, hy - 4, b1, 2); enmLn(hx - 3 - cl, hy - 4, hx - 5 - cl * 2, hy - 7 + abs(cl), b1, 1); R(hx - 5 - cl * 2, hy - 8 + abs(cl), 1, 1, b2); R(hx + 3, hy - 3, 1, 2, b0);
+  if (!q.raw) q.GL.push([hx + 3, hy + 3, 6 + wu * 4, 'rgba(255,80,50,0.9)', 0.4 + 0.3 * wu]);
+  // tower shield: swings aside for a thrust, braces forward for a throw, jolts when struck
+  { const sx = 6 + L - round(sh * 7) + round(shx) - round(hu * 2), sy = -38 + by + round(sh * 3 - hu * 2 - s * 0.8);
+    R(sx - 1, sy + 3, 11, 15, ol); R(sx, sy + 3, 9, 15, s1); R(sx, sy + 3, 1, 15, s0); R(sx + 8, sy + 3, 1, 15, s3); R(sx + 1, sy + 5, 7, 1, s0); R(sx + 1, sy + 13, 7, 1, s0);
+    for (let y = 0; y < 24; y++) { if (y === 3) y = 18; const w = y < 3 ? 6 + y : max(1, 9 - floor((y - 17) * 1.5)), x = sx + ((9 - w) >> 1); R(x - 1, sy + y, w + 2, 1, ol); R(x, sy + y, w, 1, s1); R(x + w - 1, sy + y, 1, 1, s3); }
+    R(sx + 4, sy + 4, 1, 13, '#5a121c'); R(sx + 2, sy + 8, 5, 1, '#5a121c'); enmLn(sx + 2, sy + 3, sx + 6, sy + 15, '#0c0a12', 1); R(sx + 1, sy + 2, 1, 1, s3); R(sx + 7, sy + 2, 1, 1, s3); R(sx + 9, sy + 10, 2, 1, s3);
+    enmDangle(sx + 4, sy + 24, 8, j => sin(time * 5 + j * 0.5 + e.ph) * j * 0.2 - vl * j * 0.2, s2, 1, s3); }
+  // spear
+  const ua = cos(sa), va = sin(sa), hX = gx + off * ua, hY = gy + by + off * va + 1;
+  if (has) {
+    const tX = hX + ua * 41, tY = hY + va * 41 - 3;
+    if (strike && !WH && !q.raw) { if (th) enmArc(L + 1, -33 + by, 30, sa - 1.1, sa - 0.1, 'rgba(230,234,244,0.4)'); else { R(hX - 7, hY - 3, 44, 1, 'rgba(230,234,244,0.55)'); R(hX - 19, hY - 2, 50, 1, 'rgba(230,234,244,0.25)'); R(hX - 13, hY - 4, 40, 1, 'rgba(230,234,244,0.2)'); } }
+    enmLn(hX - ua * 15, hY - va * 15 + 1, hX + ua * 29, hY + va * 29 - 2, '#33261c', 1); R(hX - ua * 16, hY - va * 16, 2, 2, s2);
+    if (abs(va) < 0.2) { const o = hX - 5, y = hY - 1; R(33 + o, y - 4, 9, 4, ol); R(41 + o, y - 3, 5, 2, ol); R(34 + o, y - 3, 7, 2, '#8d90a0'); R(34 + o, y - 3, 7, 1, '#b9bcc8'); R(41 + o, y - 3, 3, 1, '#b9bcc8'); R(44 + o, y - 3, 2, 1, '#e6eaf4'); R(34 + o, y - 5, 2, 1, s3); R(34 + o, y, 2, 1, s3); R(39 + o, y - 2, 4, 1, g1); }
+    else { const bx = hX + ua * 29, by2 = hY + va * 29 - 3; enmLn(bx - 1, by2 - 1, bx + ua * 10 - 1, by2 + va * 10 - 1, ol, 4); enmLn(bx, by2, bx + ua * 8, by2 + va * 8, '#8d90a0', 2); enmLn(bx + ua * 8, by2 + va * 8, tX, tY, '#e6eaf4', 1); R(bx - va * 2, by2 + ua * 2, 2, 1, s3); }
+    enmDangle(hX + ua * 27 - 1, hY + va * 27 - 1, 4, j => -vl * j * 0.4 + (sin(time * 6 + e.ph) > 0 && j > 2 ? 1 : 0), '#4a1018', 2);
+    if (wind && sin(time * 30) > 0) { R(tX - 1, tY - 2, 2, 4, '#ffffff'); R(tX - 2, tY - 1, 4, 2, '#ffffff'); if (!q.raw) q.GL.push([tX, tY, 10, 'rgba(255,255,255,0.9)', 0.5 * wu]); }
+  } else if (strike && !WH && !q.raw) { const n = round(22 * (1 - su)); if (n > 0) { R(hX + 4, hY - 5, n, 1, 'rgba(230,234,244,0.5)'); R(hX + 2, hY - 3, n + 6, 1, 'rgba(230,234,244,0.25)'); } }
+  { const [ex, ey, ax, ay] = enmIK(L + 1, -33 + by, hX, hY, 7, 8, 1); enmSeg(L + 1, -33 + by, ex, ey, 2, b0); enmSeg(ex, ey, ax, ay, 2, b1); R(ax - 2, ay - 2, 5, 5, ol); R(ax - 1, ay - 1, 3, 3, s2); R(ax - 1, ay - 1, 3, 1, s3); }
 }
 
 // thorn shade: an empty hood crowned with thorns, a rib cage with a cold heart, robe shredded into streaming tendrils
+// bolt: one hand gathers a single mote. volley: both arms open and three motes kindle in a fan, then both hands are thrown forward.
 function enmWraith(e, q) {
-  const { b0, b1, b2 } = ENM, { st, wu, su, hu, mov } = q, rim = T.rim, hot = st === 'wind' || st === 'strike', drift = mov ? 5 : 1.5, rc = st === 'strike' ? -2 : 0;
-  const ox = k => round(sin(time * 2.6 + k * 4 + e.ph) * 2.5 * k - k * k * drift) + rc - round(hu * 4 * (1 - k));
-  const eyec = hot ? '#ff9aff' : '#b47aff';
-  for (let j = 0; j < 7; j++) R(ox(1) - 1 + round(sin(time * 3 + j * 0.7 + e.ph) * j * 0.5 - j * drift * 0.2), -7 + j * 2, j < 5 ? 2 : 1, 1, j & 1 ? b1 : b0);
-  if (hot) { const [ex, ey, ax, ay] = enmIK(ox(0.3) + 1, -24, 9, -20 - wu * 7, 8, 8, 1); LN(ox(0.3) + 1, -24, ex, ey, b0, 1); LN(ex, ey, ax, ay, b0, 1); for (let i = -1; i <= 1; i++) LN(ax, ay, ax + 4, ay + i * 3 - 1, b0, 1); }
-  for (const [x0, y0, x1, y1] of [[-3, -36, -7, -42], [0, -38, -2, -46], [3, -38, 4, -45], [6, -36, 9, -41], [-5, -34, -10, -35]]) { const sw = round(sin(time * 2 + x0 + e.ph)), o = ox(0.05); LN(x0 + o, y0, x1 + o + sw, y1, '#3a2f52', 1); R(x1 + o + sw, y1, 1, 1, '#8a7ab8'); R((x0 + x1) / 2 + o + 1, (y0 + y1) / 2, 1, 1, '#3a2f52'); }
-  for (let i = 0; i < 6; i++) { const bx = -8 + i * 3 + ox(0.68), Ln = 8 + (i * 5 % 4) * 3 + round(sin(time * 2.5 + i * 1.9 + e.ph) * 2);
-    for (let j = 0; j < Ln; j++) R(bx + round(sin(time * 4 + j * 0.45 + i * 1.3 + e.ph) * j * 0.22 - j * drift * 0.12), -8 + j, j < Ln * 0.5 ? 2 : 1, 1, j === Ln - 1 ? '#4a3c74' : i & 1 ? '#141020' : '#1e1830'); }
-  for (let y = -38; y <= -8; y++) { const k = (y + 38) / 44, hood = y < -28, w = hood ? 5 + round((y + 38) * 0.75) : 12 + round(k * 4 + sin(time * 5 + y * 0.5 + e.ph) * 1.5 * k), x0 = round(-w / 2) + ox(k) + (hood ? 1 : 0);
-    R(x0, y, w, 1, '#141020'); R(x0 + w - 2, y, 2, 1, '#2e2648'); R(x0 + w - 1, y, 1, 1, y % 3 ? '#4a3c74' : '#2e2648'); R(x0, y, 1, 1, rim);
-    if (y > -26) { R(x0 + 3 + round(sin(time * 3 + y * 0.3 + e.ph) * 1.5), y, 2, 1, '#0a0812'); R(x0 + w - 6, y, 1, 1, '#1e1830'); } }
-  R(ox(0) - 3, -39, 4, 1, '#141020'); R(ox(0) - 5, -38, 3, 1, '#141020'); R(ox(0) - 6, -37, 2, 1, rim);
-  { const cx0 = ox(0.4), beat = 0.5 + 0.5 * sin(time * (hot ? 16 : 5) + e.ph);
-    for (let i = 0; i < 10; i++) { const wd = i < 1 || i > 8 ? 3 : i < 3 || i > 6 ? 5 : 6, xx = cx0 + 1 + ((6 - wd) >> 1); R(xx, -25 + i, wd, 1, '#040308'); if (i & 1) { R(xx, -25 + i, wd - 1, 1, b0); R(xx + wd - 2, -25 + i, 1, 1, b1); } else R(xx, -25 + i, 1, 1, b0); }
-    R(cx0 + 3, -22, 2, 3, hot ? '#ff9aff' : beat > 0.5 ? '#9a5ae0' : '#5a2e96'); R(cx0 + 2, -15, 1, 2, '#141020'); R(cx0 + 5, -15, 1, 3, '#141020');
-    if (!q.raw) q.GL.push([cx0 + 4, -21, 9 + (hot ? 4 : 0), 'rgba(170,90,255,0.9)', 0.25 + 0.25 * beat]); }
-  { const fx = ox(0.15) + 2, jd = hot ? 2 + round(wu * 2) : sin(time * 1.9 + e.ph) > 0.8 ? 1 : 0;
-    R(fx + 2, -35, 3, 1, '#020104'); R(fx + 1, -34, 5, 1, '#020104'); R(fx, -33, 6, 5, '#020104'); R(fx + 1, -28, 5, 2, '#020104'); R(fx + 6, -34, 1, 3, '#4a3c74'); if (sin(time * 2.3 + e.ph) > -0.8) R(fx + 4, -32, 1, 2, eyec); if (hot) R(fx + 2, -29, 3, jd + 1, '#7a3ac0');
-    R(fx + 2, -30, 1, 2, b2); R(fx + 4, -30, 1, 1, b2); R(fx + 1, -27 + jd, 5, 1, b0); R(fx + 2, -28 + jd, 1, 1, b2); R(fx + 4, -28 + jd, 1, 1, b2);
-    if (!q.raw) q.GL.push([fx + 4, -31, 6, 'rgba(190,120,255,0.9)', 0.45]); }
-  { const tx = st === 'wind' ? 12 : st === 'strike' ? 17 : q.rec ? 13 : 11 + sin(time * 1.7 + e.ph), ty = st === 'wind' ? -22 - wu * 9 : st === 'strike' ? -19 : q.rec ? -14 : -11 + sin(time * 2 + e.ph) * 1.5, sx = ox(0.3) + 4;
-    const [ex, ey, ax, ay] = enmIK(sx, -23, tx, ty, 8, 8, 1); LN(sx, -23, ex, ey, b0, 1); LN(ex, ey, ax, ay, b1, 1); R(ex, ey, 1, 1, b2);
-    for (let i = -1; i <= 1; i++) LN(ax, ay, ax + (hot ? 6 : 3 + abs(i)), ay + i * (hot ? 4 : 1) + (hot ? 0 : 4), b2, 1);
-    if (st === 'wind' && !WH) { for (let i = 0; i < 6; i++) { const a = time * 13 + i * 1.05, r = 11 - 9 * wu; R(ax + 4 + cos(a) * r, ay + sin(a) * r, 1, 1, i & 1 ? '#ff9aff' : '#c880ff'); } if (wu > 0.3) { const z = 2 + (wu > 0.65 ? 1 : 0); R(ax + 3, ay - 1, z, z, '#ffd0ff'); } }
-    if (st === 'strike' && !WH) R(ax + 5, ay, round(12 * (1 - su)), 1, '#ffd0ff');
-    if (hot && !q.raw) q.GL.push([ax + 4, ay, 6 + wu * 13, 'rgba(200,110,255,0.95)', 0.8]); }
+  const { b0, b1, b2 } = ENM, { st, a, wl, wu, su, hu, ru, mov, vl } = q, rim = T.rim, wind = st === 'wind', strike = st === 'strike', hot = wind || strike, vol = a === 'volley' && hot;
+  const drift = 1.5 + abs(vl) * 1.4 + (mov ? 1 : 0), rc = strike ? -3 : q.rec ? round(-3 * (1 - ease(min(1, ru * 4)))) : round(wu * 1.5), slump = q.rec ? round(3 * sin(min(1, ru * 1.6) * PI)) : 0, lift = vol && wind ? -round(wu * 3) : 0;
+  const ox = k => round(sin(time * 2.6 + k * 4 + e.ph) * 2.5 * k - k * k * drift) + rc - round(hu * 5 * (1 - k) - hu * 3 * k);
+  const eyec = vol ? '#ffe0ff' : hot ? '#ff9aff' : '#b47aff', Y0 = lift + slump;
+  enmDangle(ox(1) - 1, -7 + Y0, 14, j => sin(time * 3 + j * 0.35 + e.ph) * j * 0.25 - j * drift * 0.1, b0, 2, b1);
+  // rear arm: only raised while casting
+  const armB = (tx, ty) => { const [ex, ey, ax, ay] = enmIK(ox(0.3) + 1, -24 + Y0, tx, ty, 8, 8, 1); enmLn(ox(0.3) + 1, -24 + Y0, ex, ey, b0, 1); enmLn(ex, ey, ax, ay, b0, 1); for (let i = -1; i <= 1; i++) enmLn(ax, ay, ax + 4, ay + i * 3 - 1, b0, 1); };
+  if (vol) armB(strike ? 15 : 5 + wu * 3, strike ? -30 : -34 - wu * 9 + Y0); else if (hot) armB(9, -20 - wu * 7);
+  // crown of thorns
+  for (const [x0, y0, x1, y1] of [[-3, -36, -7, -42], [0, -38, -2, -46], [3, -38, 4, -45], [6, -36, 9, -41], [-5, -34, -10, -35]]) { const sw = round(sin(time * 2 + x0 + e.ph) - vl * 0.5 - hu * 2), o = ox(0.05); enmLn(x0 + o, y0 + Y0, x1 + o + sw, y1 + Y0 - (vol ? 1 : 0), '#3a2f52', 1); R(x1 + o + sw, y1 + Y0 - (vol ? 1 : 0), 1, 1, hot ? '#c8a8ff' : '#8a7ab8'); }
+  // tendrils
+  for (let i = 0; i < 6; i++) { const bx = -8 + i * 3 + ox(0.68), Ln = 8 + (i * 5 % 4) * 3 + round(sin(time * 2.5 + i * 1.9 + e.ph) * 2) + (q.rec ? 2 : 0), hf = Ln >> 1, f = j => sin(time * 4 + j * 0.45 + i * 1.3 + e.ph) * j * 0.22 - j * drift * 0.12, c = i & 1 ? '#141020' : '#1e1830';
+    enmDangle(bx, -8 + Y0, hf, f, c, 2); enmDangle(bx, -8 + Y0 + hf, Ln - hf, j => f(j + hf), c, 1, '#4a3c74'); }
+  // hood and robe
+  for (let y = -38; y <= -8; y++) { const k = (y + 38) / 44, hood = y < -28, w = hood ? 5 + round((y + 38) * 0.75) : 12 + round(k * 4 + sin(time * 5 + y * 0.5 + e.ph) * 1.5 * k), x0 = round(-w / 2) + ox(k) + (hood ? 1 : 0), yy = y + Y0;
+    R(x0, yy, w, 1, '#141020'); R(x0 + w - 2, yy, 2, 1, y % 3 ? '#4a3c74' : '#2e2648'); R(x0, yy, 1, 1, rim);
+    if (y > -26) R(x0 + 3 + round(sin(time * 3 + y * 0.3 + e.ph) * 1.5), yy, 2, 1, '#0a0812'); }
+  R(ox(0) - 3, -39 + Y0, 4, 1, '#141020'); R(ox(0) - 5, -38 + Y0, 3, 1, '#141020'); R(ox(0) - 6, -37 + Y0, 2, 1, rim);
+  { const cx0 = ox(0.4), beat = 0.5 + 0.5 * sin(time * (hot ? 16 : q.rec ? 3 : 5) + e.ph);
+    R(cx0 + 2, -25 + Y0, 4, 10, '#040308'); R(cx0 + 1, -23 + Y0, 6, 6, '#040308'); for (let i = 1; i < 10; i += 2) { const wd = i > 8 ? 3 : i < 3 || i > 6 ? 5 : 6, xx = cx0 + 1 + ((6 - wd) >> 1); R(xx, -25 + i + Y0, wd - 1, 1, b0); R(xx + wd - 2, -25 + i + Y0, 1, 1, b1); }
+    R(cx0 + 3, -22 + Y0, 2, 3, hot ? '#ff9aff' : beat > 0.5 ? '#9a5ae0' : '#5a2e96'); R(cx0 + 2, -15 + Y0, 1, 2, '#141020'); R(cx0 + 5, -15 + Y0, 1, 3, '#141020');
+    if (!q.raw) q.GL.push([cx0 + 4, -21 + Y0, 9 + (hot ? 4 : 0), 'rgba(170,90,255,0.9)', (q.rec ? 0.12 : 0.25) + 0.25 * beat]); }
+  { const fx = ox(0.15) + 2 - round(hu * 2), jd = hot ? 2 + round(wu * 2) + (vol ? 1 : 0) : hu > 0 ? 3 : sin(time * 1.9 + e.ph) > 0.8 ? 1 : 0, y = Y0 - (vol ? round(wu * 1.5) : 0);
+    R(fx + 2, -35 + y, 3, 1, '#020104'); R(fx + 1, -34 + y, 5, 1, '#020104'); R(fx, -33 + y, 6, 5, '#020104'); R(fx + 1, -28 + y, 5, 2, '#020104'); R(fx + 6, -34 + y, 1, 3, '#4a3c74'); if (sin(time * 2.3 + e.ph) > -0.8) R(fx + 4, -32 + y, 1, 2, eyec); if (hot) R(fx + 2, -29 + y, 3, jd + 1, vol ? '#c85ae0' : '#7a3ac0');
+    R(fx + 2, -30 + y, 1, 2, b2); R(fx + 4, -30 + y, 1, 1, b2); R(fx + 1, -27 + jd + y, 5, 1, b0); R(fx + 2, -28 + jd + y, 1, 1, b2); R(fx + 4, -28 + jd + y, 1, 1, b2);
+    if (!q.raw) q.GL.push([fx + 4, -31 + y, 6 + (vol ? 3 : 0), 'rgba(190,120,255,0.9)', 0.45]); }
+  // casting arm and the gathered light
+  { const sx = ox(0.3) + 4, tx = vol ? (strike ? 18 : 11 + wu * 2) : wind ? 12 : strike ? 17 : q.rec ? 10 + ru * 2 : 11 + sin(time * 1.7 + e.ph), ty = vol ? (strike ? -22 : -18 + wu * 5 + Y0) : wind ? -22 - wu * 9 : strike ? -19 : q.rec ? -9 - ease(ru) * 3 + Y0 : hu > 0 ? -22 - hu * 6 : -11 + sin(time * 2 + e.ph) * 1.5;
+    const [ex, ey, ax, ay] = enmIK(sx, -23 + Y0, tx, ty, 8, 8, 1); enmLn(sx, -23 + Y0, ex, ey, b0, 1); enmLn(ex, ey, ax, ay, b1, 1); R(ex, ey, 1, 1, b2);
+    for (let i = -1; i <= 1; i++) enmLn(ax, ay, ax + (hot ? 6 : 3 + abs(i)), ay + i * (hot ? 4 : 1) + (hot ? 0 : 4), b2, 1);
+    if (vol) { // three motes in a fan; each kindles in turn, then all three streak away
+      for (let i = 0; i < 3; i++) { const an = (i - 1) * 0.62, px = sx + 3 + cos(an) * 15, py = -25 + sin(an) * 17 + Y0, on = wind ? clamp(wl * 3.4 - i * 0.8, 0, 1) : 1; if (on <= 0) continue;
+        if (wind && !WH) { const z = 1 + round(on * 1.5 + (wl > 0.8 ? sin(time * 40) * 0.6 : 0)); R(px - (z >> 1), py - (z >> 1), z, z, '#ffd0ff'); R(px + cos(time * 14 + i * 2) * 5 * (1.2 - on), py + sin(time * 14 + i * 2) * 5 * (1.2 - on), 1, 1, '#ff6ad0'); }
+        if (strike && !WH) { const n = 14 * (1 - su), ca = cos((i - 1) * 0.28), sa = sin((i - 1) * 0.28); if (n > 1) { enmLn(px, py, px + ca * n, py + sa * n, '#ffd0ff', 1); R(px - 1, py - 1, 2, 2, '#ffffff'); } }
+        if (!q.raw) q.GL.push([px, py, 4 + on * (5 + wu * 4), 'rgba(255,130,235,0.95)', 0.7 * on * (strike ? 1 - su * 0.6 : 1)]); }
+    } else {
+      if (wind && !WH) { for (let i = 0; i < 6; i++) { const an = time * 13 + i * 1.05, r = 11 - 9 * wu; R(ax + 4 + cos(an) * r, ay + sin(an) * r, 1, 1, i & 1 ? '#ff9aff' : '#c880ff'); } if (wu > 0.3) { const z = 2 + (wu > 0.65 ? 1 : 0); R(ax + 3, ay - 1, z, z, '#ffd0ff'); } }
+      if (strike && !WH) { const n = round(12 * (1 - su)); if (n > 0) R(ax + 5, ay, n, 1, '#ffd0ff'); }
+      if (hot && !q.raw) q.GL.push([ax + 4, ay, 6 + wu * 13, 'rgba(200,110,255,0.95)', 0.8]); } }
 }
 
 // the butcher: a swollen, stitched mass with a sack-hooded stump of a head, a toothed maw splitting its belly, and a cleaver
+// chop: one-armed overhead arc. charge: paws the ground head down, then sprints with the cleaver streaming behind and skids. quake: both hands raise the cleaver straight up and plant it.
 function enmBrute(e, q) {
-  const { ol, b0, b1, b2, f0, g0, g1, g2, s0, s1, s2, s3 } = ENM, { st, s, c, wu, su, hu, mov } = q;
-  const by = round(abs(s) * 2), lean = 2 - wu * 5 + su * 9 - hu * 5, L = round(lean), sqz = st === 'strike' ? round(su * 2) : 0, Y = by + sqz, jig = mov ? round(sin(q.ph * 2 - 0.9)) : round(q.br * 0.6);
+  const { ol, b1, b2, f0, g0, g1, g2, s0, s1, s2, s3 } = ENM, { st, a, wl, wu, su, hu, ru, mov, vl } = q;
+  const wind = st === 'wind', strike = st === 'strike', ch = a === 'charge', qk = a === 'quake', run = ch && strike, s = run ? sin(time * 24) : q.s, c = run ? cos(time * 24) : q.c, step = run ? 8 : 5;
+  let lean = 2 - hu * 6, sqz = 0, aa = 0.95 + s * 0.2 + q.br * 0.04, mo = 1.6 + q.br * 0.6 + hu * 3, hd = 0, hook = 0, two = 0, paw = 0, plant = 0;
+  if (st === 'spawn') { aa = -1.4 + 2.35 * ease(1 - q.sp); mo = 1.6 + q.sp * 4; }
+  else if (wind && ch) { const k = ease(min(1, wl * 2)); lean = 2 + 8 * k; sqz = 3 * k; aa = 0.95 + 1.5 * k; mo = 2 + wu * 4 + sin(time * 40) * 0.5; hd = 3 * k; paw = k; }
+  else if (wind && qk) { const k = ease(min(1, wl * 1.8)); lean = 2 - 4 * k; sqz = -3 * k; aa = 0.95 - 2.5 * k + sin(time * 40) * 0.04 * wu; mo = 2 + wu * 5; two = k; hd = -2 * k; }
+  else if (wind) { const k = ease(min(1, wl * 2.5)); lean = 2 - 6 * wu; aa = 0.95 - 3.1 * k - 0.85 * wu + sin(time * 40) * 0.04 * wu; mo = 2 + wu * 5 + sin(time * 40) * 0.5 * wu; hook = wu; hd = -2 * wu; }
+  else if (run) { const k = ease(min(1, su * 6)); lean = 10 + k * 2; sqz = 1 + round(abs(s)); aa = 2.45 + 0.75 * k + s * 0.08; mo = 7; hd = 3; hook = -0.5; }
+  else if (strike && qk) { const z = min(1, su / 0.4), zz = z * z; lean = -2 + 6 * zz; sqz = -3 + 9 * zz; aa = -1.55 + 2.8 * zz; mo = 7; two = 1; plant = z >= 1 ? 1 : 0; hd = 3 * zz; }
+  else if (strike) { const z = 1 - (1 - su) * (1 - su); lean = -4 + 7 * z; sqz = 3 * z; aa = -3 + 4.2 * z; mo = 7; hd = 2 * z; }
+  else if (q.rec && ch) { const k1 = ease(min(1, ru / 0.3)), k2 = ease(clamp((ru - 0.3) / 0.7, 0, 1)); lean = 12 - 17 * k1 + 7 * k2; sqz = 4 * (1 - k2); aa = 3.2 - 2.9 * k1 + 0.65 * k2; mo = 5 - 3 * k2; paw = -1 + k2; }
+  else if (q.rec && qk) { const k = ease(clamp((ru - 0.55) / 0.45, 0, 1)), tug = ru < 0.55 ? sin(time * 34) : 0; lean = 4 - 2 * k + tug; sqz = 6 - 6 * k; aa = 1.25 - 0.3 * k + tug * 0.03; mo = 4 - 2 * k; two = 1 - k; plant = 1 - k; hd = 3 * (1 - k); }
+  else if (q.rec) { const k = ease(ru); lean = 3 + 3 * sin(min(1, ru * 3) * PI) * (1 - ru) - k; sqz = 3 * (1 - k); aa = 1.2 - 0.25 * k; mo = 4 - 2 * k; }
+  else if (hu > 0) { aa = 1.4 + hu * 0.4; hook = hu; }
+  const by = round(abs(s) * 2), L = round(lean), Y = by + round(sqz) + (mov || run ? 0 : round(q.br * 0.6)), jig = mov || run ? round(sin(q.ph * 2 - 0.9) * (run ? 2 : 1)) : round(q.br * 0.7 + hu * 2);
   const F0 = '#33252a', F1 = '#4f3a3c', F2 = '#6e5356';
-  const leg = (bx, sg, dark) => { const [kx, ky, fx, fy] = enmIK(bx, -18 + Y, bx + sg * s * 5, -max(0, sg * c) * 3, 10, 9.5, -1); enmSeg(bx, -18 + Y, kx, ky, 6, dark ? f0 : F0, dark ? 0 : F1); enmSeg(kx, ky, fx, fy - 3, 5, dark ? f0 : F0, dark ? 0 : F1); R(fx - 4, fy - 4, 10, 5, ol); R(fx - 3, fy - 3, 8, 3, dark ? '#1c1410' : '#2a1c18'); R(fx - 3, fy - 2, 8, 1, '#120c0a'); };
+  const leg = (bx, sg, dark) => { const sc = wind && ch && sg < 0 ? sin(time * 13) * 5 * paw : 0, [kx, ky, fx, fy] = enmIK(bx, -18 + Y, bx + sg * s * step + sc - (paw < 0 ? paw * 5 : 0), -max(0, sg * c) * (run ? 6 : 3) - (sc > 2 ? 2 : 0), 10, 9.5, -1);
+    enmSeg(bx, -18 + Y, kx, ky, 6, dark ? f0 : F0, dark ? 0 : F1); enmSeg(kx, ky, fx, fy - 3, 5, dark ? f0 : F0, dark ? 0 : F1); R(fx - 4, fy - 4, 10, 5, ol); R(fx - 3, fy - 3, 8, 3, dark ? '#1c1410' : '#2a1c18'); R(fx - 3, fy - 2, 8, 1, '#120c0a');
+    if (sc < -2 && !WH) { R(fx - 8, -2, 3, 2, '#3a3038'); R(fx - 12, -4, 2, 2, '#2a2228'); } };
+  if (run && !WH && !q.raw) for (let i = 0; i < 5; i++) { const n = 10 + round((sin(time * 31 + i * 2.3) + 1) * 8); R(-22 - n - i * 3 % 5, -50 + i * 10 + Y, n, 1, i & 1 ? 'rgba(225,225,235,0.3)' : 'rgba(180,30,40,0.3)'); }
+  // cleaver arm geometry first: the rear hand may need to find the haft
+  const sx = 7 + L, sy = -43 + Y, ca = cos(aa), sa = sin(aa), low = max(sa * 5, sa * 26) + max(0, ca * 12) + 3;
+  const [ex, ey, hx, hy] = enmIK(sx, sy, sx + cos(aa - 0.15) * 18, min(sy + sin(aa - 0.15) * 18, -low), 10, 9, aa > 1.6 ? 1 : -1);
   // withered rear arm ending in an iron hook, then the legs
-  { const hx = -12 + L - s * 3, hy = -25 + Y + (st === 'wind' ? -6 * wu : 0); enmSeg(-7 + L, -44 + Y, -11 + L, -34 + Y, 4, f0); enmSeg(-11 + L, -34 + Y, hx, hy, 3, f0); LN(hx, hy, hx, hy + 5, s3, 1); LN(hx, hy + 5, hx + 3, hy + 6, s3, 1); R(hx + 3, hy + 4, 1, 2, s3); R(hx - 1, hy - 1, 3, 2, s1); }
+  { const tx = two > 0.5 ? hx - ca * 3 : -12 + L - s * 3 - hook * 3, ty = two > 0.5 ? hy - sa * 3 : -25 + Y - hook * 7, [jx, jy, ax, ay] = enmIK(-7 + L, -44 + Y, tx, ty, 11, 10, two > 0.5 ? -1 : 1);
+    enmSeg(-7 + L, -44 + Y, jx, jy, 4, f0); enmSeg(jx, jy, ax, ay, 3, f0); if (two <= 0.5) { enmLn(ax, ay, ax, ay + 5, s3, 1); enmLn(ax, ay + 5, ax + 3, ay + 6, s3, 1); R(ax + 3, ay + 4, 1, 2, s3); } R(ax - 1, ay - 1, 3, 2, s1); }
   leg(-5, -1, 1); leg(5, 1, 0);
-  // meat hook on a chain slung over the back
-  for (let j = 0; j < 8; j++) { const cx = -12 + L - round(sin(time * 3 + e.ph) * j * 0.3 + s * j * 0.3); R(cx, -45 + Y + j * 3, 1, 2, j & 1 ? s3 : s1); if (j === 7) { LN(cx, -22 + Y, cx - 3, -19 + Y, s3, 1); R(cx - 3, -21 + Y, 1, 2, s3); R(cx - 2, -18 + Y, 2, 3, g1); R(cx - 2, -15 + Y, 1, 2, g0); } }
-  // body: bruised, bloated, stitched; a leather apron torn away around the maw
-  for (let i = 0; i < 33; i++) { const k = i / 32, y = -49 + Y + i, w = 18 + round(12 * sin(k ** 1.3 * PI)) + (k > 0.3 && k < 0.9 ? jig : 0), x = round(-w / 2 + 2 * sin(k * PI) + lean * (1 - k));
-    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, k > 0.82 ? '#2a1c18' : F1); R(x, y, round(w * 0.3), 1, k > 0.82 ? '#1c1410' : F0); R(x + w - 3, y, 3, 1, k > 0.82 ? '#3a2a22' : F2); R(x, y, 1, 1, T.rim);
-    if (k <= 0.82) { if (k > 0.55) R(x + round(w * 0.3), y, w - round(w * 0.3) - 3, 1, i & 1 ? '#473437' : F1); if (i === 9 || i === 10) R(x + round(w * 0.45), y, round(w * 0.45), 1, F0); if (i * 7 % 5 === 0) R(x + 4 + i * 3 % 7, y, 5, 1, '#3e2a34'); if (i % 4 === 1) R(x + w - 5 - i % 3, y, 1, 2, '#5a2a3a'); const sx = x + 5 + round(i * 0.35); R(sx, y, 1, 1, '#160c10'); if (i % 3 === 0) { R(sx - 1, y, 1, 1, b1); R(sx + 1, y, 1, 1, b1); } if (i % 9 === 4) R(x + w - 6, y, 2, 1, g1); }
-    else if (i % 2) R(x + 6 + i % 5, y, 4, 1, g0); }
-  for (let i = 0; i < 6; i++) R(-9 + i * 4 + round(lean * 0.1), -16 + Y, 2, 2 + i * 5 % 4, i & 1 ? '#1c1410' : '#2a1c18');
+  // meat hook on a chain slung over the back: swings out behind when he moves
+  { const f = j => -(sin(time * 3 + e.ph) * j * 0.3 + s * j * 0.3 + vl * j * 0.5 + hu * j * 0.4), cx = -12 + L + round(f(7)); enmDangle(-12 + L, -45 + Y, 22, j => f(j / 3), s1, 1); for (let j = 0; j < 7; j += 2) R(-12 + L + round(f(j)), -45 + Y + j * 3, 1, 2, s3);
+    enmLn(cx, -23 + Y, cx - 3, -20 + Y, s3, 1); R(cx - 3, -22 + Y, 1, 2, s3); R(cx - 2, -19 + Y, 2, 3, g1); R(cx - 2, -16 + Y, 1, 2, g0); }
+  // body: bruised, bloated, stitched; a leather apron torn away around the maw. Drawn in two-pixel bands.
+  for (let i = 0; i < 33; i += 2) { const k = i / 32, y = -49 + Y + i, hh = i < 32 ? 2 : 1, ap = k > 0.82, w = 18 + round(12 * sin(k ** 1.3 * PI)) + (k > 0.3 && k < 0.9 ? jig : 0), x = round(-w / 2 + 2 * sin(k * PI) + lean * (1 - k)), w3 = round(w * 0.3);
+    R(x - 1, y, w + 2, hh, ol); R(x, y, w, hh, ap ? '#2a1c18' : F1); R(x, y, w3, hh, ap ? '#1c1410' : F0); R(x + w - 3, y, 3, hh, ap ? '#3a2a22' : F2); R(x, y, 1, hh, T.rim);
+    if (!ap) { if (k > 0.55) R(x + w3, y + 1, w - w3 - 3, 1, '#473437'); if (i === 10) R(x + round(w * 0.45), y, round(w * 0.45), 1, F0); if (i % 6 === 0) R(x + 4 + i * 3 % 7, y, 5, 1, '#3e2a34'); if (i % 4 === 0) R(x + w - 5 - i % 3, y, 1, 2, '#5a2a3a');
+      const stx = x + 5 + round(i * 0.35); R(stx, y, 1, 2, '#160c10'); if (i % 4 === 0) { R(stx - 1, y, 1, 1, b1); R(stx + 1, y, 1, 1, b1); } if (i % 10 === 4) R(x + w - 6, y, 2, 1, g1); }
+    else R(x + 6 + i % 5, y + 1, 4, 1, g0); }
+  for (let i = 0; i < 6; i++) R(-9 + i * 4 + round(lean * 0.1 - vl * (i & 1)), -16 + Y, 2, 2 + i * 5 % 4, i & 1 ? '#1c1410' : '#2a1c18');
   // belly maw
-  { const o = st === 'wind' ? 2 + wu * 5 + sin(time * 40) * 0.5 * wu : st === 'strike' ? 7 : q.rec ? 3 : 1.6 + q.br * 0.6, mx = 4 + round(lean * 0.5), my = -31 + Y, hotm = o > 2.5, fl = sin(time * 20) > 0;
+  { const o = mo, mx = 4 + round(lean * 0.5), my = -31 + Y, hotm = o > 2.5, fl = sin(time * 20) > 0;
     for (let j = -8; j <= 8; j++) { const hw = round(o * sqrt(1 - j * j / 64)), y = my + j; if (hw < 1) { R(mx - 1, y, 2, 1, g0); continue; }
-      R(mx - hw - 1, y, hw * 2 + 2, 1, g1); R(mx - hw, y, hw * 2, 1, '#10030a'); if (hw > 2) R(mx - hw + 1, y, hw * 2 - 2, 1, fl ? '#8c1420' : '#5a0a14'); if (hw > 4) R(mx - 1, y, 3, 1, fl ? g2 : '#8c1420');
+      R(mx - hw - 1, y, hw * 2 + 2, 1, g1); R(mx - hw, y, hw * 2, 1, hw > 2 ? (fl ? '#8c1420' : '#5a0a14') : '#10030a'); if (hw > 4) R(mx - 1, y, 3, 1, fl ? g2 : '#8c1420');
       const tl = 1 + (hw > 2 ? 1 : 0) + (hw > 5 ? 1 : 0); if (j & 1) R(mx - hw, y, tl, 1, b2); else R(mx + hw - tl, y, tl, 1, b2); }
-    if (hotm) { const tx = mx + 6 + o, ty = my + 8 + sin(time * 9) * 1.5; LN(mx, my + 2, tx, ty, ol, 4); LN(mx, my + 3, tx, ty + 1, '#7a2a36', 2); R(tx, ty + 1, 2, 2, '#9a3a46'); if (!q.raw) q.GL.push([mx, my, 14 + o * 2, 'rgba(255,40,40,0.9)', 0.25 + 0.05 * o]); }
-    for (let i = 0; i < 2; i++) { const d = (time * 18 + e.ph * 5 + i * 7) % 14; R(mx - 1 + i * 3, my + 9 + d, 1, 2, i ? g1 : g2); } }
+    if (hotm) { const tx = mx + (run ? -4 : 6 + o), ty = my + 8 + sin(time * (run ? 26 : 9)) * 1.5; enmLn(mx, my + 2, tx, ty, ol, 4); enmLn(mx, my + 3, tx, ty + 1, '#7a2a36', 2); R(tx, ty + 1, 2, 2, '#9a3a46'); if (!q.raw) q.GL.push([mx, my, 14 + o * 2, 'rgba(255,40,40,0.9)', 0.25 + 0.05 * o]); }
+    if (wind && ch && !WH) for (let i = 0; i < 3; i++) { const u = (time * 3 + i * 0.33) % 1; R(mx + 6 + u * 12, my + 2 - u * 9 + i * 2, 2, 2, u < 0.5 ? '#6e5356' : '#473437'); }
+    for (let i = 0; i < 2; i++) { const d = (time * 18 + e.ph * 5 + i * 7) % 14; if (my + 11 + d < 0) R(mx - 1 + i * 3 - round(vl * d * 0.2), my + 9 + d, 1, 2, i ? g1 : g2); } }
   // head: a small stump sunk between the shoulders, sewn into a burlap sack with one torn eyehole
-  { const hx = 3 + L - round(hu * 3) + round(q.tw), hy = -56 + Y + (st === 'wind' ? -round(wu * 2) : 0);
+  { const hx2 = 3 + L - round(hu * 4) + round(q.tw) + round(hd * 0.7), hy2 = -56 + Y + round(hd) + (hu > 0.5 ? -1 : 0);
     const HW = [3, 5, 7, 7, 7, 6, 6, 4], HO = [3, 2, 1, 0, 0, 0, 1, 2];
-    for (let i = 0; i < 8; i++) { const x = hx + HO[i] + (i < 3 ? -1 : 0), y = hy - 1 + i, w = HW[i]; R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 3 === 2 ? '#30281f' : '#3d3328'); R(x, y, 2, 1, '#251e18'); R(x + w - 1, y, 1, 1, '#574a38'); }
-    R(hx - 1, hy - 3, 2, 2, ol); R(hx, hy - 3, 1, 2, '#3d3328'); R(hx + 4, hy + 1, 2, 2, '#040304'); if (sin(time * 2.7 + e.ph) > -0.5) R(hx + 5, hy + 2, 1, 1, '#c89038'); R(hx + 4, hy + 3, 1, 2, g0);
-    R(hx + 3, hy + 5, 4, 1, '#120808'); for (let i = 0; i < 3; i++) R(hx + 3 + i * 2 - (i & 1), hy + 4, 1, 3, '#6a6050'); R(hx + 4, hy + 6, 1, 3, g1); R(hx + 6, hy + 6, 1, 2, g0); R(hx - 1, hy + 7, 9, 1, '#4a3a26'); R(hx - 2, hy + 7, 11, 1, ol); R(hx - 1, hy + 7, 9, 1, '#5a4630'); R(hx + 1, hy + 8, 1, 4, '#4a3a26'); }
+    for (let i = 0; i < 8; i++) { const x = hx2 + HO[i] + (i < 3 ? -1 : 0), y = hy2 - 1 + i, w = HW[i]; R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 3 === 2 ? '#30281f' : '#3d3328'); R(x, y, 2, 1, '#251e18'); R(x + w - 1, y, 1, 1, '#574a38'); }
+    R(hx2 - 1 - round(vl * 0.5), hy2 - 3, 2, 2, ol); R(hx2 - round(vl * 0.5), hy2 - 3, 1, 2, '#3d3328'); R(hx2 + 4, hy2 + 1, 2, 2, '#040304'); if (wind || run || sin(time * 2.7 + e.ph) > -0.5) R(hx2 + 5, hy2 + 2, 1, 1, wind || run ? '#ffd27a' : '#c89038'); R(hx2 + 4, hy2 + 3, 1, 2, g0);
+    R(hx2 + 3, hy2 + 5, 4, 1, '#120808'); for (let i = 0; i < 3; i++) R(hx2 + 3 + i * 2 - (i & 1), hy2 + 4, 1, 3, '#6a6050'); R(hx2 + 4, hy2 + 6, 1, 3, g1); R(hx2 + 6, hy2 + 6, 1, 2, g0); R(hx2 - 2, hy2 + 7, 11, 1, ol); R(hx2 - 1, hy2 + 7, 9, 1, '#5a4630'); R(hx2 + 1 - round(vl * 0.6), hy2 + 8, 1, 4, '#4a3a26');
+    if ((wind || run) && !q.raw) q.GL.push([hx2 + 5, hy2 + 2, 6 + wu * 5, 'rgba(255,210,120,0.9)', 0.3 + 0.4 * wu]); }
   // rusted nails driven into the shoulder hump
   for (let i = 0; i < 4; i++) { R(-10 + i * 3 + L, -50 + Y - (i & 1) * 2, 1, 4, s2); R(-11 + i * 3 + L, -51 + Y - (i & 1) * 2, 3, 1, s3); }
-  // cleaver arm: hauled back high, then brought down in one frame-snapping chop
-  const aa = st === 'wind' ? -2.2 - wu * 0.8 + sin(time * 40) * 0.04 * wu : st === 'strike' ? -3 + ease(su) * 4.2 : q.rec ? 1.2 : st === 'hurt' ? 1.4 : 0.95 + s * 0.2 + q.br * 0.04;
-  const sx = 7 + L, sy = -43 + Y, ex = sx + cos(aa - 0.3) * 10, ey = sy + sin(aa - 0.3) * 10, hx = ex + cos(aa) * 9, hy = ey + sin(aa) * 9, ca = cos(aa), sa = sin(aa);
-  if (st === 'strike' && !WH && !q.raw) { enmArc(sx, sy, 40, aa - 1.4, aa - 0.15, 'rgba(225,225,235,0.45)'); enmArc(sx, sy, 33, aa - 1.1, aa - 0.15, 'rgba(180,30,40,0.4)'); enmArc(sx, sy, 26, aa - 0.8, aa - 0.15, 'rgba(225,225,235,0.25)'); }
-  enmSeg(sx, sy, ex, ey, 7, F1, F2); enmSeg(ex, ey, hx, hy, 6, F1, F2); for (let i = 2; i < 8; i += 2) R(ex + ca * i - 3, ey + sa * i - 3, 6, 1, i & 2 ? '#746d5a' : '#474236'); R(hx - 3, hy - 3, 7, 7, ol); R(hx - 2, hy - 2, 5, 5, F0); R(hx - 2, hy - 2, 5, 1, F1); R(hx, hy + 1, 3, 2, g1); LN(hx - ca * 2, hy - sa * 2, hx + ca * 7, hy + sa * 7, '#3a2a1c', 2);
-  for (let k = 6; k < 28; k += 2) for (let d = 0; d < 11; d += 2) { if (d > 8 && (k === 12 || k === 20)) continue; if (k > 25 && d < 3) continue; R(hx + ca * k - sa * d, hy + sa * k + ca * d, 3, 3, d > 8 ? (k % 6 === 0 ? g1 : '#b9bcc8') : d === 0 || k === 6 ? s0 : (k + d) % 8 === 0 ? '#5a3324' : d > 5 ? (k > 14 ? g1 : s2) : s1); }
-  R(hx + ca * 22 - sa * 3, hy + sa * 22 + ca * 3, 2, 2, ol);
-  { const d = (time * 14 + e.ph * 3) % 16, tx = hx + ca * 20 - sa * 10, ty = hy + sa * 20 + ca * 10; if (ty + d < -1) R(tx, ty + 3 + d, 1, 2, g1); }
+  // cleaver arm and blade
+  if (strike && !run && !WH && !q.raw) { if (qk) { if (su < 0.6) { R(hx + ca * 16 - 5, hy - 26, 2, 26, 'rgba(225,225,235,0.4)'); R(hx + ca * 16 + 1, hy - 18, 2, 18, 'rgba(180,30,40,0.4)'); R(hx + ca * 16 + 6, hy - 22, 1, 22, 'rgba(225,225,235,0.25)'); } } else { enmArc(sx, sy, 38, aa - 1.4, aa - 0.15, 'rgba(225,225,235,0.45)'); enmArc(sx, sy, 31, aa - 1.1, aa - 0.15, 'rgba(180,30,40,0.4)'); enmArc(sx, sy, 24, aa - 0.8, aa - 0.15, 'rgba(225,225,235,0.25)'); } }
+  if (q.rec && ch && ru < 0.35 && !WH && !q.raw) enmArc(sx, sy, 36, aa + 0.2, aa + 1.2, 'rgba(225,225,235,0.3)');
+  enmSeg(sx, sy, ex, ey, 7, F1, F2); enmSeg(ex, ey, hx, hy, 6, F1, F2); R((ex + hx) / 2 - 3, (ey + hy) / 2 - 3, 6, 1, '#746d5a'); R((ex + hx) / 2 - 3, (ey + hy) / 2 - 1, 6, 1, '#474236');
+  enmLn(hx - ca * 2 - 1, hy - sa * 2 - 1, hx + ca * 5 - 1, hy + sa * 5 - 1, '#3a2a1c', 2); R(hx - 3, hy - 3, 7, 7, ol); R(hx - 2, hy - 2, 5, 5, F0); R(hx - 2, hy - 2, 5, 1, F1); R(hx, hy + 1, 3, 2, g1);
+  { const P = (k, d) => [hx + ca * k - sa * d, hy + sa * k + ca * d], ln = (k0, k1, d, col, w) => { const p = P(k0, d), r = P(k1, d); enmLn(p[0], p[1], r[0], r[1], col, w); };
+    ln(5, 21, -1, ol, 5); ln(5, 24, 3, ol, 5); ln(5, 24, 7, ol, 5); ln(6, 21, 0, s0, 3); ln(6, 23, 3, s1, 3); ln(6, 23, 6, s2, 3); ln(14, 23, 6, g1, 3); ln(6, 23, 9, '#b9bcc8', 2); ln(11, 13, 9, ol, 2); ln(18, 19, 9, g1, 2);
+    const hp = P(19, 3); R(hp[0], hp[1], 2, 2, ol); const rp = P(10, 4); R(rp[0], rp[1], 2, 2, '#5a3324');
+    const d = (time * 14 + e.ph * 3) % 16, tp = P(18, 10); if (tp[1] + d < -5) R(tp[0], tp[1] + 3 + d, 1, 2, g1);
+    if (wind && sin(time * 30) > 0 && wl > 0.5) { const gp = P(22, 9); R(gp[0] - 2, gp[1], 5, 1, '#ffffff'); R(gp[0], gp[1] - 2, 1, 5, '#ffffff'); }
+    if (plant > 0 && !WH) { const px = round(hx + ca * 16); for (let i = 0; i < 5; i++) { const o = (i - 2) * 7 + (i * 5 % 3); R(px + o, -1 - (i & 1), 4, 1, '#07050a'); R(px + o + 1, -1, 2, 1, i & 1 ? '#ff6a2a' : g2); } if (!q.raw) q.GL.push([px, -2, 22, 'rgba(255,90,40,0.9)', 0.4 * plant]); } }
 }
 
-// the Grave Warden: a giant in tomb-plate, his head sealed inside a cracked bronze bell, wielding a headstone chained to a haft
+// the Grave Warden: a giant in tomb-plate, his head sealed inside a cracked bronze bell, wielding a headstone chained to a haft.
+// Phase 1 intact. Phase 2: the front pauldron is gone, the bell is split and glowing, candles burn red. Phase 3: both pauldrons gone, the bell broken open on a burning skull, cape in tatters, the whole frame shaking.
 function enmBoss(e, q) {
-  const { ol, b1, g1, g2, s0, s1, s2, s3, z0, z1, z2, z3, au } = ENM, { st, t, s, c, wu, su, mov } = q, rim = T.rim;
-  const p2 = e.hp < e.max / 2, eye = p2 ? '#ff3a2a' : T.ramp[11], eyeG = p2 ? 'rgba(255,60,40,0.9)' : T.glowc + '0.9)', by = round(abs(s) * 2), air = e.atk === 'leap' && st === 'strike';
-  let ang = 0.55 + q.br * 0.03 + s * 0.05, lean = -q.hu * 4, hx = 8, hy = -44, sq = 0, swing = 0;
-  if (st === 'wind') { if (e.atk === 'slam') { ang = -1.75 - wu * 1.1; hy = -52 - wu * 14; lean = -4 * wu; } else if (e.atk === 'sweep') { ang = -1.75 + wu * 4.5; hx = 10 - 16 * wu; hy = -40; lean = -3 * wu; } else { sq = round(8 * wu); ang = -1.6; hx = 10; hy = -52; } const b = 1 - ease(min(1, t / 0.14)); ang += (0.55 - ang) * b; hx += (8 - hx) * b; hy += (-44 - hy) * b; }
-  else if (st === 'strike') { const z = ease(su); if (air) { ang = -1.6; hy = -66; } else if (e.atk === 'sweep') { ang = 2.75 - 3.2 * z; hx = -6 + 22 * z; hy = -38; lean = 8 * z; swing = -1; } else { ang = -2.85 + 3.9 * z; hx = 14 + 0; hy = -66 + 30 * z; lean = 10 * z; sq = round(5 * z); swing = 1; } }
-  else if (q.rec) { ang = e.atk === 'sweep' ? -0.45 : 1.05; hx = 16; hy = -36; lean = 8 * (1 - ease(max(0, q.ru * 2 - 1))); sq = round(4 * (1 - ease(max(0, q.ru * 2 - 1)))); }
-  const L = round(lean), Y = by + sq, hipY = -32 + Y, ring = st === 'wind' && wu > 0.5 ? round(sin(time * 60)) : 0;
-  const ca = cos(ang), sa = sin(ang), HX = hx + lean, HY = hy + sq - max(0, hy + sq + sa * 46 + abs(ca) * 13 + 2);
-  // cape
-  enmCloth(-6 + L, -72 + Y, 24, 64, air ? 0.9 : mov ? 0.45 : 0.08, p2 ? '#140a0e' : '#0c0a12', p2 ? '#2a1014' : '#1a1622', p2 ? g2 : '#5a121c', 2.4, e.ph);
-  if (p2 && !WH) for (let i = 0; i < 6; i++) R(-10 + L - i * 3, -12 - (time * 22 + i * 7 + e.ph * 3) % 16, 1, 1, i & 1 ? '#ff6a2a' : '#ffb84a');
-  const arm = (sx, sy, tx, ty, dark) => { const [ex, ey, ax, ay] = enmIK(sx, sy, tx, ty, 14, 14, 1); enmSeg(sx, sy, ex, ey, 7, dark ? s0 : s1, dark ? s1 : s2); enmSeg(ex, ey, ax, ay, 6, dark ? s1 : s2, dark ? s2 : s3); R(ex - 3, ey - 3, 6, 6, ol); R(ex - 2, ey - 2, 4, 4, dark ? s1 : s2); R(ax - 4, ay - 4, 8, 8, ol); R(ax - 3, ay - 3, 6, 6, dark ? s1 : s2); R(ax - 3, ay - 3, 6, 1, dark ? s2 : s3); R(ax - 3, ay + 1, 6, 1, au); };
-  const leg = (bx, sg, dark) => { const tx = air ? bx - 4 + sg * 3 : bx + sg * s * 7, ty = air ? -8 - sg * 2 : -max(0, sg * c) * 4, [kx, ky, fx, fy] = enmIK(bx, hipY, tx, ty, 17, 17, -1);
+  const { ol, b1, b2, g1, g2, s0, s1, s2, s3, z0, z1, z2, z3, au } = ENM, { st, a, s, c, wl, wu, su, ru, mov } = q, rim = T.rim;
+  const ph = q.raw ? 3 : e.phase || 1, wind = st === 'wind', strike = st === 'strike', roar = a === 'roar', brk = ph - (roar && wind ? 1 : 0), hot = ph > 1;
+  const eye = ph > 2 ? '#ff3a2a' : hot ? '#ff8a2a' : T.ramp[11], eyeG = ph > 2 ? 'rgba(255,60,40,0.9)' : hot ? 'rgba(255,130,40,0.9)' : T.glowc + '0.9)', fire = hot ? (sin(time * 9) > 0 ? '#ff6a2a' : g2) : au;
+  const gl = max(0, GY - e.y), air = a === 'leap' && strike && !q.raw, fall = air ? clamp(e.vy / 300, -1, 1) : 0, fln = clamp(e.flash / 0.1, 0, 1), rage = ph > 2 && !q.raw ? round(sin(time * 41) * 0.6) : 0;
+  let ang = 0.55 + q.br * 0.03 + s * 0.05, lean = (ph > 2 ? 3 : hot ? 1 : 0) - fln * 3 - q.hu * 4, hx = 8, hy = -44, sq = 0, swing = 0, free = null, hdx = 0, hdy = 0, ring = 0, rune = hot ? 1 : 0;
+  if (st === 'spawn') { ang = 0.55 - 2.1 * q.sp; hy = -44 - 10 * q.sp; ring = q.sp > 0.2 ? round(sin(time * 50)) : 0; }
+  else if (wind) { const k = ease(min(1, wl * 3)); ring = wl > 0.5 ? round(sin(time * 60)) : 0; rune = sin(time * 30) > 0 ? 1 : rune;
+    if (a === 'slam') { ang = 0.55 - 2.3 * k - 1.1 * wu; hx = 8 + 4 * k; hy = -44 - 8 * k - 14 * wu; lean += -5 * wu; sq = -2 * wu; hdy = -1; }
+    else if (a === 'sweep') { ang = 0.55 + 2.25 * wu; hx = 8 - 14 * wu; hy = -44 + 5 * wu; lean += -4 * wu; sq = 3 * wu; hdx = -2 * wu; }
+    else if (a === 'pillars') { ang = 0.55 + 1.02 * k; hx = 8 + 8 * k; hy = -44 - 14 * k; lean += -3 * k; free = [-14 - 2 * k, -70 - 34 * k - 4 * wu]; hdy = -2 * k; hdx = -2 * k; }
+    else if (roar) { ang = 0.55 + 0.75 * k; hx = 8 + 2 * k; hy = -44 + 8 * k; lean += 10 * wu; sq = 11 * wu; free = [8 + sin(time * 50) * wu, -58 + 4 * wu]; hdy = 7 * wu; hdx = 4 * wu + sin(time * 55) * wu; ring = round(sin(time * 60) * wu * 1.4); }
+    else { ang = 0.55 - 2.9 * k; hx = 8 - 2 * k; hy = -44 - 12 * k; sq = 9 * wu; lean += 2 * wu; hdy = 2 * wu; } }
+  else if (strike) {
+    if (air) { const z = ease(max(0, fall)); ang = -2.5 + 3.3 * z; hx = 6 + 8 * z; hy = -70 + 22 * z; lean += -3 + 11 * z; swing = fall > 0.15 ? 1 : 0; sq = -2; }
+    else if (a === 'sweep') { const z = ease(min(1, su / 0.75)); ang = 2.8 - 3.25 * z; hx = -6 + 20 * z; hy = -39 + 3 * z; lean += -4 + 12 * z; sq = 3; swing = su < 0.8 ? -1 : 0; hdx = 2 * z; }
+    else if (a === 'pillars') { const z = ease(min(1, su * 4)), stamp = sin(min(1, su * 2.6) * PI); ang = 1.57; hx = 16; hy = -58 - 9 * stamp; lean += -3 + 5 * z; free = [-16 + 12 * z, -108 + 52 * z]; sq = 4 * z; hdy = 2 * z; ring = su < 0.5 ? round(sin(time * 60)) : 0; rune = 1; }
+    else if (roar) { const k = ease(min(1, su * 5)), hold = 1 - ease(clamp((su - 0.7) / 0.3, 0, 1)); ang = 1.3 - 1.9 * k * hold; hx = 10 + 12 * k * hold; hy = -36 - 18 * k * hold; lean += 10 - 18 * k * hold; sq = 11 - 14 * k * hold; free = [8 - 34 * k * hold, -54 - 30 * k * hold]; hdx = 4 - 9 * k * hold; hdy = 7 - 10 * k * hold; ring = round(sin(time * 70) * 1.5 * hold); rune = 1; }
+    else { const z = min(1, su / 0.42), zz = z * z, bnc = su > 0.42 ? sin((su - 0.42) / 0.58 * PI) * 2 : 0; ang = -2.85 + 3.9 * zz; hx = 12 + 2 * zz; hy = -66 + 30 * zz - bnc; lean += -5 + 15 * zz; sq = -2 + 8 * zz - bnc; swing = z < 1 ? 1 : 0; hdy = 3 * zz; } }
+  else if (q.rec) { const k = ease(max(0, ru * 2 - 1)), k0 = 1 - ease(min(1, ru * 2.5));
+    if (a === 'sweep') { ang = -0.45 + 1.0 * k + 0.12 * k0; hx = 14 - 6 * k; hy = -42 - 2 * k; lean += 8 * (1 - k); sq = 3 * (1 - k); }
+    else if (a === 'pillars' || roar) { ang = (roar ? 1.3 : 1.57) - (roar ? 0.75 : 1.02) * k; hx = (roar ? 10 : 16) - (roar ? 2 : 8) * k; hy = (roar ? -36 : -58) + (roar ? -8 : 14) * k; lean += (roar ? 10 : 2) * (1 - k); sq = (roar ? 11 : 4) * (1 - k); hdy = (roar ? 7 : 2) * (1 - k); }
+    else { const tug = a !== 'leap' && ru > 0.3 && ru < 0.55 ? sin(time * 30) * 0.6 : 0; ang = 1.05 - 0.5 * k; hx = 14 - 6 * k + tug; hy = -36 - 8 * k; lean += 10 * (1 - k); sq = (a === 'leap' ? 9 : 6) * (1 - k) + 2 * k0; hdy = 3 * (1 - k); } }
+  const by = round(abs(s) * 2) + (mov ? 0 : round(q.br * 0.8 + 0.5)), L = round(lean), Y = by + round(sq), hipY = -32 + Y;
+  const ca = cos(ang), sa = sin(ang), K0 = 31, K1 = 49, HX = hx + lean, HY0 = hy + sq, HY = HY0 - max(0, HY0 + max(sa * K0, sa * K1) + abs(ca) * 12 + 4 - gl);
+  // cape: burns shorter and more ragged with every phase, streams when he moves or leaps
+  enmCloth(-6 + L, -72 + Y, ph > 2 ? 21 : 22, min(ph > 2 ? 54 : hot ? 58 : 64, 66 - Y + gl), air ? 0.9 : clamp(0.08 + abs(q.vl) * 0.3 + (strike ? 0.3 : 0), 0, 0.9), hot ? '#140a0e' : '#0c0a12', hot ? '#2a1014' : '#1a1622', ph > 2 ? '#ff6a2a' : hot ? g2 : '#5a121c', 2.4, e.ph, ph > 2 ? 14 : hot ? 4 : 0);
+  if (hot && !WH) for (let i = 0; i < (ph > 2 ? 6 : 3); i++) R(-10 + L - i * 3, -12 - (time * 22 + i * 7 + e.ph * 3) % 16, 1, 1, i & 1 ? '#ff6a2a' : '#ffb84a');
+  const arm = (sx, sy, tx, ty, dark, bare) => { const [ex, ey, ax, ay] = enmIK(sx, sy, tx, ty, 14, 14, 1); enmSeg(sx, sy, ex, ey, 7, bare ? '#473437' : dark ? s0 : s1, bare ? '#66494b' : dark ? s1 : s2); enmSeg(ex, ey, ax, ay, 6, dark ? s1 : s2, dark ? s2 : s3); R(ex - 3, ey - 3, 6, 6, ol); R(ex - 2, ey - 2, 4, 4, dark ? s1 : s2); R(ax - 4, ay - 4, 8, 8, ol); R(ax - 3, ay - 3, 6, 6, dark ? s1 : s2); R(ax - 3, ay - 3, 6, 1, dark ? s2 : s3); R(ax - 3, ay + 1, 6, 1, au); return [ax, ay]; };
+  const leg = (bx, sg, dark) => { const tx = air ? bx - 4 + sg * 3 - fall * 3 : bx + sg * s * 7 + (strike || q.rec ? sg * 2 : 0), ty = air ? min(gl, hipY + 26 - sg * 3 + max(0, fall) * 6) : -max(0, sg * c) * 4, [kx, ky, fx, fy] = enmIK(bx, hipY, tx, ty, 17, 17, -1);
     enmSeg(bx, hipY, kx, ky, 8, dark ? s0 : s1, dark ? s1 : s2); enmSeg(kx, ky, fx, fy - 4, 7, dark ? s0 : s1, dark ? s2 : s3);
     R(kx - 4, ky - 4, 9, 8, ol); R(kx - 3, ky - 3, 7, 6, dark ? s1 : s2); R(kx - 3, ky - 3, 7, 1, dark ? s2 : s3); R(kx + 4, ky - 1, 2, 2, s3); R(kx - 3, ky + 2, 7, 1, au);
     R(fx - 5, fy - 5, 13, 6, ol); R(fx - 4, fy - 4, 11, 4, dark ? s0 : s1); R(fx + 1, fy - 3, 6, 2, dark ? s1 : s2); R(fx + 6, fy - 2, 1, 1, s3); R(fx - 3, fy - 6, 6, 1, au); };
-  arm(-12 + L, -68 + Y, HX - ca * 12, HY - sa * 12, 1); leg(-7, -1, 1);
-  // tabard skirt between the legs
-  for (let i = 0; i < 21; i++) { const k = i / 20, y = -34 + Y + i, w = 12 - round(k * 2), x = -6 + round(-s * 2 * k + lean * 0.2 * (1 - k)); R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 6 === 5 ? '#1c080e' : '#2a0c14'); R(x + w - 2, y, 2, 1, '#4a1422'); R(x, y, 1, 1, au); R(x + (w >> 1), y, 1, 1, i % 4 ? au : '#2a0c14'); if (i === 20) for (let j = 0; j < 4; j++) R(x + j * 3, y + 1, 2, 1 + j * 3 % 3, '#2a0c14'); }
+  const rh = arm(-12 + L, -68 + Y, free ? free[0] + lean : HX - ca * 12, free ? free[1] + sq : HY - sa * 12, 1, brk > 2); leg(-7, -1, 1);
+  // tabard skirt between the legs, in two-pixel bands
+  for (let i = 0; i < 21; i += 2) { const k = i / 20, y = -34 + Y + i, hh = i < 20 ? 2 : 1; if (y > gl - 5) break; const w = 12 - round(k * 2), x = -6 + round((-s * 2 - q.vl) * k + lean * 0.2 * (1 - k)); R(x - 1, y, w + 2, hh, ol); R(x, y, w, hh, i % 6 === 4 ? '#1c080e' : '#2a0c14'); R(x + w - 2, y, 2, hh, '#4a1422'); R(x, y, 1, hh, au); R(x + (w >> 1), y, 1, i % 4 ? 2 : 1, au); if (i === 20) for (let j = 0; j < 4; j++) R(x + j * 3, y + 1, 2, 1 + j * 3 % 3, '#2a0c14'); }
   leg(7, 1, 0);
-  // rear pauldron sits behind the torso
-  const paul = (px, py, w, dark) => { R(px - 1, py - 1, w + 2, 14, ol); for (let j = 0; j < 3; j++) { R(px + j, py + j * 4, w - j * 2, 4, dark ? s1 : s2); R(px + j, py + j * 4, w - j * 2, 1, dark ? s2 : s3); R(px + j, py + j * 4 + 3, w - j * 2, 1, s0); } R(px + 1, py + 2, 1, 1, au); R(px + w - 2, py + 2, 1, 1, au);
-    LN(px + 1, py - 1, px - 1, py - 6, dark ? s2 : s3, 2); LN(px + w - 3, py - 1, px + w - 2, py - 5, dark ? s2 : s3, 2);
-    const f = sin(time * 17 + px) > 0 ? 1 : 0; R(px + 5, py - 6, 4, 6, ol); R(px + 6, py - 5, 2, 5, '#8f8872'); R(px + 5, py - 1, 1, 2, '#8f8872'); R(px + 6, py - 8 - f - (p2 ? 2 : 0), 2, 3 + f + (p2 ? 2 : 0), p2 ? '#ff3a2a' : '#ffb84a'); R(px + 6, py - 6, 1, 1, '#fff0c0'); if (!q.raw) q.GL.push([px + 7, py - 7, 12, p2 ? 'rgba(255,60,40,0.9)' : 'rgba(255,180,90,0.9)', 0.4 + f * 0.1]); };
-  paul(-24 + L, -78 + Y, 15, 1);
-  // torso: layered plate with a gold bell sigil on a blood-dark tabard
-  for (let i = 0; i < 38; i++) { const k = i / 37, y = -70 + Y + i, w = round(28 - 9 * sin(min(1, k * 1.25) * PI / 2) + (k > 0.8 ? (k - 0.8) * 20 : 0)), x = round(-w / 2 + lean * (1 - k)), cx = x + (w >> 1) + 2;
-    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 7 === 6 ? s0 : s1); R(x, y, 3, 1, s0); R(x + w - 5, y, 4, 1, s2); R(x + w - 1, y, 1, 1, s3); if (i % 7 === 0) R(x + 3, y, w - 8, 1, s2); R(x, y, 1, 1, rim);
-    if (i > 4) { R(cx - 4, y, 8, 1, '#2a0c14'); R(cx + 3, y, 1, 1, '#4a1422'); const gc = p2 ? (sin(time * 9) > 0 ? '#ff6a2a' : g2) : au; if (i === 10) R(cx - 1, y, 2, 1, gc); else if (i > 10 && i < 17) R(cx - 2, y, 4, 1, gc); else if (i === 17) R(cx - 3, y, 6, 1, gc); else if (i === 19 || i === 20) R(cx - 1, y, 2, 1, gc); }
-    if (p2 && i % 5 === 2) { R(x + w - 7 + i % 3, y, 1, 2, '#ff3a2a'); R(x + 4 + i % 4, y + 1, 1, 1, g2); } }
-  R(-13 + round(lean * 0.2), -37 + Y, 26, 5, ol); R(-12 + round(lean * 0.2), -36 + Y, 24, 3, '#2a1a10'); R(-12 + round(lean * 0.2), -36 + Y, 24, 1, '#4a3018'); R(1, -37 + Y, 5, 5, au); R(2, -36 + Y, 3, 3, ol);
-  for (let i = 0; i < 3; i++) { const bx = -9 + i * 4, sw = round(sin(time * 4 + i * 2) - s * 1.5); R(bx, -33 + Y, 1, 3 + i, s2); R(bx - 1 + sw, -30 + i + Y, 3, 3, z2); R(bx - 1 + sw, -30 + i + Y, 3, 1, z3); R(bx + sw, -27 + i + Y, 1, 1, z3); }
-  R(5 + round(lean * 0.3), -34 + Y, 11, 12, ol); R(6 + round(lean * 0.3), -33 + Y, 9, 10, s1); R(6 + round(lean * 0.3), -33 + Y, 9, 1, s3); R(13 + round(lean * 0.3), -32 + Y, 2, 8, s2); R(6 + round(lean * 0.3), -24 + Y, 9, 1, au);
+  // pauldrons with grave candles; a lost one leaves torn straps and a bare, burnt shoulder
+  const paul = (px, py, w, dark, gone) => {
+    if (gone) { R(px + 3, py + 3, w - 6, 7, ol); R(px + 4, py + 4, w - 8, 5, '#473437'); R(px + 4, py + 4, w - 8, 1, '#66494b'); R(px + 5, py + 6, 3, 1, fire); R(px + 9, py + 8, 2, 1, g2); enmDangle(px + 3, py + 8, 6, j => sin(time * 5 + j * 0.6 + px) * j * 0.3 - q.vl * j * 0.3, '#2a1a10', 1); enmDangle(px + w - 4, py + 7, 5, j => sin(time * 5 + j * 0.6 + px + 2) * j * 0.3 - q.vl * j * 0.3, '#2a1a10', 1); return; }
+    const sh = roar && wind ? round(sin(time * 70 + px) * wu * 1.5) : 0; px += sh; R(px - 1, py - 1, w + 2, 14, ol); for (let j = 0; j < 3; j++) { R(px + j, py + j * 4, w - j * 2, 4, dark ? s1 : s2); R(px + j, py + j * 4, w - j * 2, 1, dark ? s2 : s3); R(px + j, py + j * 4 + 3, w - j * 2, 1, s0); } R(px + 1, py + 2, 1, 1, au); R(px + w - 2, py + 2, 1, 1, au);
+    if (roar && wind) { R(px + 3, py + 1, 1, 9, fire); R(px + 4, py + 6, 5, 1, fire); }
+    enmLn(px + 1, py - 1, px - 1, py - 6, dark ? s2 : s3, 2); enmLn(px + w - 3, py - 1, px + w - 2, py - 5, dark ? s2 : s3, 2);
+    const f = sin(time * 17 + px) > 0 ? 1 : 0, fh = 3 + f + (hot ? 2 : 0), fx = round(-q.vl * 0.6); R(px + 5, py - 6, 4, 6, ol); R(px + 6, py - 5, 2, 5, '#8f8872'); R(px + 5, py - 1, 1, 2, '#8f8872'); R(px + 6 + fx, py - 5 - fh, 2, fh, hot ? '#ff3a2a' : '#ffb84a'); R(px + 6, py - 6, 1, 1, '#fff0c0'); if (!q.raw) q.GL.push([px + 7, py - 7, 12, hot ? 'rgba(255,60,40,0.9)' : 'rgba(255,180,90,0.9)', 0.4 + f * 0.1]); };
+  paul(-24 + L, -78 + Y, 15, 1, brk > 2);
+  // torso: layered plate with a gold bell sigil on a blood-dark tabard, in two-pixel bands; cracks burn through from phase 2
+  for (let i = 0; i < 38; i += 2) { const k = i / 37, y = -70 + Y + i, w = round(28 - 9 * sin(min(1, k * 1.25) * PI / 2) + (k > 0.8 ? (k - 0.8) * 20 : 0)) + (i > 6 && i < 22 && q.br > 0.3 && !mov ? 1 : 0), x = round(-w / 2 + lean * (1 - k)), cx = x + (w >> 1) + 2;
+    R(x - 1, y, w + 2, 2, ol); R(x, y, w, 2, s1); R(x, y, 3, 2, s0); R(x + w - 5, y, 4, 2, s2); R(x + w - 1, y, 1, 2, s3); R(x, y, 1, 2, rim); if (i % 8 === 6) R(x + 3, y + 1, w - 8, 1, s0); else if (i % 8 === 0) R(x + 3, y, w - 8, 1, s2);
+    if (i > 4) { R(cx - 4, y, 8, 2, '#2a0c14'); R(cx + 3, y, 1, 2, '#4a1422'); if (i === 10) R(cx - 1, y, 2, 2, fire); else if (i > 10 && i < 17) R(cx - 2, y, 4, 2, fire); else if (i === 18) { R(cx - 3, y - 1, 6, 1, fire); R(cx - 1, y + 1, 2, 2, fire); } }
+    if (hot && i % 6 === 2) { R(x + w - 7 + i % 3, y, 1, 2, '#ff3a2a'); R(x + 4 + i % 4, y + 1, 1, 1, g2); if (ph > 2) R(x + 5 + i % 5, y, 2, 1, '#ff6a2a'); } }
+  { const bx = round(lean * 0.2); R(-13 + bx, -37 + Y, 26, 5, ol); R(-12 + bx, -36 + Y, 24, 3, '#2a1a10'); R(-12 + bx, -36 + Y, 24, 1, '#4a3018'); R(1 + bx, -37 + Y, 5, 5, au); R(2 + bx, -36 + Y, 3, 3, ol); }
+  for (let i = 0; i < 3; i++) { const bx = -9 + i * 4, sw = round(sin(time * 4 + i * 2) - s * 1.5 - q.vl); R(bx, -33 + Y, 1, 3 + i, s2); R(bx - 1 + sw, -30 + i + Y, 3, 3, z2); R(bx - 1 + sw, -30 + i + Y, 3, 1, z3); R(bx + sw, -27 + i + Y, 1, 1, z3); }
+  { const tx = 5 + round(lean * 0.3); R(tx, -34 + Y, 11, 12, ol); R(tx + 1, -33 + Y, 9, 10, s1); R(tx + 1, -33 + Y, 9, 1, s3); R(tx + 8, -32 + Y, 2, 8, s2); R(tx + 1, -24 + Y, 9, 1, au); }
   // fur mantle, neck, bell-helm
-  for (let i = 0; i < 9; i++) R(-12 + L + i * 3, -74 + Y - i * 5 % 3, 3, 5, i & 1 ? '#1a141a' : '#0e0a10');
-  const hcx = round(lean * 1.1) + 1 + ring, top = -99 + Y + (q.br > 0.6 && !mov ? 1 : 0);
-  R(hcx - 6, top + 21, 12, 4, '#050408'); LN(hcx - 5, top + 22, hcx - 6 - round(s * 2), top + 29, s2, 1); R(hcx - 7 - round(s * 2), top + 29, 3, 3, z2);
+  for (let i = 0; i < 9; i++) R(-12 + L + i * 3, -74 + Y - i * 5 % 3 - (q.br > 0.3 && i & 1 ? 1 : 0), 3, 5, i & 1 ? '#1a141a' : '#0e0a10');
+  const hcx = round(lean * 1.1 + hdx) + 1 + ring + rage, top = -99 + Y + round(hdy) + (q.br > 0.6 && !mov ? 1 : 0);
+  R(hcx - 6, top + 21, 12, 4, '#050408'); { const cw = round(s * 2 + q.vl); enmLn(hcx - 5, top + 22, hcx - 6 - cw, top + 29, s2, 1); R(hcx - 7 - cw, top + 29, 3, 3, z2); }
   R(hcx - 3, top - 5, 6, 5, ol); R(hcx - 2, top - 4, 4, 4, z1); R(hcx - 1, top - 3, 2, 2, ol); R(hcx - 2, top - 4, 4, 1, z2);
-  for (let i = 0; i < 22; i++) { const hw = round(i < 4 ? 3 + i * 1.3 : 8 + (i - 4) * 0.15 + (i > 17 ? (i - 17) * 1.1 : 0)), y = top + i, x = hcx - hw;
-    R(x - 1, y, hw * 2 + 2, 1, ol); R(x, y, hw * 2, 1, i === 8 || i === 16 ? z0 : i === 21 ? z2 : z1); R(x, y, round(hw * 0.6), 1, z0); R(x + hw * 2 - 4, y, 2, 1, z2); R(x + hw * 2 - 1, y, 1, 1, i % 4 === 1 ? z3 : z2);
-    if ((i * 5 + 3) % 7 < 2) R(x + 3 + i * 3 % 5, y, 2, 1, '#2c4636'); if (i === 9 || i === 17) R(x + 1, y, hw * 2 - 2, 1, au);
-    if (i > 2 && i < 21) { const cx2 = hcx - 3 + round(sin(i * 1.7) * 1.5); R(cx2, y, p2 && i & 1 ? 2 : 1, 1, p2 ? (sin(time * 8 + i) > 0 ? '#ff6a2a' : g2) : '#0a0806'); } }
-  for (let i = 10; i < 16; i++) R(hcx + 2 + (i === 10 ? 1 : 0), top + i, 6 - (i === 10 ? 1 : 0), 1, '#030206');
-  if (p2) { R(hcx + 4, top + 15, 1, 1, b1); R(hcx + 6, top + 15, 1, 1, b1); R(hcx + 3, top + 14, 4, 1, '#1c080e'); }
-  R(hcx + 5, top + 12, 3, 1, eye); R(hcx + 6, top + 12, 1, 1, '#ffffff'); for (let j = 1; j < (p2 ? 6 : 4); j++) R(hcx + 5 - j + round(sin(time * 9 + j) * 0.6), top + 12 - j, 1, 1, eye);
-  if (!q.raw) { q.GL.push([hcx + 6, top + 12, p2 ? 14 : 10, eyeG, 0.6]); if (p2) q.GL.push([0, -48, 62, 'rgba(255,40,30,0.5)', 0.16 + 0.05 * sin(time * 6)]); }
+  for (let i = 0; i < 22; i += i > 3 && i < 18 ? 2 : 1) { const hh = i > 3 && i < 18 ? 2 : 1, hw = round(i < 4 ? 3 + i * 1.3 : 8 + (i - 4) * 0.15 + (i > 17 ? (i - 17) * 1.1 : 0)), y = top + i, x = hcx - hw;
+    R(x - 1, y, hw * 2 + 2, hh, ol); R(x, y, hw * 2, hh, i === 21 ? z2 : z1); R(x, y, round(hw * 0.6), hh, z0); R(x + hw * 2 - 4, y, 2, hh, z2); R(x + hw * 2 - 1, y, 1, 1, z3);
+    if (i % 6 === 2) R(x + 3 + i * 3 % 5, y, 2, 1, '#2c4636'); if (i === 8 || i === 16) { R(x + 1, y, hw * 2 - 2, 1, z0); R(x + 1, y + 1, hw * 2 - 2, 1, au); } }
+  // the crack: a hairline in phase 1, a burning split in phase 2, and in phase 3 the face of the bell is gone
+  for (let i = 3; i < 21; i += 2) { const cx2 = hcx - 3 + round(sin(i * 1.7) * 1.5); R(cx2, top + i, hot && i % 4 === 1 ? 2 : 1, 2, hot ? (sin(time * 8 + i) > 0 ? '#ff6a2a' : g2) : '#0a0806'); }
+  if (ph > 2) { R(hcx + 1, top + 8, 9, 12, '#0a0608'); R(hcx, top + 7, 2, 1, z3); R(hcx + 3, top + 7, 2, 1, z2); R(hcx + 7, top + 8, 2, 1, z3); R(hcx + 1, top + 19, 3, 1, z2);
+    R(hcx + 2, top + 9, 7, 6, b1); R(hcx + 3, top + 9, 5, 1, b2); R(hcx + 8, top + 11, 1, 3, b2); R(hcx + 5, top + 11, 3, 3, '#040306'); R(hcx + 3, top + 15, 5, 2, b1); for (let i = 0; i < 3; i++) R(hcx + 4 + i * 2, top + 16 + (wind || strike ? 1 : 0), 1, 2, b2); R(hcx + 3, top + 15, 6, 1, '#1c080e');
+    for (let i = 0; i < 5; i++) { const fh = 3 + round((sin(time * 13 + i * 2.1) + 1) * 2.5); R(hcx - 5 + i * 3 + round(-q.vl), top + 1 - fh - (i & 1) * 2, 2, fh, i & 1 ? '#ff6a2a' : '#ffb84a'); }
+    R(hcx + 6, top + 12, 2, 2, eye); R(hcx + 7, top + 12, 1, 1, '#ffffff'); }
+  else { R(hcx + 2, top + 10, 6, 6, '#030206'); if (hot) { R(hcx + 4, top + 15, 1, 1, b1); R(hcx + 6, top + 15, 1, 1, b1); R(hcx + 3, top + 14, 4, 1, '#1c080e'); } R(hcx + 5, top + 12, 3, 1, eye); R(hcx + 6, top + 12, 1, 1, '#ffffff'); }
+  for (let j = 1; j < (hot ? 6 : 4); j++) R(hcx + 5 - j + round(sin(time * 9 + j) * 0.6), top + 12 - j, 1, 1, eye);
+  if (!q.raw) { q.GL.push([hcx + 6, top + 12, (hot ? 14 : 10) + (roar && strike ? 12 : 0), eyeG, 0.6]); if (hot) q.GL.push([0, -48, 62, ph > 2 ? 'rgba(255,40,30,0.5)' : 'rgba(255,110,30,0.5)', (ph > 2 ? 0.2 : 0.1) + 0.05 * sin(time * 6)]); }
+  // the roar: armour bursts off the shoulder and shock lines tear outwards
+  if (roar && strike && !WH && !q.raw) { const tt = su * 0.6;
+    for (let i = 0; i < 5; i++) { const vx = (i - 2.4) * 70 + 40, px = (ph > 2 ? -17 : 15) + L + vx * tt, py = -72 + Y - (130 + i * 22) * tt + 420 * tt * tt; if (py < gl - 3) { R(px - 1, py - 1, 6, 5, ol); R(px, py, 4, 3, i & 1 ? s2 : s3); R(px, py + 2, 4, 1, s0); } }
+    for (let i = 0; i < 8; i++) { const an = i * 0.785 + 0.3, r0 = 34 + su * 60, r1 = r0 + 14 * (1 - su); if (-52 + sin(an) * r1 * 0.8 < gl - 2) enmLn(cos(an) * r0, -52 + sin(an) * r0 * 0.8, cos(an) * r1, -52 + sin(an) * r1 * 0.8, i & 1 ? '#ffd27a' : eye, 1); } }
   // maul: after-images first, then haft, front arm, headstone
-  if (swing && !WH && !q.raw) for (let j = 1; j < 3; j++) { const a = ang - swing * 0.32 * j, c2 = cos(a), s2g = sin(a); for (let k = 38; k < 55; k += 4) for (let d = -10; d <= 10; d += 4) R(HX + c2 * k - s2g * d, HY + s2g * k + c2 * d, 4, 4, 'rgba(190,190,225,' + (0.3 / j) + ')'); }
-  LN(HX - ca * 18 - 1, HY - sa * 18 - 1, HX + ca * 40 - 1, HY + sa * 40 - 1, ol, 4); LN(HX - ca * 18, HY - sa * 18, HX + ca * 40, HY + sa * 40, '#3a2a1c', 2); for (const k of [-16, 8, 30]) R(HX + ca * k - 1, HY + sa * k - 1, 3, 3, au); R(HX - ca * 20 - 1, HY - sa * 20 - 1, 2, 2, s3);
-  arm(12 + L, -68 + Y, HX, HY, 0); paul(8 + L, -77 + Y, 15, 0);
-  { const rune = (st === 'wind' && sin(time * 30) > 0) || p2;
-    for (let k = 36; k <= 54; k += 2) for (let d = -12; d <= 12; d += 2) { if (k >= 52 && abs(d) >= 10) continue; const ad = abs(d);
-      R(HX + ca * k - sa * d, HY + sa * k + ca * d, 3, 3, k === 36 || k === 54 || ad === 12 ? '#15141c' : (d === 0 && k > 40 && k < 52) || (k === 44 && ad <= 4) ? (rune ? eye : '#1c1a26') : (k + d + 100) % 8 === 0 ? '#55526c' : k >= 50 && ad % 4 === 2 ? g1 : d > 4 ? '#6a6880' : d < -5 ? '#262431' : '#3f3d4e'); } }
-  if (st === 'wind' && !q.raw) q.GL.push([HX + ca * 46, HY + sa * 46, 26, eyeG, 0.4 + 0.3 * sin(time * 40)]);
+  if (swing && !WH && !q.raw) for (let j = 1; j < 3; j++) { const a2 = ang - swing * 0.34 * j, c2 = cos(a2), s2g = sin(a2); for (let k = K0 + 3; k < K1; k += 6) for (let d = -10; d <= 10; d += 5) R(HX + c2 * k - s2g * d, min(gl - 6, HY + s2g * k + c2 * d), 6, 6, 'rgba(190,190,225,' + (0.3 / j) + ')'); }
+  enmLn(HX - ca * 18 - 1, HY - sa * 18 - 1, HX + ca * (K0 + 3) - 1, HY + sa * (K0 + 3) - 1, ol, 4); enmLn(HX - ca * 18, HY - sa * 18, HX + ca * (K0 + 3), HY + sa * (K0 + 3), '#3a2a1c', 2); for (const k of [-16, 8, 26]) R(HX + ca * k - 1, HY + sa * k - 1, 3, 3, au); R(HX - ca * 20 - 1, HY - sa * 20 - 1, 2, 2, s3);
+  enmDangle(HX + ca * 26, HY + sa * 26 + 2, 6, j => sin(time * 6 + j * 0.7) * j * 0.3 - q.vl * j * 0.4, s2, 1, s3);
+  arm(12 + L, -68 + Y, HX, HY, 0, brk > 1); paul(8 + L, -77 + Y, 15, 0, brk > 1);
+  for (let k = K0; k <= K1; k += 3) for (let d = -12; d <= 12; d += 3) { if (k === K1 && abs(d) === 12) continue; const ad = abs(d), edge = k === K0 || k === K1 || ad === 12;
+    R(HX + ca * k - sa * d, HY + sa * k + ca * d, 4, 4, edge ? '#15141c' : (d === 0 && k > K0 + 3) || (k === K0 + 9 && ad <= 3) ? (rune ? eye : '#1c1a26') : (k + d + 99) % 9 === 0 ? '#55526c' : k >= K1 - 3 && ad === 6 ? g1 : d > 3 ? '#6a6880' : d < -3 ? '#262431' : '#3f3d4e'); }
+  if (!q.raw) { if (wind && !roar && a !== 'pillars') q.GL.push([HX + ca * 40, HY + sa * 40, 26, eyeG, 0.4 + 0.3 * sin(time * 40)]); else if (ph > 2) q.GL.push([HX + ca * 40, HY + sa * 40, 18, eyeG, 0.3]); }
+  // pillars: light gathers in the raised fist, then is driven down through the planted maul
+  if (a === 'pillars' && free && (wind || strike)) { const px = rh[0], py = rh[1] - 5, on = wind ? wu : 1 - su;
+    if (!WH) { if (wind) for (let i = 0; i < 6; i++) { const an = time * 11 + i * 1.05, r = 16 - 13 * wu; R(px + cos(an) * r, py + sin(an) * r, 1, 1 + (i & 1), i & 1 ? eye : '#ffffff'); } const z = 2 + round(on * 3); R(px - (z >> 1), py - (z >> 1), z, z, '#ffffff'); R(px - z, py, z * 2, 1, eye); R(px, py - z, 1, z * 2, eye);
+      if (strike && su < 0.5) { R(px - 1, py - 26 * (1 - su * 2), 2, round(26 * (1 - su * 2)) + 1, 'rgba(255,255,255,0.5)'); for (let i = 0; i < 4; i++) R(HX + ca * 40 + (i - 1.5) * (8 + su * 40), gl - 2 - (i & 1), 3, 1, eye); } }
+    if (!q.raw) q.GL.push([px, py, 10 + on * 16, eyeG, 0.5 + 0.4 * on]); }
 }
 
 // the Bell-ringer: a tall, stooped ghost in a dissolving robe, tolling a hand bell
 function drawNpc() {
-  if (!npc) return; const X = round(npc.x - camX), bobn = round(sin(time * 1.6) * 2), A = T.ramp, sw = sin(time * 2.2), bx = 11 + round(sw * 2), byy = -19 + round(abs(sw));
+  if (!npc) return; const X = round(npc.x - camX), bobn = round(sin(time * 1.6) * 2), A = T.ramp, sw = sin(time * 2.2), bx = 11 + round(sw * 2), byy = -19 + round(abs(sw)), br = round(sin(time * 1.1) * 0.8), nod = round(max(0, sin(time * 0.7)) * 1.5);
   g.globalAlpha = npc.a * 0.85; g.save(); g.translate(X, GY - 6 + bobn); g.scale(-1, 1);
   // crooked staff with a hanging chain
-  LN(-8, 4, -7, -50, A[4], 1); LN(-7, -50, -4, -54, A[4], 1); LN(-4, -54, -2, -51, A[4], 1); for (let j = 0; j < 4; j++) R(-2 + round(sin(time * 2 + j) * j * 0.3), -50 + j * 2, 1, 1, j & 1 ? A[7] : A[4]);
+  enmLn(-8, 4, -7, -50, A[4], 1); enmLn(-7, -50, -4, -54, A[4], 1); enmLn(-4, -54, -2, -51, A[4], 1); enmDangle(-2, -50, 8, j => sin(time * 2 + j * 0.5) * j * 0.2, A[4], 1, A[7]);
   // robe tails dissolving into mist
-  for (let i = 0; i < 6; i++) { const tx0 = -8 + i * 3, Ln = 7 + (i * 5 % 4) * 2 + round(sin(time * 2 + i * 1.7) * 2); for (let j = 0; j < Ln; j++) { if (j > Ln * 0.6 && (j & 1)) continue; R(tx0 + round(sin(time * 3 + j * 0.4 + i) * j * 0.2), -6 + j, j < Ln * 0.5 ? 2 : 1, 1, A[i & 1 ? 3 : 4]); } }
-  for (let y = -48; y <= -6; y++) { const k = (y + 48) / 42, hood = y < -38, w = hood ? 5 + round((y + 48) * 0.7) : 11 + round(k * 5 + sin(time * 3 + y * 0.4) * 1.5 * k), x0 = round(-w / 2 + (1 - k) * (1 - k) * 5 + sin(time * 1.6 + k * 3) * k);
-    R(x0, y, w, 1, A[3]); R(x0, y, 2, 1, A[2]); R(x0 + w - 2, y, 2, 1, A[6]); R(x0 + w - 1, y, 1, 1, y % 3 ? A[8] : A[6]); if (!hood) { R(x0 + 3 + round(sin(time * 2 + y * 0.3) * 1.5), y, 2, 1, A[2]); if (y % 9 === 0) R(x0 + 2, y, w - 5, 1, A[4]); } }
+  for (let i = 0; i < 6; i++) { const Ln = 7 + (i * 5 % 4) * 2 + round(sin(time * 2 + i * 1.7) * 2), hf = Ln >> 1, f = j => sin(time * 3 + j * 0.4 + i) * j * 0.2; enmDangle(-8 + i * 3, -6, hf, f, A[i & 1 ? 3 : 4], 2); for (let j = hf; j < Ln; j += 2) R(-8 + i * 3 + round(f(j)), -6 + j, 1, 1, A[i & 1 ? 3 : 4]); }
+  for (let y = -48; y <= -6; y++) { const k = (y + 48) / 42, hood = y < -38, w = hood ? 5 + round((y + 48) * 0.7) : 11 + round(k * 5 + sin(time * 3 + y * 0.4) * 1.5 * k) + (y > -36 && y < -26 ? br : 0), x0 = round(-w / 2 + (1 - k) * (1 - k) * (5 + nod) + sin(time * 1.6 + k * 3) * k);
+    R(x0, y, w, 1, A[3]); R(x0, y, 2, 1, A[2]); R(x0 + w - 2, y, 2, 1, y % 3 ? A[8] : A[6]); if (!hood) { if (y & 1) R(x0 + 3 + round(sin(time * 2 + y * 0.3) * 1.5), y, 2, 2, A[2]); if (y % 9 === 0) R(x0 + 2, y, w - 5, 1, A[4]); } }
   // hood void, one faint light, a long thin beard of mist
-  R(6, -46, 3, 1, '#030206'); R(5, -45, 5, 1, '#030206'); R(4, -44, 6, 4, '#030206'); R(5, -40, 5, 2, '#030206'); if (sin(time * 1.3) > -0.85) R(8, -42, 1, 1, A[11]); for (let j = 0; j < 9; j++) R(7 + round(sin(time * 2.4 + j * 0.6) * j * 0.15), -38 + j, 1, 1, j % 3 === 2 ? A[6] : A[9]);
+  R(6 + nod, -46, 3, 1, '#030206'); R(5 + nod, -45, 5, 1, '#030206'); R(4 + nod, -44, 6, 4, '#030206'); R(5 + nod, -40, 5, 2, '#030206'); if (sin(time * 1.3) > -0.85) R(8 + nod, -42, 1, 1, A[11]); enmDangle(7 + nod, -38, 9, j => sin(time * 2.4 + j * 0.6) * j * 0.15, A[9], 1, A[6]);
   // chain and keys at the waist
-  for (let i = 0; i < 6; i++) R(-3 + i * 2, -22 + (i & 1), 1, 1, i & 1 ? A[8] : A[5]); R(6, -21, 1, 4, A[7]); R(5, -17, 3, 1, A[7]);
+  for (let i = 0; i < 6; i++) R(-3 + i * 2, -22 + (i & 1), 1, 1, i & 1 ? A[8] : A[5]); { const kw = round(sw * 0.8); R(6 + kw, -21, 1, 4, A[7]); R(5 + kw, -17, 3, 1, A[7]); }
   // skeletal arm and the swinging bell
-  { const [ex, ey, hx, hy] = enmIK(5, -32, bx, byy - 3, 8, 8, 1); LN(5, -32, ex, ey, A[6], 2); LN(ex, ey, hx, hy, A[8], 1); R(hx, hy - 1, 2, 2, A[9]); }
+  { const [ex, ey, hx, hy] = enmIK(5, -32, bx, byy - 3, 8, 8, 1); enmLn(5, -32, ex, ey, A[6], 2); enmLn(ex, ey, hx, hy, A[8], 1); R(hx, hy - 1, 2, 2, A[9]); }
   R(bx, byy - 3, 1, 4, A[4]); R(bx - 1, byy + 1, 3, 1, A[5]); R(bx - 2, byy + 2, 5, 4, A[4]); R(bx - 3, byy + 6, 7, 1, A[6]); R(bx + 1, byy + 2, 1, 4, A[8]); R(bx - 1 + round(sw * 2), byy + 7, 2, 2, A[12]);
   g.restore(); g.globalAlpha = 1; glow(X - bx, GY - 6 + bobn + byy + 5, 26, T.glowc + '0.9)', (0.4 + 0.15 * abs(sw)) * npc.a);
 }

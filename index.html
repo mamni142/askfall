@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Askfall</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#e8d8c8;user-select:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+.ov{position:absolute;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 0 12px #000,0 2px 0 #000}
+#title{display:none;top:14%;font-size:9vmin;letter-spacing:.5em;padding-left:.5em;color:#d8281e;text-shadow:0 0 30px #a0100c,0 3px 0 #2a0406}
+#sub{top:37%;left:5%;right:auto;text-align:left;font-size:1.8vmin;letter-spacing:.3em;color:#d8a8a0;white-space:nowrap}
+#start{top:47%;left:5%;right:auto;text-align:left;font-size:2.2vmin;letter-spacing:.25em;line-height:1.9;color:#f4e6d8;animation:bl 1.4s infinite;white-space:nowrap}
+#keys{bottom:4%;left:5%;right:auto;text-align:left;font-size:1.3vmin;letter-spacing:.05em;color:#9a7278;line-height:1.7;max-width:24%}
+@keyframes bl{50%{opacity:.25}}
+#card{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;transition:opacity .9s;gap:2.5vmin;padding:0 14%}
+#card h2{margin:0;font-weight:normal;font-size:5vmin;letter-spacing:.35em;padding-left:.35em;color:#d8281e}
+#card p{margin:0;font-size:2.5vmin;line-height:1.7;color:#c8b4a8;font-style:italic}
+#card small{font-size:1.8vmin;letter-spacing:.3em;color:#7a6066;animation:bl 1.4s infinite}
+#dlg{bottom:7%;left:12%;right:12%;text-align:left;background:linear-gradient(#0a0406ee,#000e);border:1px solid #5a1420;box-shadow:0 0 0 3px #000,0 0 24px #000;padding:1.6vmin 2.2vmin}
+#dlg b{display:block;font-weight:normal;font-size:1.9vmin;letter-spacing:.3em;color:#d8281e;margin-bottom:.6vmin}
+#dlg span{font-size:2.4vmin;line-height:1.5}
+#dlg i{float:right;font-size:1.6vmin;color:#7a6066;letter-spacing:.2em;animation:bl 1.2s infinite}
+#ban{top:30%;font-size:5vmin;letter-spacing:.4em;padding-left:.4em;color:#e8d8c8;opacity:0;transition:opacity .8s}
+#ban small{display:block;font-size:2vmin;letter-spacing:.3em;color:#d8281e;margin-top:1vmin}
+#boss{top:6.5%;font-size:2.3vmin;letter-spacing:.3em;color:#f0e0d0}
+.hide{opacity:0!important;visibility:hidden}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage"><canvas id="c" width="480" height="270"></canvas>
+<div id="title" class="ov">ASKFALL</div><div id="sub" class="ov">EN ED UNDER DEN RÖDA RINGEN</div>
+<div id="start" class="ov">ENTER &nbsp;EN SPELARE<br>2 &nbsp;TVÅ SPELARE</div>
+<div id="keys" class="ov">A / D gå &nbsp;·&nbsp; W eller mellanslag hoppa &nbsp;·&nbsp; J hugg &nbsp;·&nbsp; K tungt hugg &nbsp;·&nbsp; L rulla &nbsp;·&nbsp; S hoppa ner<br>U runbult &nbsp;·&nbsp; I runstöt när runmätaren är full<br>Spelare 2: pilar gå och hoppa &nbsp;·&nbsp; , hugg &nbsp;·&nbsp; . tungt hugg &nbsp;·&nbsp; - rulla &nbsp;·&nbsp; M runbult &nbsp;·&nbsp; N runstöt</div>
+<div id="ban" class="ov"></div><div id="boss" class="ov hide"></div>
+<div id="dlg" class="ov hide"><b></b><span></span><i>ENTER</i></div>
+<div id="card" class="ov hide"><h2></h2><p></p><small>ENTER</small></div>
+</div></div>
+<script src="js/game.js"></script>
+<script src="js/world.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/title.js"></script>
+<script src="js/boot.js"></script>
+
+</body>
+</html>

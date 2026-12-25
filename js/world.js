@@ -40,6 +40,7 @@ const ACTS = [
     boss: { key: 'commandant', name: 'DEN FRUSNE KOMMENDANTEN', sub: 'HAN SOM VAKTAR TYSTNADEN',
       intro: [['KOMMENDANTEN', 'Halt. Ingen passerar förrän avlösningen kommer.'], ['KOMMENDANTEN', 'Så länge klockan tiger ligger de döda stilla. Jag släpper den inte.']],
       after: [['KLOCKAREN', 'Han höll sin post längre än någon bad honom om. Ta kläppen, den är tyngre än den ser ut.'], ['KLOCKAREN', 'Bär den ner till katedralen. Klockan väntar i tornet.']] },
+    beacon: { x: 1400, talk: [['KLOCKAREN', 'Den sista vårdkasen tändes aldrig. Nu ser dalen att någon kom. Det är mer än de fick.']] },
     talk: [['KLOCKAREN', 'De svor samma ed som du. Se vad kylan gjorde av den.'], ['KLOCKAREN', 'Kläppen ligger i kärntornet. Kommendanten släpper den inte, han tror att tystnaden håller de döda stilla.']],
     card: 'Uppe i passet tände vakten sina vårdkasar och väntade på hjälp som aldrig kom. Elden brinner än. De som tände den gör det inte.' },
   { key: 'cathedral', sty: 1, name: 'DEN RÖDA KATEDRALEN', sub: 'AKT IV', len: 2380, amb: 0.36, ramp: RED, sky: 'eclipse', wins: [140, 350, 560, 770, 980, 1190, 1400, 1610], lights: [[452, 196, 46, 0.9], [868, 196, 40, 0.8], [1290, 196, 46, 0.9], [1720, 196, 40, 0.8]], rim: '#d2302a', fogc: ['#2e0a16', '#440e1c', '#5e1220'], rain: 'rgba(210,120,130,0.3)', drift: '#ffae5c', ruinFrom: 1500, glowc: 'rgba(255,60,30,',
@@ -1183,7 +1184,31 @@ function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.
     if (l > 0.5) for (const px of [X1 + 5, X1 + q.w - 8]) for (let k = 0; k < 6; k++) { const fr = floor(time * 12 + k); R(px - 3 + round(hash(k, fr + px) * 9), sy - round(hash(k + 9, fr) * 5), 1 + (k & 1), 1, k % 3 ? C[5] : C[4]); }
     if (fall) for (const ex of [X1 + 2, X1 + 17, X1 + q.w - 15]) { const top = round(q.y) + 10; for (let y = top; y < sy; y += 2) { const m = (y + d + ex * 3) % 10; if (m < 6) R(ex + (m < 2 ? 1 : 0), y, 1, 2, m < 2 ? C[5] : C[4]); } R(ex - 1, sy - 1, 3, 1, C[5]); } }
   for (const lt of T.lights) { if (lt[0] < X.x0 - 30 || lt[0] > X.x1 + 10) continue; const l = wFloodAt(X, lt[0]), sy = round(GY - l * WFLH); if (l > 0.15) for (let r = 0; r < 6 && sy + 3 + r * 2 < GY + 1; r++) R(round(lt[0] - cx) - 3 + round(sin(time * 5 + r * 1.3 + lt[0]) * 2), sy + 3 + r * 2, 6 - (r >> 1), 1, r < 3 ? '#f0e078' : '#b89c38'); } }
-{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wFlood(dt); }; wMechBack = function (cx) { b0(cx); wFloodBack(cx); if (T.key === 'fortress') wBraziers(cx); }; wMechFront = function (cx) { f0(cx); wFloodFront(cx); }; }
-/* the fortress braziers burn with the same fire as the tower, over the engine's own pale flames */
-function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4))), fr = floor(time * 11); T.lights.forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -20 || X1 > W + 20) return; g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);
-    for (let n = 0; n < 4; n++) { const cyc = (time * (0.5 + n * 0.13) + hash(n, k + 60)) % 1; R(X1 + round(sin(cyc * 6 + n + k) * 5), round(l[1] - 22 - cyc * 34), 1, 1, cyc < 0.4 ? '#ffe890' : cyc < 0.7 ? '#ff6a1e' : '#8a120c'); } }); }
+{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wFlood(dt); }; wMech = function (dt) { m0(dt); wFlood(dt); wBeacon(dt); }; wMechBack = function (cx) { b0(cx); wFloodBack(cx); if (T.key === 'fortress') { wBraziers(cx); wBeaconDraw(cx); } }; wMechFront = function (cx) { f0(cx); wFloodFront(cx); }; }
+/* ---------- the fortress: its fires ----------
+   The braziers burn with the same fire as the tower. The engine would draw its own flame and glow at T.lights in the
+   act's pale ramp; in this act the list is kept from it while it updates and renders (WBL holds it) and drawn here. */
+let WBL = null;
+for (const nm of ['render', 'update']) { const f0 = globalThis[nm] || (nm === 'render' ? render : update), w = function () { if (!T || T.key !== 'fortress' || !T.lights.length) return f0.apply(this, arguments); const l = WBL = T.lights; T.lights = []; try { return f0.apply(this, arguments); } finally { T.lights = l; } }; if (nm === 'render') render = w; else update = w; }
+function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4))), fr = floor(time * 11); (WBL || T.lights).forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -70 || X1 > W + 70) return; wglow(X1, l[1] - 8, 58 + round(sin(time * 11 + l[0]) * 3), '255,130,60', 0.34); g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);
+    for (let n = 0; n < 5; n++) { const cyc = (time * (0.5 + n * 0.13) + hash(n, k + 60)) % 1; R(X1 + round(sin(cyc * 6 + n + k) * 5), round(l[1] - 22 - cyc * 34), 1, 1, cyc < 0.4 ? '#ffe890' : cyc < 0.7 ? '#ff6a1e' : '#8a120c'); } }); }
+/* the last beacon: a fire basket on the wall that was never lit. Whoever reaches it lights it; it mends them a little
+   and burns for the rest of the act. STATE: WF.beacon (WX in this act): { k:'beacon', st, t, x }, st 0 cold, 1 catching
+   (t seconds, the watcher speaks at 1.4), 2 burning. */
+function wBeacon(dt) { if (!T || !T.beacon) return; const F = WF; let X = WX; if (!F) return;
+  if (!X || X.k !== 'beacon') { X = F.beacon = WX = { k: 'beacon', st: 0, t: 0, x: T.beacon.x }; props = props.filter(p => abs(p.x - X.x) > 26);
+    F.bk = [0, 1].map(v => w_obj(34, 34, S => { S.r(5, 24, 24, 10, MSTONE + 2); S.r(5, 24, 24, 1, MSTONE + 5); S.r(27, 25, 2, 9, MSTONE + 4); S.r(5, 25, 1, 9, MSTONE + 1); S.r(3, 22, 28, 2, MSTONE + 3); S.r(3, 22, 28, 1, MSTONE + 5); for (let x = 9; x < 27; x += 6) S.r(x, 27, 1, 6, MSTONE + 1);
+        for (let k = 0; k < 5; k++) { S.l(8 + k * 4, 21, 6 + k * 5, 9, MIRON + (k > 2 ? 4 : 2), 1); } S.r(5, 9, 24, 2, MIRON + 3); S.r(5, 9, 24, 1, MIRON + 5); S.r(7, 15, 20, 1, MIRON + 3); S.r(8, 20, 18, 2, MIRON + 2); S.r(16, 21, 2, 2, MIRON + 4);
+        for (const [lx, ly, ln] of [[8, 7, 14], [12, 5, 14], [10, 3, 10], [15, 8, 12]]) { S.r(lx, ly, ln, 2, v ? MDRK + 2 : MWOOD + 2); S.r(lx, ly, ln, 1, v ? MGOLDM + 4 : MWOOD + 4); S.p(lx + ln - 1, ly, v ? MDRK + 3 : MBONE + 3); }
+        if (!v) { S.r(9, 2, 12, 1, MGL2 + 5); S.r(11, 1, 7, 1, MGL2 + 5); S.r(13, 4, 12, 1, MGL2 + 4); S.r(5, 8, 5, 1, MGL2 + 5); S.r(22, 8, 7, 1, MGL2 + 4); S.r(3, 21, 6, 1, MGL2 + 5); S.r(20, 21, 11, 1, MGL2 + 4); for (const ix of [7, 14, 25]) S.r(ix, 11, 1, 3 + (ix % 3), MGLS + 4); } S.edge(); }).cv()); }
+  if (X.st === 0) { const h = heroes.find(h => h.st !== 'dead' && abs(h.x - X.x) < 24 && h.y > GY - 30); if (!h) return; X.st = 1; X.t = 0; ACC.push([X.x, GY - 34, 70, 1]);
+    for (let k = 0; k < 40; k++) part(X.x + rnd(-10, 10), GY - rnd(20, 36), rnd(-70, 70), -rnd(60, 240), rnd(0.5, 1.4), k % 3 === 0 ? '#fff0a8' : k % 3 === 1 ? '#ffb030' : '#ff6a1e', { add: 1, g: 120 });
+    if (typeof star === 'function') star(X.x, GY - 30, 70, 1); shake = max(shake, 3); if (typeof noise === 'function') noise(0.9, 240, 0.4, 0.7, 0, 80); if (typeof sfx !== 'undefined' && sfx.bell) sfx.bell(); banner('VÅRDKASEN BRINNER', 'DALEN SER ER');
+    for (const q of heroes) if (q.st !== 'dead') { q.hp = min(q.mhp, q.hp + 25); if (typeof star === 'function') star(q.x, q.y - 16, 30); } return; }
+  if (X.st === 1) { X.t += dt; if (X.t >= 1.4) { X.st = 2; if (!lock) say(T.beacon.talk); } }
+  if (random() < dt * 14) part(X.x + rnd(-9, 9), GY - 34, rnd(-14, 14), -rnd(50, 150), rnd(0.6, 1.6), random() < 0.4 ? '#ffe890' : '#ff6a1e', { add: 1 }); }
+function wBeaconDraw(cx) { const X = WX, F = WF; if (!X || X.k !== 'beacon' || !F.bk) return; const X1 = round(X.x - cx); if (X1 < -90 || X1 > W + 90) return; const lit = X.st > 0, up = X.st === 1 ? min(1, X.t / 1.2) : 1;
+  if (lit) { wglow(X1, GY - 40, 90 + round(sin(time * 9) * 4), '255,130,60', 0.42 * up); const bf = F.bfl || (F.bfl = [wFlames(36, 66, 8, WFB, 160, 6), wFlames(28, 54, 8, WFM, 150, 5)]), fr = floor(time * 11) & 7, hh = round(66 * up); F.bfr = fr; g.drawImage(bf[0][(fr + 3) & 7], 0, 66 - hh, 36, hh, X1 - 18, GY - 22 - hh, 36, hh); }
+  g.drawImage(F.bk[lit ? 1 : 0], X1 - 17, GY - 34);
+  if (lit) { const hh = round(54 * up); g.drawImage(F.bfl[1][F.bfr], 0, 54 - hh, 28, hh, X1 - 14, GY - 23 - hh, 28, hh); const fl = sin(time * 15) > 0; R(X1 - 12, GY - 25, 24, 1, fl ? '#ff8a2a' : '#c8481a'); R(X1 - 14, GY - 12, 28, 1, fl ? '#a82a0e' : '#7a140c'); }
+  else if (floor(time * 1.5) & 1) { R(X1 - 1, GY - 46, 2, 5, '#eaf2ff'); R(X1 - 1, GY - 39, 2, 2, '#eaf2ff'); } }

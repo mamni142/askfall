@@ -138,7 +138,7 @@ function startAct(i, fresh) {
 function banner(a, b) { const e = $('ban'), s = e.style; e.innerHTML = a + (b ? '<small>' + b + '</small>' : ''); s.transition = 'none'; s.letterSpacing = '.95em'; s.filter = 'blur(5px)'; s.opacity = 0; s.textShadow = '0 0 22px #a0100c,0 0 4px #000,0 2px 0 #000'; void e.offsetWidth;
   s.transition = 'opacity .7s, letter-spacing 3.4s cubic-bezier(.1,.7,.2,1), filter .9s'; s.letterSpacing = '.4em'; s.filter = 'none'; s.opacity = 1; clearTimeout(banT); banT = setTimeout(() => { s.opacity = 0; }, 3200); }
 function card(title, text, next) { state = 'card'; const c = $('card'); c.querySelector('h2').textContent = title; c.querySelector('p').textContent = text; clearTimeout(cardTm); c.classList.remove('hide'); c.style.opacity = 1; cardNext = next; }
-function say(lines, done) { dlgQ = lines.slice(); dlgDone = done; dlgT = 0; $('dlg').classList.remove('hide'); showDlg(); }
+function say(lines, done) { charUI = null; dlgQ = lines.slice(); dlgDone = done; dlgT = 0; $('dlg').classList.remove('hide'); showDlg(); }
 function showDlg() { const d = $('dlg'); d.querySelector('b').textContent = dlgQ[0][0]; d.querySelector('span').textContent = ''; dlgT = 0; }
 function advance() {
   if (state === 'title') { audio(); PROG = [mkProg(), mkProg()]; for (const id of ['title', 'sub', 'start', 'keys']) $(id).classList.add('hide'); card('ASKFALL', ACTS[0].card, () => startAct(0, true)); return; }

@@ -9,7 +9,7 @@ const SELR = {
   fire: ['#070304', '#120606', '#1e0a08', '#2e100a', '#44180c', '#5e2410', '#7c3414', '#9c4818', '#bc6220', '#d8822c', '#eca544', '#f8c868', '#ffe9a8'],
   blood: ['#060204', '#0e0306', '#18050a', '#26070e', '#380a12', '#4e0e16', '#68121a', '#861820', '#a62028', '#c42e30', '#dc4a3c', '#f07250', '#ffa878'],
   gold: ['#060508', '#0e0c0e', '#181416', '#241e1e', '#342a26', '#483a2e', '#5e4e38', '#786644', '#948052', '#b29c64', '#d0ba7c', '#e8d69a', '#fff4c8'] };
-const SEL = { bg: null, pick: [0, 1], ready: [false, false], dh: [], just: false, t0: 0, px: null, NX: [172, 308], M: 20, M2: 30, FOOT: 178, PX: [0, 394],
+const SEL = { bg: null, pick: [0, 1], ready: [false, false], dh: [], just: false, t0: 0, px: null, NX: [172, 308], M: 20, M2: 30, FOOT: 178, PX: [2, 392],
   lit: [0, 0], pul: [0, 0], was: [0, 0], selT: [-9, -9], beam0: [240, 240], wing: -9, cam: 0, kick: 0, fl: 0, out: -1, shk: 0, last: 0, hp: [], ha: [], hfx: [], L: null, steps: null, bolt: -9, boltN: -1 };
 const CLS = [
   { name: 'KRIGAREN', kind: 'TVÅHANDSSVÄRD · VREDE', role: 'TVÅHANDSSVÄRD', st: [9, 6, 7, 3], col: '255,60,40', ink: '#f04a36', hi: '#ff7a3a', lo: '#8a1a1c', field: '#2a060a', el: ['#ff9a5a', '#e02a2a', '#7a1030', '#b03cff'] },
@@ -71,7 +71,7 @@ function selBig(s, x, y, col, al, cx, F) { const k = g; if (cx) g = cx; F = F ||
 const SELICO = [['.#####.', '#######', '#######', '#.#.#.#', '#######', '.#####.', '..###..'], ['.###...', '.###...', '.###...', '.####..', '.######', '#######', '#######'], ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'], ['...#...', '..##...', '..###..', '.#####.', '.##.##.', '.#...#.', '..###..']];
 const SELSK = [['...hhhhh...', '..hhhhhhh..', '.hh#######.', '.h########.', '.#oo###oo#.', '.#ooo#ooo#.', '.##oo#oo##.', '..###o###..', '..l#ooo#l..', '...#####...', '...#o#o#...', '...l#l#l...'],
   ['..hhhh...', '.hh####..', '.h######.', '.#oo##o#.', '.#oo##o#.', '.###o###.', '..#####l.', '..#o#ol..', '...lll...'], ['.hhhh..', 'hh####.', 'h#oo##.', '###o##l', '.##l#l.', '..l.l..']];
-const SELPIP = ['.#.', '###', '###', '###', '.#.'], SELROW = r => 55 + r * 16, SELGEM = [[10, 39], [75, 39], [42, 121], [10, 176], [75, 176]];
+const SELPIP = ['.#.', '###', '###', '###', '.#.'], SELROW = r => 45 + r * 19, SELGEM = [[10, 39], [75, 39], [42, 121], [10, 176], [75, 176]];
 
 /* ---------- building the chapel (once, in steps so the title screen never hitches) ---------- */
 function selSteps() {
@@ -215,17 +215,15 @@ function selSteps() {
     const F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
     x.globalCompositeOperation = 'destination-over'; links(F, 20, 0, 16); links(F, 65, 0, 16); x.globalCompositeOperation = 'source-over';
     /* the emblem in its medallion: a wreath of thorns for the warrior, rays for the paladin */
-    for (let a = 0; a < 48; a++) { const an = a / 48 * PI * 2, r0 = 11.2, px = cm + cos(an) * r0, py = 26.5 + sin(an) * r0; if (i) { if (a % 4 === 0) for (let r = 11; r < (a % 8 ? 13.2 : 15.2); r += 0.9) F(round(cm + cos(an) * r - 0.5), round(26.5 + sin(an) * r - 0.5), 1, 1, r > 13 ? inl[1] : inl[0]); } else { F(round(px - 0.5), round(py - 0.5), 1, 1, a % 3 ? (on ? '#3a4a30' : '#243020') : '#0c120c'); if (a % 4 === 1) F(round(cm + cos(an + 0.3) * 13 - 0.5), round(26.5 + sin(an + 0.3) * 13 - 0.5), 1, 1, on ? '#6a7a50' : '#3a4a30'); } }
+    for (let a = 0; a < 48; a++) { const an = a / 48 * PI * 2, r0 = 11.2, px = cm + cos(an) * r0, py = 26.5 + sin(an) * r0; if (i) { if (a % 4 === 0) for (let r = 11; r < (a % 8 ? 13.2 : 15.2); r += 0.9) F(round(cm + cos(an) * r - 0.5), round(26.5 + sin(an) * r - 0.5), 1, 1, r > 13 ? inl[1] : inl[0]); } else { F(round(px - 0.5), round(py - 0.5), 1, 1, a % 3 ? (on ? '#7a9456' : '#46583a') : (on ? '#3a4a30' : '#243020')); if (a % 4 === 1) for (const r of [12.6, 13.8, 15]) F(round(cm + cos(an + 0.25) * r - 0.5), round(26.5 + sin(an + 0.25) * r - 0.5), 1, 1, r > 14 ? (on ? '#d8e0a0' : '#7a8a5a') : (on ? '#a8c070' : '#5a6e44')); if (a % 12 === 6) F(round(cm + cos(an) * 12.4 - 0.5), round(26.5 + sin(an) * 12.4 - 0.5), 1, 1, on ? '#e02a2a' : '#7a1418'); } }
     for (let py = 17; py < 37; py++) for (let px = 33; px < 53; px++) { const r = hypot(px - cm, py - 26.5); if (r > 9.6) continue; F(px, py, 1, 1, r > 8.5 ? K : r > 6.7 ? (px + py < 68 ? (on ? '#f0d070' : '#8a7448') : (on ? '#8a6a24' : '#4a3c20')) : r > 5.9 ? K : C.field); }
     bit(F, (i ? SELBMP.hammer : SELBMP.sword).slice(1, 10), 38, 22, on ? '#f4e6c8' : '#9a8c7c');
-    ribbon(F, 15, 70, 43, 10, on ? (i ? ['#4a5cb0', '#243068', '#141c44'] : ['#b02428', '#6e1018', '#3a080e']) : (i ? ['#2a3668', '#161e44', '#0c1230'] : ['#6a181c', '#40090e', '#240608']));
-    selTxt(1, C.name, 43, 45, tx, 1, 0, 1, x);
     for (const [gx, gy] of SELGEM) { F(gx - 2, gy - 2, 5, 5, K); F(gx - 1, gy - 1, 3, 3, inl[1]); F(gx - 1, gy - 1, 2, 2, inl[0]); if (on) F(gx - 1, gy - 1, 1, 1, '#fff4d8'); }
     /* four attributes: icon, name, ten shaped pips in a capped track, the number on its own small plate */
-    C.st.forEach((v, r) => { const y = SELROW(r); bit(F, SELICO[r], 11, y + 1, K); bit(F, SELICO[r], 10, y, acc); selTxt(1, SELATTR[r], 20, y, dimtx, 0, 0, 1, x);
-      F(8, y + 10, 1, 5, gold); F(9, y + 10, 1, 1, gold); F(9, y + 14, 1, 1, gold); F(51, y + 10, 1, 5, gold); F(50, y + 10, 1, 1, gold); F(50, y + 14, 1, 1, gold);
-      for (let k = 0; k < 10; k++) { bit(F, SELPIP, 10 + k * 4, y + 10, K); if (!on && k < v) { bit(F, SELPIP, 10 + k * 4, y + 10, C.lo); } else F(11 + k * 4, y + 12, 1, 1, '#2a2432'); }
-      F(63, y + 7, 13, 10, K); F(64, y + 8, 11, 8, on ? '#231a2c' : '#17121c'); F(64, y + 8, 11, 1, on ? '#48384e' : '#2a2432'); F(64, y + 15, 11, 1, '#0c0912'); selTxt(1, String(v), 70, y + 9, gold, 1, 3, 1, x); });
+    C.st.forEach((v, r) => { const y = SELROW(r); bit(F, SELICO[r], 11, y + 1, K); bit(F, SELICO[r], 10, y, acc); selTxt(1, SELATTR[r], 20, y, tx, 0, 0, 1, x);
+      F(8, y + 9, 45, 9, K); F(9, y + 10, 43, 7, on ? '#1c1622' : '#130f18'); F(9, y + 10, 43, 1, '#0a080e'); F(9, y + 16, 43, 1, on ? '#3a2c42' : '#231a2c');
+      for (let k = 0; k < 10; k++) { if (!on && k < v) bit(F, SELPIP, 11 + k * 4, y + 11, C.lo); else { bit(F, SELPIP, 11 + k * 4, y + 11, '#07050c'); F(12 + k * 4, y + 13, 1, 1, '#2e2236'); } }
+      F(59, y + 9, 17, 9, K); F(60, y + 10, 15, 7, on ? '#231a2c' : '#17121c'); F(60, y + 10, 15, 1, on ? '#48384e' : '#2a2432'); selTxt(1, String(v), 68, y + 10, gold, 1, 3, 1, x); });
     F(11, 120, 64, 3, K); F(12, 121, 62, 1, inl[0]); for (const d of [-1, 1]) { F(42 + d * 8, 120, 3, 3, K); F(43 + d * 8, 121, 1, 1, gold); F(42 + d * 31, 121, 2, 2, inl[0]); }
     /* three talent paths, each a small crest */
     for (let r = 0; r < 3; r++) { const y = 126 + r * 12, br = typeof TAL !== 'undefined' && TAL[i] && TAL[i][r]; for (let j = 0; j < 11; j++) { const w = j < 7 ? 11 : 11 - (j - 6) * 2, px = 10 + ((11 - w) >> 1); F(px, y + j, w, 1, K); if (w > 2 && j > 0) F(px + 1, y + j, w - 2, 1, j === 1 ? inl[0] : j < 7 ? C.field : inl[1]); } bit(F, SELBMP.t[i][r], 12, y + 2, acc); if (br) selTxt(1, br.n, 23, y + 2, tx, 0, 0, 1, x); }
@@ -334,10 +332,10 @@ function selHero(i, dt, hx, fy, l, dim) {
   ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1;
   /* presentation: the game's own colours, a hard dark outline, one crisp pixel of rim light from the window side and of warm bounce from
      the brazier side; the unchosen hero is the same palette a clean step darker */
-  const im = ox.getImageData(0, 0, 220, 150), D = im.data, mk2 = SEL.mask || (SEL.mask = SEL.ox2.createImageData(220, 150)), Q = mk2.data, wd = i ? -1 : 1, kd = 0.6 + 0.4 * l - dim, R = l > 0.5 ? (i ? [255, 244, 208] : [170, 184, 236]) : [120, 124, 168], so = p => D[p + 3] > 140;
+  const im = ox.getImageData(0, 0, 220, 150), D = im.data, mk2 = SEL.mask || (SEL.mask = SEL.ox2.createImageData(220, 150)), Q = mk2.data, wd = i ? -1 : 1, kd = 0.8 + 0.2 * l - dim, R = l > 0.5 ? (i ? [255, 248, 224] : [200, 212, 255]) : [150, 156, 200], so = p => D[p + 3] > 140;
   for (let y = 1; y < 149; y++) for (let x = 1; x < 219; x++) { const p = (y * 220 + x) * 4; if (!so(p)) { Q[p + 3] = 0; continue; } Q[p] = 5; Q[p + 1] = 3; Q[p + 2] = 9; Q[p + 3] = 255; }
   for (let y = 1; y < 149; y++) for (let x = 1; x < 219; x++) { const p = (y * 220 + x) * 4; if (!Q[p + 3]) continue;
-    if (!Q[p - 880 + 3] || !Q[p + wd * 4 + 3]) { D[p] = (D[p] + R[0] * 2) / 3 * kd; D[p + 1] = (D[p + 1] + R[1] * 2) / 3 * kd; D[p + 2] = (D[p + 2] + R[2] * 2) / 3 * kd; }
+    if (!Q[p - 880 + 3] || !Q[p + wd * 4 + 3]) { D[p] = (D[p] + R[0] * 4) / 5 * kd; D[p + 1] = (D[p + 1] + R[1] * 4) / 5 * kd; D[p + 2] = (D[p + 2] + R[2] * 4) / 5 * kd; }
     else if (!Q[p - wd * 4 + 3] && y > 70) { D[p] = (D[p] + 230) / 2 * kd; D[p + 1] = (D[p + 1] + 110) / 2 * kd; D[p + 2] = (D[p + 2] + 40) / 2 * kd; }
     else if (kd < 0.99) { D[p] *= kd; D[p + 1] *= kd; D[p + 2] *= kd; } }
   ox.putImageData(im, 0, 0); tx.putImageData(mk2, 0, 0);
@@ -411,6 +409,7 @@ function drawSel() {
   { const w = t - SEL.wing; if (w >= 0 && w < 0.8 && pos[1]) { const op = step(min(1, w / 0.12), 3), a = w < 0.45 ? 1 : step(1 - (w - 0.45) / 0.35, 4), ww = round(45 * (0.4 + 0.6 * op)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.85; g.drawImage(L.wings, 45 - ww, 0, ww * 2, 52, pos[1][0] - ww, pos[1][1] - 80, ww * 2, 52); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
   const ord = lit[0] <= lit[1] ? [0, 1] : [1, 0];
   for (const i of ord) { const l = lit[i], hx = pos[i][0], fy = pos[i][1];
+    g.globalCompositeOperation = 'lighter'; for (const [rx, ry, al] of [[25, 4, 0.1 + 0.16 * l], [17, 3, 0.1 + 0.2 * l], [9, 2, 0.14 * l]]) { g.globalAlpha = clamp(al * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1); g.fillStyle = i ? '#ffe9a8' : '#ff6a4a'; for (let dy = -ry; dy <= ry; dy++) { const w = round(rx * sqrt(1 - dy * dy / ((ry + 0.5) * (ry + 0.5)))); g.fillRect(hx - w, fy + dy, w * 2 + 1, 1); } } g.globalCompositeOperation = 'source-over';      // the hard pool of light on the dais
     g.globalAlpha = 0.6; g.drawImage(L.shadow, hx - 18, fy - 2); g.globalAlpha = 0.4; for (let r = 0; r < 24; r++) F(hx - 7 - round(r * 0.3), fy + 3 + r, 14 + round(r * 0.6), 1, '#020104'); g.globalAlpha = 1;
     try { selHero(i, dt, hx, fy, clamp(l, 0, 1), out >= 0 && !on(i) ? 0.5 * cf : 0); } catch (e) { SEL.err = e; } g = main; }
   selFx(dt, pos, out);
@@ -433,7 +432,7 @@ function drawSel() {
   g.globalAlpha = pa; g.drawImage(L.plate, 160, py);
   for (let i = 0; i < 2; i++) { const X = SEL.PX[i] + round((1 - pin) * (i ? 96 : -96)), l = step(clamp(lit[i], 0, 1), 6), C = CLS[i]; g.globalAlpha = pa; g.drawImage(L.pan[i][0], X, 0); if (l > 0.02) { g.globalAlpha = pa * l; g.drawImage(L.pan[i][1], X, 0); }
     if (l > 0.5 && pa > 0.9) { g.globalAlpha = 1; const s = t - SEL.selT[i];
-      C.st.forEach((v, r) => { const n = clamp(floor(s * 18) - r * 3, 0, v); for (let k = 0; k < n; k++) g.drawImage(L.pip[i], X + 10 + k * 4, SELROW(r) + 10); if (n > 0 && n < v) F(X + 10 + n * 4, SELROW(r) + 11, 3, 3, '#fff4d8'); });         // the pips fill one after another
+      C.st.forEach((v, r) => { const n = clamp(floor(s * 18) - r * 3, 0, v); for (let k = 0; k < n; k++) g.drawImage(L.pip[i], X + 11 + k * 4, SELROW(r) + 11); if (n > 0 && n < v) F(X + 11 + n * 4, SELROW(r) + 12, 3, 3, '#fff4d8'); });         // the pips fill one after another
       { const gi = floor(t * 1.6) % 8; if (gi < 5) { const [gx, gy] = SELGEM[gi], q = (t * 1.6) % 1; if (q < 0.5) { F(X + gx - 1, gy - 1, 2, 2, '#fff4d8'); F(X + gx - 3, gy, 7, 1, '#fff4d8'); F(X + gx, gy - 3, 1, 7, '#fff4d8'); } } }                                      // gems glint in turn
       selHalo(X + 43, 26, 6, i ? '#ffd27a' : '#ff5a3c', 0.14 + 0.1 * sin(t * 2.6));                                                                                                // the emblem breathes
       { const sh = ((t * 0.3 + i * 0.4) % 1) * 260 - 60; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4; for (let r = 8; r < 200; r += 4) { const sx = round(sh - r * 0.3); if (sx >= 0 && sx < 83 && (sx < 6 || sx > 77 || r < 14 || r > 180)) g.drawImage(L.pan[i][1], sx, r, 3, 4, X + sx, r, 3, 4); }             // a slow sheen along the frame

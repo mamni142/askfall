@@ -47,6 +47,10 @@ function updHero(dt) {
   h.x = clamp(h.x, max(lock ? lock[0] + 12 : 14, twoP ? camX + 10 : -1e9), min(lock ? lock[1] - 12 : L - 14, twoP ? camX + W - 10 : 1e9)); h.stream += (clamp(abs(h.vx) / 90, 0, 1) - h.stream) * min(1, dt * 7);
   // animation timers (render-only state: landing squash, take-off stretch, double-jump flip, turn skid, dive recovery, hammer catch)
   if (air0 && h.onG && vy0 > 150) { h.land = 0.24; h.flip = 0; } if (h.land > 0) h.land -= dt; if (h.onG) h.adash = 0; if (h.dcd > 0) h.dcd -= dt; if (h.skid > 0) h.skid -= dt; if (h.gh && h.gh.length) { for (const q of h.gh) q.l -= dt; if (h.gh[0].l <= 0) h.gh.shift(); } if (h.tk > 0) h.tk -= dt; if (h.flip > 0) h.flip -= dt;
+  // the weapon wakes with the rune meter: h.rl is the eased level (0..1), h.surge a kick on every gain, h.flare a burst when a quarter is crossed
+  { const tg = clamp((h.rage || 0) / 100, 0, 1); h.rl = (h.rl || 0) + (tg - (h.rl || 0)) * min(1, dt * (tg > (h.rl || 0) ? 3.5 : 1.6)); if (tg > (h.pr || 0) + 0.001) h.surge = 0.3; h.pr = tg; const sg = h.wrath > 0 ? 0 : floor(h.rl * 4 + 0.02);
+    if (sg > (h.rs || 0) && h.st !== 'dead') { h.flare = 0.45; if (h.bw) { const b = h.bw, c = h.id ? '#ffe9a8' : '#ff6aa0'; sparks((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 4 + sg * 3, c); if (sg === 4) { sparks(b[2], b[3], 10, '#ffffff'); capeKick(h, -h.face * 2, -3); } } }
+    h.rs = sg; if (h.surge > 0) h.surge -= dt; if (h.flare > 0) h.flare -= dt; }
   if (h.slam > 0) { h.slam -= dt; if (h.st !== 'idle') h.slam = 0; } if (h.catch > 0) h.catch -= dt; if (h.rad > 0) h.rad -= dt;
   if (h.id) { const out = typeof shots !== 'undefined' && !!shots && shots.some(s => s.ham && s.own === h && s.life > 0); if (h.hamOut && !out && h.st !== 'dead') { h.catch = 0.22; sparks(h.x + h.face * 8, h.y - 28, 4, '#ffe9a8'); } h.hamOut = out; }
   if (h.st === 'skill' && h.skill === 'virvel') capeKick(h, 0, -16 * dt);
@@ -67,7 +71,8 @@ function updHero(dt) {
       if (random() < dt * (5 + abs(h.vx) / 14)) part(h.x + rnd(-6, 6), h.y - rnd(8, 32), rnd(-12, 12) - h.vx * 0.15, rnd(0, 30), rnd(0.5, 0.9), random() < 0.5 ? '#8a0a12' : '#5a060c', { g: 520, stick: 1 }); } }
   // the warrior's blade sheds embers of its dark flame; they follow the blade (h.bw is where drawHero last put it)
   if (!h.id && h.bw && h.st !== 'dead') { const hot = h.st === 'atk' || h.st === 'heavy' || h.st === 'skill' ? 1 : 0, wr = h.wrath > 0;
-    if (random() < dt * (3 + h.stream * 9 + hot * 34) * (wr ? 1.8 : 1)) { const u = rnd(0.25, 1), b = h.bw; part(b[0] + (b[2] - b[0]) * u, b[1] + (b[3] - b[1]) * u, rnd(-14, 14) - h.vx * 0.25, -rnd(14, 46), rnd(0.3, 0.75), wr ? (random() < 0.4 ? '#ffd27a' : '#ff6a1a') : random() < 0.45 ? '#e03464' : '#8a3ac8', { add: 1, g: -30 }); } }
+    const lv = wr ? 1 : h.rl || 0; if (lv > 0.7 && !wr && random() < dt * 10 * lv) { const u = rnd(0.3, 1), b = h.bw; part(b[0] + (b[2] - b[0]) * u, b[1] + (b[3] - b[1]) * u, rnd(-30, 30), rnd(-20, 30), rnd(0.3, 0.6), random() < 0.3 ? '#ffffff' : '#ff6aa0', { add: 1, g: 300, tr: 1 }); }
+    if (random() < dt * (wr ? (3 + h.stream * 9 + hot * 34) * 1.8 : (0.5 + h.stream * 4 + hot * 16) * (lv < 0.4 ? lv : 0.4 + (lv - 0.4) * 4))) { const u = rnd(0.25, 1), b = h.bw; part(b[0] + (b[2] - b[0]) * u, b[1] + (b[3] - b[1]) * u, rnd(-14, 14) - h.vx * 0.25, -rnd(14, 46), rnd(0.3, 0.75), wr ? (random() < 0.4 ? '#ffd27a' : '#ff6a1a') : random() < 0.45 ? '#e03464' : '#8a3ac8', { add: 1, g: -30 }); } }
 }
 
 // ───────────────────────── cape: two verlet strands (inner A / outer B) tied by a billowing width ─────────────────────────
@@ -248,31 +253,35 @@ function heavyAng(t) { if (t < 0.4) { const w = ease(clamp(t / 0.3, 0, 1)); retu
 function spinAng(t) { return t < 0.05 ? -0.8 * ease(t / 0.05) : -0.8 + (t - 0.05) * 30; } // whirlwind: a short coil, then a steady turn every 0.21 s
 
 // ───────────────────────── weapons ─────────────────────────
-const FIRE = { dark: ['#12041c', '#3e0f56', '#8a1650', '#e03464'], hot: ['#3a0a04', '#a02408', '#f06a1a', '#ffd27a'], holy: ['#a06a10', '#e8a828', '#ffe690', '#ffffff'] };
+const FIRE = { keen: ['#22062a', '#7a1458', '#e03464', '#ff9ac0'], roar: ['#4a0a3a', '#d02a5a', '#ff7aa8', '#ffffff'], dark: ['#12041c', '#3e0f56', '#8a1650', '#e03464'], hot: ['#3a0a04', '#a02408', '#f06a1a', '#ffd27a'], holy: ['#a06a10', '#e8a828', '#ffe690', '#ffffff'] };
 // licking tongues of flame along a line: near-black at the root, brightening to the tip, leaning with `drift`
 function tongues(x0, y0, x1, y1, n, k, C, drift, sd) { for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, m = sin(time * 9 + i * 2.7 + sd) + sin(time * 5.3 - i * 1.23 + sd * 2), hgt = round(k * (2.3 + m * 1.5 + u * 1.5)); if (hgt < 1) continue;
     for (let j = 0; j < hgt; j++) { const v = j / hgt, w = v < 0.4 ? 3 : v < 0.75 ? 2 : 1; R(x - (w >> 1) + round(j * drift + sin(time * 11 + i + j * 0.8) * v * 1.2), y - j, w, 1, C[v < 0.3 ? 0 : v < 0.55 ? 1 : v < 0.85 ? 2 : 3]); } } }
 // the warrior's greatsword: a dark slab longer than he is tall. (hx, hy) is the hand at the guard, L2 the blade length, cut < L2 buries the point
-function blade(hx, hy, ang, L2, wr, k, cut, drift) { const ca = cos(ang), sa = sin(ang), e = ca >= 0 ? -1 : 1, O = '#030206', P = (t, q) => [round(hx + ca * t - sa * q * e), round(hy + sa * t + ca * q * e)];
+function blade(hx, hy, ang, L2, wr, k, cut, drift, lv = 1, beat = 0) { const ca = cos(ang), sa = sin(ang), e = ca >= 0 ? -1 : 1, O = '#030206', P = (t, q) => [round(hx + ca * t - sa * q * e), round(hy + sa * t + ca * q * e)];
   const full = !(cut < L2 - 10), c1 = full ? L2 - 10 : cut, body = full ? [P(8, 4), P(L2 - 10, 4), P(L2, -1), P(L2 - 4, -4), P(8, -4)] : [P(8, 4), P(cut, 4), P(cut, -4), P(8, -4)];
   { const a = P(-6, 0), b = P(3, 0), pm = P(-8, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], wr ? '#4a2014' : '#4a2630', 2); for (let t = -5; t < 2; t += 3) { const q = P(t, 0); R(q[0], q[1], 1, 1, wr ? '#a85a2a' : '#8a4654'); }
     R(pm[0] - 2, pm[1] - 2, 5, 5, O); R(pm[0] - 1, pm[1] - 1, 3, 3, wr ? '#4a1a14' : '#3a3650'); R(pm[0], pm[1], 1, 1, wr ? '#ffb04a' : '#e03464'); }
   polyFill([P(3, 3), P(9, 3), P(9, -3), P(3, -3)], O, 1); polyFill(body, O, 1);
   polyFill(body, wr ? '#100606' : '#1b1826', 0); polyFill([P(8, 2), P(c1, 2), P(c1, 4), P(8, 4)], wr ? '#2a0e0a' : '#454060', 0); polyFill([P(8, -4), P(c1 + (full ? 5 : 0), -4), P(c1 + (full ? 4 : 0), -3), P(8, -3)], wr ? '#0a0404' : '#0c0a14', 0);
-  { const a = P(9, 4), b = P(c1, 4), f0 = P(11, 0), f1 = P(min(c1 - 2, L2 - 17), 0), r0 = P(4, 0), r1 = P(8, 0); seg(a[0], a[1], b[0], b[1], wr ? '#e8823a' : '#9892ba'); if (full) { const tp = P(L2, -1); seg(b[0], b[1], tp[0], tp[1], wr ? '#ffd27a' : '#c4bfe0'); }
+  { const a = P(9, 4), b = P(c1, 4), f0 = P(11, 0), f1 = P(min(c1 - 2, L2 - 17), 0), r0 = P(4, 0), r1 = P(8, 0); seg(a[0], a[1], b[0], b[1], wr ? '#e8823a' : lv > 0.95 ? '#ffb0d0' : lv > 0.7 ? '#e85a94' : '#9892ba'); if (full) { const tp = P(L2, -1); seg(b[0], b[1], tp[0], tp[1], wr ? '#ffd27a' : lv > 0.7 ? '#ffd0e4' : '#c4bfe0'); }
     seg(f0[0], f0[1], f1[0], f1[1], wr ? '#050202' : '#07050c', 2); seg(r0[0], r0[1], r1[0], r1[1], wr ? '#221010' : '#2e2a40', 3); }
   for (const t of [19, 31, 42]) if (t < c1 - 2) { const q = P(t, 4); R(q[0], q[1], 2, 1, O); const s2 = P(t + 4, -2); R(s2[0], s2[1], 1, 1, wr ? '#7a2a14' : '#5a5478'); }
-  for (let t = 14, i = 0; t < min(c1 - 1, L2 - 17); t += 5, i++) { const pu = sin(time * 5 - t * 0.32), q = P(t, i % 2 ? 0.6 : -0.6); R(q[0], q[1], 1, pu > 0.2 ? 2 : 1, wr ? (pu > 0.2 ? '#fff0c0' : pu > -0.5 ? '#ff8a2a' : '#8a2a0a') : pu > 0.2 ? '#ff6aa0' : pu > -0.5 ? '#b02a6a' : '#5a1a6a'); }
+  { const lit = wr ? 9 : clamp(lv / 0.25, 0, 1) * 5.2, hot = wr || lv > 0.45; // runes wake one after another from the hilt, then start to pulse
+    for (let t = 14, i = 0; t < min(c1 - 1, L2 - 17); t += 5, i++) { const on = i < lit, pu = on && hot ? sin(time * (4 + lv * 5) - t * 0.32) : on ? -0.2 : -1, q = P(t, i % 2 ? 0.6 : -0.6); R(q[0], q[1], on ? 2 : 1, on ? 2 : 1, wr ? (pu > 0.2 ? '#fff0c0' : pu > -0.5 ? '#ff8a2a' : '#8a2a0a') : pu > 0.2 ? (lv > 0.95 ? '#ffffff' : '#ff6aa0') : pu > -0.5 ? '#c0307a' : sin(time * 2 + i) > 0.6 ? '#6a2a8a' : '#3a1648'); } }
   // crossguard: a heavy bar with forward-swept tips and a stone that beats with the blade
   polyFill([P(2, -9), P(2, 9), P(5, 9), P(5, -9)], O, 1); polyFill([P(2, -9), P(2, 9), P(5, 9), P(5, -9)], wr ? '#1e0c0c' : '#2a2638', 0); { const a = P(2, 8), b = P(2, -8), c = P(7, 9), d = P(7, -9), m = P(3.5, 0); seg(a[0], a[1], b[0], b[1], wr ? '#4a1a10' : '#565070');
     R(c[0] - 1, c[1] - 1, 3, 3, O); R(d[0] - 1, d[1] - 1, 3, 3, O); R(c[0], c[1], 1, 1, wr ? '#ffb04a' : '#9690b6'); R(d[0], d[1], 1, 1, wr ? '#c8401a' : '#565070'); R(m[0] - 1, m[1] - 1, 3, 3, O); R(m[0], m[1], 2, 2, wr ? '#ffd27a' : sin(time * 5) > 0 ? '#ff6aa0' : '#c0286a'); }
   if (WH || !(k > 0)) return;
-  const C = wr ? FIRE.hot : FIRE.dark, a = P(11, 4), b = P(c1 + (full ? 6 : 0), full ? 2 : 4), c = P(13, -4), d = P(c1, -4), n = max(2, round((c1 - 8) / 3.2));
-  tongues(c[0], c[1], d[0], d[1], n >> 1, k * 0.55, C, drift, 5); tongues(a[0], a[1], b[0], b[1], n, k, C, drift, 0);
+  const C = wr ? FIRE.hot : lv > 0.95 ? FIRE.roar : lv > 0.7 ? FIRE.keen : FIRE.dark, a = P(11, 4), b = P(c1 + (full ? 6 : 0), full ? 2 : 4), c = P(13, -4), d = P(c1, -4), n0 = max(2, round((c1 - 8) / 3.2)), n = wr ? n0 : round(n0 * clamp((lv - 0.1) / 0.32, 0, 1));
+  if (!wr && lv < 0.2) { const u = (time * 0.6) % 1, q = P(12 + u * (c1 - 14), 4); R(q[0], q[1] - 1, 2, 1, '#7a3aa0'); } // dormant: one faint shimmer crawling the edge
+  if (n > 0) { if (wr || lv > 0.45) tongues(c[0], c[1], d[0], d[1], n >> 1, k * 0.55, C, drift, 5); tongues(a[0], a[1], b[0], b[1], n, k * (1 + beat * 0.5), C, drift, 0); }
+  if (!wr && lv > 0.95) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + 0.5 * beat; seg(a[0], a[1] - 1, b[0], b[1] - 1, '#ff7aa8', 3); g.globalAlpha = 1; seg(a[0], a[1], b[0], b[1], '#ffffff'); g.globalCompositeOperation = 'source-over'; }
+  if (!wr && lv > 0.7 && sin(time * 31) > 0.2) { g.globalCompositeOperation = 'lighter'; let t0 = 14 + 5 * floor(abs(sin(floor(time * 12) * 7.3)) * 5), p0 = P(t0, 0); for (let j = 1; j <= 3; j++) { const p1 = P(t0 + j * 4, (j % 2 ? 5 : -4) * sin(time * 40 + j)); seg(p0[0], p0[1], p1[0], p1[1], j === 2 ? '#ffffff' : '#c060ff'); p0 = p1; } g.globalCompositeOperation = 'source-over'; } // dark lightning between the runes
   if (wr) { glow(hx + ca * L2 * 0.4, hy + sa * L2 * 0.4, 14, 'rgba(255,90,30,0.9)', 0.3); glow(hx + ca * L2 * 0.85, hy + sa * L2 * 0.85, 13, 'rgba(255,120,40,0.9)', 0.28 + 0.08 * sin(time * 17)); }
-  else glow(hx + ca * L2 * 0.6, hy + sa * L2 * 0.6, 14, 'rgba(190,40,120,0.9)', 0.1 + 0.07 * k + 0.03 * sin(time * 6)); }
+  else if (lv > 0.1) glow(hx + ca * L2 * 0.6, hy + sa * L2 * 0.6, 12 + lv * 12 + beat * 4, lv > 0.95 ? 'rgba(255,90,160,0.9)' : 'rgba(190,40,120,0.9)', lv * (0.42 + 0.1 * beat) + 0.03 * sin(time * 6)); }
 // the paladin's warhammer: banded oak shaft, a flared striking face, a back spike and a top spike
-function hammer(hx, hy, ang, len, lit) { const ca = cos(ang), sa = sin(ang), O = '#0a0c18', k0 = len + 1, P = (t, q) => [round(hx + ca * t - sa * q), round(hy + sa * t + ca * q)];
+function hammer(hx, hy, ang, len, lit, lv = 0, beat = 0) { const ca = cos(ang), sa = sin(ang), O = '#0a0c18', k0 = len + 1, P = (t, q) => [round(hx + ca * t - sa * q), round(hy + sa * t + ca * q)];
   { const a = P(-5, 0), b = P(len - 3, 0), pm = P(-7, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], '#6a4a24', 2); seg(a[0], a[1], b[0], b[1], '#a07a3c');
     for (const t of [-3, 3, len - 6]) { const q = P(t, 0); R(q[0] - 1, q[1] - 1, 3, 3, '#d89a28'); R(q[0] - 1, q[1] - 1, 1, 1, '#ffe690'); } R(pm[0] - 2, pm[1] - 2, 5, 5, O); R(pm[0] - 1, pm[1] - 1, 3, 3, '#d89a28'); R(pm[0] - 1, pm[1] - 1, 1, 1, '#ffe690'); }
   const blk = [P(k0 - 4, -3), P(k0 - 5, 6), P(k0 + 5, 6), P(k0 + 4, -3)], cap = [P(k0 - 6, 6), P(k0 - 6, 8), P(k0 + 6, 8), P(k0 + 6, 6)], pick = [P(k0 - 3, -3), P(k0 + 3, -3), P(k0, -10)], top = [P(k0 + 4, -2), P(k0 + 4, 2), P(k0 + 9, 0)];
@@ -283,7 +292,13 @@ function hammer(hx, hy, ang, len, lit) { const ca = cos(ang), sa = sin(ang), O =
     R(m[0] - 1, m[1] - 1, 3, 3, '#d89a28'); R(m[0], m[1], 1, 1, '#fff8d8'); }
   if (WH) return;
   if (lit) { const a = P(k0 - 6, -4), b = P(k0 + 7, -2); tongues(a[0], a[1], b[0], b[1], 4, 1.4, FIRE.holy, 0, 3); }
-  glow(hx + ca * k0, hy + sa * k0, lit ? 17 : 13, 'rgba(255,214,120,0.9)', (lit ? 0.5 : 0.28) + 0.1 * sin(time * 6)); }
+  else if (lv > 0.45) { const a = P(k0 - 5, -4), b = P(k0 + 6, -2); tongues(a[0], a[1], b[0], b[1], 3, 0.5 + lv * 0.8 + beat * 0.4, FIRE.holy, 0, 3); }
+  const cx = hx + ca * k0, cy = hy + sa * k0;
+  if (!lit && lv > 0.2) { g.globalCompositeOperation = 'lighter'; const m = P(k0, 2); g.globalAlpha = min(1, lv * 1.4); R(m[0] - 2, m[1] - 2, 5, 5, lv > 0.7 ? '#ffffff' : '#ffe690'); R(m[0] - 4, m[1], 9, 1, '#fff6d0'); R(m[0], m[1] - 4, 1, 9, '#fff6d0'); // the head's heart lights first, then rays, then a ringing halo of its own
+    if (lv > 0.45) { const nr = lv > 0.95 ? 8 : lv > 0.7 ? 6 : 4; for (let i = 0; i < nr; i++) { const a = i / nr * PI * 2 + time * 1.4, r = 5 + 13 * lv + 4 * beat + 2 * sin(time * 8 + i * 2); g.globalAlpha = 0.25 + 0.6 * lv; seg(cx + cos(a) * 6, cy + sin(a) * 6, cx + cos(a) * r, cy + sin(a) * r, i % 2 ? '#ffe690' : '#ffffff'); } }
+    if (lv > 0.95) { const u = (time * 1.1) % 1, r = round(7 + u * 12); g.globalAlpha = 0.7 * (1 - u); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; R(cx + cos(a) * r, cy + sin(a) * r, 2, 2, '#fff6d0'); } }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  glow(cx, cy, lit ? 17 : 11 + lv * 9 + beat * 3, 'rgba(255,214,120,0.9)', (lit ? 0.5 : 0.16 + lv * 0.4 + beat * 0.1) + 0.06 * sin(time * 6)); }
 // weapon trail: a ribbon swept through the samples in h.tr (world space), dissolving row by row as it ages
 function ribFill(P, col, thr, sd) { let y0 = 1e9, y1 = -1e9; const n = P.length, xs = []; for (const p of P) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
   for (let y = y0; y <= y1; y++) { if (thr > 0 && ((y * 7 + sd * 5) % 9 + 9) % 9 < thr * 9) continue; xs.length = 0; const yc = y + 0.01; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((u, v) => u - v);
@@ -385,7 +400,7 @@ function drawHero() {
     h.cax = a[0] * F * h.face; h.cay = a[1] + ty; if (spn) h.cax = 0; h.bw = [h.x + F * b0[0], h.y + b0[1] + ty, h.x + F * b1[0], h.y + b1[1] + ty]; }
   // weapon trail samples (world space)
   if (dtd > 0) { if (q4 || dead || noW || spn) { if (h.tr) h.tr.length = 0; } else { const pv = h.tp, tip = [h.x + F * (HX + cos(ANG) * wl), h.y + HY + sin(ANG) * wl], sp = pv ? hypot(tip[0] - pv[0], tip[1] - pv[1]) / dtd : 0; h.tp = tip;
-      trailPush(h, F, HX, HY, ANG, pal ? wl - 5 : wl * 0.6, pal ? wl + 8 : min(wl, cut), trl ? 0.15 : 0.13, pal ? (trl || 0) * (wr ? 1 : 0.8) : max(trl, clamp(sp / 260, 0, 0.75)) * (wr ? 1 : 0.9), dtd); } }
+      { const rl = formOn ? 1 : h.rl || 0; trailPush(h, F, HX, HY, ANG, pal ? wl - 5 : wl * (0.68 - (formOn ? 0.08 : 0.24 * rl)), pal ? wl + 8 : min(wl, cut), (trl ? 0.12 : 0.11) + (formOn ? 0.03 : 0.07 * rl), pal ? (trl || 0) * (0.55 + 0.45 * rl) : max(trl, clamp(sp / 260, 0, 0.75)) * (0.5 + 0.6 * rl), dtd); } } }
   const blink = h.inv > 0 && st !== 'roll' && st !== 'dash' && !dead && st !== 'burst' && st !== 'skill' && !(st === 'hurt' && t < 0.12) && floor(time * 24) % 2;
   if (blink) return;
   const flashW = st === 'hurt' && t < 0.06 || wIn > 0.8 && wIn < 0.9; if (flashW) WH = true;
@@ -415,13 +430,14 @@ function drawHero() {
     seg(sx, sy, ex, ey, far ? p[1] : p[2], 4); seg(ex, ey, tx, ty2, far ? p[2] : p[3], 4); if (!far) { seg(ex, ey - 1, tx, ty2 - 1, p[4]); R(ex - 2, ey - 2, 5, 5, p.o); R(ex - 1, ey - 1, 3, 3, p[4]); R(ex - 1, ey - 1, 2, 1, p[5]); if (wb > 0.5 && !pal) { R(ex - 3, ey - 3, 2, 2, p.o); R(ex - 4, ey - 4, 1, 1, p[5]); } }
     R(tx - 3, ty2 - 3, 6, 6, p.o); R(tx - 2, ty2 - 2, 4, 4, far ? p[3] : p[4]); if (!far) { R(tx - 2, ty2 - 2, 3, 1, p[5]); R(tx - 2, ty2 + 1, 4, 1, p.g); R(tx + 1, ty2 - 1, 1, 2, p[2]); } };
   const rowX = r => hipX + round(LEAN * (1 - r / 14)), rowY = r => hipY - 14 + r + (r < 7 ? chy : 0);
-  const wCol = wr ? (pal ? '#ffe9a8' : '#ff8a3a') : pal ? '#ffe9a8' : '#d05a9a', fk = pal ? 0 : (0.55 + h.stream * 0.55 + (trl ? 0.6 : 0) + (st === 'heavy' && t < 0.4 ? t * 2.5 : 0)) * (wr ? 1.9 + 0.5 * (1 - wb) : 1), drift = clamp(-h.vx * F / 260, -0.9, 0.9);
-  const weapon = () => { if (noW) return; if (pal) hammer(HX, HY, ANG, wl, wr); else blade(HX, HY, ANG, wl, wr, fk, cut, drift); };
+  const wCol = wr ? (pal ? '#ffe9a8' : '#ff8a3a') : pal ? '#ffe9a8' : '#d05a9a', lvl = formOn ? 1 : clamp((h.rl || 0) + (h.surge > 0 ? h.surge * 0.5 : 0) + (h.flare > 0 ? h.flare * 0.6 : 0), 0, 1.2), beat = lvl > 0.95 && !formOn ? max(0, sin(time * 7.5)) ** 4 + 0.5 * max(0, sin(time * 7.5 - 1.1)) ** 6 : 0,
+    fk = pal ? 0 : wr ? (0.55 + h.stream * 0.55 + (trl ? 0.6 : 0) + (st === 'heavy' && t < 0.4 ? t * 2.5 : 0)) * (1.9 + 0.5 * (1 - wb)) : 0.25 + lvl * 2.7 + h.stream * 0.4 * lvl + (trl ? 0.25 + 0.3 * lvl : 0) + (st === 'heavy' && t < 0.4 ? t * 2 : 0) + (h.surge > 0 ? h.surge * 3 : 0), drift = clamp(-h.vx * F / 260, -0.9, 0.9);
+  const weapon = () => { if (noW) return; if (pal) hammer(HX, HY, ANG, wl, wr, formOn ? 0 : min(1, lvl), beat); else blade(HX, HY, ANG, wl, wr, fk, cut, drift, wr ? 1 : min(1, lvl), beat); };
   const sAng = sin(ANG), cAng = cos(ANG), wBack = !beh && cAng < 0.25 && sAng < 0.2 && !q4; // carried over the shoulder: the weapon passes behind the helm
   // whirlwind: the far half of the blade's ring, then the blade itself when it is on the far side
   const spinRing = front => { if (!spn || WH) return; g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 22; i++) { const a = spn.th - i * 0.13, s = sin(a); if ((s >= 0) !== front) continue; const x = 1 + cos(a) * spn.sg * 50, y = -29 + BY + s * 6, f = (1 - i / 22) ** 1.3; g.globalAlpha = 0.7 * f; R(x - 4, y - 2, 9, 5, wr ? '#ff5a14' : '#a8163c'); g.globalAlpha = 0.6 * f; R(x - cos(a) * spn.sg * 16 - 4, y - 1, 9, 4, wr ? '#a02408' : '#5a1470'); if (i < 7) { g.globalAlpha = 0.9 * f; R(x - 1, y, 4, 1, wr ? '#ffe0a0' : '#ff7ab0'); } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
   spinRing(false);
-  if (pal && !dead && !WH) { const hy2 = hY - 15 + round(sin(time * 2) * 0.6), c = wb > 0 ? '#ffffff' : '#ffe690'; R(hX - 2, hy2 - 2, 7, 1, c); R(hX - 5, hy2 - 1, 3, 1, c); R(hX + 5, hy2 - 1, 3, 1, c); R(hX - 6, hy2, 1, 1, c); R(hX + 8, hy2, 1, 1, c); } // halo: far half of the ring
+  if (pal && !dead && !WH) { const hy2 = hY - 15 + round(sin(time * 2) * 0.6), c = wb > 0 || lvl > 0.7 ? '#ffffff' : lvl > 0.3 ? '#ffe690' : '#d8a838'; R(hX - 2, hy2 - 2, 7, 1, c); R(hX - 5, hy2 - 1, 3, 1, c); R(hX + 5, hy2 - 1, 3, 1, c); R(hX - 6, hy2, 1, 1, c); R(hX + 8, hy2, 1, 1, c); } // halo: far half of the ring
   leg(-2 - TW, v.f1x, v.f1l, true);
   if (beh) { weapon(); arm(msx, msy, HX, HY, true); }
   // torso: a shaded plate sprite sheared from hip to shoulder; the chest rows lift with the breath
@@ -442,7 +458,8 @@ function drawHero() {
   if (!pal) { R(hX - 6, hY - 8, 1, 6, rim); if (wOut > 0 && !formOn && !WH) R(hX + 1, hY - 5, 4, 1, sin(time * 20) > 0 ? '#ff8a2a' : p.e); }
   if (!WH && !dead) { const bl = !wr && sin(time * 0.9 + h.id) > 0.985; if (bl) R(hX - (pal ? 3 : 0), hY - 7 + (pal ? 0 : 2), 8, 1, p.k); else glow(hX + (pal ? 2 : 3), hY - (pal ? 7 : 5), wr ? 10 : 7, wr ? (pal ? 'rgba(255,255,220,0.9)' : 'rgba(255,120,40,0.9)') : pal ? 'rgba(255,215,110,0.9)' : 'rgba(255,50,100,0.9)', (wr ? 0.6 : 0.4) + 0.08 * br);
     if (wr && !pal) { const fl = floor(time * 14); R(hX + 6, hY - 6 - (fl & 1), 1, 2, '#ff8a2a'); R(hX + 3, hY - 6 - ((fl >> 1) & 1), 1, 2, '#ffd27a'); } } // eyes: a blink now and then; in wrath they burn
-  if (pal && !dead && !WH) { const hy2 = hY - 15 + round(sin(time * 2) * 0.6), c = wb > 0 ? '#ffffff' : '#ffe690'; R(hX - 5, hy2 + 1, 3, 1, c); R(hX + 5, hy2 + 1, 3, 1, c); R(hX - 2, hy2 + 2, 7, 1, c);
+  if (pal && !dead && !WH) { const hy2 = hY - 15 + round(sin(time * 2) * 0.6), c = wb > 0 || lvl > 0.7 ? '#ffffff' : lvl > 0.3 ? '#ffe690' : '#d8a838'; R(hX - 5, hy2 + 1, 3, 1, c); R(hX + 5, hy2 + 1, 3, 1, c); R(hX - 2, hy2 + 2, 7, 1, c);
+    if (!formOn && !(wb > 0) && lvl > 0.45) { glow(hX + 1, hy2, 9 + lvl * 5, 'rgba(255,240,170,0.9)', 0.3 * lvl + 0.15 * beat); if (lvl > 0.95) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + time * 0.8, r = 9 + 3 * beat + 2 * sin(time * 6 + i * 2); g.globalAlpha = 0.6; seg(hX + 1 + cos(a) * 5, hy2 + sin(a) * 3, hX + 1 + cos(a) * r, hy2 + sin(a) * r * 0.7, '#ffe690'); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
     if (wb > 0) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + time * 0.8, r = 9 + 3 * sin(time * 6 + i * 2); g.globalAlpha = 0.6 * wb; seg(hX + 1 + cos(a) * 5, hy2 + sin(a) * 3, hX + 1 + cos(a) * r, hy2 + sin(a) * r * 0.7, '#ffe690'); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; glow(hX + 1, hy2, 13, 'rgba(255,240,170,0.9)', 0.4 * wb); } }
   // off arm (+ kite shield for the paladin)
   if (!beh) arm(shX + 3 + TW, msy, OX, OY, true);
@@ -462,6 +479,14 @@ function drawHero() {
     if (ck === 'kast' && t < 0.16) { const f = 1 - t / 0.16; for (let i = 0; i < 12; i++) { const a = -2.6 + i * 0.21; g.globalAlpha = 0.5 * f * (0.3 + i / 12); R(msx + cos(a) * 15 - 1, msy + sin(a) * 15 - 1, 3, 3, i > 8 ? '#ffffff' : '#ffe9a8'); } for (let i = 0; i < 3; i++) { g.globalAlpha = 0.6 * f; R(HX + 2, HY - 3 + i * 3, round(10 + 8 * f + i * 3), 1, '#fff6d0'); } }
     if (ck === 'vigd') { const u = clamp(t / 0.36, 0, 1), f = sin(u * PI), r = round(8 + 30 * ease(min(1, t / 0.14))); g.globalAlpha = 0.7 * f; R(-r, -1, r * 2, 1, '#ffe690'); R(-(r >> 1), -2, r, 1, '#fff6d0'); R(-1, -4, 3, 3, '#ffffff');
       for (let i = 0; i < 7; i++) { const x = round((i - 3) * 9 + sin(i * 5.1) * 3), hgt = round((14 + 22 * abs(sin(i * 2.3 + 1))) * f * (0.6 + 0.4 * sin(time * 20 + i))); g.globalAlpha = 0.34 * f; R(x - 1, -hgt, 3, hgt, '#ffc850'); g.globalAlpha = 0.6 * f; R(x, -hgt - 2, 1, hgt + 2, '#fff6d0'); } }
+    if (!formOn && !dead && !noW && !q4 && lvl > 0.4) { const R2 = min(1, lvl), col = pal ? '#ffd060' : '#c0286a', mx = HX + cAng * wl * 0.6; // the weapon's light on the ground beneath it
+      if (h.onG) { const w2 = round(8 + 14 * R2 + 4 * beat); g.globalAlpha = 0.25 + 0.5 * (R2 - 0.4) + 0.15 * beat; R(mx - w2, -1, w2 * 2, 1, col); R(mx - (w2 >> 1), -2, w2, 1, col); if (R2 > 0.95) { g.globalAlpha = 0.3 + 0.3 * beat; R(-16, -1, 32, 1, pal ? '#fff6d0' : '#ff6aa0'); } }
+      if (R2 > 0.95) { // ready: an aura crackles round the weapon arm, and the weapon's spirit shows itself above it, forming and dissolving
+        for (let k = 0; k < 2; k++) if (sin(time * 23 + k * 4) > -0.2) { let px = msx + rnd(-4, 4), py = msy + rnd(-3, 3); for (let j = 0; j < 3; j++) { const u = (j + 1) / 3, nx = msx + (HX - msx) * u + rnd(-4, 4), ny = msy + (HY - msy) * u + rnd(-4, 4); g.globalAlpha = 0.8; seg(px, py, nx, ny, j % 2 ? '#ffffff' : pal ? '#ffe690' : '#e060ff'); px = nx; py = ny; } }
+        if (!pal) { const cyc = (time * 0.55) % 1, a = sin(cyc * PI) ** 0.7, ex = round(HX + cAng * wl * 0.62 + sin(time * 2.1) * 2), ey = round(min(HY + sAng * wl * 0.62, HY) - 17 - 5 * cyc), open = cyc > 0.25 && cyc < 0.8 ? 3 : 1, thr = cyc > 0.7 ? floor(time * 20) % 2 : -1;
+          g.globalAlpha = 0.75 * a; for (let r = -open - 1; r <= open + 1; r++) { if ((r & 1) === thr) continue; const hw = 9 - abs(r) * 2 + (abs(r) > open ? -1 : 0); if (hw > 0) R(ex - hw, ey + r, hw * 2 + 1, 1, abs(r) > open ? '#7a1458' : '#e03464'); }
+          g.globalAlpha = a; R(ex - 1, ey - open, 2, open * 2 + 1, '#ffffff'); R(ex - 3, ey, 6, 1, '#ffd0e4'); for (let j = 0; j < 3; j++) R(ex - 3 + j * 3 + round(sin(time * 5 + j * 2)), ey + open + 2 + j, 1, 2, '#c0286a'); } } }
+    if (h.flare > 0 && !noW && !q4) { const f = h.flare / 0.45, tx = HX + cAng * wl, ty3 = HY + sAng * wl, r = round(4 + 12 * (1 - f)); g.globalAlpha = f; seg(HX + cAng * 9, HY + sAng * 9, tx, ty3, '#ffffff', 2); R(tx - r, ty3, r * 2 + 1, 1, '#ffffff'); R(tx, ty3 - r, 1, r * 2 + 1, '#ffffff'); R(tx - (r >> 1), ty3 - 1, r + 1, 3, wCol); R(tx - 1, ty3 - (r >> 1), 3, r + 1, wCol); } // a stage crossed: the weapon flares
     if (pal && h.catch > 0.1 && free) { g.globalAlpha = (h.catch - 0.1) / 0.12; R(HX - 6, HY, 13, 1, '#ffffff'); R(HX, HY - 6, 1, 13, '#ffffff'); R(HX - 2, HY - 2, 5, 5, '#ffe690'); }
     if (skl === 'fall' && h.vy > 120) { const f = clamp((h.vy - 120) / 200, 0, 1), tx = HX + cAng * wl, ty3 = HY + sAng * wl; for (let i = 0; i < 6; i++) { const x = round(tx - 8 + i * 5 + sin(i * 4.3) * 3 - cAng * 10), ln = round(10 + 18 * abs(sin(i * 2.9 + floor(time * 30)))); g.globalAlpha = 0.4 * f; R(x, ty3 - 26 - ln - i % 3 * 6, 1, ln, i % 2 ? wCol : '#ffffff'); } }
     // charge FX (heavy wind-up / burst raise)

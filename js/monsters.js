@@ -397,7 +397,7 @@ MON.def.hund.draw = monHund; MON.def.hund.ai = monHundAI; MON.def.hund.rate = 10
 MON.def.hund.post = (e, hp0) => { if (e.hp < hp0 && e.hp > 0) { e.go = 0; tone(900, 500, 0.12, 0.05, 'triangle'); } };
 MON.def.riddare.draw = monRidd; MON.def.riddare.ai = monRiddAI; MON.def.riddare.rate = 5; MON.def.riddare.pre = monRiddPre;
 MON.def.riddare.post = (e, hp0) => { if (e.hp < hp0 && e.st === 'hurt') e.vx *= 0.45; e.turn = 0; };
-MON.def.riddare.gibs = (e, dir) => { for (let i = 0; i < 3; i++) mkGib('plate', e, dir, { bl: 0, bnc: 0.45 }); };
+MON.def.riddare.gibs = null;   // its pieces are cut from its own picture (monOwn)
 
 function monPoly(P, col, gr) { let y0 = 1e9, y1 = -1e9; const n = P.length, xs = []; for (const p of P) { if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } y0 = round(y0); y1 = round(y1);
   for (let y = y0; y <= y1; y++) { xs.length = 0; const yc = y + 0.01; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((u, v) => u - v);
@@ -859,7 +859,7 @@ MON.def.garg.draw = monGarg; MON.def.garg.ai = monGargAI; MON.def.garg.phys = mo
 MON.def.garg.post = (e, hp0, dir, heavy) => { if (e.hp < hp0 && e.st === 'hurt') { e.vy = heavy ? 220 : 60; if (heavy) e.dn = 2; } };
 MON.def.garg.gibs = (e, dir) => { for (let i = 0; i < 6; i++) gibs.push({ x: e.x + rnd(-6, 6), y: e.y - rnd(2, 22), vx: dir * rnd(10, 150) + rnd(-60, 60), vy: -rnd(40, 260), rot: 0, vr: rnd(-14, 14), life: rnd(3, 6), stone: 1, hh: 1, sz: 2 + floor(random() * 3), c: MON.pal.t2, c2: MON.pal.t4 }); };
 MON.def.bodel.draw = monBodel; MON.def.bodel.ai = monBodelAI; MON.def.bodel.rate = 5; MON.def.bodel.pre = monBodelPre; MON.def.bodel.post = monBodelPost;
-MON.def.bodel.gibs = (e, dir) => { for (let i = 0; i < 2; i++) mkGib('plate', e, dir, { bl: 0, bnc: 0.45 }); mkGib('limb', e, dir, { len: 12, bnc: 0.3 }); };
+MON.def.bodel.gibs = null;   // its pieces are cut from its own picture (monOwn)
 
 /* =====================================================================================================================
    ROLES. Every kind has one job in a fight, and the plan below is written in these jobs.
@@ -1199,6 +1199,34 @@ if (typeof breakProp === 'function') { const b0 = breakProp; breakProp = functio
    sets it) gets no cut halves: the body collapses in on itself (flesh), crumbles block by block (stone, bone and plate) or
    tears upwards into nothing (the shade). The record in MON.fx is plain data; the picture of the body is kept beside it,
    keyed by the record, and is simply made again from the record on a machine that does not have it. */
+/* OWN PIECES (install 23). js/game.js cuts a body along the blow and then adds stock pieces that belong to no creature in
+   particular (a skull, dark bars, grey plates, a second scythe or spear although the cut halves still hold theirs, purple
+   squares and a white mask for the shade). Here those stock pieces are taken out again and what flies is made from the
+   creature's own picture: the butcher is hewn into four (six on a heavy blow), the lancer, the knight and the headsman lose
+   a third piece from the upper half, and the shade tears into its hood and three strips of its own shroud. Blood scraps,
+   ribs and stone crumbs stay. No dice are thrown here, so the game's own random numbers run as before. */
+const MON_GEN = { head: 1, limb: 1, plate: 1, scy: 1, spear: 1, rag: 1, mask: 1 }, MON_3RD = { lancer: 1, riddare: 1, bodel: 1 };
+function monChop(q, n, fn, edge) { const W = q.cv.width, H = q.cv.height, d = q.cv.getContext('2d').getImageData(0, 0, W, H).data, id = new Int8Array(W * H).fill(-1), st = [], out = [], E = edge && typeof hex === 'function' ? hex(edge) : null;
+  for (let i = 0; i < n; i++) st.push([0, 0, 0, W, -1]);
+  for (let y = 0, p = 0; y < H; y++) for (let x = 0; x < W; x++, p++) { if (d[p * 4 + 3] < 128) continue; const k = clamp(fn(x, y) | 0, 0, n - 1), s = st[k]; id[p] = k; s[0] += x; s[1] += y; s[2]++; if (x < s[3]) s[3] = x; if (x > s[4]) s[4] = x; }
+  for (let k = 0; k < n; k++) { const s = st[k]; if (s[2] < 12) continue; const c = mk(W, H), cx = c.getContext('2d'), im = cx.createImageData(W, H), o = im.data;
+    for (let p = 0; p < W * H; p++) { if (id[p] !== k) continue; const x = p % W, cutF = E && ((x + 1 < W && id[p + 1] > k) || (p + W < W * H && id[p + W] > k) || (x > 0 && id[p - 1] > k) || (p >= W && id[p - W] > k)), i = p * 4; o[i] = cutF ? E[0] : d[i]; o[i + 1] = cutF ? E[1] : d[i + 1]; o[i + 2] = cutF ? E[2] : d[i + 2]; o[i + 3] = 255; }
+    cx.putImageData(im, 0, 0); const px = round(s[0] / s[2]), py = round(s[1] / s[2]), lw = max(3, min(9, (s[4] - s[3]) >> 1));
+    out.push(Object.assign({}, q, { cv: c, px, py, x: q.x + (px - q.px) * (q.flip < 0 ? -1 : 1), y: q.y + (py - q.py), hh: lw, lw, pk: k })); }
+  return out; }
+function monOwn(e, dir, heavy, n0) { if (typeof gibs === 'undefined' || typeof mk !== 'function' || typeof enmCut !== 'function' || !e || !ENM_CUT[e.type]) return;
+  const C = enmCut(e), cut = [], hs = i => ((i * 7919 + round((e.ph || 0) * 977)) % 17) / 17, zig = v => abs(((v + 12) % 6) - 3) - 1;
+  for (let i = gibs.length - 1; i >= n0; i--) { const q = gibs[i]; if (!q) continue; if (q.cv) { if (!q.flat) cut.unshift(q); } else if (MON_GEN[q.kind]) gibs.splice(i, 1); }
+  if (C.kind === 'ecto') { const b = enmCutBody(e); if (!b) return; const W = b.cv.width, H = b.cv.height, d = b.cv.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    for (let y = 0, p = 3; y < H; y++) for (let x = 0; x < W; x++, p += 4) if (d[p] >= 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < 0) return;
+    const hy = y0 + round((y1 - y0) * 0.4), sw = max(4, Math.ceil((x1 - x0 + 1) / 3)), bh = C.h || 40;
+    const base = { cv: b.cv, px: b.ox, py: b.oy - round(bh * 0.5), flip: 1, x: e.x, y: e.y - bh * 0.5, vx: 0, vy: 0, rot: 0, vr: 0, life: 5, bl: 0, ecto: 1, bc: C.blood, hh: 3, lw: 3, gr: 0.22, sk: e.type };
+    for (const q of monChop(base, 4, (x, y) => y < hy + zig(x) ? 0 : 1 + clamp(floor((x - x0 + zig(y)) / sw), 0, 2), C.flesh[2])) { const k = q.pk;
+      q.vx = k === 0 ? dir * 40 : dir * (30 + 30 * hs(k)) + (k - 2) * 80; q.vy = k === 0 ? -150 : -(20 + 70 * hs(k + 5)); q.vr = k === 0 ? 0 : (hs(k + 9) - 0.5) * 1.6; q.life = k === 0 ? 4 : 2.6 + 0.6 * hs(k + 2); if (k === 0) q.gr = 0.5; gibs.push(q); } return; }
+  if (cut.length < 2 || !(e.type === 'brute' || MON_3RD[e.type])) return;                         // thrown or crushed whole, or a kind whose two halves are the whole story
+  let top = cut[0]; for (const q of cut) if (q.py < top.py) top = q;
+  for (const q of e.type === 'brute' ? cut : [top]) { const P = monChop(q, 2, (x, y) => x + zig(y) * 2 > q.px ? 1 : 0, C.flesh[1]); if (P.length < 2) continue; const i = gibs.indexOf(q); if (i < 0) continue;
+    P.forEach((p, j) => { const s = p.pk ? 1 : -1; p.vx = q.vx + s * (40 + 30 * hs(j + cut.indexOf(q) * 3)); p.vy = q.vy - 40 - 70 * hs(j + 7 + cut.indexOf(q)); p.vr = (q.vr || 2) * (j ? -0.8 : 1); if (j) p.gey = 0; }); gibs.splice(i, 1, P[0], P[1]); } }
 const MON_DIE = typeof WeakMap === 'function' ? new WeakMap() : null;
 function monDie(e, dir) { const C = enmCut(e), f = { k: 'die', t: 0, life: C.kind === 'ecto' ? 1.0 : 2.4, x: round(e.x), y: round(e.y), vy: 0, face: e.face < 0 ? -1 : 1, type: e.type, ph: e.ph || 0, dir: dir || 1, kd: C.kind, h: e.h || 30, st: 'dead', atk: '' };
   MON.fx.push(f); try { const b = enmCutBody(e); if (b && MON_DIE) MON_DIE.set(f, b); } catch (x) { monErr(x); } }
@@ -1218,7 +1246,7 @@ MON.fxDef.die = {
     g.restore(); } };
 if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const was = e && !e.dead, n0 = typeof gibs !== 'undefined' ? gibs.length : 0, soft = was && MON.role[e.type] && e.type !== 'boss' && typeof enmCutBody === 'function' && (e.blunt !== undefined ? !!e.blunt : !!(H0 && H0.id === 1));
     if (was && e.type === 'hund' && e.cutA == null) e.cutA = PI / 2 + (dir > 0 ? -0.3 : 0.3);   // the hound is cut across its length, front from hind, not into a top and a bottom
-    const r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy);
+    const r = k0.apply(this, arguments); if (was) try { monOwn(e, dir, heavy, n0); } catch (x) { monErr(x); } try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy);
       if (soft && e.dead) { for (let i = gibs.length - 1; i >= n0; i--) if (gibs[i] && gibs[i].cv) gibs.splice(i, 1); monDie(e, dir); }
       if (was && e.dead && MON.role[e.type]) { const info = { act, zone: zoneI, x: round(e.x), y: round(e.y), affix: e.elite || '' }; if (e.elite) { MON.enc.el = [e.type, info.x, info.y, round(time * 10) / 10, e.elite]; encEmit('elite', e, info); } else encEmit('kill', e, info); } } catch (x) { monErr(x); } return r; }; }
 if (typeof drawEnemy === 'function') { const d0 = drawEnemy; drawEnemy = function (e, raw) { if (e && MON.def[e.type]) { try { monDraw(e, raw); } catch (x) { monErr(x); } return; } return d0.apply(this, arguments); }; }

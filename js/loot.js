@@ -19,7 +19,7 @@ const LPK = {
   vard: { n: 'VÄKTARSIGILL', c: ['#c88a1c', '#ffd870', '#fff6d0'], gl: 'rgba(255,216,112,1)', w: 9, h: 11, life: 26, dur: 25, f: 'lbW' },
   hast: { n: 'STORMFJÄDER', c: ['#1a7a8a', '#3fd0c0', '#e8fff8'], gl: 'rgba(63,208,192,1)', w: 9, h: 12, life: 26, dur: 10, f: 'lbH' } };
 const LBUF = [['lbD', 'bryne'], ['lbW', 'vard'], ['lbH', 'hast']], LBX = {};
-const LHF = ['lbD', 'lbDm', 'lbW', 'lbWm', 'lbH', 'lbHm', 'lbWb', 'lbK', 'lbKt', 'lbKtm', 'lGh', 'lGhT', 'lEdT', 'lEdTm', 'lPgT', 'lKlT', 'lHit', 'lEk', 'lEkD', 'lEkX', 'lFxX', 'lFxY', 'lGnN', 'lEkN', 'lKlN', 'lGrN', 'lEdN', 'lSkN', 'lRiN', 'lToN', 'lTgN', 'lPgN', 'lArm', 'lCrit', 'lRune', 'lLs'];
+const LHF = ['lbD', 'lbDm', 'lbW', 'lbWm', 'lbH', 'lbHm', 'lbWb', 'lbK', 'lbKt', 'lbKtm', 'lGh', 'lGhT', 'lEdT', 'lEdTm', 'lPgT', 'lKlT', 'lHit', 'lEk', 'lEkD', 'lEkX', 'lFxX', 'lFxY', 'lGnN', 'lEkN', 'lKlN', 'lGrN', 'lEdN', 'lSkN', 'lRiN', 'lToN', 'lTgN', 'lPgN', 'lOfN', 'lOfV', 'lOfR', 'lArm', 'lCrit', 'lRune', 'lLs'];
 /* a small sprite painted once with rectangles, then closed with a one-pixel ink outline */
 function ltSpr(key, w, h, paint, ink) {
   let c = LT.spr.get(key); if (c) return c; c = mk(w + 2, h + 2); const x = c.getContext('2d');
@@ -93,10 +93,11 @@ if (typeof ENC_HOOK === 'object' && ENC_HOOK) { ENC_HOOK.kill.push((e, info) => 
 
 /* ---------- update: weight, a bounce, rest, the pull of a near hero, the taking ---------- */
 function ltUpdate(dt) {
-  const host = ltHost(); LT.cd = max(0, LT.cd - dt); if (typeof ltNetInit === 'function') ltNetInit(); if (typeof ltNetKnow === 'function') ltNetKnow();
+  const host = ltHost(); LT.cd = max(0, LT.cd - dt); if (typeof ltNetInit === 'function') ltNetInit();
   for (const h of heroes) { for (const [f] of LBUF) if (h[f] > 0) { h[f] = h.st === 'dead' ? 0 : max(0, h[f] - dt); if (!(h[f] > 0)) { h[f] = 0; applyStats(h); } } if (typeof ltHeroTick === 'function') ltHeroTick(h, dt, host); }
   for (let i = LTG.length - 1; i >= 0; i--) { const q = LTG[i]; if (!q || typeof q !== 'object' || typeof q.x !== 'number') { if (host) LTG.splice(i, 1); continue; } q.t += dt;
     if (q.type === 'zn') { if (typeof ltZoneTick === 'function') ltZoneTick(q, dt, host); if (host && !(q.life > 0)) LTG.splice(i, 1); continue; }
+    if (!host) continue; /* the guest never moves a drop itself: the host's place for it is the only one, and the picture eases to it (ltEase) */
     if (q.s === 0) { const y0 = q.y; q.vy += 640 * dt; q.x = ltClampX(q.x + q.vx * dt); q.y += q.vy * dt; const fy = ltFloor(q.x, y0); if (q.y >= fy && q.vy > 0) { q.y = fy; if (q.vy > 100 && !q.b) { q.vy = -q.vy * 0.3; q.vx *= 0.5; q.b = 1; } else { q.vy = q.vx = 0; q.s = 1; } } }
     else if (q.s === 1) { q.life -= dt; if (!ltRide(q) && ltFloor(q.x, q.y) > q.y + 1) { q.s = 0; q.vy = 0; q.b = 1; continue; }
       if (host) { if (!(q.life > 0)) { LTG.splice(i, 1); continue; }
@@ -110,7 +111,7 @@ function ltUpdate(dt) {
   try { ltWatch(dt); } catch (e) { ltErr(e); }
 }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments); try { ltUpdate(dt); } catch (e) { ltErr(e); } return r; }; }
-if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { if (typeof ltActEnd === 'function') ltActEnd(fresh); } catch (e) { ltErr(e); } LTG = []; LT.fx = []; LT.cd = 0; LT.killN = LT.lastBlod = 0; const r = a0.apply(this, arguments); try { if (typeof ltPg === 'function') for (const h of heroes) { ltPg(h); for (const k of LHF) if (typeof h[k] !== 'number') h[k] = 0; const m0 = h.mhp, full = h.hp >= m0; applyStats(h); if (full || !(h.hp <= h.mhp)) h.hp = h.mhp; h.hpLag = h.hp; } if (LT.ui) for (const u of LT.ui) u.open = false; } catch (e) { ltErr(e); } return r; }; }
+if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { if (typeof ltActEnd === 'function') ltActEnd(fresh); } catch (e) { ltErr(e); } LTG = []; LT.fx = []; LT.cd = 0; try { if (typeof ltIdFix === 'function') { for (const h of heroes) if (h && h.pg && typeof ltPg === 'function') ltPg(h); ltIdFix(); } } catch (e) { ltErr(e); } LT.killN = LT.lastBlod = 0; const r = a0.apply(this, arguments); try { if (typeof ltPg === 'function') for (const h of heroes) { ltPg(h); for (const k of LHF) if (typeof h[k] !== 'number') h[k] = 0; const m0 = h.mhp, full = h.hp >= m0; applyStats(h); if (full || !(h.hp <= h.mhp)) h.hp = h.mhp; h.hpLag = h.hp; } if (LT.ui) for (const u of LT.ui) u.open = false; } catch (e) { ltErr(e); } return r; }; }
 
 /* ---------- stats: buffs (and equipment, further down) go through the same path as attributes and talents ---------- */
 if (typeof applyStats === 'function') { const a0 = applyStats; applyStats = function (h) { a0.apply(this, arguments); try { if (typeof ltGear === 'function') ltGear(h); if (h.lbD > 0) h.dmgM *= 1.35; if (h.lbH > 0) { h.spdM += 0.25; h.atkM += 0.2; } if (h.hp > h.mhp) h.hp = h.mhp; if (h.hpLag > h.mhp) h.hpLag = h.mhp; if (h.mana > h.mmana) h.mana = h.mmana; } catch (e) { ltErr(e); } }; }
@@ -226,7 +227,12 @@ function ltDrawHeroFx(h, cx) {
   if (h.lbD > 0 && !(h.lbD < 3 && tq % 2)) { const tp = h.tp; if (tp && tp[0] === tp[0] && abs(tp[0] - h.x) < 140) { const px = round(tp[0] - cx), py = round(tp[1]), n = [1, 2, 3, 2][tq % 4]; R(px - n, py, n * 2 + 1, 1, '#ffd27a'); R(px, py - n, 1, n * 2 + 1, '#ffd27a'); R(px, py, 1, 1, '#ffffff'); } }
   if (typeof ltDrawHeroFx2 === 'function') ltDrawHeroFx2(h, cx, X, Y, tq);
 }
-function ltDrawWorld(cx) {
+/* guest: where a drop is shown glides toward where the host says it is; kept per drop number, beside the game's own data */
+function ltEase() { if (ltHost()) return null; const now = performance.now(), dt = clamp((now - (LT.eT || now)) / 1000, 0, 0.1), M = LT.eM || (LT.eM = new Map()), sv = [], k = min(1, dt * 20); LT.eT = now; LT.eN = (LT.eN | 0) + 1;
+  for (const q of LTG) { if (!q || q.type === 'zn' || typeof q.x !== 'number') continue; const key = q.type + q.id; let D = M.get(key); if (!D || hypot(q.x - D.x, q.y - D.y) > 140) M.set(key, D = { x: q.x, y: q.y }); else { D.x += (q.x - D.x) * k; D.y += (q.y - D.y) * k; if (abs(q.x - D.x) < 0.5) D.x = q.x; if (abs(q.y - D.y) < 0.5) D.y = q.y; } D.n = LT.eN; sv.push(q, q.x, q.y); q.x = D.x; q.y = D.y; }
+  if (M.size > LTG.length + 8) for (const [key, D] of M) if (D.n !== LT.eN) M.delete(key); return sv; }
+function ltDrawWorld(cx) { let sv = null; try { sv = ltEase(); } catch (e) { ltErr(e); } try { ltDrawWorld2(cx); } finally { if (sv) for (let i = 0; i < sv.length; i += 3) { sv[i].x = sv[i + 1]; sv[i].y = sv[i + 2]; } } }
+function ltDrawWorld2(cx) {
   const sm = g.imageSmoothingEnabled, pm = PM, wh = WH; PM = null; WH = false; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   try {
     for (const q of LTG) if (q && q.type === 'zn' && typeof ltDrawZone === 'function') ltDrawZone(q, cx);
@@ -296,20 +302,26 @@ const LLEG = [
 const LPC = '\u066a';
 try { for (const [f, w, rows] of [[HF3, 5, [0x11, 0x02, 0x04, 0x08, 0x11]], [HF5, 5, [0x19, 0x1a, 0x02, 0x04, 0x08, 0x0b, 0x13]]]) if (f && !f.g[LPC]) { f.g[LPC] = { w, rows, acc: 0, i: f.list.length }; f.list.push(f.g[LPC]); f.cw = max(f.cw, w + 2); f.cache = [new Map(), new Map(), new Map(), new Map()]; } } catch (e) { }
 
-function ltPg(h) { const p = h.pg; if (!p) return null; if (!Array.isArray(p.bag)) p.bag = []; if (!Array.isArray(p.eq) || p.eq.length !== 7) p.eq = [null, null, null, null, null, null, null]; if (typeof p.lp !== 'number') { p.lp = 0; p.lg = 0; p.lid = 1; } return p; }
+function ltPg(h) { const p = h.pg; if (!p) return null; if (!Array.isArray(p.bag)) p.bag = []; if (!Array.isArray(p.eq) || p.eq.length !== 7) p.eq = [null, null, null, null, null, null, null]; if (typeof p.lp !== 'number') { p.lp = 0; p.lg = 0; p.lid = 1; } if (typeof p.la !== 'number') p.la = 0; return p; }
 const ltRoll = (key, lv, r, k) => { const v = LSTAT[key].b * (k || 1) * (1 + (lv - 1) * 0.28) * LRM[r] * rnd(0.85, 1.15); return max(1, round(v)); };
 /* host: make one item for this hero. Higher rarity: more lines and bigger rolls; an epic carries one effect; a legendary is one of the named ones */
+/* every item in the game has its own number: one counter, kept by the host in the saved progress of both heroes (so it is sent and it survives) */
+function ltItemId() { let n = 1; for (const p of PROG) if (p && p.lid > n) n = p.lid | 0; for (const p of PROG) if (p) p.lid = n + 1; return n; }
+/* host, at each act start and before any request is answered by id: two items with one number (older saves, older builds) get new ones */
+function ltIdFix() { if (!ltHost()) return 0; const seen = new Set(); let n = 0; const one = it => { if (!it || typeof it !== 'object') return; if (!(it.id > 0) || seen.has(it.id)) { let id = ltItemId(); while (seen.has(id)) id = ltItemId(); it.id = id; n++; } seen.add(it.id); };
+  let top = 0; for (const p of PROG) if (p) for (const L2 of [p.eq, p.bag]) if (Array.isArray(L2)) for (const it of L2) if (it && it.id > top) top = it.id; for (const q of LTG) if (q && q.it && q.it.id > top) top = q.it.id; for (const p of PROG) if (p && !(p.lid > top)) p.lid = top + 1;
+  for (const p of PROG) if (p) for (const L2 of [p.eq, p.bag]) if (Array.isArray(L2)) L2.forEach(one); for (const q of LTG) if (q && q.type === 'it') one(q.it); return n; }
 function ltMakeItem(h, r, lv) {
   const p = ltPg(h), cls = h.id ? 1 : 0; lv = max(1, lv | 0);
   if (r >= 4) { const own = new Set(); for (const it of p.bag.concat(p.eq)) if (it && it.fx) own.add(it.fx); let pool = LLEG.filter(q => (q.c < 0 || q.c === cls) && !own.has(q.u)); if (!pool.length) pool = LLEG.filter(q => q.c < 0 || q.c === cls);
     const q = pool[floor(random() * pool.length)], B = LBASE[q.s], b = Array.isArray(B[0]) ? B[cls] : B; p.lg++; p.lp = 0;
-    return { id: p.lid++, s: q.s, c: q.c, r: 4, lv, n: q.n, b: [b[0], ltRoll(b[0], lv, 4, b[1] / LSTAT[b[0]].b)], a: q.a.flatMap(([k, v]) => [k, ltRoll(k, lv, 4, v / LSTAT[k].b)]), fx: q.u }; }
+    return { id: ltItemId(), s: q.s, c: q.c, r: 4, lv, n: q.n, b: [b[0], ltRoll(b[0], lv, 4, b[1] / LSTAT[b[0]].b)], a: q.a.flatMap(([k, v]) => [k, ltRoll(k, lv, 4, v / LSTAT[k].b)]), fx: q.u }; }
   /* a slot the hero has nothing in yet is favoured, so the first finds fill the doll */
   let s = floor(random() * 7); { const empty = []; for (let i = 0; i < 7; i++) if (!p.eq[i] && !p.bag.some(it => it && it.s === i)) empty.push(i); if (empty.length && random() < 0.7) s = empty[floor(random() * empty.length)]; }
   const B = LBASE[s], b = Array.isArray(B[0]) ? B[cls] : B, keys = Object.keys(LSTAT).filter(k => k !== b[0]), a = [];
   for (let i = 0; i < [0, 1, 2, 3][r]; i++) { const k = keys.splice(floor(random() * keys.length), 1)[0]; a.push(k, ltRoll(k, lv, r)); }
   const N = LNOUN[cls][s], noun = N[min(N.length - 1, floor((lv - 1) / 5 * N.length + random() * 0.6))], fx = r === 3 ? Object.keys(LFX).filter(k => LFX[k].e)[floor(random() * 4)] : '';
-  return { id: p.lid++, s, c: s === 5 ? -1 : cls, r, lv, n: (a.length ? LGEN[a[0]] + ' ' : '') + noun, b: [b[0], ltRoll(b[0], lv, r, b[1] / LSTAT[b[0]].b)], a, fx };
+  return { id: ltItemId(), s, c: s === 5 ? -1 : cls, r, lv, n: (a.length ? LGEN[a[0]] + ' ' : '') + noun, b: [b[0], ltRoll(b[0], lv, r, b[1] / LSTAT[b[0]].b)], a, fx };
 }
 /* an item's extra lines as pairs */
 function ltAff(it) { const a = it && it.a, o = []; if (Array.isArray(a)) for (let i = 0; i + 1 < a.length; i += 2) if (LSTAT[a[i]]) o.push([a[i], +a[i + 1] || 0]); return o; }
@@ -320,6 +332,7 @@ function ltGear(h) {
   const p = h.pg; if (!p || !Array.isArray(p.eq)) { h.lArm = h.lCrit = h.lRune = h.lLs = 0; return; } const S = {}; for (const it of p.eq) ltItemSum(it, S); const v = k => S[k] || 0;
   h.dmgM += v('str') * 0.06 + v('dmg') / 100; h.spdM += v('dex') * 0.02 + v('spd') / 100; h.atkM += v('dex') * 0.03 + v('atk') / 100; h.rollM = max(0.4, h.rollM - v('dex') * 0.04);
   h.mhp += v('vit') * 12 + v('hp'); h.mmana += v('ene') * 12; h.regM += v('ene') * 0.1; h.lArm = min(0.6, v('arm') / 100); h.lCrit = min(0.6, v('crit') / 100); h.lRune = v('rune') / 100; h.lLs = v('ls');
+  h.mhp += p.la | 0; /* ash of offered epics and legendaries: health for good */
   if (h.lbK > 0) h.dmgM += 0.05 * min(5, h.lbK); if (h.lGh > 0) h.dmgM += 0.3;
 }
 
@@ -346,20 +359,26 @@ function ltActEnd(fresh) { if (fresh || !ltHost()) return; for (const q of LTG) 
 function ltDoEquip(h, i) { const p = ltPg(h), it = p.bag[i]; if (!it || h.st === 'dead') return false; if (it.c >= 0 && it.c !== (h.id ? 1 : 0)) return false; const old = p.eq[it.s]; p.eq[it.s] = it; if (old) p.bag[i] = old; else p.bag.splice(i, 1); applyStats(h); return true; }
 function ltDoUnequip(h, s) { const p = ltPg(h), it = p.eq[s]; if (!it || p.bag.length >= LBAG) return false; p.eq[s] = null; p.bag.push(it); applyStats(h); return true; }
 function ltDoDrop(h, where, i) { const p = ltPg(h); let it; if (where === 'eq') { it = p.eq[i]; if (!it) return false; p.eq[i] = null; applyStats(h); } else { it = p.bag[i]; if (!it) return false; p.bag.splice(i, 1); } ltDropItem(it, h.x + h.face * 18, h.y - 22, { vx: h.face * 50, vy: -120, nh: ltSlot(h), life: 90 }); return true; }
-function ltCan(h, a, i) { const p = ltPg(h); if (!p || h.st === 'dead') return false; const it = a === 'eq' || a === 'db' ? p.bag[i] : p.eq[i]; if (!it) return false; if (a === 'eq') return !(it.c >= 0 && it.c !== (h.id ? 1 : 0)); if (a === 'un') return p.bag.length < LBAG; return a === 'db' || a === 'de'; }
+/* ---------- OFFRA: an item is burnt for experience. Grey gives little, gold much; a full bag of greys is about a third of a level in its act.
+   An epic or a legendary also leaves ash: 2 or 5 health for good (PROG.la) ---------- */
+const LOXP = [1, 2, 4, 8, 16], LOLV = [1, 5, 8, 11, 13], LOASH = [0, 0, 0, 2, 5];
+function ltOfferXp(it) { return max(1, round((50 + LOLV[clamp((it.lv | 0) - 1, 0, 4)] * 30) / 72)) * LOXP[clamp(it.r | 0, 0, 4)]; }
+/* experience for one hero alone, by the game's own rules of levelling */
+function ltXp(h, v) { const p = h.pg; if (!p || !(v > 0)) return; p.xp += v; h.xpPop = 0.6; let n = 0; while (p.xp >= xpNeed(p.lvl) && n++ < 20) { p.xp -= xpNeed(p.lvl); p.lvl++; p.ap += 3; if (Object.keys(p.tal).length + p.tp < 9) p.tp++; levelUp(h); } }
+function ltDoOffer(h, where, i) { const p = ltPg(h), L2 = where === 'eq' ? p.eq : p.bag, it = L2[i]; if (!it) return false; if (where === 'eq') p.eq[i] = null; else p.bag.splice(i, 1);
+  const xp = ltOfferXp(it), r = clamp(it.r | 0, 0, 4); p.la = (p.la | 0) + LOASH[r]; h.lOfN = ((h.lOfN | 0) + 1) % 1000; h.lOfV = xp; h.lOfR = r; applyStats(h); ltXp(h, xp); return true; }
+function ltDoOfferGrey(h) { const p = ltPg(h); let xp = 0; for (let i = p.bag.length - 1; i >= 0; i--) if (p.bag[i] && !(p.bag[i].r > 0)) { xp += ltOfferXp(p.bag[i]); p.bag.splice(i, 1); } if (!xp) return false; h.lOfN = ((h.lOfN | 0) + 1) % 1000; h.lOfV = xp; h.lOfR = 0; ltXp(h, xp); return true; }
+const LACTS = ['eq', 'un', 'db', 'de', 'of', 'oe', 'og'], ltInBag = a => a === 'eq' || a === 'db' || a === 'of';
+function ltCan(h, a, i) { const p = ltPg(h); if (!p || h.st === 'dead' || !LACTS.includes(a)) return false; if (a === 'og') return p.bag.some(it => it && !(it.r > 0)); const it = ltInBag(a) ? p.bag[i] : p.eq[i]; if (!it) return false; if (a === 'eq') return !(it.c >= 0 && it.c !== (h.id ? 1 : 0)); if (a === 'un') return p.bag.length < LBAG; return true; }
+function ltRun(h, a, i) { return a === 'eq' ? ltDoEquip(h, i) : a === 'un' ? ltDoUnequip(h, i) : a === 'db' ? ltDoDrop(h, 'bag', i) : a === 'de' ? ltDoDrop(h, 'eq', i) : a === 'of' ? ltDoOffer(h, 'bag', i) : a === 'oe' ? ltDoOffer(h, 'eq', i) : a === 'og' ? ltDoOfferGrey(h) : false; }
 function ltAct(h, a, i) { if (!h || state !== 'play') return false; i = i | 0; if (!ltCan(h, a, i)) return false;
-  if (!ltHost()) { const p = ltPg(h), it = a === 'eq' || a === 'db' ? p.bag[i] : p.eq[i]; try { netSend({ t: 'loot', a, i, id: it.id | 0 }); } catch (e) { } return true; }
-  return a === 'eq' ? ltDoEquip(h, i) : a === 'un' ? ltDoUnequip(h, i) : a === 'db' ? ltDoDrop(h, 'bag', i) : a === 'de' ? ltDoDrop(h, 'eq', i) : false; }
-/* host: a request from the guest ({ t: 'loot', a: 'eq' | 'un' | 'db' | 'de', i: index, id: item id }). The id decides; the index is only where to look first */
-function lootMsg(m) { try { if (!m || !ltHost() || state !== 'play' || !heroes[1] || !['eq', 'un', 'db', 'de'].includes(m.a)) return false; const h = heroes[1], p = ltPg(h), L2 = m.a === 'eq' || m.a === 'db' ? p.bag : p.eq, id = m.id | 0; let i = m.i | 0;
-    if (id && !(L2[i] && L2[i].id === id)) { i = L2.findIndex(it => it && it.id === id); if (i < 0) return false; } if (!ltCan(h, m.a, i)) return false;
-    return m.a === 'eq' ? ltDoEquip(h, i) : m.a === 'un' ? ltDoUnequip(h, i) : m.a === 'db' ? ltDoDrop(h, 'bag', i) : ltDoDrop(h, 'eq', i); } catch (e) { ltErr(e); return false; } }
+  if (!ltHost()) { const p = ltPg(h), it = a === 'og' ? null : ltInBag(a) ? p.bag[i] : p.eq[i]; try { netSend({ t: 'loot', a, i, id: it ? it.id | 0 : 0 }); } catch (e) { } return true; }
+  return ltRun(h, a, i); }
+/* host: a request from the guest ({ t: 'loot', a: 'eq' | 'un' | 'db' | 'de' | 'of' | 'oe' | 'og', i: index, id: item id }). The id decides; the index is only where to look first */
+function lootMsg(m) { try { if (!m || !ltHost() || state !== 'play' || !heroes[1] || !LACTS.includes(m.a)) return false; const h = heroes[1], p = ltPg(h), L2 = ltInBag(m.a) ? p.bag : p.eq, id = m.id | 0; let i = m.i | 0;
+    if (m.a !== 'og' && id && !(L2[i] && L2[i].id === id)) { i = L2.findIndex(it => it && it.id === id); if (i < 0) return false; } if (!ltCan(h, m.a, i)) return false; return ltRun(h, m.a, i); } catch (e) { ltErr(e); return false; } }
 /* the name js/net.js calls for a guest's { t: 'loot' } message */
 function ltNetMsg(m) { return lootMsg(m); }
-/* online, host: js/net.js leaves a list out of what it sends when the list's first member is an object it has not met (its rule for trails of points).
-   A bag or a doll must never fall under that, so every item a hero owns is made known to it before the next snapshot */
-function ltNetKnow() { try { if (typeof NS !== 'object' || !NS || !NS.ids || !NS.ids.map || typeof netGame !== 'function' || !netGame() || !ltHost()) return; const M = NS.ids.map, K = o => { if (o && typeof o === 'object' && !M.has(o)) M.set(o, NS.ids.next++); };
-    for (const h of heroes) { const p = h && h.pg; if (!p) continue; for (const L2 of [p.bag, p.eq]) if (Array.isArray(L2)) for (const it of L2) if (it) K(it); } } catch (e) { ltErr(e); } }
 
 /* ---------- what the effects do (host) ---------- */
 function ltQuiet(f) { const s = [hs, shake, kickX, kickY, chromaT, flash], h0 = H0; LT.inFx = (LT.inFx | 0) + 1; try { f(); } catch (e) { ltErr(e); } LT.inFx--; H0 = h0; hs = s[0]; shake = s[1]; kickX = s[2]; kickY = s[3]; chromaT = s[4]; flash = s[5]; }
@@ -409,6 +428,7 @@ function lootEquip(i, slot, itemId) { const h = heroes[i]; if (!h) return false;
 function lootUnequip(i, slot) { const h = heroes[i]; return h ? ltAct(h, 'un', slot | 0) : false; }
 function lootDrop(i, itemId) { const h = heroes[i]; if (!h) return false; const p = ltPg(h), k = p.bag.findIndex(it => it && it.id === itemId), s = p.eq.findIndex(it => it && it.id === itemId); return k >= 0 ? ltAct(h, 'db', k) : s >= 0 ? ltAct(h, 'de', s) : false; }
 function lootUse(i, itemId) { return lootEquip(i, -1, itemId); }
+function lootOffer(i, itemId) { const h = heroes[i]; if (!h) return false; const p = ltPg(h), k = p.bag.findIndex(it => it && it.id === itemId), s = p.eq.findIndex(it => it && it.id === itemId); return k >= 0 ? ltAct(h, 'of', k) : s >= 0 ? ltAct(h, 'oe', s) : false; }
 
 /* ---------- item pictures: one 16x16 drawing per slot and class, trimmed in the rarity's three tones ---------- */
 const LMET = [['#14121c', '#383646', '#5e5c78', '#a8a6c2'], ['#383646', '#5e5c78', '#a8a6c2', '#e6e4f0']], LACC = [['#5a0810', '#b01420', '#e02a2a'], ['#7a5a20', '#c8963c', '#ffe6a0']], LBONE = ['#8a8474', '#d8d0b8', '#f0e8d0'];
@@ -462,21 +482,27 @@ function ltDrawItem(q, cx) {
   if (it.r > 3 && q.s === 1) { const k = tq % 12; if (k < 3) { const n = [1, 2, 1][k]; R(sx + 3 - n, sy + 4, n * 2 + 1, 1, '#ffffff'); R(sx + 3, sy + 4 - n, 1, n * 2 + 1, '#ffffff'); } else if (k > 5 && k < 9) { const n = [1, 2, 1][k - 6]; R(sx + 14 - n, sy + 12, n * 2 + 1, 1, '#ffffff'); R(sx + 14, sy + 12 - n, 1, n * 2 + 1, '#ffffff'); } }
   let ty = sy - 9;
   if (q.o >= 0 && heroes.length > 1) { const h = heroes[q.o], c = h && h.id ? ['#7a5a20', '#ffd870'] : ['#5a1470', '#e02a6a'], py = sy - 8; R(X - 3, py - 1, 7, 7, '#050308'); R(X - 2, py, 5, 4, c[0]); R(X - 2, py, 5, 1, c[1]); R(X - 1, py + 4, 3, 1, c[0]); if (typeof hfText === 'function') hfText(HF3, q.o ? '2' : '1', X, py, '#ffffff', 1, 3); ty -= 9; }
-  if (it.r >= 2 && q.s === 1 && typeof hfText === 'function') LT.pl.push({ q, X, ty, n: String(it.n || ''), C });
+  if (it.r >= 2 && q.s === 1 && typeof hfText === 'function') { let t0 = LT.plW.get(q); if (t0 === undefined) LT.plW.set(q, t0 = q.t < 1.5 ? time : -9); LT.pl.push({ q, X, ty, n: String(it.n || ''), C, a: time - t0, rr: it.r }); }
 }
 /* the names of what lies on the ground, laid out so no plate covers another: by age, each on the lowest row that is free where it stands */
+LT.plW = new WeakMap(); /* when each plate was first shown: the picture's own memory, never the item's */
 function ltDrawPlates() {
   const P = LT.pl; if (!P.length) return; P.sort((a, b) => a.q.id - b.q.id); const rows = [];
   for (const p of P) { const w = hfW(HF3, p.n) + 6, x0 = clamp(p.X - (w >> 1), 2, max(2, W - w - 2)); let r = 0; for (; r < 6; r++) { const L2 = rows[r] || (rows[r] = []); if (!L2.some(o => x0 < o[1] + 3 && x0 + w > o[0] - 3)) break; } (rows[r] || (rows[r] = [])).push([x0, x0 + w]); p.x0 = x0; p.w = w; p.y = p.ty - 2 - r * 10; p.r = r; }
   for (const p of P) { const cx2 = p.x0 + (p.w >> 1); if (p.r > 0) { const lx = clamp(p.X, p.x0 + 2, p.x0 + p.w - 3); R(lx, p.y + 9, 1, p.ty - 2 - p.y, p.C[0]); }
-    R(p.x0, p.y, p.w, 9, '#050308'); R(p.x0 + 1, p.y + 1, p.w - 2, 7, '#14121c'); R(p.x0 + 1, p.y + 1, p.w - 2, 1, p.C[0]); hfText(HF3, p.n, cx2, p.y + 3, p.C[1], 1, 3); }
+    /* a purple or golden name unrolls from its middle like a scroll, in steps; the rolls are the bright ends */
+    const N = p.rr > 3 ? 6 : p.rr > 2 ? 3 : 0, st = N ? floor(p.a / 0.07) : 9;
+    if (st < N) { const w = max(6, round(p.w * (st + 1) / (N + 1)) | 1), x1 = cx2 - (w >> 1); R(x1, p.y, w, 9, '#050308'); R(x1 + 1, p.y + 1, w - 2, 7, '#14121c'); R(x1 + 1, p.y + 1, w - 2, 1, p.C[0]); R(x1 - 1, p.y - 1, 3, 11, '#050308'); R(x1 + w - 2, p.y - 1, 3, 11, '#050308'); R(x1, p.y, 1, 9, p.C[2]); R(x1 + w - 1, p.y, 1, 9, p.C[2]); R(x1, p.y + 2, 1, 2, '#ffffff'); R(x1 + w - 1, p.y + 2, 1, 2, '#ffffff'); continue; }
+    R(p.x0, p.y, p.w, 9, '#050308'); R(p.x0 + 1, p.y + 1, p.w - 2, 7, '#14121c'); R(p.x0 + 1, p.y + 1, p.w - 2, 1, p.C[0]); hfText(HF3, p.n, cx2, p.y + 3, st < N + 2 ? '#ffffff' : p.C[1], 1, 3);
+    if (p.rr > 3) { R(p.x0, p.y, 1, 1, p.C[2]); R(p.x0 + p.w - 1, p.y, 1, 1, p.C[2]); R(p.x0, p.y + 8, 1, 1, p.C[1]); R(p.x0 + p.w - 1, p.y + 8, 1, 1, p.C[1]); } }
 }
 /* the moment it drops: blue glints, purple bursts, gold arrives like a struck bell (all shapes, no sound needed) */
 function ltItemSpawnFx(q) {
   const r = q.it ? q.it.r : 0, C = ltRarC(q); if (r < 2) return;
   if (r === 2) { ltFx('glint', q.x, q.y - 10, 0.3, {}); return; }
+  ltFx('pillar', q.x, q.y, r > 3 ? 1.1 : 0.5, { c: C, big: r > 3 ? 1 : 0, q });
   ltFx('burst', q.x, q.y - 8, r > 3 ? 0.6 : 0.42, { c: C, big: r > 3 ? 1 : 0, q }); for (let i = 0; i < (r > 3 ? 3 : 1); i++) ltFx('ring', q.x, ltFloor(q.x, q.y), 0.4, { c: C, dl: 0.25 + i * 0.12, R: r > 3 ? 1.6 + i * 0.5 : 1.2 });
-  if (r > 3) { dmgNum(q.x, q.y - 46, 'LEGENDARISK', LRAR[4].c, 1); shake = max(shake, 3); try { tone(523, 523, 0.5, 0.1, 'triangle'); tone(659, 659, 0.5, 0.09, 'triangle', 0.1); tone(784, 784, 0.6, 0.09, 'triangle', 0.2); tone(1046, 1046, 0.9, 0.08, 'sine', 0.3); } catch (e) { } } else ltChime(587, 880, 0.09);
+  if (r > 3) { dmgNum(q.x, q.y - 46, 'LEGENDARISK', LRAR[4].c, 1); shake = max(shake, 3); try { if (typeof sfx.lootGold === 'function') { sfx.lootGold(); return; } tone(523, 523, 0.5, 0.1, 'triangle'); tone(659, 659, 0.5, 0.09, 'triangle', 0.1); tone(784, 784, 0.6, 0.09, 'triangle', 0.2); tone(1046, 1046, 0.9, 0.08, 'sine', 0.3); } catch (e) { } } else { try { if (typeof sfx.lootEpic === 'function') { sfx.lootEpic(); return; } } catch (e) { } ltChime(587, 880, 0.09); }
 }
 function ltItemPickFx(q) { const h = heroes[q.to], it = q.it; if (!h || !it) return; const C = ltRarC(q); ltFx('ring', h.x, h.y, 0.36, { h, c: C }); dmgNum(h.x, h.y - 46, String(it.n || ''), C[1], it.r > 1); if (it.r > 2) ltFx('rise', h.x, h.y, 0.6, { h, c: C, n: 6 }); ltChime(it.r > 2 ? 660 : 440, it.r > 2 ? 990 : 550, 0.07); const u = LT.ui && LT.ui[q.to]; if (u) u.fresh = time; }
 
@@ -485,6 +511,14 @@ function ltDrawZone(q, cx) { const X = round(q.x - cx), Y = round(q.y), r = q.r 
   for (let i = -r; i < r; i += 2) { if (end && ((i >> 1) + tq) % 2) continue; const k = 1 - abs(i) / r, hh = round(2 + k * 9 * (0.5 + hash(i + tq * 3, 5)) + (hash(i, tq) > 0.8 ? 5 : 0)), ln = round(hash(i, 3) * 2) - 1; R(X + i, Y - hh, 2, hh, '#5a1470'); if (hh > 4) R(X + i + (ln > 0 ? 1 : 0), Y - hh + 2, 1, hh - 2, '#e02a6a'); if (hh > 8) R(X + i, Y - 3, 1, 3, '#ffb0d0'); R(X + i + ln, Y - hh - 2, 1, 2, '#16041f'); }
   glow(X, Y - 4, r, 'rgba(224,42,106,1)', 0.25); }
 function ltFxDraw2(f, cx, X, Y, u, C) {
+  /* the light that falls on a great find: a column from the top of the picture (gold) or a short one (purple), widening and thinning in steps */
+  if (f.k === 'pillar') { const big = f.big, WS = big ? [3, 11, 17, 13, 9, 7, 5, 3, 1] : [1, 5, 7, 5, 3, 1], st = min(WS.length - 1, floor(u * WS.length)), w = WS[st], x0 = f.q ? round(f.q.x - cx) : X, yb = (f.q ? round(ltFloor(f.q.x, f.q.y)) : Y), yt = big ? 0 : yb - 74, hh = yb - yt;
+    if (w >= 5) { R(x0 - (w >> 1) - 2, yt, 1, hh, C[0]); R(x0 + (w >> 1) + 2, yt, 1, hh, C[0]); for (let yy = yt + (st % 2); yy < yb; yy += 2) { R(x0 - (w >> 1) - 1, yy, 1, 1, C[0]); R(x0 + (w >> 1) + 1, yy, 1, 1, C[0]); } }
+    R(x0 - (w >> 1), yt, w, hh, st < 2 ? C[2] : C[1]); if (w >= 5) R(x0 - (w >> 2), yt, (w >> 1) | 1, hh, st < 3 ? '#ffffff' : C[2]); else if (w >= 3) R(x0, yt, 1, hh, '#ffffff');
+    if (!big) { for (let i = 0; i < 4; i++) { const ww = max(1, w - 2 - i * 2); if (ww > 0) R(x0 - (ww >> 1), yt - 3 - i * 3, ww, 3, i < 2 ? C[1] : C[0]); } }
+    const fw = w * (big ? 4 : 3) + 4; R(x0 - (fw >> 1), yb, fw, 1, C[1]); R(x0 - (fw >> 2), yb - 1, (fw >> 1) | 1, 1, C[2]); if (st < 4) R(x0 - (w >> 1) - 1, yb - 2, w + 2, 1, '#ffffff');
+    if (big) for (let i = 0; i < 6; i++) { const py = yb - 8 - ((st * 13 + i * 29) % max(20, hh - 10)), px = x0 + (i % 2 ? 1 : -1) * ((w >> 1) + 3 + (i * 5) % 7); R(px, py, 1, 3, C[2]); if (i % 3 === 0) R(px - 1, py + 1, 3, 1, '#ffffff'); }
+    return; }
   if (f.k === 'burst') { const big = f.big, st = floor(u * 5), r = (big ? [5, 12, 18, 22, 24] : [4, 9, 13, 16, 17])[st], c = st < 1 ? '#ffffff' : st < 3 ? C[2] : st < 4 ? C[1] : C[0], x0 = f.q ? round(f.q.x - cx) : X, y0 = f.q ? round(f.q.y - 8) : Y, th = st < 2 ? 3 : 1, o = th >> 1;
     R(x0 - r, y0 - o, r * 2 + 1, th, c); R(x0 - o, y0 - r, th, r * 2 + 1, c); const d = round(r * 0.6); for (let k = (st < 3 ? 2 : d - 3); k <= d; k++) for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) R(x0 + sx * k, y0 + sy * k, 1 + (st < 2 ? 1 : 0), 1 + (st < 2 ? 1 : 0), c);
     if (big && st < 3) { R(x0 - 1, -VY, 3, y0 + VY, C[st < 1 ? 2 : 1]); R(x0, -VY, 1, y0 + VY, '#ffffff'); } }
@@ -494,7 +528,7 @@ function ltFxDraw2(f, cx, X, Y, u, C) {
   else if (f.k === 'thorn') { const st = floor(u * 3), n = [9, 15, 19][st], d = f.dir > 0 ? 1 : -1; for (let i = -3; i <= 3; i++) { const ln = n - abs(i) * 3 + (i & 1) * 2, yy = Y + i * 4, x0 = X + d * 9; if (ln < 2) continue; R(d > 0 ? x0 - 1 : x0 - ln - 1, yy - 1, ln + 3, 3, '#050308'); R(d > 0 ? x0 : x0 - ln, yy, ln, 1, st < 1 ? '#ffffff' : C[2 - st]); R(d > 0 ? x0 + ln : x0 - ln - 1, yy, 1, 1, '#ffffff'); } }
   else if (f.k === 'rays') { const st = floor(u * 4), n = [14, 26, 34, 38][st]; for (let i = -2; i <= 2; i++) { const yy = Y - 20 + i * 7, ln = n - abs(i) * 5; for (const sd of [-1, 1]) { R(sd > 0 ? X + 10 + st * 6 : X - 10 - st * 6 - ln, yy, ln, 1 + (st < 2 && !i ? 1 : 0), st < 1 ? '#ffffff' : C[st < 3 ? 2 : 1]); } } }
 }
-const LWATCH = ['lGnN', 'lEkN', 'lKlN', 'lGrN', 'lEdN', 'lSkN', 'lRiN', 'lToN', 'lTgN', 'lbK', 'lGh'];
+const LWATCH = ['lOfN', 'lGnN', 'lEkN', 'lKlN', 'lGrN', 'lEdN', 'lSkN', 'lRiN', 'lToN', 'lTgN', 'lbK', 'lGh'];
 function ltHeroWatch(h, S, dt) {
   const first = !S.w2; if (first) S.w2 = {}; const HO = LPK.vard.c, FI = LPK.glod.c, BL = LPK.blod.c, DK = ['#5a1470', '#e02a6a', '#ffb0d0'];
   for (const k of LWATCH) { const v = h[k] | 0, p = S.w2[k] | 0; if (v === p) continue; S.w2[k] = v; if (first) continue; const fx = h.lFxX || h.x, fy = h.lFxY || h.y - 20, gy = ltFloor(fx, fy);
@@ -508,6 +542,7 @@ function ltHeroWatch(h, S, dt) {
     else if (k === 'lToN') { ltFx('drain', fx, fy, 0.34, { h, c: BL }); ltFx('ring', h.x, h.y, 0.3, { h, c: BL, dl: 0.26, R: 0.7 }); ltFx('rise', h.x, h.y, 0.5, { h, c: BL, n: 6, dl: 0.26 }); dmgNum(h.x, h.y - 46, '+5', '#ff8a7a', 0); try { tone(294, 440, 0.12, 0.05, 'triangle', 0.2); } catch (e) { } }
     else if (k === 'lTgN') { sparksDir(fx, fy, sign(fx - h.x) || 1, 8, '#e8d8c8'); ltFx('thorn', h.x, h.y - 22, 0.24, { h, c: ['#5e5c78', '#a8a6c2', '#ffffff'], dir: sign(fx - h.x) || 1 }); }
     else if (k === 'lbK' && v > p) ltFx('rise', h.x, h.y, 0.4, { h, c: BL, n: 2 + v });
+    else if (k === 'lOfN') { const r = clamp(h.lOfR | 0, 0, 4), AS = ['#5a5048', '#8a8474', '#d8d0b8']; ltFx('rise', h.x, h.y, 0.7, { h, c: AS, n: 5 + r * 2 }); ltFx('ring', h.x, h.y, 0.36, { h, c: r > 0 ? [LRAR[r].d, LRAR[r].c, LRAR[r].l] : AS, R: 0.8 + r * 0.3 }); dmgNum(h.x, h.y - 46, '+' + (h.lOfV | 0) + ' ERF', r > 0 ? LRAR[r].c : '#d8d0b8', r > 2); if (LOASH[r]) dmgNum(h.x, h.y - 58, 'ASKA +' + LOASH[r] + ' LIV', '#f0e8d0', 1); try { noise(0.18, 900, 0.08, 1); tone(196, 98, 0.3, 0.06, 'triangle'); if (r > 2) ltChime(392, 784, 0.07); } catch (e) { } const u = LT.ui && LT.ui[heroes.indexOf(h)]; if (u && !ltHost()) applyStats(h); }
     else if (k === 'lGh') { if (v) { ltFx('ring', h.x, h.y, 0.4, { h, c: FI, R: 1.8 }); dmgNum(h.x, h.y - 56, 'GLÖDHJÄRTA', '#ff7a3a', 1); } if (!ltHost()) applyStats(h); } }
   if (h.lGh > 0 && h.st !== 'dead' && random() < dt * 16) part(h.x + rnd(-12, 12), h.y - rnd(0, 8), rnd(-10, 10), -rnd(30, 80), rnd(0.25, 0.5), random() < 0.5 ? '#ff7a3a' : '#ffe6ae', { add: 1 });
 }
@@ -531,7 +566,7 @@ const ltNetOn = () => typeof netGame === 'function' && netGame();
 function ltLocal() { if (ltNetOn()) return ltHost() ? [{ p: 0, km: heroes[0] ? heroes[0].km : KM[1] }] : [{ p: 1, km: KM[0] }]; return heroes.map((h, i) => ({ p: i, km: h.km })); }
 function ltInvCode(km) { const used = new Set(); for (const k in km) for (const c of [].concat(km[k])) used.add(c); for (const c of km === KM[2] ? ['KeyC', 'KeyX', 'KeyH'] : ['KeyE', 'KeyQ', 'KeyR']) if (!used.has(c)) return c; return km === KM[2] ? 'KeyC' : 'KeyE'; }
 const ltDownCode = km => km === KM[2] ? ['ArrowDown'] : km === KM[0] ? ['KeyS', 'ArrowDown'] : ['KeyS'];
-const ltCell = (cx, cy) => cx >= 3 ? { bag: (cx - 3) + cy * 6 } : LDOLL[cx + ',' + cy] !== undefined ? { eq: LDOLL[cx + ',' + cy] } : null;
+const ltCell = (cx, cy) => cy === 4 ? (cx >= 3 ? { all: 1 } : null) : cx >= 3 ? { bag: (cx - 3) + cy * 6 } : LDOLL[cx + ',' + cy] !== undefined ? { eq: LDOLL[cx + ',' + cy] } : null;
 const ltInvOpen = () => !!(charUI && charUI.inv);
 /* a scene has the picture (dialogue, a boss arriving or falling, the ending, an act card, everybody down): no bag then */
 function ltBusy() { try { return state !== 'play' || dlgQ.length > 0 || !alive().length || cineT > 0 || bossDie > 0 || (typeof finT === 'number' && finT > 0); } catch (e) { return false; } }
@@ -540,24 +575,36 @@ const ltTabOn = () => { try { return !!(charUI && charUI.tab > 0 && typeof CHT !
 function ltInvToggle(p) { const u = LT.ui[p], h = heroes[p]; if (!u || !h) return; ltTabInit();
   if (LT.tab >= 0 && typeof charTabOpen === 'function' && !ltInvOpen()) { try { if (charUI && charUI.p === p && ltTabOn()) { charUI = null; try { sfx.ui(); } catch (e) { } return; } const was = !!charUI; if (charTabOpen('loot', p)) { u.seenT = time; ltPg(h); if (!was) for (const k in keys) keys[k] = false; try { sfx.ui(); } catch (e) { } } return; } catch (e) { ltErr(e); } } ltInvSync(); if (u.open) { u.open = false; if (!LT.ui.some(x => x.open)) charUI = null; else if (charUI) charUI.p = LT.ui[0].open ? 0 : 1; }
   else { u.open = true; u.seenT = time; ltPg(h); if (!ltInvOpen()) { charUI = { p, c: 0, r: 0, inv: 1 }; for (const k in keys) keys[k] = false; } } try { sfx.ui(); } catch (e) { } }
+/* two players at one keyboard and both want their bags: the screen parts in two, one panel at each player's side. If the first player is
+   in another tab (points, talents), the screen is theirs until they close it, and the one who asked is told so */
+function ltSplit(p) { const o = charUI.p; if (!ltTabOn()) { LT.wait = { p, o, t: performance.now() }; try { sfx.no(); } catch (e) { } return; }
+  charUI = { p: o, c: 0, r: 0, inv: 1 }; for (const q of [o, p]) { const u = LT.ui[q]; u.open = true; u.seenT = time; u.hold = null; if (heroes[q]) ltPg(heroes[q]); } try { sfx.ui(); } catch (e) { } }
+function ltDrawWait() { const w = LT.wait; if (!w) return; if (!charUI || performance.now() - w.t > 1600) { LT.wait = null; return; } const s = 'SPELARE ' + (w.o + 1) + ' HAR SKÄRMEN', ww = hfW(HF3, s) + 10, x = w.p ? W - ww - 6 : 6, y = 4;
+  g.fillStyle = '#050308'; g.fillRect(x - 1, y - 1, ww + 2, 13); g.fillStyle = '#5a0810'; g.fillRect(x, y, ww, 11); g.fillStyle = '#e02a2a'; g.fillRect(x, y, ww, 1); hfText(HF3, s, x + 5, y + 4, '#ffe6a0', 0, 3); }
 function ltInvClose(quiet) { for (const u of LT.ui) u.open = false; if (ltInvOpen()) charUI = null; if (!quiet) try { sfx.ui(); } catch (e) { } }
-function ltUiAct(p, drop) {
-  const u = LT.ui[p], h = heroes[p]; if (!h) return; const pg = ltPg(h), c = ltCell(u.cx, u.cy); if (!c) return; let ok = false;
-  if (c.bag !== undefined) { if (pg.bag[c.bag]) ok = ltAct(h, drop ? 'db' : 'eq', c.bag); } else if (pg.eq[c.eq]) ok = ltAct(h, drop ? 'de' : 'un', c.eq);
-  if (ok) { u.pop = 1; try { drop ? sfx.ui() : (sfx.ok(), sfx.clang()); } catch (e) { } } else { u.shk = 1; try { sfx.no(); } catch (e) { } }
+function ltUiAct(p, drop, offer) {
+  const u = LT.ui[p], h = heroes[p]; if (!h) return; const pg = ltPg(h), c = ltCell(u.cx, u.cy); if (!c) return; let ok = false; const burn = [];
+  if (c.all) { if (!drop || offer) { pg.bag.forEach((it, i) => { if (it && !(it.r > 0)) burn.push({ cx: 3 + i % 6, cy: floor(i / 6), r: 0 }); }); ok = ltAct(h, 'og', 0); offer = 1; } }
+  else if (c.bag !== undefined) { const it = pg.bag[c.bag]; if (it) { if (offer) burn.push({ cx: u.cx, cy: u.cy, r: it.r | 0 }); ok = ltAct(h, offer ? 'of' : drop ? 'db' : 'eq', c.bag); } }
+  else if (pg.eq[c.eq]) { if (offer) burn.push({ cx: u.cx, cy: u.cy, r: pg.eq[c.eq].r | 0 }); ok = ltAct(h, offer ? 'oe' : drop ? 'de' : 'un', c.eq); }
+  if (ok) { u.pop = 1; if (offer) { const t0 = performance.now(); u.burn = (u.burn || []).filter(b => t0 - b.t0 < 600).concat(burn.map(b => Object.assign(b, { t0 }))); } try { offer ? noise(0.2, 1400, 0.1, 1) : drop ? sfx.ui() : (sfx.ok(), sfx.clang()); } catch (e) { } } else { u.shk = 1; try { sfx.no(); } catch (e) { } }
 }
+/* the heavy key in the tab: a short press drops, half a second held offers. The clock is a timer, never the drawing */
+const ltUiLive = p => !!(charUI && ((ltTabOn() && charUI.p === p) || (charUI.inv && LT.ui[p].open)));
+function ltHoldDown(p) { const u = LT.ui[p]; if (u.hold) return; const H2 = u.hold = { t0: performance.now(), cx: u.cx, cy: u.cy, done: 0 }; H2.tm = setTimeout(() => { if (u.hold !== H2 || H2.done) return; H2.done = 1; if (u.cx === H2.cx && u.cy === H2.cy && ltUiLive(p)) ltUiAct(p, true, true); }, 500); }
+function ltHoldUp(p) { const u = LT.ui[p], H2 = u.hold; if (!H2) return; u.hold = null; try { clearTimeout(H2.tm); } catch (e) { } if (!H2.done && u.cx === H2.cx && u.cy === H2.cy && ltUiLive(p) && !(ltCell(u.cx, u.cy) || {}).all) ltUiAct(p, true); }
 function ltUiKey(p, km, code, tab) {
   const u = LT.ui[p]; let dx = 0, dy = 0;
   if (km.l.includes(code)) dx = -1; else if (km.r.includes(code)) dx = 1; else if (code !== 'Space' && km.jump.includes(code)) dy = -1; else if (ltDownCode(km).includes(code)) dy = 1;
-  else if (code === km.atk || (code === 'Enter' && (tab || p === (LT.ui[0].open ? 0 : 1)))) return ltUiAct(p, false), true; else if (code === km.heavy) return ltUiAct(p, true), true; else return false;
-  for (let n = 0; n < 12; n++) { u.cx = (u.cx + dx + 9) % 9; u.cy = (u.cy + dy + 4) % 4; if (ltCell(u.cx, u.cy)) break; } try { sfx.ui(); } catch (e) { } return true;
+  else if (code === km.atk || (code === 'Enter' && (tab || p === (LT.ui[0].open ? 0 : 1)))) return ltUiAct(p, false), true; else if (code === km.heavy) { /* in the tab my own key listener holds the heavy key; a press that reaches here was passed on by another file: a plain drop, once */ if (!tab) ltHoldDown(p); else if (!u.hold) ltUiAct(p, true); return true; } else return false;
+  for (let n = 0; n < 12; n++) { u.cx = (u.cx + dx + 9) % 9; u.cy = (u.cy + dy + 5) % 5; if (ltCell(u.cx, u.cy)) break; } try { sfx.ui(); } catch (e) { } return true;
 }
 /* every key press passes here first. Returns true when the loot screen used it */
 function ltKeyDown(e) {
   const c = e.code; if (state !== 'play' || !heroes.length || e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(c)) return false;
   if ((typeof SET !== 'undefined' && SET && SET.open) || (typeof NET !== 'undefined' && NET && NET.open)) return false;
   const loc = ltLocal(), open = ltInvSync();
-  if (!open) { ltTabInit(); if (e.repeat || (charUI ? !(LT.tab >= 0) : ltBusy())) return false; if (charUI && ltTabOn()) { const L2 = loc.find(q => q.p === charUI.p); if (L2 && c === L2.km.heavy) { ltUiAct(L2.p, true); return true; } } for (const L2 of loc) if (c === ltInvCode(L2.km) && heroes[L2.p]) { if (charUI && charUI.p !== L2.p) return false; ltInvToggle(L2.p); return true; } return false; }
+  if (!open) { ltTabInit(); if (charUI && ltTabOn()) { const L2 = loc.find(q => q.p === charUI.p); if (L2 && c === L2.km.heavy) { if (!e.repeat) ltHoldDown(L2.p); return true; } } if (e.repeat || (charUI ? !(LT.tab >= 0) : ltBusy())) return false; for (const L2 of loc) if (c === ltInvCode(L2.km) && heroes[L2.p]) { if (charUI && charUI.p !== L2.p) { ltSplit(L2.p); return true; } ltInvToggle(L2.p); return true; } return false; }
   if (e.repeat) return true;
   if (c === 'Escape' || c === 'Tab' || c === 'Backspace') { ltInvClose(); return true; }
   for (const L2 of loc) { if (c === ltInvCode(L2.km)) { ltInvToggle(L2.p); return true; } }
@@ -565,11 +612,12 @@ function ltKeyDown(e) {
   return true;
 }
 if (typeof addEventListener === 'function') addEventListener('keydown', e => { try { ltNetInit(); if (ltKeyDown(e)) { e.stopImmediatePropagation(); e.preventDefault(); } } catch (x) { ltErr(x); } }, true);
+if (typeof addEventListener === 'function') addEventListener('keyup', e => { try { for (const L2 of ltLocal()) if (LT.ui[L2.p].hold && e.code === L2.km.heavy) { ltHoldUp(L2.p); e.stopImmediatePropagation(); } } catch (x) { ltErr(x); } }, true);
 /* the character screen's own two hooks: while the bag is the open screen, it is drawn and it takes the keys */
 if (typeof drawChar === 'function') { const d0 = drawChar; drawChar = function () { if (charUI && charUI.inv) { try { if (typeof CH !== 'undefined' && CH.on) { CH.on = false; $('chr').classList.add('hide'); } if (!LT.top) ltDrawInv(); } catch (e) { ltErr(e); ltInvClose(1); } return; } return d0.apply(this, arguments); }; }
 /* the bag is the top layer: it is drawn after everything else that draws a frame (banners, name cards, found words) */
 if (typeof render === 'function') { const r0 = render; render = function () { let r; LT.top = 1; try { r = r0.apply(this, arguments); } finally { LT.top = 0; }
-    try { if (charUI && charUI.inv) { if (ltBusy()) ltInvClose(1); else ltDrawInv(); } } catch (e) { ltErr(e); ltInvClose(1); } return r; }; }
+    try { if (charUI && charUI.inv) { if (ltBusy()) ltInvClose(1); else ltDrawInv(); } ltDrawWait(); } catch (e) { ltErr(e); ltInvClose(1); } return r; }; }
 if (typeof charKey === 'function') { const c0 = charKey; charKey = function (code) { if (charUI && charUI.inv) { try { ltKeyDown({ code, repeat: false }); } catch (e) { ltErr(e); } return; } return c0.apply(this, arguments); }; }
 
 /* ---------- drawing ---------- */
@@ -621,24 +669,38 @@ function ltDrawPanel(p, x, y, km, R3) {
   for (const key in LDOLL) { const [cx2, cy2] = key.split(',').map(Number), s = LDOLL[key]; ltSlotBox(DX[cx2], DY[cy2], pg.eq[s], { s, c: cls, r: 0 }, cur.eq === s, tq); }
   hfText(HF3, ltSlotName(cur.eq !== undefined ? cur.eq : -1, cls) || '', x + 14, y + 30, '#8a8474', 0, 3);
   /* the hero's numbers as they stand with what is worn */
-  const pc = v => (v >= 0 ? '+' : '-') + abs(round(v * 100)) + LPC, ST = [['HÄLSA', String(round(h.mhp))], ['SKADA', pc(h.dmgM - 1)], ['PANSAR', round((h.lArm || 0) * 100) + LPC], ['KRIT', round((h.lCrit || 0) * 100) + LPC], ['FART', pc(h.spdM - 1)], ['HUGG', pc(h.atkM - 1)]];
+  const pc = v => (v >= 0 ? '+' : '-') + abs(round(v * 100)) + LPC, ST = [['HÄLSA', String(round(h.mhp))], ['SKADA', pc(h.dmgM - 1)], ['PANSAR', round((h.lArm || 0) * 100) + LPC], ['KRIT', round((h.lCrit || 0) * 100) + LPC], ['FART', pc(h.spdM - 1)], ['HUGG', pc(h.atkM - 1)]]; if (tab && pg.la > 0) ST.push(['ASKA', '+' + (pg.la | 0) + ' LIV']);
   ST.forEach(([n, v], i) => { const px = tab ? x + 146 : x + 12 + (i % 2) * 66, py = tab ? y + 40 + i * 12 : y + 117 + (i >> 1) * 8, vw = tab ? IW - 146 - 160 : 58; hfText(HF3, n, px, py, '#8a8474', 0, 3); hfText(HF3, v, px + vw, py, '#f0e8d0', 2, 3); if (tab) { g.fillStyle = '#1c1a26'; g.fillRect(px, py + 7, vw, 1); } });
   /* the bag */
   const BX = tab ? x + 6 + IW - 144 : x + 150, BY = y + 36; hfText(HF3, 'VÄSKA', BX, y + 27, '#d8d0b8', 0, 3); hfText(HF3, pg.bag.length + '/' + LBAG, BX + 142, y + 27, pg.bag.length >= LBAG ? '#ff5a4a' : '#8a8474', 2, 3);
   for (let i = 0; i < LBAG; i++) ltSlotBox(BX + (i % 6) * 24, BY + floor(i / 6) * 24, pg.bag[i], null, cur.bag === i, tq);
+  /* one row for all the grey at once */
+  { const ng = pg.bag.filter(it => it && !(it.r > 0)).length, on = !!cur.all, ry = BY + 97; g.fillStyle = '#050308'; g.fillRect(BX - 1, ry - 1, 144, 10); g.fillStyle = on ? '#5a0810' : '#14121c'; g.fillRect(BX, ry, 142, 8); g.fillStyle = on ? '#e02a2a' : '#383646'; g.fillRect(BX, ry, 142, 1); hfText(HF3, 'OFFRA ALLA GRÅ', BX + 4, ry + 2, on ? '#ffe6a0' : ng ? '#d8d0b8' : '#5e5c78', 0, 3); hfText(HF3, String(ng), BX + 138, ry + 2, ng ? '#f0e8d0' : '#5e5c78', 2, 3); }
+  /* the hold fills a bar under the cursor; what was offered burns to ash in its socket, six frames */
+  const cellXY = (cx2, cy2) => cx2 >= 3 ? [BX + (cx2 - 3) * 24, BY + cy2 * 24] : [DX[cx2], DY[cy2]];
+  if (u.hold && !u.hold.done && !cur.all && (cur.bag !== undefined ? pg.bag[cur.bag] : pg.eq[cur.eq])) { const k = clamp((performance.now() - u.hold.t0) / 500, 0, 1), [hx, hy] = cellXY(u.cx, u.cy), w = round(22 * k); if (k > 0.24) { g.fillStyle = '#050308'; g.fillRect(hx - 1, hy + 22, 24, 4); g.fillStyle = '#c8280e'; g.fillRect(hx, hy + 23, w, 2); g.fillStyle = '#ffe6ae'; g.fillRect(hx + max(0, w - 2), hy + 23, min(2, w), 2); } }
+  if (u.burn && u.burn.length) { const now = performance.now(); u.burn = u.burn.filter(b => now - b.t0 < 480); for (const b of u.burn) { const f = floor((now - b.t0) / 80), [bx, by] = cellXY(b.cx, b.cy), RC = LRAR[clamp(b.r, 0, 4)];
+      g.fillStyle = '#0c0a12'; g.fillRect(bx + 2, by + 2, 18, 18); /* the socket stays empty under the fire, whatever moved into it */
+      if (f === 0) { g.fillStyle = '#ffffff'; g.fillRect(bx + 3, by + 3, 16, 16); }
+      else if (f < 4) { for (let i = 0; i < 8; i++) { const hh = round((16 - (f - 1) * 4) * (0.45 + hash(i + f * 7, b.cx + b.cy * 9) * 0.55)), px = bx + 3 + i * 2; g.fillStyle = '#c8280e'; g.fillRect(px, by + 19 - hh, 2, hh); if (hh > 4) { g.fillStyle = '#ff7a3a'; g.fillRect(px, by + 19 - hh + 2, 1, hh - 2); } if (hh > 8) { g.fillStyle = f === 1 ? RC.l : '#ffe6ae'; g.fillRect(px + 1, by + 16, 1, 3); } }
+        g.fillStyle = '#8a8474'; g.fillRect(bx + 5, by + 18, 12, 1); }
+      else { g.fillStyle = '#5a5048'; g.fillRect(bx + 5, by + 18, 12, 1); g.fillRect(bx + 7, by + 17, 8, 1); g.fillStyle = '#8a8474'; g.fillRect(bx + 8, by + 17, 5, 1); if (f === 4) { g.fillStyle = '#ff7a3a'; g.fillRect(bx + 9, by + 16, 1, 1); g.fillRect(bx + 13, by + 17, 1, 1); g.fillStyle = '#d8d0b8'; g.fillRect(bx + 6, by + 12, 1, 2); g.fillRect(bx + 14, by + 9, 1, 2); } else { g.fillStyle = '#d8d0b8'; g.fillRect(bx + 7, by + 8, 1, 1); g.fillRect(bx + 13, by + 5, 1, 1); } } } }
   /* what the cursor is on, and what it would replace */
   const it = cur.bag !== undefined ? pg.bag[cur.bag] : cur.eq !== undefined ? pg.eq[cur.eq] : null, worn = it && cur.bag !== undefined ? pg.eq[it.s] : null;
   if (it) { ltCard(x + 12, y + 150, cw, it, worn, cur.bag !== undefined ? '' : 'BUREN', cls); if (cur.bag !== undefined) ltCard(x + 24 + cw, y + 150, cw, worn, null, 'BUREN NU', cls); }
+  else if (cur.all) { const G2 = pg.bag.filter(q => q && !(q.r > 0)); let xs = 0; for (const q of G2) xs += ltOfferXp(q); hfText(HF5, 'OFFRA ALLA GRÅ', x + 12, y + 150, '#ffe6a0', 0, 0); hfText(HF3, G2.length ? G2.length + ' VANLIGA FÖREMÅL BRINNER TILL ASKA' : 'INGA VANLIGA FÖREMÅL I VÄSKAN', x + 12, y + 163, '#d8d0b8', 0, 3); if (G2.length) hfText(HF3, 'DE GER ' + xs + ' ERFARENHET', x + 12, y + 171, '#ff7a3a', 0, 3); }
   else hfText(HF3, cur.eq !== undefined ? 'INGET BURET HÄR' : 'TOM PLATS', x + 12, y + 152, '#4a4858', 0, 3);
+  /* what offering the chosen item would give, at the foot of its card */
+  if (it && tab) { const ax = LOASH[clamp(it.r | 0, 0, 4)]; hfText(HF3, 'OFFRA: +' + ltOfferXp(it) + ' ERFARENHET' + (ax ? ', ASKA +' + ax + ' LIV FÖR ALLTID' : ''), x + 12, cby + cbh - 10, '#ff7a3a', 0, 3); }
   const kA = hudKey(km.atk), kH = hudKey(km.heavy), kI = hudKey(ltInvCode(km)); let fx2 = x + 12; const hint = (k, t, on) => { const w = hfW(HF3, k) + 4; g.fillStyle = '#050308'; g.fillRect(fx2 - 1, y + 241, w + 2, 9); g.fillStyle = on ? '#c8963c' : '#383646'; g.fillRect(fx2, y + 242, w, 7); g.fillStyle = on ? '#ffe6a0' : '#5e5c78'; g.fillRect(fx2, y + 242, w, 1); hfText(HF3, k, fx2 + 2, y + 243, on ? '#1a0806' : '#14121c', 0, 3); hfText(HF3, t, fx2 + w + 3, y + 243, on ? '#d8d0b8' : '#5e5c78', 0, 3); fx2 += w + hfW(HF3, t) + 12; };
-  if (!tab) { hint(kA, cur.bag !== undefined ? 'UTRUSTA' : 'TA AV', !!it); hint(kH, 'SLÄNG', !!it); hint(kI, 'STÄNG', true); }
+  if (!tab) { hint(kA, cur.all ? 'OFFRA' : cur.bag !== undefined ? 'UTRUSTA' : 'TA AV', !!it || !!cur.all); hint(kH, 'SLÄNG', !!it); hint(kH, 'HÅLL: OFFRA', !!it); hint(kI, 'STÄNG', true); }
   u.rect = [x, y]; u.dx = DX; u.dy = DY; u.bx = BX; u.by = BY;
 }
 function ltDrawInv() {
   if (!ltInvSync()) return; const loc = ltLocal().filter(L2 => LT.ui[L2.p].open && heroes[L2.p]); if (!loc.length) { ltInvClose(); return; }
   const sm = g.imageSmoothingEnabled, cut = typeof FIN !== 'undefined' && FIN && FIN.cut > 0 ? FIN.cut : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
   /* the world behind is put out in an ordered pattern over a flat dark tone: no soft veil */
-  g.fillStyle = 'rgba(3,2,6,0.62)'; g.fillRect(0, 0, W, H); g.fillStyle = '#050308'; for (let yy = 0; yy < H; yy += 2) g.fillRect(0, yy, W, 1);
+  g.fillStyle = typeof charTabAdd === 'function' ? '#0a0810' : 'rgba(3,2,6,0.62)'; g.fillRect(0, 0, W, H); /* with the character screen in the game its picture lies beneath: a flat dark ground then */ g.fillStyle = '#050308'; for (let yy = 0; yy < H; yy += 2) g.fillRect(0, yy, W, 1);
   const y = max(6, round((H - cut - LPH) / 2)), two = heroes.length > 1 && !ltNetOn();
   for (const L2 of loc) ltDrawPanel(L2.p, two ? (L2.p ? W - LPW - 10 : 10) : round((W - LPW) / 2), y, L2.km);
   g.imageSmoothingEnabled = sm;
@@ -667,7 +729,7 @@ function ltNetInit() { if (LT.netW || typeof netMsg !== 'function') return; LT.n
 function ltTabInit() {
   if (LT.tab !== undefined || typeof charTabAdd !== 'function') return; LT.tab = -1;
   const pOf = h => max(0, heroes.indexOf(h)), kmOf = h => { const L2 = ltLocal().find(q => q.p === pOf(h)); return L2 ? L2.km : (h.km || KM[0]); };
-  const hit = (x, y, h) => { const u = LT.ui[pOf(h)]; if (!u.rect) return null; for (const key in LDOLL) { const [cx2, cy2] = key.split(',').map(Number); if (x >= u.dx[cx2] && x < u.dx[cx2] + 22 && y >= u.dy[cy2] && y < u.dy[cy2] + 22) return [cx2, cy2]; } const bx = floor((x - u.bx) / 24), by = floor((y - u.by) / 24); return bx >= 0 && bx < 6 && by >= 0 && by < 4 ? [bx + 3, by] : null; };
+  const hit = (x, y, h) => { const u = LT.ui[pOf(h)]; if (!u.rect) return null; for (const key in LDOLL) { const [cx2, cy2] = key.split(',').map(Number); if (x >= u.dx[cx2] && x < u.dx[cx2] + 22 && y >= u.dy[cy2] && y < u.dy[cy2] + 22) return [cx2, cy2]; } const bx = floor((x - u.bx) / 24), by = floor((y - u.by) / 24); return bx >= 0 && bx < 6 && by >= 0 && (by < 4 || (by === 4 && y - u.by < 107)) ? [bx + 3, by] : null; };
   LT.tabHit = hit;
   try { LT.tab = charTabAdd({ id: 'loot', name: 'UTRUSTNING', order: 1,
       draw(R2, h) { const p = pOf(h); LT.ui[p].seenT = time; ltDrawPanel(p, R2.x - 6, R2.y - 24, kmOf(h), R2); },
@@ -675,7 +737,7 @@ function ltTabInit() {
         if (km.l.includes(code) || (hk.l && hk.l.includes(code))) { let any = false; for (let c = u.cx - 1; c >= 0; c--) if (ltCell(c, u.cy)) any = true; if (!any) return false; code = km.l[0]; } else if (km.r.includes(code) || (hk.r && hk.r.includes(code))) { if (u.cx >= 8) return false; code = km.r[0]; } return ltUiKey(p, km, code, 1); },
       move(x, y, h) { const c = hit(x, y, h); if (c) { const u = LT.ui[pOf(h)]; u.cx = c[0]; u.cy = c[1]; } }, click(x, y, h) { const c = hit(x, y, h); if (c) { const u = LT.ui[pOf(h)]; u.cx = c[0]; u.cy = c[1]; ltUiAct(pOf(h), false); return true; } return false; },
       badge(h) { const u = LT.ui[pOf(h)]; return u && (u.fresh || -9) > (u.seenT || -9) ? 'NYTT' : ''; },
-      hints(h) { const km = kmOf(h); return [[[hudKey(km.atk)], 'UTRUSTA'], [[hudKey(km.heavy)], 'SLÄNG']]; } }); } catch (e) { ltErr(e); LT.tab = -1; }
+      hints(h) { const km = kmOf(h); return [[[hudKey(km.atk)], 'UTRUSTA'], [[hudKey(km.heavy)], 'SLÄNG'], [[hudKey(km.heavy)], 'HÅLL: OFFRA']]; } }); } catch (e) { ltErr(e); LT.tab = -1; }
 }
 /* the tab is in the strip from the first frame, not from the first press of the bag key */
 try { ltTabInit(); } catch (e) { ltErr(e); }

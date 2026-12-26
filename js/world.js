@@ -1036,6 +1036,17 @@ if (typeof update === 'function') { const u0 = update; update = function (dt) { 
 const wPier = (q, y) => { if (y % 38 < 3) return MSTONE + (y % 38 === 2 ? 1 : 4); const u = q / 26; return MSTONE + (u < 0.16 ? 1 : u < 0.42 ? 2 : u < 0.64 ? 3 : u < 0.9 ? 4 : 3); };
 function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
   for (const px of [XT - 260, XT + 234]) HB.f(px, 0, px + 26, GY, (x, y) => wPier(x - px, y));
+  /* the silent bell (round 22): the tower base opens upward into the shaft, and high in it hangs the great bell seen from below,
+     its mouth dark, the hook where the clapper hung empty; either side a doorway to the stair that winds up the wall */
+  HB.f(XT - 68, -VY, XT + 68, 86, (x, y) => { const a = abs(x - XT); if (y > 76) return y === 77 ? MSTONE + 5 : y > 83 ? MSTONE + 1 : (x - XT + 68) % 17 === 0 ? MSTONE + 1 : MSTONE + 3; if (a >= 60) return a >= 67 ? MSTONE + 1 : MSTONE + (y % 19 === 0 ? 1 : x < XT ? 4 : 2);
+    const d = 60 - a, yy = y + 200, rw = floor(yy / 12); if (d < 9) return yy % 12 === 0 ? MWALL : MWALL + (x < XT ? 1 : 2); return yy % 12 === 0 || (x + (rw % 2) * 10) % 20 === 0 ? MDRK : MDRK + (hash(floor((x + (rw % 2) * 10) / 20), rw + 1400) < 0.3 ? 2 : 1); });
+  for (let k = 0; k < 7; k++) { const bx = XT - 54 + k * 18; HB.r(bx, 70, 4, 7, MWOOD + 2); HB.r(bx, 70, 1, 7, MWOOD + 4); } HB.r(XT - 60, 67, 120, 3, MWOOD + 2); HB.r(XT - 60, 67, 120, 1, MWOOD + 4);
+  HB.f(XT - 52, -VY, XT + 53, 8, (x, y) => { const u = x - XT, e1 = (u / 50) ** 2 + ((y + 12) / 15) ** 2, e2 = (u / 42) ** 2 + ((y + 10) / 11) ** 2, hwf = 50 - (-12 - y) * 0.22;
+    if (y < -12 && abs(u) < hwf) { const q = u / hwf; return MGOLDM + (y === -40 || y === -41 || y === -62 ? 1 : q < -0.82 ? 2 : q < -0.45 ? 4 : q < -0.2 ? (y % 21 < 15 ? 5 : 4) : q < 0.3 ? 3 : q < 0.7 ? 2 : 1); }
+    if (e1 >= 1) return -1; if (e2 < 1) return abs(u) < 2 && y < -9 && y > -17 ? MIRON + 4 : abs(u) < 4 && y === -8 ? MIRON + 3 : e2 > 0.72 && u > 0 ? MDRK + 2 : MDRK + (y > -6 ? 1 : 0); return MGOLDM + (y > -6 && u < 20 ? (u < -10 ? 5 : 4) : u < -28 ? 4 : u > 30 ? 1 : y < -14 ? 2 : 3); });
+  for (const dx of [-172, 172]) { const ax = XT + dx; HB.f(ax - 36, GY - 122, ax + 36, GY, (x, y) => { const a = abs(x - ax), yy = y - (GY - 122), out = yy < 40 ? hypot(a, (40 - yy) * 0.9) < 35 : a < 35, inn = yy < 42 ? hypot(a, (42 - yy) * 0.9) < 29 : a < 29; if (!out) return -1; if (!inn) return MSTONE + (yy % 13 === 0 ? 1 : x < ax ? 4 : 2);
+      /* the stair inside: treads climbing round a newel, lit from the nave side */
+      if (a < 3) return MSTONE + (x < ax ? 3 : 1); const st = floor((GY - y) / 9), sx = dx < 0 ? x - ax : ax - x, edge = -26 + ((st * 11) % 52), on = (GY - y) % 9; if (st < 12 && sx > edge && sx < edge + 22 && on > 5) return MSTONE + (on === 8 ? 4 : 2); return MDRK + (yy < 30 ? 0 : (x + y) % 23 === 0 ? 2 : 1); }); HB.r(ax - 36, GY - 3, 72, 3, MSTONE + 3); HB.r(ax - 36, GY - 3, 72, 1, MSTONE + 5); }
   for (const [rx, ry] of [[XT - 10, 168], [XT + 10, 150]]) { w_rope(HB, rx, -VY, ry); w_rope(HB, rx + 1, 1 - VY, ry); HB.r(rx - 1, ry, 4, 5, MWOOD + 3); HB.r(rx - 1, ry, 4, 1, MWOOD + 5); } }
 
 /* ---------- fire ----------
@@ -1132,6 +1143,11 @@ function wTowerInit() {
   for (let y = 0; y < 70; y++) { const hw = y < 8 ? 12 + y * 1.6 : y < 52 ? 25 + (y - 8) * 0.22 : 34.7 + (y - 52) * 1.5; for (let x = round(260 - hw); x < round(260 + hw); x++) { const u = (x - 260) / hw; B.p(x, 37 + y, MGOLDM + (y > 66 ? 1 : y === 52 || y === 12 ? 2 : u > 0.72 ? 3 : u > 0.38 ? 4 : u > 0.2 ? (y % 23 < 16 ? 5 : 4) : u < -0.6 ? 1 : u < -0.2 ? 2 : 3)); } B.p(round(260 - hw) - 1, 37 + y, MGOLDM); B.p(round(260 + hw), 37 + y, MGOLDM); }
   B.f(200, 100, 320, 114, (x, y) => ((x - 260) / 56) ** 2 + ((y - 107) / 5) ** 2 < 1 ? MDRK + (y > 107 ? 2 : 0) : -1); B.r(259, 96, 3, 5, MIRON + 4); // the hook where the clapper hung
   for (let y = 150; y < 214; y++) { const hw = y < 168 ? round(sqrt(max(0, 324 - (168 - y) ** 2))) : 18; B.r(475 - hw - 3, y, hw * 2 + 6, 1, MSTONE + 3); B.r(475 - hw, y, hw * 2, 1, MDRK); B.p(475 + hw + 2, y, MSTONE + 5); } // the way on, east
+  /* the top of the bell that hangs over the tower base (wTowerBase), where the strip takes over from the hall: its shoulder, crown and headstock, and the head of the recess it hangs in */
+  { const y1 = RS - VY, y0 = y1 - 64; B.f(192, y0, 328, y1, (x, y) => { const a = abs(x - 260); if (y < y0 + 8) return MSTONE + (y === y0 ? 5 : y > y0 + 5 ? 1 : (x - 192) % 17 === 0 ? 1 : 3); if (a >= 60) return a >= 67 ? MSTONE + 1 : MSTONE + ((y - RS) % 19 === 0 ? 1 : x < 260 ? 4 : 2);
+      const d = 60 - a, yy = y - RS + 200, rw = floor(yy / 12); if (d < 9) return yy % 12 === 0 ? MWALL : MWALL + (x < 260 ? 1 : 2); return yy % 12 === 0 || (x + 2120 - 260 + (rw % 2) * 10) % 20 === 0 ? MDRK : MDRK + (hash(floor((x + 2120 - 260 + (rw % 2) * 10) / 20), rw + 1400) < 0.3 ? 2 : 1); });
+    for (let y = y1 - 30; y < y1; y++) { const t = (y1 - y) / 30, hw = round(36 - 22 * t * t); for (let x = 260 - hw; x < 260 + hw; x++) { const q = (x - 260) / hw; B.p(x, y, MGOLDM + (y === y1 - 30 ? 5 : q < -0.82 ? 2 : q < -0.45 ? 4 : q < -0.2 ? 5 : q < 0.3 ? 3 : q < 0.7 ? 2 : 1)); } }
+    B.r(252, y1 - 38, 16, 8, MGOLDM + 2); B.r(252, y1 - 38, 16, 1, MGOLDM + 4); B.r(255, y1 - 36, 3, 5, MDRK + 1); B.r(262, y1 - 36, 3, 5, MDRK + 1); B.r(200, y1 - 48, 120, 10, MWOOD + 3); B.r(200, y1 - 48, 120, 1, MWOOD + 5); B.r(200, y1 - 39, 120, 1, MWOOD + 1); for (const ix of [214, 248, 268, 302]) { B.r(ix, y1 - 49, 4, 12, MIRON + 3); B.r(ix, y1 - 49, 1, 12, MIRON + 5); } }
   for (const rx of [250, 270]) { w_rope(B, rx, 108, RS); w_rope(B, rx + 1, 109, RS); }
   const strip = mk(520, GY + RS + VY), sx = strip.getContext('2d'); sx.drawImage(B.cv(), 0, 0); sx.drawImage(hall, x0, 0, 520, GY + VY, 0, RS, 520, GY + VY);
   for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) F[k] = F[k].filter(o => o.x < x0 - 4); F.crows = F.crows.filter(c => c.hx < x0 - 4);

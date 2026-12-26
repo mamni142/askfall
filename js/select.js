@@ -4,7 +4,8 @@
    (base stone plus "lit" copies in fire, blood and gold ramps, faded in where light falls) and drifts in parallax.
    The heroes are the game's own drawHero/updHero, boxed in so nothing leaks into the real game. All text uses the bitmap
    fonts of js/hud.js; there is no DOM text here. */
-const STONE = ['#030206', '#07050c', '#0c0912', '#120e1a', '#1a1422', '#231a2c', '#2e2236', '#3a2c42', '#48384e', '#5a485e', '#70606e', '#8c7c86', '#b0a2a6'];
+const SELIRON = ['#030206', '#07050c', '#0c0912', '#120e1a', '#1a1422', '#231a2c', '#2e2236', '#3a2c42', '#48384e', '#5a485e', '#70606e', '#8c7c86', '#b0a2a6'];
+const STONE = ['#040205', '#0a040a', '#12070f', '#1c0a14', '#28101a', '#341620', '#421c26', '#50242c', '#602e34', '#733a3c', '#8a514c', '#a67268', '#c8a498'];
 const SELR = {
   fire: ['#070304', '#120606', '#1e0a08', '#2e100a', '#44180c', '#5e2410', '#7c3414', '#9c4818', '#bc6220', '#d8822c', '#eca544', '#f8c868', '#ffe9a8'],
   blood: ['#060204', '#0e0306', '#18050a', '#26070e', '#380a12', '#4e0e16', '#68121a', '#861820', '#a62028', '#c42e30', '#dc4a3c', '#f07250', '#ffa878'],
@@ -79,7 +80,7 @@ const SELPIP = ['.#.', '###', '###', '###', '.#.'], SELROW = r => 45 + r * 19, S
 
 /* ---------- building the chapel (once, in steps so the title screen never hitches) ---------- */
 function selSteps() {
-  const FR = selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RG = CY >> 1, RY = 54 + CY, LS = 100 + (CY >> 1), BS = 112 + round(CY * 0.6), WIDE = OX >= 60;
+  const FR = selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RG = FR.hs > 1 ? CY + 12 : CY >> 1, CLR = OY >= 40, WT = CY + 50, RY = 54 + CY, LS = 100 + (CY >> 1), BS = 112 + round(CY * 0.6), WIDE = OX >= 60;
   const M = SEL.M + OX, LW = W + M * 2, LH = RH, HX = SEL.NX, L = SEL.L = { cand: [] }, A = {}, ops = { far: [], mid: [], stage: [] }; SEL.fr = FR;
   const B4 = (x, y) => BAYER[(x & 3) + (y & 3) * 4] / 16;
   const arch = (dx, y, hw, sp) => y >= sp ? abs(dx) < hw : hypot(abs(dx) + hw, y - sp) < 2 * hw;
@@ -102,6 +103,7 @@ function selSteps() {
     if (hy >= 10) { const hw = 5 + min(3.5, (hy - 10) * 0.2); if (abs(dx) <= hw) { if (sw && abs(dx) < 1 && hy > 17) return 0.5; if (sw && abs(dx) < 4 && hy === 19) return 0.5; if (!sw && abs(dx) < 3 && hy > 16 && hy < 24) return 0.42; return 0.22 + side - ((dx + 12) % 3 === 0 ? 0.06 : 0) + (hy < 13 ? 0.05 : 0); } }
     return -1; };
   /* far wall: the rose over two lancets and the altar; a saint in a niche at each side; a tall plain bay of darkness behind each hero */
+  const CW8 = WIDE ? [140, 173, 206] : [140];
   const far = (x, y) => {
     if (y >= 186) return 0.03;
     const dx = x - 240, adx = abs(dx), rr = hypot(dx, y - RY);
@@ -114,6 +116,8 @@ function selSteps() {
     if (adx <= 17 && y >= 160) return adx < 14 && y > 163 && y < 182 ? 0.13 : adx === 17 ? 0.1 : 0.24;
     for (const hx of HX) { const nx = x - hx; if (arch(nx, y, 44, BS)) { if (!arch(nx, y, 43, BS)) return 0.42; if (!arch(nx, y, 41, BS)) return 0.25; if (!arch(nx, y, 40, BS)) return 0.06; const an = abs(nx), lt = (hx < 240 ? 1 : -1) * nx; if (y >= 168) return y === 168 ? 0.167 : 0.084;      // a side chapel running back into the dark: two pairs of columns, each pair smaller and dimmer, and its far floor
         if (an >= 31 && an <= 35) return an === (lt > 0 ? 31 : 35) ? 0.167 : 0.084; if (an >= 23 && an <= 25 && y >= BS - 34 && y < 162) return 0.084; if (an <= 25 && y >= 160 && y < 162) return 0.084; return 0.03; } }
+    if (CLR) { for (const d0 of CW8) { const nx = adx - d0; if (y < WT + 50 && arch(nx, y, 6.5, WT + 12)) return 9; if (y < WT + 52 && arch(nx, y, 8.5, WT + 12)) return arch(nx, y, 7.5, WT + 12) ? 0.06 : 0.42; if (y >= WT + 52 && y < WT + 55 && abs(nx) <= 10) return y === WT + 52 ? 0.46 : 0.2; }
+      for (const [c0, hw] of [[0, 118], [183, 61]]) { const nx = adx - c0, S0 = 24 + (hw > 100 ? 0 : 30); if (y < S0 && arch(nx, y, hw, S0) !== arch(nx, y, hw - 3, S0)) return arch(nx, y, hw - 1, S0) ? 0.1 : 0.36; } }
     if (y >= 174) return y === 174 ? 0.36 : y === 175 ? 0.08 : 0.2;
     if (y >= 168) return y === 168 ? 0.3 : (x % 9 === 0 ? 0.08 : 0.16);
     return clamp(wall(x, y, 16, 7, 0.15) * (0.5 + 0.6 * (y + OY) / (186 + OY)), 0.02, 1); };
@@ -161,6 +165,8 @@ function selSteps() {
   const decor = () => {
     for (let y = RY - 30; y < RY + 30; y++) for (let x = 210; x < 271; x++) { const c = hypot(x - 240, y - RY) < 24.5 ? rose(x - 240, y - RY) : null; if (c) { P('far', x, y, 1, 1, c); if (c !== '#08050a' && c !== '#05030a') GL.push([x, y]); } }
     for (let y = LS - 14; y < 148; y++) for (let x = 222; x < 259; x++) for (const s of [-1, 1]) if (arch(x - 240 - s * 8.5, y, 7.5, LS)) { const c = lanc(s < 0 ? 0 : 1, x, y); P('far', x, y, 1, 1, c); if (c !== '#08050a') GL.push([x, y]); }
+    if (CLR) for (const s of [-1, 1]) for (const d0 of CW8) { const cx = 240 + s * d0; for (let y = WT - 2; y < WT + 50; y++) for (let x = cx - 7; x <= cx + 7; x++) if (arch(x - cx, y, 6.5, WT + 12)) { const lead = (x + y) % 5 === 0 || (x - y + 800) % 5 === 0 || x === cx || !arch(x - cx - 1, y, 6.5, WT + 12) || !arch(x - cx + 1, y, 6.5, WT + 12), ro = hypot(x - cx, y - WT - 14);
+      const c = ro < 1.6 ? '#ffe890' : ro < 3.2 ? (ro > 2.4 ? '#08050a' : '#ff9a3a') : lead ? '#08050a' : ['#5a0a12', '#8c141a', '#b02420', '#d0442a', '#e8702c'][clamp(floor(hash(floor((x + y) / 5) + d0, floor((x - y + 800) / 5)) * 3 + (1 - abs(y - WT - 22) / 30) * 2.4), 0, 4)]; P('far', x, y, 1, 1, c); if (c !== '#08050a') GL.push([x, y]); } }
     P('far', 232, 156, 17, 22, '#2c060c'); P('far', 232, 156, 1, 22, '#1a0408'); P('far', 248, 156, 1, 22, '#44101a'); P('far', 232, 175, 17, 1, '#8a6a24'); P('far', 240, 161, 1, 10, '#8a6a24'); P('far', 237, 164, 7, 1, '#8a6a24'); for (let x = 232; x < 249; x += 2) P('far', x, 178, 1, 2, '#5a4418');
     for (const [x, h] of [[222, 6], [226, 10], [252, 9], [256, 5], [247, 4]]) cand('far', x, 156, h, 0.35); skullAt('far', 237, 151);
     P('far', 229, 153, 2, 3, '#8a6a24'); P('far', 228, 152, 4, 1, '#c8963c'); P('far', 249, 152, 3, 4, '#6a5230'); P('far', 249, 152, 3, 1, '#c8963c');                 // chalice and reliquary on the altar
@@ -168,7 +174,7 @@ function selSteps() {
     /* gargoyles under the cornice, cobwebs in its corners, chains with hooks, iron for the banners */
     SELBMP.garg.forEach((r, j) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') S2('mid', 128 + p, 44 + CY + j, j < 2 ? 0.36 : j > 5 ? 0.1 : 0.22 - (p % 3 === 0 ? 0.05 : 0)); }); S2('mid', 137, 47 + CY, 0.02);
     for (let k = 0; k < 5; k++) { const a = 0.2 + k * 0.28; for (let r = 3; r < 18 - k; r++) if ((r + k) % 3) S2('mid', round(84 + cos(a) * r), round(43 + CY + sin(a) * r), 0.3); } for (const r of [7, 12]) for (let a = 0.2; a < 1.35; a += 0.08) if (hash(round(a * 50), r) > 0.3) S2('mid', round(84 + cos(a) * r), round(43 + CY + sin(a) * r), 0.26);
-    for (const [x, n0] of WIDE ? [[146, 16], [96, 24], [162, 9], [58, 18], [22, 30]] : [[146, 16], [96, 24], [162, 9]]) { const n = n0 - RG, T = 43 + CY; for (let k = 0; k < n; k++) P2('mid', x, T + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); P2('mid', x - 1, T + n, 3, 1, '#3a3442'); P2('mid', x + 1, T + 1 + n, 1, 2, '#2e2836'); P2('mid', x - 1, T + 3 + n, 3, 1, '#2e2836'); P2('mid', x - 1, T + 2 + n, 1, 1, '#2e2836'); }
+    for (const [x, n0] of WIDE ? [[146, 16], [96, 24], [162, 9], [58, 18], [22, 30]] : [[146, 16], [96, 24], [162, 9]]) { const n = n0 - (CY >> 1), T = 43 + CY; for (let k = 0; k < n; k++) P2('mid', x, T + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); P2('mid', x - 1, T + n, 3, 1, '#3a3442'); P2('mid', x + 1, T + 1 + n, 1, 2, '#2e2836'); P2('mid', x - 1, T + 3 + n, 3, 1, '#2e2836'); P2('mid', x - 1, T + 2 + n, 1, 1, '#2e2836'); }
     for (const hx of HX) { for (let k = 0; k < 14 + RG - CY; k++) P('mid', hx, 43 + CY + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); for (const d of [-1, 1]) for (let k = 0; k < 6; k++) P('mid', hx + d * (2 + k * 2), 52 + RG + k, 2, 1, '#1c1824');      // an iron ring of candles over each dais
       { const R = 58 + RG; P('mid', hx - 13, R, 27, 3, '#15121a'); P('mid', hx - 13, R, 27, 1, '#48384e'); P('mid', hx - 13, R + 2, 27, 1, '#08060a'); for (const d of [-12, -6, 0, 6, 12]) { P('mid', hx + d, R + 3, 1, 2, '#15121a'); if (d) cand('mid', hx + d - (d > 0 ? 1 : 0), R, 3 + (abs(d) === 6 ? 1 : 0), 0.6); } P('mid', hx - 1, R + 3, 3, 2, '#2e2836'); P('mid', hx, R + 5, 1, 2, '#6a5230'); } }
     P2('mid', 194, 44 + CY, 20, 1, '#2a2432'); P2('mid', 194, 45 + CY, 20, 1, '#08060a'); P2('mid', 193, 43 + CY, 2, 4, '#1a1620'); P2('mid', 213, 43 + CY, 2, 4, '#1a1620');
@@ -201,7 +207,7 @@ function selSteps() {
     for (let y = 0; y < bh; y++) for (let p = 0; p < bw; p++) { const rag = y > bh - 14 && hash(p >> 1, i + 3) * 14 < y - (bh - 14), tear = hash(p >> 1, (y >> 1) + i * 9) > 0.92 && y > 10 || hash(p, y + i * 40) > 0.98; if (rag || tear) continue; const fold = sin(p * 1.05 + i) * 0.5 + 0.5, trim = y < 2 || y === 4; let k = fold > 0.72 ? 2 : fold > 0.3 ? 1 : 0; if (lit2) k++; if (p === 0 || p === bw - 1) k = max(0, k - 1); x.fillStyle = trim ? R0[4] : R0[min(3, k)]; x.globalAlpha = trim ? (lit2 ? 0.9 : 0.5) : 1; x.fillRect(p + 4, y, 1, 1); }
     x.globalAlpha = lit2 ? 1 : 0.6; x.fillStyle = R0[4]; bmp.forEach((r, y) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') x.fillRect(6 + p, 10 + y, 1, 1); }); x.globalAlpha = 1; return c; };
   /* a slab of carved stone with a bevel, chisel marks, iron corners and rivets */
-  const slab = (w, h, top, gable) => paint(w, h, (x, y) => { const v = slab0(x, y, w, h, top, gable); return v < 0 ? v : round(v * 12) / 12; }, STONE), slab0 = (x, y, w, h, top, gable) => { const cx = (w - 1) / 2, g2 = gable ? max(0, round(abs(x - cx) * 0.3) - 2) : 0, y0 = top + g2, e = min(x, w - 1 - x, y - y0, h - 1 - y); if (y < y0 || e < 0) return -1; if (e === 0) return 0.02;
+  const slab = (w, h, top, gable) => paint(w, h, (x, y) => { const v = slab0(x, y, w, h, top, gable); return v < 0 ? v : round(v * 12) / 12; }, SELIRON), slab0 = (x, y, w, h, top, gable) => { const cx = (w - 1) / 2, g2 = gable ? max(0, round(abs(x - cx) * 0.3) - 2) : 0, y0 = top + g2, e = min(x, w - 1 - x, y - y0, h - 1 - y); if (y < y0 || e < 0) return -1; if (e === 0) return 0.02;
     if (e < 4) return x < 4 || y - y0 < 4 ? (e === 1 ? 0.5 : 0.34) : e === 1 ? 0.1 : 0.17; return e === 4 ? 0 : 0.02; };
   const iron = (F, w, y0, h) => { for (const [cx2, cy, sx, sy] of [[0, y0, 1, 1], [w - 1, y0, -1, 1], [0, h - 1, 1, -1], [w - 1, h - 1, -1, -1]]) { for (let k = 0; k < 9; k++) { F(cx2 + sx * k - (sx < 0 ? 0 : 0), cy, 1, 1, '#15121a'); F(cx2, cy + sy * k, 1, 1, '#15121a'); F(cx2 + sx * k, cy + sy, 1, 1, k < 7 ? '#2e2836' : '#15121a'); F(cx2 + sx, cy + sy * k, 1, 1, k < 7 ? '#2e2836' : '#15121a'); } F(cx2 + sx * 2, cy + sy * 2, 2, 2, '#0a080e'); F(cx2 + sx * 2 + (sx < 0 ? 1 : 0), cy + sy * 2 + (sy < 0 ? 1 : 0), 1, 1, '#8c7c86'); F(cx2 + sx * 7, cy + sy, 1, 1, '#8c7c86'); F(cx2 + sx, cy + sy * 7, 1, 1, '#8c7c86'); } };
   const bit = (F, b, px, py, col) => b.forEach((r, y) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') F(px + p, py + y, 1, 1, col); });

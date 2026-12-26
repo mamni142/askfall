@@ -67,6 +67,7 @@ function tFig(w, h, ox, oy, L) {
       if (!ins) continue; const tl = bd < bev ? (1 - bd / bev) * bk : 0; const nx = bn[0] + ex * tl, ny = bn[1] + ey * tl, nz = bn[2], l = hypot(nx, ny, nz); put(x, y, m, nx / l, ny / l, nz / l, o); } };
   F.px = (x, y, m, l) => { const bx = round(x) + ox, by = round(y) + oy; if (bx < 0 || by < 0 || bx >= w || by >= h) return; const i = by * w + bx; if (!mat[i]) part[i] = pid; mat[i] = m; lum[i] = l; };
   F.ln = (xa, ya, xb, yb, m, l) => { const k = max(abs(xb - xa), abs(yb - ya), 1); for (let i = 0; i <= k; i++) F.px(xa + (xb - xa) * i / k, ya + (yb - ya) * i / k, m, l); };
+  F.np = () => { pid++; }; F.sp = (x, y, m, l) => { const bx = round(x) + ox, by = round(y) + oy; if (bx < 0 || by < 0 || bx >= w || by >= h) return; const i = by * w + bx; part[i] = pid; mat[i] = m; lum[i] = l; };
   F.box = (x, y, bw, bh, m, l) => { for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) F.px(x + i, y + j, m, l); };
   /* bake: flat tones, a dark outline, a dark line wherever a later part passes in front, and one pixel of the ring's light on every outer edge that faces it (sd: the side the ring is on) */
   F.done = (ramps, sd) => { const c = mk(w, h), x2 = c.getContext('2d'), im = x2.createImageData(w, h), d = im.data, RP = ramps.map(r => r && r.map(hex)), RIM = ['#ffd9a0', '#ff7a3c', '#d2302a', '#821426'].map(hex);
@@ -96,20 +97,32 @@ function tPalBack(layer, ws, b, hd) {
       F.ln(m * 4, -13, m * 12, -13, G, 0.42); F.ln(m * 4, -22, m * 12, -22, S, 0.04); F.ln(m * 8, -29, m * 8, -15, S, 0.3); }
     F.poly([[-12 + s, -72 + up], [12 + s, -72 + up], [10 + s, -42], [-10 + s, -42]], S, { bev: 3, amb: 0.18, dif: 0.8 }); F.poly([[-11 + s, -42], [11 + s, -42], [12, -28], [-12, -28]], S, dk); F.ln(-10 + s, -42, 10 + s, -42, G, 0.4);
   } else {
-    // the warhammer rests head-down at his left: a head on both sides of the shaft, gold caps and bands, a rune block in the middle
-    const hx = -30, hb = -1; F.cap(hx + 1, hb - 15, 1.7, -20, -46, 1.7, H, { amb: 0.5, dif: 0.6 }); F.cap(-20, -46, 1.7, -18, -57, 1.7, H, { amb: 0.5, dif: 0.6 }); for (const [x, y] of [[-27, -18], [-25, -27], [-23, -35], [-18, -56]]) { F.px(x - 1, y, G, 0.5); F.px(x, y, G, 0.75); F.px(x + 1, y, G, 0.5); } F.ell(-18, -58.5, 2.2, 2.2, G, met);
-    F.poly([[hx - 16, hb - 19], [hx - 7, hb - 16], [hx - 7, hb - 2], [hx - 16, hb]], S, { bev: 2.4, amb: 0.3, dif: 0.95, spec: 0.4 }); F.poly([[hx + 7, hb - 16], [hx + 16, hb - 19], [hx + 16, hb], [hx + 7, hb - 2]], S, { bev: 2.4, amb: 0.3, dif: 0.95, spec: 0.4 });
-    F.poly([[hx - 8, hb - 15], [hx + 8, hb - 15], [hx + 8, hb - 3], [hx - 8, hb - 3]], S, { bev: 1.5, amb: 0.22, dif: 0.8 });
-    for (const m of [-1, 1]) { for (let y = hb - 17; y <= hb - 1; y++) F.px(hx + m * 15, y, G, y < hb - 12 ? 0.7 : 0.45); for (let y = hb - 15; y <= hb - 3; y++) F.px(hx + m * 8, y, G, 0.5); for (let y = hb - 12; y <= hb - 6; y++) F.px(hx + m * 12, y, G, y === hb - 9 ? 0.85 : 0.4); F.px(hx + m * 11, hb - 9, G, 0.6); F.px(hx + m * 13, hb - 9, G, 0.6); }
-    F.box(hx - 3, hb - 12, 7, 7, G, 0.3); F.box(hx - 2, hb - 11, 5, 5, G, 0.55); F.box(hx - 1, hb - 10, 3, 3, G, 0.8);
-    // arms: the left hand on the shaft, the right arm through the shield's straps
-    F.cap(-14 + s, -66 + up, 4.6, -19, -53, 4, S, dk); F.cap(-19, -53, 4, -20, -46, 3.6, S, dk); F.ell(-20, -45, 4, 3.8, S, met); F.ln(-23, -49, -17, -49, G, 0.45);
-    F.cap(14 + s, -66 + up, 4.6, 18, -52, 4, S, dk);
-    // the tower shield at his right side, turned a little toward us: thick rim, studs, the ash-sun
-    { const sx = 24, KS = [[-9, -68], [0, -70], [9, -68], [10, -40], [7, -22], [0, -9], [-7, -22], [-10, -40]].map(p => [p[0] + sx, p[1]]), cy = -42;
-      F.poly(KS, S, { bev: 2.5, amb: 0.3, dif: 0.95, spec: 0.4 }); F.poly(KS.map(p => [sx + (p[0] - sx) * 0.78, cy + (p[1] - cy) * 0.9]), G, { bev: 1.2, amb: 0.3, dif: 0.7 }); F.poly(KS.map(p => [sx + (p[0] - sx) * 0.62, cy + (p[1] - cy) * 0.84]), S, { bev: 1.5, amb: 0.14, dif: 0.6 });
-      for (let a = 0; a < 6.28; a += 0.4) F.px(sx + cos(a) * 3.2, -50 + sin(a) * 3.2, G, 0.62); F.px(sx, -50, G, 0.9); for (let y = -45; y < -28; y++) F.px(sx, y, G, 0.5); F.px(sx - 1, -34, G, 0.5); F.px(sx + 1, -34, G, 0.5); F.px(sx - 2, -38, G, 0.4); F.px(sx + 2, -38, G, 0.4);
-      for (const [x, y] of [[-7, -64], [7, -64], [8, -42], [-8, -42], [0, -13]]) F.px(sx + x, y, S, 0.95); F.ln(sx - 4, -24, sx - 1, -19, S, 0.02); }
+    /* the warhammer stands head-down at his left, one rigid object: an upright shaft of constant width, the head a solid block centred on it
+       and square to it (top plane, front plane, a striking face at each end), its foot sunk in the heap. All of it is set pixel by pixel. */
+    { const sx = -29, top = -45; F.np();
+      for (let y = top; y <= -20; y++) { const wrap = y < -30, band = y === -30 || y === -29 || y === -22 || y === -21; for (let i = -2; i <= 2; i++) F.sp(sx + i, y, band ? G : wrap ? H : S, band ? (i > 0 ? 0.8 : 0.5) : wrap ? ((y - i) % 4 === 0 ? 0.1 : i > 0 ? 0.8 : i < 0 ? 0.36 : 0.6) : i > 0 ? 0.6 : i < 0 ? 0.2 : 0.38); }
+      for (let i = -3; i <= 3; i++) { F.sp(sx + i, top - 1, G, i > 0 ? 0.85 : 0.5); F.sp(sx + i, top - 2, G, i > 0 ? 0.7 : 0.4); } for (let i = -3; i <= 3; i++) { F.sp(sx + i, -20, G, i > 0 ? 0.85 : 0.55); F.sp(sx + i, -19, G, i > 0 ? 0.6 : 0.35); }
+      F.np(); // the head: body 19 wide, a flared cap 5 wide at each end
+      for (let i = -14; i <= 14; i++) { const cap = abs(i) >= 10, bandC = abs(i) === 9, y0 = cap ? -21 : -19, y1 = 0, tp = cap ? -19 : -17;
+        for (let y = y0; y <= y1; y++) { let m = S, l; if (y <= tp) l = bandC ? 0.95 : cap ? 0.82 : 0.7; else if (y === tp + 1) l = 0.04; else l = (cap ? 0.42 : 0.28) + (i > 0 ? 0.08 : 0) - (y > -4 ? 0.12 : 0) + (cap && i === 13 ? 0.2 : 0) - (cap && i === -13 ? 0.1 : 0);
+          if (bandC) { m = G; if (y > tp + 1) l = 0.5; } if (cap && abs(i) === 10 && y > tp + 1) l = 0.05; F.sp(sx + i, y, m, l); } }
+      for (const m of [-1, 1]) { F.sp(sx + m * 12, -11, G, 0.85); F.sp(sx + m * 12, -10, G, 0.5); F.sp(sx + m * 12, -5, G, 0.5); F.sp(sx + m * 12, -15, G, 0.5); }
+      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = max(abs(i), abs(j)); F.sp(sx + i, -9 + j, d === 3 ? S : G, d === 3 ? 0.03 : d === 2 ? 0.34 : 0.72); }
+      F.np(); for (const [x0, x1, y] of [[-17, 17, 1], [-16, -11, 0], [-17, -13, -1], [10, 17, 0], [13, 16, -1], [-6, -2, 0], [3, 6, 0]]) for (let x = x0; x <= x1; x++) F.sp(sx + x, y, 4, y === 1 ? 0.2 : 0.6);
+      // the left arm comes down to the top of the shaft, the gauntlet closed over the pommel
+      F.cap(-14 + s, -66 + up, 4.6, -23, -56, 4, S, dk); F.cap(-23, -56, 4, sx, top - 3, 3.6, S, dk); F.ell(sx, top - 3, 4.4, 3.8, S, met); F.ln(sx - 3, top - 1, sx + 3, top - 1, G, 0.45); }
+    /* the tower shield stands plumb at his right, its foot in the heap, his hand on its top: built on a centre line, a rim of even width with
+       rivets, a groove inside the rim, a curved face (lit band toward the ring, core shadow, darker far side), the ash-sun bold on the centre */
+    { const cx = 25, top = -53, hwAt = y => y < top || y > 0 ? -1 : y === top ? 9 : y === top + 1 ? 10 : y <= -22 ? 11 : 11 - Math.ceil((y + 22) / 2), inS = (x, y) => abs(x) <= hwAt(y), E = (x, y, k) => { for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) if (!inS(x + i, y + j)) return false; return true; };
+      F.np(); for (let y = top; y <= 0; y++) for (let x = -11; x <= 11; x++) { if (!inS(x, y)) continue; let m = S, l;
+          if (!E(x, y, 1)) l = 0.5; else if (!E(x, y, 3)) { m = G; l = y <= top + 2 ? 0.6 : x > 0 ? 0.62 : 0.36; } else if (!E(x, y, 4)) l = 0.03; else l = x >= 3 && x <= 5 ? 0.52 : x >= 1 ? 0.38 : x >= -2 ? 0.2 : 0.3;
+          F.sp(cx + x, y, m, l); }
+      for (const [x, y] of [[-9, top + 2], [9, top + 2], [-9, -42], [9, -42], [-9, -31], [9, -31], [-6, -15], [6, -15], [0, -4]]) { F.sp(cx + x, y, G, 1); }
+      for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const d = hypot(i, j); if (d > 2.6 && d < 4.3) F.sp(cx + i, -42 + j, G, i > 0 ? 0.8 : 0.6); } F.sp(cx, -42, G, 0.9);
+      for (let y = -36; y <= -17; y++) for (let i = -1; i <= 1; i++) F.sp(cx + i, y, G, i > 0 ? 0.8 : i < 0 ? 0.45 : 0.62); for (let i = -4; i <= 4; i++) { F.sp(cx + i, -30, G, 0.75); F.sp(cx + i, -29, G, 0.48); }
+      F.np(); for (const [x0, x1, y] of [[-6, 6, 1], [-5, -2, 0], [2, 6, 0], [3, 5, -1]]) for (let x = x0; x <= x1; x++) F.sp(cx + x, y, 4, y === 1 ? 0.2 : 0.6);
+      // the right arm: down to the top rim, the gauntlet over it
+      F.cap(14 + s, -66 + up, 4.6, 21, -60, 4, S, dk); F.cap(21, -60, 4, cx - 1, top - 2, 3.6, S, dk); F.ell(cx - 1, top - 1.5, 4.6, 3.6, S, met); F.ln(cx - 4, top + 1, cx + 2, top + 1, G, 0.45); }
     // pauldrons with gold trim, gorget, the helm and its crown
     for (const m of [-1, 1]) { F.ell(m * 14 + s, -67 + up, 7.4, 5, S, dk); F.ell(m * 14 + s, -71 + up, 8.6, 6, S, met); for (let a = 0.15; a < 3; a += 0.09) F.px(m * 14 + s + cos(a) * 8, -70.5 + up + sin(a) * 5.4, G, 0.4 + 0.25 * cos(a) * 0.34 * 3); F.ln(m * 14 + s - 5, -73 + up, m * 14 + s + 5, -73 + up, S, 0.06); }
     F.poly([[-7 + s, -78 + up], [7 + s, -78 + up], [8 + s, -72 + up], [-8 + s, -72 + up]], S, { bev: 1.5, amb: 0.18, dif: 0.8 }); F.ln(-7 + s, -73 + up, 7 + s, -73 + up, G, 0.4);
@@ -118,7 +131,7 @@ function tPalBack(layer, ws, b, hd) {
     F.box(-7 + s, -90 + hy, 15, 2, G, 0.5); F.ln(-7 + s, -90 + hy, 7 + s, -90 + hy, G, 0.8);
     for (const [x, hgt] of [[-5, 6], [0, 9], [5, 6]]) F.poly([[x - 2.5 + s, -90 + hy], [x + 2.5 + s, -90 + hy], [x + s, -90 - hgt + hy]], G, { bev: 1, amb: 0.4, dif: 0.8 });
   }
-  return F.done([null, TBR.steel, TBR.gold, TBR.hide], 1);
+  return F.done([null, TBR.steel, TBR.gold, TBR.hide, TBR.earth], 1);
 }
 /* warrior: horned barbute, one heavy spiked pauldron, torn red cloth, the greatsword planted point-down at his right with his hand on the pommel */
 function tWarBack(layer, ws, b, hd) {
@@ -131,14 +144,14 @@ function tWarBack(layer, ws, b, hd) {
     F.poly([[-10 + s, -47], [10 + s, -47], [11 + s, -38], [-11 + s, -38]], P, dk); F.box(-10 + s, -48, 21, 3, Lh, 0.5); F.box(-10 + s, -48, 21, 1, Lh, 0.9); for (const x of [-6, 0, 6]) F.px(x + s, -47, K, 0.8);
   } else {
     // the greatsword: a dark slab planted in the heap, taller than his chest; light runs down the edge that faces the ring
-    const bx = 30, lean = 0.05, X = y => bx - (y + 60) * lean; F.poly([[X(-60) - 6, -60], [X(-60) + 6, -60], [X(-2) + 6, -2], [X(-2) - 6, -2]], B, { bev: 2.6, bevK: 1.3, amb: 0.4, dif: 0.9, spec: 0.5 });
+    const bx = 30, lean = 0, X = y => bx - (y + 60) * lean; F.poly([[X(-60) - 6, -60], [X(-60) + 6, -60], [X(-2) + 6, -2], [X(-2) - 6, -2]], B, { bev: 2.6, bevK: 1.3, amb: 0.4, dif: 0.9, spec: 0.5 });
     for (let y = -56; y < -6; y++) { F.px(X(y), y, B, 0.03); F.px(X(y) - 1, y, B, y % 9 === 0 ? 0.03 : 0.34); } for (const y of [-44, -27]) { F.px(X(y) - 6, y, Er, 0); F.px(X(y) - 5, y + 1, B, 0.1); }
     F.poly([[bx - 13, -65], [bx + 13, -65], [bx + 15, -59], [bx + 10, -60], [bx - 10, -60], [bx - 15, -59]], B, { bev: 1.6, amb: 0.3, dif: 0.95, spec: 0.5 }); F.box(bx - 1, -64, 3, 3, K, 0.8);
     F.cap(bx, -66, 1.8, bx, -75, 1.8, Lh, { amb: 0.5, dif: 0.5 }); for (let y = -74; y < -66; y += 2) F.px(bx - 1 + ((y >> 1) & 1) * 2, y, Lh, 0.1); F.ell(bx, -77.5, 3, 3, B, met); F.px(bx, -78, K, 0.9);
     F.poly([[bx - 9, -4], [bx + 8, -4], [bx + 11, 0], [bx - 12, 0]], Er, { bev: 1, amb: 0.5, dif: 0.5 });
     // arms: the left hangs with a closed fist, the right reaches out to the pommel
     F.cap(-14 + s, -67 + up, 4.8, -18, -52, 4.2, P, dk); F.cap(-18, -52, 4.2, -18, -40, 3.8, P, dk); F.ell(-18, -37.5, 4, 4, P, met); F.ln(-21, -43, -15, -43, K, 0.45); F.ell(-18, -52, 4.6, 4.2, P, met);
-    F.cap(13 + s, -68 + up, 4.8, 21, -64, 4.2, P, dk); F.cap(21, -64, 4, bx - 2, -75, 3.6, P, dk); F.ell(bx - 1, -77.5, 4.2, 3.6, P, met); F.ln(bx - 4, -75, bx + 2, -75, K, 0.45);
+    F.cap(13 + s, -68 + up, 4.8, 21, -73, 4.2, P, dk); F.cap(21, -73, 4, bx - 1, -78, 3.6, P, dk); F.ell(bx, -78, 4.6, 3.6, P, met); F.ln(bx - 3, -75, bx + 3, -75, K, 0.45);
     // pauldrons: the heavy spiked one on his left, a lighter one on the sword arm
     F.ell(14 + s, -71 + up, 7.4, 5.4, P, met); for (let a = 0.2; a < 2.95; a += 0.1) F.px(14 + s + cos(a) * 6.8, -70.5 + up + sin(a) * 4.8, K, 0.4);
     F.ell(-14 + s, -68 + up, 8, 5.4, P, dk); F.poly([[-19 + s, -77 + up], [-13 + s, -78 + up], [-22 + s, -88 + up]], P, { bev: 1.1, amb: 0.3, dif: 0.9 }); F.ell(-14 + s, -72 + up, 9.6, 6.6, P, met);
@@ -168,10 +181,10 @@ function tBackDraw(kind, X, Y, ws, b, hd, gust, k) { const pal = kind === 'p', A
   g.drawImage(k ? A.sil : A.img, X + A.dx, Y + A.dy);
   if (pal) tBackCape(X + ws, Y - 72 + up, 12, 18, 62, CAPEC[1], '#ff7a3c', '#c88a1c', 1, gust, 3, 0.35, k); else tBackCape(X + ws, Y - 73 + up, 11, 15, 50, TCW, '#ff5a44', null, -1, gust, 5, 0.9, k);
   g.drawImage(k ? Bf.sil : Bf.img, X + Bf.dx, Y + Bf.dy); if (k) return;
-  if (pal) { const pu = 0.5 + 0.5 * sin(t * 2.2), hx = X - 30, hy = Y - 11; R(hx - 1, hy, 3, 3, pu > 0.45 ? '#fff6b8' : '#ffd870'); if (pu > 0.75) R(hx, hy + 1, 1, 1, '#ffffff'); for (const m of [-1, 1]) R(hx + m * 12, hy + 1, 1, 1, pu > 0.6 ? '#fff6b8' : '#f0b838');
-    tGlow(hx, hy + 1, 12, '255,200,90', 0.22 + 0.2 * pu); for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; if (u < 0.8) R(hx - 6 + i * 6 + sin(t * 2 + i * 2) * 2, hy - 6 - u * 22, 1, 1, u < 0.4 ? '#fff6b8' : '#c88a1c'); } }
-  else { const C = [FIRE.dark[0], FIRE.dark[1], FIRE.dark[2], '#ff8ab8'], fk = 1.1 + 0.6 * gust + 0.2 * sin(t * 1.3), dr = 0.18 + 0.2 * gust; tongues(X + 24, Y - 56, X + 21, Y - 6, 9, fk * 1.5, C, -dr, 2); tongues(X + 37, Y - 56, X + 34, Y - 10, 8, fk * 1.3, C, dr, 7); tongues(X + 18, Y - 64, X + 42, Y - 64, 5, fk * 0.9, C, 0, 4);
-    for (let y = -52, i = 0; y < -10; y += 7, i++) { const on = sin(t * 5 + y * 0.3); R(X + 30 - round((y + 60) * 0.05), Y + y, 1, on > 0.2 ? 2 : 1, on > 0.2 ? '#ff5a94' : on > -0.5 ? '#b81e62' : '#4a1670'); }
+  if (pal) { const pu = 0.5 + 0.5 * sin(t * 2.2), hx = X - 29, hy = Y - 10; R(hx - 1, hy, 3, 3, pu > 0.45 ? '#fff6b8' : '#ffd870'); if (pu > 0.75) R(hx, hy + 1, 1, 1, '#ffffff'); for (const m of [-1, 1]) R(hx + m * 12, hy - 1, 1, 1, pu > 0.6 ? '#fff6b8' : '#f0b838');
+    tGlow(hx, hy + 1, 7, '255,200,90', 0.16 + 0.16 * pu); for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; if (u < 0.8) R(hx - 6 + i * 6 + sin(t * 2 + i * 2) * 2, hy - 6 - u * 22, 1, 1, u < 0.4 ? '#fff6b8' : '#c88a1c'); } }
+  else { const C = [FIRE.dark[0], FIRE.dark[1], FIRE.dark[2], '#ff8ab8'], fk = 1.1 + 0.6 * gust + 0.2 * sin(t * 1.3), dr = 0.18 + 0.2 * gust; tongues(X + 24, Y - 56, X + 24, Y - 6, 9, fk * 1.5, C, -dr, 2); tongues(X + 37, Y - 56, X + 37, Y - 10, 8, fk * 1.3, C, dr, 7); 
+    for (let y = -52, i = 0; y < -10; y += 7, i++) { const on = sin(t * 5 + y * 0.3); R(X + 30, Y + y, 1, on > 0.2 ? 2 : 1, on > 0.2 ? '#ff5a94' : on > -0.5 ? '#b81e62' : '#4a1670'); }
     for (let i = 0; i < 4; i++) { const u = (t * 0.6 + i / 4) % 1; if (u < 0.85) R(X + 27 + sin(t * 3 + i * 2) * 3 + u * 10 * gust, Y - 20 - i * 9 - u * 26, 1, 1, u < 0.4 ? '#e03464' : '#8a1a58'); }
     for (let i = 0; i < 11; i++) { const v = i / 10, y = Y - 96 + up + hd + round(v * v * 7 + sin(t * 6 - i * 0.7) * 1.3 * v), hh = i < 3 ? 3 : i < 7 ? 3 : i < 9 ? 2 : 1; R(X + ws + 1 + i, y, 1, hh, i < 4 ? '#96121f' : i < 8 ? '#6e0e1a' : '#4a0a14'); R(X + ws + 1 + i, y, 1, 1, i < 6 ? '#ff6a6a' : '#d82c3a'); R(X + ws + 1 + i, y + hh, 1, 1, '#040307'); } }
 }

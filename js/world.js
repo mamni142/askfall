@@ -222,14 +222,14 @@ function w_deadTree(B, x, yb, h, sd, m = MWOOD, wd0 = 5, o = {}) {
 
 /* ---------- parallax layers: flat tone bands, hazier and lighter the farther away ---------- */
 function bSky(i) {
-  if (T.sky === 'none') return null; if (i > 2) return WLV[i].sky(); const B = WPB(W, H, VY), EX = 318, EY = 78, ER = 30;
+  if (T.sky === 'none') return null; if (WSKB && WSKB.k === T.key) return WSKB.B.cv(); if (i > 2) return WLV[i].sky(); const B = WPB(W, H, VY), EX = 318, EY = 78, ER = 30;
   if (i === 0) B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - 340, y - 64), cl = fbm(x * 0.011 + 3, y * 0.045), c2 = fbm(x * 0.03 + 9, y * 0.11);
     if (d < 0 && cl + c2 * 0.3 < 0.74) return MSKYM + (hypot(x - 336, y - 60) < 2.6 || hypot(x - 345, y - 69) < 2 || hypot(x - 334, y - 69) < 1.5 || hypot(x - 344, y - 58) < 1.2 ? 9 : (x - 340) - (y - 64) > -5 ? 11 : 10);
     return MSKYM + clamp(floor((0.2 + 0.52 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 0.85 + (c2 - 0.5) * 0.16 + (d < 24 ? 0.2 : d < 40 ? 0.12 : d < 62 ? 0.06 : 0) + (y > 196 ? 0.08 : 0)) * 10), 0, 9); });
   else B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - EX, y - EY), a = Math.atan2(y - EY, x - EX); if (d < ER - 1) return MSKYM; if (d < ER + 1.5) return MSKYM + 11; if (d < ER + 3.5 + sin(a * 9 + sin(a * 3) * 2) * 1.5) return MSKYM + 10;
     if (y < 150 && d > ER + 30 && hash(x * 1.3, y * 0.7) > 0.9975) return MSKYM + 9;
     return MSKYM + clamp(floor((0.04 + 0.42 * (y / 215) ** 2 + (fbm(x * 0.012 + 3, y * 0.06) - 0.5) * 0.36 * (0.4 + y / 200) + exp(-(d - ER) / 26) * 0.55 * (0.75 + 0.25 * sin(a * 9 + sin(a * 3) * 2)) + exp(-(d - ER) / 80) * 0.25) * 10), 0, 9); });
-  return B.cv();
+  WSKB = { k: T.key, B }; return B.cv();
 }
 function bFar(i) {
   if (i > 2) return WLV[i].far();
@@ -620,9 +620,7 @@ function bPlat(q, i) {
   return S.cv();
 }
 
-function buildAct(ai) {
-  /* boot.js builds "act 1" behind the title and means the cathedral; the acts are found by key now */
-  if (ai === 1 && typeof state !== 'undefined' && state === 'title') ai = WACT('cathedral');
+function* wBuildG(ai) {
   act = ai; T = ACTS[ai]; L = T.len; ACC = []; const i = WS = T.sty, V = WLV[i] || null; buildPal(i); WX = null;
   const hasW = T.wins.length > 0, goldC = i !== 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6', '#8a9a3a', '#cfe6f4'][i];
   const F = { cand: [], gl: [], sc: [], cages: [], crows: [], rats: [], eyes: [], drips: [], drops: [], wisps: [], mist: [], ratT: 3, lp: 0, bolt: null, wisp: null, ps: new Map(), spr: {} };
@@ -639,8 +637,9 @@ function buildAct(ai) {
   if (T.tower) { const a = T.tower.x - 250; plats = plats.filter(q => q.x + q.w / 2 < a - 20); }
   const landY = (x, y0) => { let ye = GY; for (const q of plats) if (abs(x - q.x) < q.w / 2 && q.y > y0 && q.y < ye) ye = q.y; return ye; };
 
+  yield 0;
   /* ---- the layers behind ---- */
-  sky = bSky(i); if (sky) { far = bFar(i); mid = bMid(i); } else far = mid = mk(2, 2);
+  sky = bSky(i); yield 0; if (sky) { far = bFar(i); mid = bMid(i); } else far = mid = mk(2, 2); yield 0;
 
   /* ---- playfield wall: where it stands, its pillars, its windows, and the free slots between them ---- */
   topEdge = new Float32Array(L);
@@ -659,24 +658,28 @@ function buildAct(ai) {
       if (kind === 'sconce' && nearL(40)) kind = 'niche'; if (kind === 'sconce' && !wall(x, 126)) kind = i === 0 ? 'post' : 'niche'; if (kind === 'niche' && !wall(x, 116)) kind = i === 0 ? 'cairn' : 'impale'; if ((kind === 'cage' || kind === 'chain') && !wall(x, 44)) kind = i === 0 ? 'gibbet' : 'impale'; if (kind === 'web' && !wall(x, 150)) kind = i === 0 ? 'cairn' : 'impale'; if (kind !== 'sconce' && kind !== 'niche' && kind !== 'web' && kind !== 'cage' && kind !== 'chain' && nearL(30)) return;
       slots.push({ x, kind, n }); if (kind === 'sconce') ACC.push([x, 146, 30, 0.75]); if (kind === 'post') ACC.push([x + 10, GY - 50, 34, 0.8]); }); }
   const HB = WPB(L, H, VY), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES };
-  if (V) V.hall(C); else { bWall(C); bDecor(C); if (T.tower) wTowerBase(C); }
+  if (V) V.hall(C); else { bWall(C); yield 0; bDecor(C); if (T.tower) wTowerBase(C); } yield 0;
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
   { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
     for (const [ax, ay, r] of ACC) st(ax, ay, min(14, r * 0.4), 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); hc.translate(0, VY); }
   fore = wForeClear(bFore(i));
+  yield 0;
+  fog = paint(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
+  F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
+  F.wisp2 = paint(220, 44, (x, y) => { const dx = (x - 110) / 110, dy = (y - 22) / 22, v = fbm(x * 0.04 + i * 5, y * 0.12 + 3) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
+  if (T.tower && !(WTWA && WTWA.k === T.key)) { WTWA = wTowerArt(); yield 0; }
+  if (T.key === 'moor') { WMOP = { sky, A: wMoorPre() }; yield 0; }
+  yield 1; /* everything above can be made ahead of time (wPreStart); what follows belongs to the moment the act starts */
 
   /* ---- breakable props ---- */
   props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), KT = WPK[T.key] || WPK.moor; let type = 'pillar'; for (let q = 0; q < KT.length; q += 2) if (r < KT[q + 1]) { type = KT[q]; break; } const P = PDEF[type] || WPD[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
   F.pspr = bProps(i); for (const q of plats) F.ps.set(q, bPlat(q, i));
-  fog = paint(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
 
   /* ---- living things ---- */
   { const lg = { e: MFIRE + 3, b: MBONE + 2, B: MBONE + 3, f: MBONE + 1 }, two = (rows, m) => [0, 1].map(fl => { const S = WPB(rows[0].length, rows.length); S.s(rows, 0, 0, m, lg, fl); return S.cv(); });
     for (const k in WCROW) F.spr[k] = two(WCROW[k], MIRON); F.spr.rat = WRAT.map(r => two(r, MRAG)); }
-  F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
-  F.wisp2 = paint(220, 44, (x, y) => { const dx = (x - 110) / 110, dy = (y - 22) / 22, v = fbm(x * 0.04 + i * 5, y * 0.12 + 3) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
   for (let k = 0; k < 7; k++) F.mist.push({ x: rnd(-100, W + 100), y: GY - 6 - rnd(0, 46), v: rnd(5, 16) * (k % 2 ? 1 : -1), a: rnd(0.16, 0.34), s: k % 3 === 0 ? 2 : 1 });
   if (i !== 2) { for (let x = 210; x < L - 150; x += 46) { const te = topEdge[floor(x)]; if (te > 96 && te < 186 && abs(topEdge[floor(x) + 4] - te) < 1 && hash(x, 31) < 0.5) perch.push([x + 2, te]); } for (const q of plats) if (hash(q.x, 32) < 0.4) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.6), q.y]); }
   else { perch.length = 0; for (const q of plats) if (hash(q.x, 32) < 0.7) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.5), q.y + 7]); }
@@ -687,6 +690,24 @@ function buildAct(ai) {
   if (V && V.live) V.live(F, C);
   WF = F; if (T.tower) wTowerInit(); if (T.flood) wFloodInit();
 }
+
+/* An act is built in pieces. wPreStart(ai) starts the build behind the act card (and behind the death screen, for the retry): one piece per timer
+   tick, each piece run with the world's globals swapped to the act being made and swapped back afterwards, so the game on screen never sees a
+   half-built world. buildAct(ai) takes that work if it is there, finishes whatever is left at once, and builds from nothing otherwise. */
+let WPRE = null, WSKB = null;
+const wGl = () => [act, T, L, ACC, WS, WX, WCT, WCU, soak, mists, beams, plats, traps, rocks, rockT, sky, far, mid, topEdge, hall, hc, fore, fog, WF, WSKB, WBFAR, WBTOW, WTWA];
+const wGs = a => { [act, T, L, ACC, WS, WX, WCT, WCU, soak, mists, beams, plats, traps, rocks, rockT, sky, far, mid, topEdge, hall, hc, fore, fog, WF, WSKB, WBFAR, WBTOW, WTWA] = a; };
+function wPreStep(P) { const keep = wGl(); let r = null; wGs(P.st); try { r = P.g.next(); } catch (e) { P.bad = 1; } P.st = wGl(); wGs(keep); if (P.bad || r.done || r.value === 1) P.ready = 1; }
+function wPreDrop() { if (WPRE && WPRE.tm) clearTimeout(WPRE.tm); WPRE = null; }
+function wPreStart(ai) { if (WPRE && WPRE.ai === ai && WPRE.two === twoP && !WPRE.bad) return; wPreDrop(); if (!ACTS[ai]) return;
+  const P = WPRE = { ai, two: twoP, g: wBuildG(ai), st: wGl(), ready: 0, bad: 0, tm: 0 }, tick = () => { P.tm = 0; if (WPRE !== P || P.ready) return; wPreStep(P); if (!P.ready) P.tm = setTimeout(tick, 34); }; P.tm = setTimeout(tick, 50); }
+function buildAct(ai) {
+  /* boot.js builds "act 1" behind the title and means the cathedral; the acts are found by key now */
+  if (ai === 1 && typeof state !== 'undefined' && state === 'title') ai = WACT('cathedral');
+  let P = WPRE; wPreDrop(); if (P && (P.ai !== ai || P.two !== twoP)) P = null;
+  if (P) { while (!P.ready) wPreStep(P); if (P.bad) P = null; }
+  if (P) wGs(P.st); const G = P ? P.g : wBuildG(ai); while (!G.next().done); }
+if (typeof card === 'function') { const c0 = card; card = function (title, text, next) { const r = c0.apply(this, arguments); try { const k = ACTS.findIndex(a => a.card === text); if (k >= 0 && (k === 0 || title === ACTS[k].name)) wPreStart(k); } catch (e) { } return r; }; }
 
 /* the near layer never stands in the fight: any trunk, post or column that reaches into the band the fighters occupy (world rows GY-90 .. GY+14) is taken out whole;
    what hangs overhead and the low fringe at the foot of the frame stay */
@@ -724,6 +745,8 @@ const GOLD = '255,200,90';
 function w_sway(s, X, Y, sa) { const h = s.height, w = s.width; if (abs(sa) * h < 0.5) { g.drawImage(s, X, Y); return; } let y0 = 0; while (y0 < h) { const o = round(sa * y0); let y1 = y0 + 1; while (y1 < h && round(sa * y1) === o) y1++; g.drawImage(s, 0, y0, w, y1 - y0, X + o, Y + y0, w, y1 - y0); y0 = y1; } }
 /* hooks called by game.js: updWorld once per update, drawBackFx behind characters, drawFrontFx in front (screen x = world x - cx) */
 function updWorld(dt) {
+  /* every hero is down: the only way on is the retry, so the act is rebuilt behind the death screen */
+  if (!WPRE && state === 'play' && heroes.length > 0 && !heroes.some(h => h.st !== 'dead')) wPreStart(act);
   const F = WF; if (!F || !T || !(dt > 0)) return; const mx = camX + W / 2; wMech(dt);
   for (const c of F.crows) {
     if (c.st === 0) { let fled = false; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - c.x) < 62 && abs(h.y - 18 - c.y) < 120) { c.st = 1; c.t = 0; c.f = h.x < c.x ? 1 : -1; c.vx = c.f * rnd(45, 95); c.vy = c.bat ? rnd(10, 40) : -rnd(40, 80); for (let k = 0; k < 3; k++) part(c.x + rnd(-3, 3), c.y - 3, rnd(-20, 20), rnd(-10, 25), rnd(0.7, 1.3), k ? '#0a0a12' : T.ramp[5], { g: 50 }); if (!c.bat && typeof tone === 'function') tone(rnd(480, 560), 300, 0.13, 0.05, 'sawtooth'); fled = true; break; }
@@ -796,7 +819,7 @@ const WLV = {
         /* a whole sick moon high over the roofs, a bank of cloud across its lower third */
         if (d < 13.5) return y - my > 4 + round(sin(x * 0.5) * 1.5) && y - my < 8 ? MSKYM + 7 : MSKYM + (d > 12.3 ? 9 : hypot(x - mx + 3, y - my + 4) < 2.6 || hypot(x - mx - 5, y - my - 1) < 2 ? 9 : hypot(x - mx + 3, y - my + 3) < 11 ? 11 : 10);
         return MSKYM + clamp(floor((0.14 + 0.58 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 0.8 + (c2 - 0.5) * 0.14 + (d < 30 ? 0.16 : d < 52 ? 0.09 : d < 80 ? 0.04 : 0)) * 10), 0, 9); });
-      return B.cv(); },
+      WSKB = { k: T.key, B }; return B.cv(); },
     far() { const w = 560, B = WPB(w, H, VY), h1 = new Float32Array(w).fill(HW), h2 = new Float32Array(w).fill(HW), lit = [];
       const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; };
       for (let k = 0; k < 15; k++) { const cx = hash(k, 301) * w, hw = 8 + hash(k, 302) * 13, base = 150 + hash(k, 303) * 24, sp = k % 5 === 0; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h1, x, base - (1 - q) * hw * (sp ? 3.4 : 1.25)); } if (sp) { put(h1, cx, base - hw * 3.4 - 9); for (let x = cx - 3; x <= cx + 3; x++) put(h1, x, base - hw * 3.4 - 4); } }
@@ -927,7 +950,7 @@ const WLV = {
         if (d < 13.5) return MSKYM + (d > 12.2 ? 9 : hypot(x - mx + 4, y - my + 3) < 3.2 || hypot(x - mx - 4, y - my - 5) < 2.4 || hypot(x - mx + 6, y - my - 6) < 1.8 || hypot(x - mx - 6, y - my + 5) < 1.4 ? 9 : hypot(x - mx - 4, y - my + 4) < 11.5 ? 11 : 10); if (y < 120 && bar < 0.5 && hash(x * 1.7, y * 0.9) > 0.9965) return MSKYM + (hash(x, y) < 0.3 ? 10 : 8);
         const up = fbm(x * 0.006 + 40, y * 0.05 + 7), v = 0.2 + 0.42 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 1.15 + (c2 - 0.5) * 0.2 + (y < 40 ? (up - 0.5) * 0.5 * min(1, (40 - y) / 50) : 0) + (d < 26 ? 0.2 : d < 48 ? 0.1 : d < 84 ? 0.04 : 0);
         return MSKYM + clamp(floor(v * 10), 0, 9); });
-      return B.cv(); },
+      WSKB = { k: T.key, B }; return B.cv(); },
     far() { const w = 560, B = WPB(w, H, VY), r1 = new Float32Array(w), r2 = new Float32Array(w), per = (x, f, s) => sin(x / w * 6.283 * f + s);
       for (let x = 0; x < w; x++) { r1[x] = floor(116 + per(x, 1, 0.5) * 26 + per(x, 3, 2) * 16 + abs(per(x, 7, 1)) * 12 + abs(per(x, 17, 3)) * 5); r2[x] = floor(160 + per(x, 2, 4) * 16 + abs(per(x, 5, 0)) * 14 + abs(per(x, 13, 2)) * 5); }
       B.f(0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w, xl = (x + w - 1) % w;
@@ -1116,9 +1139,9 @@ function wLedgeSpr(w, v) { const S = WPB(w + 2, 24), em = MGL2;
   if (v) S.f(0, 0, w + 2, 24, (x, y) => { const c = S.g(x, y); if (!((c >= MWOOD && c < MWOOD + 6) || (c >= MRAG && c < MRAG + 6))) return -1; const hsh = hash(x >> 1, y * 3 + w);
       if (v === 2) return hsh < 0.13 ? em + 4 : hsh < 0.3 ? em + 2 : MDRK + (hsh < 0.6 ? 1 : 2); return hsh < 0.55 || x < 8 || x > w - 8 ? MDRK + (hsh < 0.25 ? 1 : 3) : hsh < 0.6 ? em + 2 : c - (c % WNT > 1 ? 1 : 0); });
   S.edge(); return S.cv(); }
-function wTowerInit() {
-  const XT = T.tower.x, RS = T.tower.rise, x0 = XT - 260, F = WF, B = WPB(520, RS + VY, VY), zi = T.zones.findIndex(z => z.climb);
-  if (T.rain0 !== undefined) T.rain = T.rain0; T.rain0 = T.rain;
+/* the tower's own pictures (the climbing strip, the walls either side, the smoke puffs) depend on nothing but the act: they are made once, ahead of time when the act is prebuilt */
+let WTWA = null;
+function wTowerArt() { const RS = T.tower.rise, B = WPB(520, RS + VY, VY);
   /* the shaft: coursed stone between two piers, darker toward the corners and sooty toward the bottom */
   B.f(0, -VY, 520, RS, (x, y) => { if (x < 26) return wPier(x, y + 4 + 380); if (x >= 494) return wPier(x - 494, y + 4 + 380);
     const rw = floor(y / 12), o = (rw & 1) * 14, jx = (x + o) % 28; if ((y + 1200) % 12 === 11 || jx === 0) return MWALL + 1;
@@ -1153,15 +1176,19 @@ function wTowerInit() {
     for (let y = y1 - 30; y < y1; y++) { const t = (y1 - y) / 30, hw = round(36 - 22 * t * t); for (let x = 260 - hw; x < 260 + hw; x++) { const q = (x - 260) / hw; B.p(x, y, MGOLDM + (y === y1 - 30 ? 5 : q < -0.82 ? 2 : q < -0.45 ? 4 : q < -0.2 ? 5 : q < 0.3 ? 3 : q < 0.7 ? 2 : 1)); } }
     B.r(252, y1 - 38, 16, 8, MGOLDM + 2); B.r(252, y1 - 38, 16, 1, MGOLDM + 4); B.r(255, y1 - 36, 3, 5, MDRK + 1); B.r(262, y1 - 36, 3, 5, MDRK + 1); B.r(200, y1 - 48, 120, 10, MWOOD + 3); B.r(200, y1 - 48, 120, 1, MWOOD + 5); B.r(200, y1 - 39, 120, 1, MWOOD + 1); for (const ix of [214, 248, 268, 302]) { B.r(ix, y1 - 49, 4, 12, MIRON + 3); B.r(ix, y1 - 49, 1, 12, MIRON + 5); } }
   for (const rx of [250, 270]) { w_rope(B, rx, 108, RS); w_rope(B, rx + 1, 109, RS); }
-  const strip = mk(520, GY + RS + VY), sx = strip.getContext('2d'); sx.drawImage(B.cv(), 0, 0); sx.drawImage(hall, x0, 0, 520, GY + VY, 0, RS, 520, GY + VY);
-  for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) F[k] = F[k].filter(o => o.x < x0 - 4); F.crows = F.crows.filter(c => c.hx < x0 - 4);
-  T.zones[zi + 1].x = XT; wFireInit();
   const puff = [1, 2, 3].map(t => w_obj(22, 16, S => { S.e(7, 9, 6, 5, MDRK + t); S.e(14, 7, 6, 6, MDRK + t); S.e(11, 11, 8, 4, MDRK + max(1, t - 1)); S.e(15, 4, 3, 2, MDRK + min(4, t + 1)); S.e(5, 6, 2, 2, MDRK + min(4, t + 1)); }).cv());
   /* either side of the shaft: the tower wall cut through, heavy ashlar in shade with a string course and a slit now and then */
   const SW = 72, SH = RS + H, sB = WPB(SW, SH); sB.f(0, 0, SW, SH, (x, y) => { const q = SW - 1 - x; if (q < 2) return MSTONE + (q ? 2 : 1); if (q < 5) return MWALL; const yy = y + 7, cs = yy % 380; if (cs < 4) return MSTONE + (cs === 0 ? 4 : cs === 3 ? 1 : 2);
     const row = floor(yy / 20), qq = q + (row % 2) * 18, bx = qq % 36, by = yy % 20, sl = yy % 190; if (q > 25 && q < 32 && sl > 58 && sl < 86) return q === 26 || q === 31 || sl === 59 || sl === 85 ? MSTONE + (sl === 85 ? 4 : 2) : MDRK; if (by === 0 || bx === 0) return MWALL;
     const h = hash(row, floor(qq / 36) + 900); return MWALL + (by === 1 ? (h < 0.5 ? 3 : 2) : h < 0.22 ? 1 : by > 16 ? 1 : 2); });
   const sideL = sB.cv(), sideR = mk(SW, SH); { const c = sideR.getContext('2d'); c.translate(SW, 0); c.scale(-1, 1); c.drawImage(sideL, 0, 0); }
+  return { k: T.key, bc: B.cv(), puff, sideL, sideR, SW }; }
+function wTowerInit() {
+  const XT = T.tower.x, RS = T.tower.rise, x0 = XT - 260, F = WF, zi = T.zones.findIndex(z => z.climb), TA = WTWA && WTWA.k === T.key ? WTWA : (WTWA = wTowerArt()), { puff, sideL, sideR, SW } = TA;
+  if (T.rain0 !== undefined) T.rain = T.rain0; T.rain0 = T.rain;
+  const strip = mk(520, GY + RS + VY), sx = strip.getContext('2d'); sx.drawImage(TA.bc, 0, 0); sx.drawImage(hall, x0, 0, 520, GY + VY, 0, RS, 520, GY + VY);
+  for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) F[k] = F[k].filter(o => o.x < x0 - 4); F.crows = F.crows.filter(c => c.hx < x0 - 4);
+  T.zones[zi + 1].x = XT; wFireInit();
   F.tw = { strip, sideL, sideR, SW, led: wLedgeDefs(XT, RS), lsp: {}, puff, lit: null, rt: 0 };
   F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0, fy: GY + 2 }; // fy: the flame line (world y), for whoever lights the shaft
 }
@@ -1416,7 +1443,9 @@ const wGust = wx => sin(wx * 0.012 - time * 1.6) + 0.5 * sin(wx * 0.031 - time *
 function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; /* the story team's found texts stand at fixed spots: nudge the level's loose props aside so nothing lands on them */
   try { const S = typeof stS === 'function' ? stS(T.key) : null; for (const f of (S && S.found) || []) for (const q of props) { const d = q.x - f.x; if (abs(d) < 32) q.x = clamp(f.x + (d >= 0 ? 32 : -32), 20, L - 20); } } catch (e) {}
   if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); else if (T.key === 'cathedral') wCathInit(A); else if (T.key === 'crypt') wCryptInit(A); wDepthInit(A); wFoundInit(A); wOpenInit(A); return A; }
-function wMoorInit(A) { const F = WF;
+/* the moor's own pictures (sun ring, lit skies, living far layer, grass, fog, trees, the two story props) need only the sky and the far layer: made ahead of time when the act is prebuilt */
+let WMOP = null;
+function wMoorPre() { const A = {};
   /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
      and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
   const ring = (src, k, strong) => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.translate(0, VY); const cols = strong ? ['#5a0c12', '#a81a18', '#e0341e', '#ff7a3a'] : ['#4a0a12', '#8a1418', '#c02a1c', '#e8482a'];
@@ -1450,6 +1479,8 @@ function wMoorInit(A) { const F = WF;
   A.ms = w_obj(18, 24, S => { S.r(3, 6, 12, 17, MSTONE + 3); S.r(4, 4, 10, 2, MSTONE + 3); S.r(6, 3, 6, 1, MSTONE + 3); S.r(3, 6, 2, 17, MSTONE + 2); S.r(13, 5, 2, 18, MSTONE + 4); S.r(5, 4, 8, 1, MSTONE + 5); S.r(6, 9, 6, 1, MSTONE + 1); S.r(6, 12, 5, 1, MSTONE + 1); S.r(6, 15, 6, 1, MSTONE + 1); S.p(11, 12, MSTONE + 1); S.l(12, 4, 9, 10, MSTONE + 1, 1); S.r(1, 21, 16, 3, MMOSS + 1); S.r(2, 20, 5, 1, MMOSS + 3); S.r(11, 21, 5, 1, MMOSS + 2); S.p(4, 18, MMOSS + 2); S.p(13, 19, MMOSS + 3); S.edge(); }).cv();
   A.gpost = w_obj(30, 84, S => { S.r(8, 6, 5, 78, MWOOD + 3); S.r(8, 6, 1, 78, MWOOD + 1); S.r(12, 6, 1, 78, MWOOD + 5); for (let y = 12; y < 80; y += 9) S.p(10, y, MWOOD + 1); S.r(8, 6, 20, 4, MWOOD + 3); S.r(8, 6, 20, 1, MWOOD + 5); S.r(8, 9, 20, 1, MWOOD + 1); S.l(13, 20, 22, 10, MWOOD + 2, 2); for (let y = 10; y < 22; y++) S.p(24 + (y > 18 ? (y & 1) : 0), y, MBONE + 2); S.r(23, 21, 3, 2, MBONE + 1);
     S.r(6, 40, 9, 11, MBONE + 4); S.r(6, 40, 9, 1, MBONE + 5); S.r(14, 41, 1, 10, MBONE + 2); S.p(14, 50, -1); S.p(6, 50, -1); for (let y = 43; y < 49; y += 2) S.r(8, y, 5 - (y % 4 ? 1 : 0), 1, MBONE + 1); S.p(10, 41, MIRON + 5); S.r(5, 80, 11, 4, MEARTH + 2); S.edge(); }).cv();
+  return A; }
+function wMoorInit(A) { const F = WF; Object.assign(A, WMOP && WMOP.sky === sky ? WMOP.A : wMoorPre()); WMOP = null;
   F.found = { sten: 200, lapp: 1 }; // 1: at the story's old spot; above 1: the world draws it at that x
   A.tp = []; for (let x = 180, k = 0; x < L - 260; x += 190 + floor(hash(k, 905) * 120), k++) if (!T.lights.some(l => abs(l[0] - x) < 50) && abs(x - 862) > 70 && abs(x - 200) > 60 && (x > 760 || k % 3 === 0)) A.tp.push({ x, v: k % 3, p: hash(k, 906) * 6.28 }); A.crk = 0; }
 /* a tree rooted at (X, Y) leaning by sa pixels at its top: rows move in bands, the crown most */

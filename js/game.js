@@ -120,7 +120,8 @@ function heavyFx(h) { const ix = h.x + h.face * 40, c = h.wrath > 0 ? 1 : h.id ?
 const mvOf = h => (h.km.r.some(k => keys[k]) ? 1 : 0) - (h.km.l.some(k => keys[k]) ? 1 : 0);
 const alive = () => heroes.filter(x => x.st !== 'dead');
 const near = o => { let b = heroes[0], d = 1e9; for (const x of heroes) if (x.st !== 'dead' && abs(x.x - o.x) < d) { d = abs(x.x - o.x); b = x; } return b; };
-const camT = () => { const lv = alive(); return lv.length ? lv.reduce((a, x) => a + x.x, 0) / lv.length + (lv.length === 1 ? lv[0].face * 30 : 0) : heroes[0].x; };
+const camT = () => { const lv = alive(); return lv.length ? lv.reduce((a, x) => a + x.x, 0) / lv.length + (lv.length === 1 ? camLA : 0) : heroes[0].x; };
+let camLA = 30, goT = 0, goIdle = 0; // camLA: the camera's look-ahead, eased and only moved while the hero actually runs; goT: seconds the "onward" arrows stay up
 const AFX = { eld: { n: 'ASKFURSTE', c: 'rgba(255,110,40,0.9)', p: '#ff7a3a' }, snabb: { n: 'STORMJAGARE', c: 'rgba(120,230,255,0.9)', p: '#9fe8ff' }, skold: { n: 'STENHUD', c: 'rgba(230,200,120,0.9)', p: '#e8d090' } };
 const PDEF = { urn: { hp: 1, w: 6, h: 13 }, coffin: { hp: 3, w: 8, h: 36 }, statue: { hp: 6, w: 9, h: 50 }, pillar: { hp: 10, w: 8, h: 96 } };
 function rubble(x, y0, y1, n, dir) { for (let i = 0; i < n; i++) gibs.push({ x: x + rnd(-5, 5), y: rnd(y1, y0), vx: dir * rnd(10, 150) + rnd(-60, 60), vy: -rnd(40, 260), rot: 0, vr: rnd(-14, 14), life: rnd(3, 6), stone: 1, hh: 1, sz: 2 + floor(random() * 3), c: T.ramp[5 + floor(random() * 2)], c2: T.ramp[8] }); }
@@ -172,7 +173,8 @@ function dust(x, n) { for (let i = 0; i < n; i++) part(x + rnd(-6, 6), GY - 1, r
 function star(x, y, r, col = 0) { if (bursts.length > 40) bursts.shift(); bursts.push({ x, y, r, life: 0.5, max: 0.5, seed: random() * 9, col }); }
 function shockRing(x, y, r, col = 0, life = 0.42, flat = 0.28) { if (fxRings.length < 48) fxRings.push({ x, y, r, col, life, max: life, flat }); }
 function impact(x, y, r, col = 0) { arcs.push({ imp: 1, x, y, r, col, a: rnd(0, PI), life: 0.14, max: 0.14 }); }
-function dmgNum(x, y, v, c, big) { if (fxNums.length > 40) fxNums.shift(); fxNums.push({ x: x + rnd(-5, 5), y, vx: rnd(-14, 14), vy: big ? -70 : -48, v, c, big, life: big ? 1 : 0.75, max: big ? 1 : 0.75 }); }
+let numT = -9, numX = 0, numN = 0;
+function dmgNum(x, y, v, c, big) { if (fxNums.length > 40) fxNums.shift(); if (time - numT < 0.12 && abs(x - numX) < 30) y -= ++numN * 12; else numN = 0; numT = time; numX = x; /* numbers born together are stacked upward, not printed on top of each other */ fxNums.push({ x: x + rnd(-5, 5), y, vx: rnd(-14, 14), vy: big ? -70 : -48, v, c, big, life: big ? 1 : 0.75, max: big ? 1 : 0.75 }); }
 function quakeAt(x, r) { for (const q of heroes) if (q.st !== 'dead' && q.y < GY - 20 && q.onG && abs(q.x - x) < r) { q.drop = 0.45; q.onG = false; q.vy = -150; q.vx += (sign(q.x - x) || 1) * 70; for (let i = 0; i < 8; i++) part(q.x + rnd(-14, 14), q.y + 2, rnd(-30, 30), rnd(10, 60), rnd(0.4, 0.8), T.ramp[6], { g: 400, s: 2 }); } }
 function setSt(s) { const h = H0; h.st = s; h.t = 0; h.did = false; h.rel = null; h.hv = ''; h.hitOk = 0; if (s !== 'heavy') h.cl = 0; if (s === 'hurt' || s === 'dead') h.guard = 0; }
 function press(code) {
@@ -204,7 +206,7 @@ function damage(e, d, dir, heavy) {
   if (e.inv > 0) { sparks(hx, hy, 4, '#ffffff'); return; }
   if (e.elite === 'skold' && !heavy) { d *= 0.5; sparks(hx, hy, 6, '#e8d090'); }
   if (e.type === 'lancer' && !heavy && e.face === -dir && (e.st === 'walk' || e.st === 'rec')) { sparks(hx, hy, 12); impact(hx, hy, 12, 3); sfx.clang(); e.vx = dir * 60; hs = max(hs, 0.05); h.vx = -dir * 80; shake = max(shake, 2); kickX -= dir * 2; dmgNum(hx, hy - 12, 'PARERAD', '#b8b6d0'); return; }
-  e.hp -= d; e.flash = heavy ? 0.14 : 0.1; blood(hx, hy, dir, (heavy ? 44 : 16) * (wr ? 1.5 : 1), heavy ? 1.2 : 1, B); if (heavy) blood(hx, hy, -dir, 8, 0.6, B); sparksDir(hx, hy, dir, heavy ? 12 : 5); if (!BLD[e.type]) gore(e.x + dir * 14, e.y, heavy ? 12 : 5);
+  e.hp -= d; e.flash = heavy ? 0.09 : 0.06; blood(hx, hy, dir, (heavy ? 44 : 16) * (wr ? 1.5 : 1), heavy ? 1.2 : 1, B); if (heavy) blood(hx, hy, -dir, 8, 0.6, B); sparksDir(hx, hy, dir, heavy ? 12 : 5); if (!BLD[e.type]) gore(e.x + dir * 14, e.y, heavy ? 12 : 5);
   impact(hx, hy, heavy ? 22 : crit ? 18 : 11, crit ? 3 : hc2); hs = max(hs, (M ? max(M.hs, crit ? 0.09 : 0) : heavy ? 0.12 : crit ? 0.09 : 0.055) + (wr && !(M && M.hs < 0.03) ? 0.025 : 0)); shake = max(shake, (M ? M.sk : heavy ? 7 : 3) + (wr ? 2 : 0)); kickX += dir * (M ? M.kx : heavy ? 5 : 2) * (wr ? 1.5 : 1); if (heavy) kickY += wr ? 3 : 2;
   sfx.hit(); if (heavy || crit) sfx.heavy(); if (random() < 0.5) sfx.squelch();
   arcs.push({ cut: 1, x: hx, y: hy, a: M && M.cut != null ? (dir > 0 ? M.cut : PI - M.cut) + rnd(-0.15, 0.15) : rnd(-0.9, 0.9), life: heavy ? 0.2 : 0.13, max: heavy ? 0.2 : 0.13, len: M ? 14 + M.sk * 2.6 : heavy ? 34 : 18 });
@@ -212,7 +214,9 @@ function damage(e, d, dir, heavy) {
   h.chain = (h.chain || 0) + 1; h.chainT = 2.8; h.chainPop = 1; h.rage = min(100, h.rage + (M && M.rg != null ? M.rg : heavy ? 9 : 5) * (has(h, 'hunger') ? 1.6 : 1));
   if (heavy) { shockRing(e.x, GY - 1, 30, hc2); chromaT = max(chromaT, 0.1); }
   if (wr) for (let i = 0; i < 6; i++) part(hx, hy, dir * rnd(20, 160), -rnd(20, 160), rnd(0.3, 0.7), i % 2 ? '#ff7a3a' : '#ffd27a', { add: 1, g: 120, tr: 1 });
-  if (e.type !== 'boss' && e.elite !== 'skold') { const up = M ? M.up || 0 : heavy ? 150 : 0; e.vx = dir * (M ? M.kb : heavy ? 210 : 90) / (e.type === 'brute' ? 3 : 1); if (up > 0 && !D.fly && e.type !== 'brute') e.vy = -up; if (e.type !== 'brute' || heavy || M && M.stag) { e.st = 'hurt'; e.t = 0; } }
+  if (e.type !== 'boss' && e.elite !== 'skold') { const up = M ? M.up || 0 : heavy ? 150 : 0; e.vx = dir * (M ? M.kb : heavy ? 210 : 90) / (e.type === 'brute' ? 3 : 1); if (up > 0 && !D.fly && e.type !== 'brute') e.vy = -up; if (e.type !== 'brute' || heavy || M && M.stag) { e.st = 'hurt'; e.t = 0; }
+    /* a body sent flying takes the ones behind it along: walkers close behind a hard knockback are shoved and staggered for a moment (no damage, wind-ups are not interrupted) */
+    const kb = abs(e.vx); if (kb >= 150 && e.type !== 'brute') for (const o of ens) { if (o === e || o.dead || o.st !== 'walk' || o.inv > 0 || o.elite || o.boss || o.open !== undefined || o.max > 1e6 || o.type === 'boss' || o.type === 'brute' || !EDEF[o.type] || !!EDEF[o.type].fly !== !!D.fly) continue; const ddx = (o.x - e.x) * dir; if (ddx > 0 && ddx < 30 && abs(o.y - e.y) < 20) { o.vx = dir * kb * 0.6; o.st = 'hurt'; o.t = 0; o.flash = 0.06; sparks(o.x - dir * 4, o.y - o.h * 0.5, 3, '#e8d8c8'); dust(o.x, 2); } } }
   if (e.type === 'boss' && e.hp > 0) { const ph = e.hp <= e.max * 0.33 ? 3 : e.hp <= e.max * 0.66 ? 2 : 1; if (ph > (e.phase || 1)) { e.phase = ph; e.st = 'wind'; e.t = 0; e.atk = 'roar'; e.inv = 1; e.vx = 0; } }
   if (e.elite === 'snabb' && e.hp > 0 && random() < 0.35) e.blink = 1;
   if (wr && heavy && h.id && !wrB) { wrB = true; beams.push({ x: e.x, life: 0.45, max: 0.45 }); star(e.x, GY - 6, 70, 3); shockRing(e.x, GY - 1, 50, 3, 0.35); sfx.holy(); for (const o of ens) if (o !== e && !o.dead && o.st !== 'spawn' && abs(o.x - e.x) < 46) damage(o, 3 * (h.dmgM || 1), sign(o.x - e.x) || 1, false); H0 = h; wrB = false; }
@@ -244,7 +248,7 @@ function kill(e, dir, heavy) {
   if (ex) { hs = max(hs, 0.2); finT = 1; chromaT = max(chromaT, 0.45); sfx.thunder(); slow = max(slow, 0.7); zoom = max(zoom, 1.12); for (const a2 of [ang, ang + 1.57]) arcs.push({ cut: 1, x: e.x, y: my, a: a2, life: 0.35, max: 0.35, len: 60 }); }
   if (heavy && !boss && (has(h, 'bodel') || has(h, 'dom'))) { if (h.id) beams.push({ x: e.x, life: 0.6, max: 0.6 }); star(e.x, GY - 6, 90, h.id ? 3 : 1); shockRing(e.x, GY - 1, 64, h.id ? 3 : 1); sfx.boom(); for (const o of ens) if (!o.dead && o.st !== 'spawn' && abs(o.x - e.x) < 58) damage(o, 4 * (h.dmgM || 1), sign(o.x - e.x) || 1, false); }
   if (h.wrath > 0 && h.st !== 'dead') h.hp = min(h.mhp, h.hp + (h.id ? 0 : 3) + (has(h, 'vrede') ? 6 : 0));
-  dmgNum(e.x, e.y - e.h - 8, '+' + xp + ' XP', '#c8963c'); gainXp(xp);
+  dmgNum(e.x, e.y - e.h - 20, '+' + xp + ' XP', '#c8963c'); gainXp(xp);
   const left = ens.filter(o => !o.dead).length;
   if (boss) { slow = 2.4; zoom = 1.28; flash = 0.9; sfx.boom(); sfx.roar(); star(e.x, e.y - 40, 190, 1); $('boss').classList.add('hide'); for (const o of ens) if (!o.dead) { o.dead = true; star(o.x, o.y - 14, 40); } bossDie = 1.3; bossDT = 0; bossDX = e.x; hazards = []; fires = []; shots = shots.filter(s => s.mine); for (const x of heroes) if (x.st !== 'dead') x.inv = max(x.inv, 6); clearTimeout(endTm); endTm = setTimeout(bossDone, 3600); }
   else if (left === 0) { slow = max(slow, 0.9); zoom = max(zoom, 1.16); finT = max(finT, 0.8); tone(70, 30, 0.9, 0.4); noise(0.5, 200, 0.3, 0.6, 0, 60); }
@@ -307,7 +311,7 @@ function update(dt) {
   rocks = rocks.filter(r => !r.dead); H0 = h;
   const z = T.zones[zoneI];
   if (z && !lock && h.x > z.x - 30 && h.st !== 'dead') { lock = [z.x - 236, z.x + 236]; waveI = 0; if (z.boss) { say(T.boss && T.boss.intro || [['GRAVVAKTEN', 'Broder... Du skulle ha stannat i askan.'], ['GRAVVAKTEN', 'Jag bad om ljus åt dem. Det här är ljuset jag fick.']], () => { spawnWave(); $('boss').textContent = bossName(); $('boss').classList.remove('hide'); sfx.bell(); }); } else spawnWave(); }
-  if (lock && !dlgQ.length && ens.length && ens.every(e => e.dead && e.t > 0.6)) { ens = []; if (++waveI < z.w.length) spawnWave(); else { lock = null; zoneI++; for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); banner('', 'RES DIG, EDSVUREN'); } if (zoneI >= T.zones.length && !z.boss) { gateOpen = true; banner('VÄGEN ÄR FRI', 'GÅ VIDARE ÖSTERUT'); } } }
+  if (lock && !dlgQ.length && ens.length && ens.every(e => e.dead && e.t > 0.6)) { ens = []; if (++waveI < z.w.length) spawnWave(); else { lock = null; zoneI++; goT = 5; for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); banner('', 'RES DIG, EDSVUREN'); } if (zoneI >= T.zones.length && !z.boss) { gateOpen = true; banner('VÄGEN ÄR FRI', 'GÅ VIDARE ÖSTERUT'); } } }
   if (gateOpen && h.x > L - 52 && state === 'play') { state = 'card'; const n = act + 1; card(ACTS[n].name, ACTS[n].card, () => startAct(n, false)); }
   if (npc) { npc.a += ((npc.leave ? 0 : 1) - npc.a) * min(1, dt * 2); if (npc.leave && npc.a < 0.02) npc = null; }
   // enemies: only atkMax of the pack may wind up at once; the others circle, flank or back off, and each kind has an answer to a hero on a platform
@@ -415,6 +419,8 @@ function update(dt) {
     if (bossDie <= 0) { flash = 1; sfx.bell(); shockRing(bossDX, GY - 1, 220, 1, 0.9); chromaT = max(chromaT, 0.6); } }
   if (heroes.some(x => x.st !== 'dead' && x.hp < x.mhp * 0.35)) { beatT -= dt; if (beatT <= 0) { beatT = 0.85; tone(58, 40, 0.12, 0.4); tone(52, 38, 0.12, 0.28, 'sine', 0.17); } }
   else if (heroes.some(x => x.st !== 'dead' && x.wrath > 0)) { beatT -= dt; if (beatT <= 0) { beatT = 1.15; tone(46, 30, 0.2, 0.5); tone(40, 28, 0.22, 0.36, 'sine', 0.24); } }
+  { const lv = alive(); if (lv.length === 1) { const q = lv[0]; if (abs(q.vx) > 50 && sign(q.vx) === q.face) camLA += (q.face * 30 - camLA) * min(1, dt * 2.5); } // turning on the spot no longer swings the picture
+    if (lock || dlgQ.length || !lv.length) { goT = 0; goIdle = 0; } else { goT = max(0, goT - dt); if (lv.every(q => abs(q.vx) < 20) && !ens.some(e => !e.dead)) { goIdle += dt; if (goIdle > 8) { goIdle = 0; goT = 3; } } else goIdle = 0; } }
   const tx = clamp(camT() - W / 2, lock ? lock[0] : 0, (lock ? lock[1] : L) - W); camX += (tx - camX) * min(1, dt * 4); shake = max(0, shake - dt * 24); zoom += ((cineT > 0 ? 1.1 : 1) - zoom) * min(1, dt * 3); flash = max(0, flash - dt * 2.2);
   kickX = clamp(kickX, -9, 9); kickY = clamp(kickY, -9, 9); kickX -= kickX * min(1, dt * 13); kickY -= kickY * min(1, dt * 13); hurtT = max(0, hurtT - dt * 2.4); finT = max(0, finT - dt * 1.6); cineT = max(0, cineT - dt);
   if (T.sky === 'storm') { lightning = max(0, lightning - dt * 2.5); if (random() < dt * 0.14) { lightning = 1; sfx.thunder(); } } else if (cineT > 0 || bossDie > 0) lightning = max(0, lightning - dt * 2.5);
@@ -497,7 +503,7 @@ function render() {
     else { const u = clamp(hz.life / 0.5, 0, 1), w = round(3 + 9 * u); g.fillStyle = T.glowc + (0.55 * u) + ')'; g.fillRect(X - w - 3, 0, w * 2 + 6, GY); g.fillStyle = T.glowc + u + ')'; g.fillRect(X - w, 0, w * 2, GY); g.fillStyle = `rgba(255,255,255,${u})`; g.fillRect(X - (w >> 1), 0, w, GY);
       for (let i = -5; i <= 5; i++) { const hh = round((6 - abs(i)) * 4 * u + sin(time * 40 + i) * 3); if (hh > 0) g.fillRect(X + i * 3, GY - hh, 3, hh); } g.globalCompositeOperation = 'source-over'; glow(X, GY - 6, 46, T.glowc + '0.9)', u); glow(X, 90, 60, T.glowc + '0.9)', u * 0.5); }
     g.globalCompositeOperation = 'source-over'; }
-  { let dm = 0; for (const x of heroes) if (x.st === 'burst' && typeof ULT !== 'undefined') { const E = ULT[x.id ? 1 : 0].end; dm = max(dm, x.t < 0.42 ? 0 : x.t < 0.5 ? 1 : x.t < E - 0.42 ? 2 : x.t < E - 0.3 ? 1 : 0); } if (dm) { g.globalAlpha = dm > 1 ? 0.62 : 0.34; g.fillStyle = '#03020a'; g.fillRect(round(camX) - 40, -40, W + 80, H + 80); g.globalAlpha = 1; } }
+  { let dm = 0; for (const x of heroes) if (x.st === 'burst' && typeof ULT !== 'undefined') { const E = ULT[x.id ? 1 : 0].end; dm = max(dm, x.t < 0.42 ? 0 : x.t < 0.5 ? 1 : x.t < E - 0.42 ? 2 : x.t < E - 0.3 ? 1 : 0); } if (dm) { g.globalAlpha = dm > 1 ? 0.45 : 0.3; g.fillStyle = '#03020a'; g.fillRect(round(camX) - 40, -40, W + 80, H + 80); g.globalAlpha = 1; } }
   for (const q of ufx) { const u = clamp(q.life / q.max, 0, 1), a = q.max - q.life, X = round(q.x), tq = floor(time * 14);
     if (q.k === 'fl') { const st = a < 0.034 ? 0 : 1, C = st ? q.c2 : '#ffffff', Y = round(q.y), n = st ? 4 : 6; for (let i = 0; i < n; i++) { const hw = (n - i) * (st ? 16 : 22); R(X - hw, Y - 10 - i * 12, hw * 2, 12, C); R(X - hw, Y - 2 + i * 6, hw * 2, 6, C); } R(X - (st ? 3 : 7), 0, st ? 6 : 14, GY, C); R(round(camX), Y - (st ? 1 : 3), W, st ? 2 : 6, C); continue; } // impact: a stepped white burst for two frames, then one of colour
     if (q.k === 'sl') { const C = ['#16041f', '#7a1c9a', '#e02a6a', '#ffffff'], L2 = round(330 * min(1, a / 0.05)), sl = Math.tan(q.a), w = u > 0.55 ? 1 : u > 0.3 ? 0.6 : 0.3;
@@ -563,10 +569,13 @@ function render() {
   if (heroes.some(x => x.hp < (x.mhp || 100) * 0.35 && x.st !== 'dead') && state === 'play') { g.globalAlpha = 0.4 + 0.2 * sin(time * 6); g.drawImage(vigR, 0, 0); }
   if (state === 'play' && heroes.some(x => x.wrath > 0 && x.st !== 'dead')) { const wl = min(1, max(...heroes.map(x => x.st !== 'dead' ? x.wrath : 0))); g.globalAlpha = wl * (0.3 + 0.16 * sin(time * 5.4)); g.drawImage(vigR, 0, 0); }
   if (hurtT > 0) { g.globalAlpha = min(1, hurtT); g.drawImage(vigR, 0, 0); } if (finT > 0) { g.globalAlpha = min(1, finT) * 0.75; g.drawImage(vig, 0, 0); g.globalAlpha = min(1, finT) * 0.35; g.drawImage(vigR, 0, 0); } g.globalAlpha = 1;
-  { const fd = clamp(time - flashRT, 0, 0.05); flashRT = time; if (hs > 0) flash = max(0, flash - fd * 2.2); else if (slow > 0) flash = max(0, flash - fd * 1.54); } // the flash fades in real time, also through hit-stop and slow motion
+  { const fd = clamp(time - flashRT, 0, 0.05); flashRT = time; if (hs > 0 && state === 'play' && !dlgQ.length && !charUI) for (const e of ens) if (e.flash > 0) e.flash = max(0, e.flash - fd); if (hs > 0) flash = max(0, flash - fd * 2.2); else if (slow > 0) flash = max(0, flash - fd * 1.54); } // the flash fades in real time, also through hit-stop and slow motion
    if (flash > 0) { g.fillStyle = `rgba(255,255,255,${(flash < 0.3 ? flash : 0.3 + (min(1, flash) - 0.3) * 0.35).toFixed(3)})`; g.fillRect(0, 0, W, H); }
   if (chromaT > 0.15) chromaT = 0.15; if (chromaT > 0.02) chromaPass(1); // colour fringing stays a one-pixel flicker of a few frames, never a smear
   if (lbar > 0.02) { const hh = round(22 * ease(clamp(lbar, 0, 1))); g.fillStyle = '#000'; g.fillRect(0, 0, W, hh); g.fillRect(0, H - hh, W, hh); g.fillStyle = '#5a1420'; g.fillRect(0, hh, W, 1); g.fillRect(0, H - hh - 1, W, 1); }
+  if (state === 'play' && goT > 0 && !lock && !dlgQ.length && lbar < 0.5 && !charUI) { // the way is open: three marching arrows at the right edge
+    const y = 112, lit = floor(time * 5) % 3, on = goT > 0.6 || floor(time * 10) % 2; if (on) for (let k = 0; k < 3; k++) { const x0 = W - 46 + k * 10; for (const [ox, oy, c] of [[1, 1, '#0a0408'], [0, 0, k === lit ? '#ffffff' : '#ffe6a0']]) { g.fillStyle = c; for (let i = 0; i < 5; i++) { g.fillRect(x0 + i + ox, y + i + oy, 3, 1); g.fillRect(x0 + i + ox, y + 8 - i + oy, 3, 1); } } }
+    if (on && typeof hfText === 'function' && typeof HF5 !== 'undefined') hfText(HF5, 'VIDARE', W - 31, y + 14, '#ffe6a0', 1, 1); }
   if (state === 'play') { if (lbar < 0.5 && !dlgQ.length) drawHud(); if (charUI) drawChar(); }
 }
 const FXC = [['#ff5a9a', '#a8163c', '#3a0a3c'], ['#ff7a3a', '#c8280e', '#5a0c08'], ['#ff2a4a', '#8c1420', '#3a060c'], ['#ffd060', '#c8963c', '#5a4410']];

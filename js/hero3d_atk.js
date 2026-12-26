@@ -75,6 +75,16 @@
       end = { rx: 2, ry: -1.5, yaw: -0.3, cB: 0.12, cT: 0.2, fLx: -8, fRx: 9, sx: 7, sy: -2, sz: 3, sa: 0.25, sb: 0, sr: 0.6, grip: 2 };
     C.atk15 = { dur: 0.4, keys: [K(0, { grip: 2 }), K(0.115, ant, 'out'), K(0.133, ant), K(0.2, hit, 'snap'), K(0.27, { ...hit, rx: 4.5, trail: 0.2, glow: 0.2 }, 'out'), K(0.4, end, 'io')], trail: [[0.13, 0.22]] }; }
 
+  /* the charged blow, one cut for each level (h.atkVar 'h0' 'h1' 'h2' after the release; the hit lands at 0.13):
+     h0 headsman's cleave, overhead and down in front · h1 wide reap, a level sweep right round him · h2 sundering wheel, from the ground behind, over the head, into the ground */
+  { const coil = { rx: -2, ry: -5, yaw: 0.3, pB: 0.15, pT: 0.4, cT: 0.7, cB: 0.3, hT: -0.6, fLx: -9, fRx: 9, sx: -3, sy: -5, sz: -4, sa: 3.53, sb: 0, sr: 0, grip: 2, glow: 0.8 },
+      top = { rx: 0, ry: 2, yaw: -0.5, pB: -0.05, cB: -0.3, cT: -0.3, hB: -0.2, fLx: -6, fRx: 7, fRy: 2, fRp: -0.2, sx: 0, sy: 12.5, sz: 3, sa: 2.3, sb: 0.1, sr: 0, grip: 2, glow: 1 },
+      hit = d => ({ rx: 5, ry: -8 - d, yaw: -0.25, pB: 0.3, sB: 0.2, cB: 0.48, cT: 0.15, hB: 0.2, fLx: -11, fLp: 0.6, fRx: 13, sx: 9.5, sy: -6, sz: 0, sa: -1.15, sb: 0, sr: 0, grip: 2, trail: 1, glow: 1 }),
+      tail = (H, dur) => [K(0.18, { ...H, ry: H.ry - 1, cB: H.cB + 0.06, sa: H.sa - 0.06, trail: 0.3, glow: 0.6 }, 'out'), K(dur - 0.14, { ...H, ry: H.ry + 1, trail: 0, glow: 0.2 }, 'io'), K(dur, { rx: 3, ry: -3.5, yaw: -0.4, pB: 0.12, cB: 0.2, fLx: -8, fRx: 9, sx: 8, sy: -5, sz: 1, sa: -0.9, sb: 0, sr: 0, grip: 2 }, 'io')];
+    C.heavySwing_h0 = { dur: 0.45, keys: [K(0, coil), K(0.055, top, 'out'), K(0.13, hit(0), 'snap'), ...tail(hit(0), 0.45)], trail: [[0.04, 0.17]] };
+    C.heavySwing_h2 = { dur: 0.58, keys: [K(0, { ...coil, sa: 3.9, ry: -7, cB: 0.4 }), K(0.06, { ...top, ry: 6, fLy: 5, fRy: 7, fLp: 0.5, fRp: 0.4, sa: 2.0 }, 'in'), K(0.13, hit(3), 'snap'), ...tail(hit(3), 0.58)], trail: [[0.0, 0.2]] };
+    C.heavySwing_h1 = sweep({ ...coil, sa: 3.14, sb: 0.3, sr: 1.57 }, { lo: 0.45 }, [0.05, 0.13, 0.27, 0, 0.5]); }
+
   /* --- continuity of the turning channels across clips --- */
   const TURN = ['sa', 'sb', 'yaw', 'tilt'];
   const cont = (h, t, P, I) => { const m = h._w3c || (h._w3c = {}); for (const k of TURN) { const i = I[k]; if (i == null) continue; const last = m[k]; if (last != null) P[i] += PI * 2 * Math.round((last - P[i]) / (PI * 2)); m[k] = P[i]; } };

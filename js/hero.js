@@ -165,8 +165,12 @@ function slamFx(h, M) { if (!h.onG) return; const f = h.face, ix = h.x + f * M.s
   for (let i = 0; i < 8; i++) part(ix + rnd(-10, 10), gy - 2, rnd(-40, 40), -rnd(60, 190), rnd(0.3, 0.7), i % 2 ? '#e03464' : '#8a3ac8', { add: 1, g: 80, tr: 1 });
   if (gy >= GY - 1) { hc.fillStyle = T.ramp[0]; for (let i = 0; i < 5; i++) { let x = ix, y = GY + 1; const a = rnd(0.2, PI - 0.2); for (let k = 0; k < 11; k++) { x += cos(a) * 1.6 + rnd(-1, 1); y += sin(a) * 0.9; hc.fillRect(round(x), round(y), 1, 1); } } } }
 // the charged heavy lands: the warrior's great slash (a travelling cut at full charge), the paladin's slam and its judgement wave
+/* the warrior's charged blows, one cut for each level: 0 the headsman's cleave (overhead, down in front), 1 the wide reap (a level sweep that also takes what stands behind him),
+   2 the sundering wheel (from the ground behind him, over the head and into the ground in front; it also sends the travelling cut). Hit along the blade's line by wCut */
+const WHVS = [{ n: 'headsman', ty: 'arc', a0: -2.5, a1: 1.15, top: -84, bot: 16, cut: 1.2 }, { n: 'wide reap', ty: 'flat', a0: 2.9, a1: -0.5, top: -44, bot: -4, fy: -14, cut: 0.05 }, { n: 'sundering wheel', ty: 'arc', a0: -3.9, a1: 1.2, top: -112, bot: 16, cut: 1.3 }];
+function wHeavy(C, lv) { return { ...WHVS[lv], act: [0, C.sw], d: C.rec[lv], r: C.r[lv] - 6, dmg: C.dmg[lv], hv: 1, hs: C.hs[lv], sk: C.sk[lv], kx: C.kx[lv], kb: C.kb[lv], up: lv === 1 ? 110 : C.up[lv], rg: C.rg[lv], stag: 1 }; }
 function heavyHit(h, C, lv) { const f = h.face, ix = h.x + f * 40, gy = h.y, wr = h.wrath > 0; capeKick(h, f * 3.2, -3.6);
-  heroHit(C.r[lv], C.dmg[lv], true, { hs: C.hs[lv], sk: C.sk[lv], kx: C.kx[lv], kb: C.kb[lv], up: C.up[lv], rg: C.rg[lv], cut: 1.2, stag: 1 });
+  if (h.id) heroHit(C.r[lv], C.dmg[lv], true, { hs: C.hs[lv], sk: C.sk[lv], kx: C.kx[lv], kb: C.kb[lv], up: C.up[lv], rg: C.rg[lv], cut: 1.2, stag: 1 }); else wCut(h, wHeavy(C, lv), 0, 1);
   shake = max(shake, 9 + lv * 2); flash = max(flash, 0.06 + lv * 0.03); sfx.boom(); dust(ix, h.id ? 6 : 14);
   if (h.id) { shots.push({ x: ix, y: gy - 6, x0: ix, vx: f * 360, vy: 0, life: 0.95, rng: C.rng[lv], dmg: C.wave[lv], mine: 1, pw: 1, own: h, hit: new Set() }); sfx.holy(); }
   else if (lv > 1) shots.push({ x: ix + f * 20, y: GY - 6, vx: f * 300, vy: 0, life: 0.55, mine: 1, wave: 1, dk: 1, own: h });
@@ -224,7 +228,7 @@ function updHero(dt) {
         zoom = max(zoom, 1 + min(h.t, 0.5) * 0.2 + (h.cl || 0) * 0.02);
         if (random() < 0.7) { const a = random() * PI * 2, r = 34 + lv * 8, b = h.bw || [h.x, h.y - 40, h.x, h.y - 40]; part(b[2] + cos(a) * r, b[3] + sin(a) * r, -cos(a) * 90, -sin(a) * 90, 0.36, h.id ? '#ffe9a8' : lv > 1 || wr ? '#ffb0d0' : '#c0428a', { add: 1 }); }
         if (h.t >= C.min && (!keys[h.km.heavy] || h.t >= C.auto)) h.rel = h.t; }
-      else { const s = h.t - h.rel, lv = h.cl || 0; if (!h.did) { h.vx = h.face * 46; if (s >= 0.045 && h.hvc !== h.sw) { h.hvc = h.sw; uxPush(h, { k: 'cut', x: h.x + h.face * 6, y: h.y - 30, gy: h.y, f: h.face, a0: -2.5, a1: 1.15, r: C.r[lv] - 8, sq: 1, p: h.id ? 1 : 0, d: 0.3 }); } } /* a step in, and the swing's drawn smear */ if (s >= C.sw && !h.did) { h.did = true; heavyHit(h, C, lv); } if (s > C.rec[lv]) setSt('idle'); }
+      else { const s = h.t - h.rel, lv = h.cl || 0; if (!h.did) { h.vx = h.face * 46; if (s >= 0.045 && h.hvc !== h.sw) { h.hvc = h.sw; if (h.id || lv !== 1 && !(typeof W3D !== 'undefined' && W3D && typeof W3D_CLIPS !== 'undefined')) uxPush(h, { k: 'cut', x: h.x + h.face * 6, y: h.y - 30, gy: h.y, f: h.face, a0: !h.id && lv > 1 ? -3.9 : -2.5, a1: 1.15, r: C.r[lv] - 8, sq: 1, p: h.id ? 1 : 0, d: 0.3 }); } } /* a step in, and the swing's drawn smear */ if (s >= C.sw && !h.did) { h.did = true; heavyHit(h, C, lv); } if (s > C.rec[lv]) setSt('idle'); }
       break; }
 
 
@@ -242,7 +246,7 @@ function updHero(dt) {
     case 'dead': h.vx *= 1 - min(1, dt * 5); break;
   }
   if (h.st !== 'cast') h.ck = '';
-  if (h.st === 'atk') { const M = MV(h); if (h.id) { h.atkN = h.combo; h.atkVar = ''; } h.atkT = clamp(h.t / M.d, 0, 1); h.atkK = clamp((h.t - M.act[0]) / (M.act[1] - M.act[0]), 0, 1); h.atkA0 = M.a0 || 0; h.atkA1 = M.a1 || 0; h.atkDir = M.cut || 0; } else if (h.atkN || h.atkVar || h.atkT) { h.atkN = 0; h.atkVar = ''; h.atkT = 0; h.atkK = 0; }
+  if (h.st === 'atk') { const M = MV(h); if (h.id) { h.atkN = h.combo; h.atkVar = ''; } h.atkT = clamp(h.t / M.d, 0, 1); h.atkK = clamp((h.t - M.act[0]) / (M.act[1] - M.act[0]), 0, 1); h.atkA0 = M.a0 || 0; h.atkA1 = M.a1 || 0; h.atkDir = M.cut || 0; } else if (h.st === 'heavy' && !h.id && h.rel != null && h.t >= h.rel) { h.atkN = 0; h.atkVar = 'h' + (h.cl || 0); h.atkT = clamp((h.t - h.rel) / MOVES[0].h.rec[h.cl || 0], 0, 1); h.atkK = clamp((h.t - h.rel) / MOVES[0].h.sw, 0, 1); } else if (h.atkN || h.atkVar || h.atkT) { h.atkN = 0; h.atkVar = ''; h.atkT = 0; h.atkK = 0; }
   const vy0 = h.vy, air0 = !h.onG;
   h.vy += 760 * dt; if (h.vy < 0 && h.st !== 'hurt' && !h.km.jump.some(k => keys[k])) h.vy += 1000 * dt; h.x += h.vx * dt; const py0 = h.y; h.y += h.vy * dt; let on = null; if (h.drop > 0) h.drop -= dt; else if (h.vy >= 0) for (const q of plats) if (py0 <= q.y && h.y >= q.y && abs(h.x - q.x) < q.w / 2 + 3) on = q; if (on) { if (!h.onG && h.vy > 200) dust(h.x, 3); h.y = on.y; h.vy = 0; h.onG = true; h.jumps = 0; } else if (h.y < GY - 1) h.onG = false; if (h.y >= GY) { if (!h.onG && h.vy > 200) dust(h.x, 5); h.y = GY; h.vy = 0; h.onG = true; h.jumps = 0; }
   h.x = clamp(h.x, max(lock ? lock[0] + 12 : 14, twoP ? camX + 10 : -1e9), min(lock ? lock[1] - 12 : L - 14, twoP ? camX + W - 10 : 1e9)); h.stream += (clamp(abs(h.vx) / 90, 0, 1) - h.stream) * min(1, dt * 7);
@@ -732,7 +736,9 @@ function drawHero0() {
       else { ang = -2.25 - 1.28 * w + tr; lean = 5 * w; by = 6 * w + cl; f1x = -5 - 5 * w; f2x = 5 + 4 * w; tw = -w; hpx = -w; hdx = 1; hdy = w; HD(8 - 15 * w, 6 + 3 * w); } }
     else { const s = t - rl, u = clamp(s / C.sw, 0, 1), e = u < 0.34 ? 0.22 : u < 0.67 ? 0.6 : 1, rc = ease(clamp((s - C.sw - 0.12) / 0.22, 0, 1)), s2 = s - C.sw - 0.05, bo = s2 > 0 ? exp(-s2 * 14) * cos(s2 * 28) : 0; /* three blade positions: overhead, forward, buried; the buried pose is held before it settles */
       if (pal) { ang = -1.72 + 2.92 * e + 0.12 * bo - 0.45 * rc * rc; lean = -2 + 10 * e - 4 * rc; by = -2.5 + 11.5 * e - 6 * rc + 1.5 * bo; f1x = -8 - 2 * e + 2 * rc; f2x = 7 + 5 * e - 3 * rc; f1l = 2 * e * (1 - rc); hpx = 2 * e - 2 * rc; hdx = 1; hdy = 2 * e * (1 - rc); tw = 2 * e - 2 * rc; HD(3 + 7 * e - 2 * rc, -13 + 18 * e - 3 * rc); bury = u >= 1; }
-      else { ang = -3.53 + 4.48 * e + 0.1 * bo - 0.4 * rc * rc; lean = 5 + 5 * e - 5 * rc; by = 6 - 4 * sin(u * PI) * (1 - u) + 3 * e - 6 * rc + 1.5 * bo; f1x = -10 + 2 * rc; f2x = 9 + 4 * e - 3 * rc; f1l = 2 * e * (1 - rc); hpx = -1 + 3 * e - 2 * rc; hdx = 1; hdy = 1 + e - rc; tw = -1 + 3 * e - 2 * rc; HD(-7 + 17 * e - 3 * rc, 9 - 10 * e - 18 * sin(e * PI) - 2 * rc); bury = u >= 1 && rc < 0.9; } } }
+      else { ang = -3.53 + 4.48 * e + 0.1 * bo - 0.4 * rc * rc; lean = 5 + 5 * e - 5 * rc; by = 6 - 4 * sin(u * PI) * (1 - u) + 3 * e - 6 * rc + 1.5 * bo; f1x = -10 + 2 * rc; f2x = 9 + 4 * e - 3 * rc; f1l = 2 * e * (1 - rc); hpx = -1 + 3 * e - 2 * rc; hdx = 1; hdy = 1 + e - rc; tw = -1 + 3 * e - 2 * rc; HD(-7 + 17 * e - 3 * rc, 9 - 10 * e - 18 * sin(e * PI) - 2 * rc); bury = u >= 1 && rc < 0.9;
+        if (cl === 1) { const th = 2.9 - 3.4 * ease(u), c1 = cos(th), s1 = sin(th), tl = 0.08 + 0.14 * s1; ang = c1 >= 0 ? tl : PI - tl; lean = 3 + 4 * ease(u) - 4 * rc; by = 5 - 3 * rc; hx = lean + 1 + 9 * c1; hy = -26 + by + 2 * s1; wlK = max(0.26, abs(c1)); beh = s1 < 0; bury = false; trl = 0; rate = 240; spn = { th, sg: 1, dr: -1, sw: (2.9 - th) * (1 - clamp((s - C.sw) / 0.16, 0, 1)), vw: 0, r: C.r[1] - 8, y: 5 }; } /* level 1: the wide reap, the blade goes round him level */
+        else if (cl === 2) { ang = -3.9 + 5.05 * ease(u) + 0.1 * bo - 0.4 * rc * rc; rate = 160; } /* level 2: the wheel, begun lower behind him and carried right over */ } } }
 
 
 

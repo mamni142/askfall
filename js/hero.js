@@ -106,7 +106,7 @@ let BOLTC = null; const BOLTS = () => BOLTC || (BOLTC = [mkSpr(['.....oo...ooo..
 function boltDraw() { boltShow(); const tq = floor(time * 12); for (const s of shots) { if (!s.wbolt) continue; const sg = sign(s.vx) || 1, x = round(s.x), y = round(s.y), S = BOLTS()[tq & 1]; if (sg > 0) spr(S, x - 9, y - 3, BOLTP); else sprM(S, x + 9, y - 3, BOLTP);
     for (let i = 0; i < 3; i++) { const z = i < 2 ? 2 : 1; R(x - sg * (12 + i * 5 + ((tq + i) & 1)) - (sg > 0 ? z - 1 : 0), y + [-2, 1, -1][i] + (((tq >> 1) + i) & 1), z, z, i ? '#5a1470' : '#e02a6a'); } } }
 function updHero(dt) {
-  const h = H0; if (h.hsT > 0) { h.hsT = max(0, h.hsT - dt); boltShow(); return; } /* game.js's per-actor hit stop: his pose is held */ const mv = mvOf(h); boltShow();
+  const h = H0; if (h.hsT > 0) { h.hsT = max(0, h.hsT - dt); boltShow(); return; } /* game.js's per-actor hit stop: his pose is held */ const mv = mvOf(h); boltShow(); edUpd(h, dt);
   // render-only latches for the skill states that game.js drives (which facing a whirl started in, did a dive just land)
   if (h.st === 'skill' && h.psk !== h.skill) h.sf = h.face;
   if (h.psk === 'fall' && h.st === 'idle' && h.onG) h.slam = 0.42;
@@ -592,6 +592,7 @@ function drawHero0() {
       if (pal) { { const l = abs(sin(h.ph - 1.25)); ang = -2.5 + cos(h.ph - 1.4) * 0.12 - l * 0.09; hx = 5 - s * 2; hy = -22 + l * 3.4; ox = 9 + s * 2; oy = -25 + abs(sin(h.ph - 0.4)) * 1.8; } } else { { const l = abs(sin(h.ph - 1.25)); ang = -2.25 + cos(h.ph - 1.4) * 0.11 + l * 0.1; hx = 6 - s * 2; hy = -23 + l * 3.4; ox = 3 + s * 6; oy = -20 - abs(s) * 2; } } }
     else { const ws = sin(time * 0.8), fid = max(0, sin(time * 0.7 + h.id * 2) - 0.9) * 10; chy = br > 0.25 ? -1 : 0; hpx = ws * 0.9; lean = -ws * 0.6; hy += br > 0.6 ? -1 : 0; f2l = max(0, sin(time * 0.8 + 1) - 0.92) * 12; hdx = sin(time * 0.37 + h.id) > 0.93 ? -1 : 0;
       ang -= 0.22 * fid; hy -= 2 * fid; hx -= fid; if (pal) { const sh = min(1, max(0, sin(time * 0.45 + 1.3) - 0.8) * 8), gl = sin(time * 0.31) > 0.9 ? 1 : 0; ox = 8 + ws * 0.6 + round(sh * 2); oy = -25 + (br > 0.4 ? -1 : 0) - round(sh * 3); f2x += sh * 2; lean += sh; hdx = gl ? 1 : hdx; hdy = gl; ang += 0.06 * sin(time * 1.1); /* he resets the tower shield, glances down the road, lets the hammer's weight roll */ } else oy = -19 + (br > 0.5 ? -1 : 0);
+      if (pal && h.edOn) { ox = 12; oy = -9; by += 4; lean += 2; f2x += 3; f1x -= 2; hdy = 1; hdx = 1; rate = 40; } /* Edsvärn: the tower shield planted on the ground, he braces behind it */
       if (pal && h.catch > 0) { const e = ease(clamp(h.catch / 0.22, 0, 1)); hx += (9 - hx) * e; hy += (-31 - hy) * e; ang -= 2.6 * e * e; lean -= 2.5 * e; hdx = 1; rate = 50; }
       if (!pal && h.slam > 0) { const k = ease(clamp(h.slam / 0.2, 0, 1)); rate = 34; by += 8 * k; lean += 6 * k; f1x += (-9 - f1x) * k; f2x += (10 - f2x) * k; f2l *= 1 - k; hdx = 1; hdy = 2 * k; tw = k; ang += 3.95 * k; hx += (lean + 6 - hx) * k; hy += (-24 + by * 0.6 - hy) * k; bury = k > 0.5; two = k > 0.3; pose = 1; } }
     lean += fwd * (st === 'run' ? 0.6 : 2); if (fwd < -0.2) { const k = min(1, -fwd * 1.6); lean -= 4 * k; by += 2 * k; f2x = 8 * k + f2x * (1 - k); f2l *= 1 - k; f1x = -3 * k + f1x * (1 - k); f1l *= 1 - k; hdx = -1; } // skid on turn
@@ -925,7 +926,34 @@ function uxGey(q, a, u, pass) { if (!pass) return; const C = UXD, tq = floor(tim
 // the hero drawn again, unlit by the scene's dimming, between what burns behind him and what cuts in front
 function uxHero(h) { const m = g.getTransform ? g.getTransform() : null; if (!m || h.st === 'dead') return; const e = heroBody(h); g.save(); g.setTransform(1, 0, 0, 1, 0, m.f); g.drawImage(e.c, e.x, e.y); g.restore(); }
 const UXB = { aur: uxAur, cut: uxCut }, UXF = { sl: uxSlash, pil: uxPillar, sky: uxSky, ring: uxRing, ham: uxHam, aur: uxAur, cut: uxCut, gey: uxGey, lit: uxLit };
-function heroFx() { for (const h of heroes) { const U = h.ux; if (!U || !U.length) continue; for (let i = U.length - 1; i >= 0; i--) { const a = time - U[i].t; if (!(a >= 0 && a < U[i].d)) U.splice(i, 1); } let re = h.st === 'burst' && h.t > 0.42 && h.t < ULT[h.id ? 1 : 0].end - 0.3; for (const q of U) { const a = time - q.t, f = UXB[q.k]; if (f) { f(q, a, 1 - a / q.d, 0, h); re = re || q.k !== 'cut' || q.sq < 1; } } if (re) uxHero(h);
+// --- Edsvärn (paladin) and Askbrand (warrior): plain numbers on heroes (edH, edOn, edT, edN, edCd, edArm, brW, brI) and on creatures (br: [[angle, time]], brI) ---
+function edKeys(h) { const sl = h.slot ?? heroes.indexOf(h), d = h.km && h.km.drop; return d ? (Array.isArray(d) ? d : [d]) : sl === 1 ? ['ArrowDown'] : twoP ? ['KeyS'] : ['KeyS', 'ArrowDown']; }
+function edUpd(h, dt) { for (const e of ens) if (e.br && e.br.length && time - e.br[0][1] > 8) e.br.shift();
+  if (!h.id) { if (!(h.wrath > 0)) h.brW = 0; return; } if (h.edCd > 0) h.edCd -= dt;
+  if (h.edArm > 0) { h.edArm -= dt; if (h.st === 'heavy') { if (h.rel == null) { if (h.t < 1.15) h.t = 1.15; } else h.edArm = 0; } }
+  let dn = false; for (const c of edKeys(h)) if (keys[c]) dn = true;
+  const near = typeof ST !== 'undefined' && ST && ST.rd && ST.rd.near; /* a found text is in reach: the down key reads it, the shield stays up */
+  if (dn && !near && h.st === 'idle' && h.onG && !(h.edCd > 0) && state === 'play') { h.edH = (h.edH || 0) + dt; if (h.edH >= 0.12) { if (!h.edOn) { h.edOn = 1; h.edT = 0; h.edN = 0; sfx.clang(); dust(h.x + h.face * 12, 4); } else h.edT += dt; h.vx = 0; } } else { h.edH = 0; h.edOn = 0; } }
+const hurtHero0 = hurtHero;
+hurtHero = function (d, dir) { const h = H0; if (!h || h.inv > 0 || h.st === 'dead') return hurtHero0(d, dir);
+  let p = null; for (const q of heroes) if (q.id && q.edOn && q.st !== 'dead' && q.face === -dir && (q === h || (h.x - q.x) * q.face < 0 && abs(h.x - q.x) < 70 && abs(h.y - q.y) < 40)) { p = q; break; }
+  if (!p) return hurtHero0(d, dir);
+  const perfect = p.edT < 0.14, sx = p.x + p.face * 14, sy = p.y - 16;
+  h.inv = max(h.inv, 0.3); p.blk = 0.3; p.rage = min(100, p.rage + 4); p.edN = (p.edN || 0) + 1; sfx.clang(); sparksDir(sx, sy, p.face, perfect ? 16 : 8, '#ffe9a8'); shockRing(sx, sy, perfect ? 34 : 20, 3, 0.3, 1); hs = max(hs, perfect ? 0.1 : 0.05); shake = max(shake, perfect ? 5 : 3); dmgNum(p.x, p.y - 44, perfect ? 'EDSVÄRN' : 'BLOCKERAD', '#ffe08a', 1);
+  if (perfect) { p.edArm = 4; sfx.holy(); let b = null, bd = 90; for (const e of ens) { const dx = (e.x - p.x) * p.face, D = EDEF[e.type]; if (!e.dead && e.st !== 'spawn' && dx > 0 && dx < bd && e.type !== 'brute' && !e.boss && !(D && D.boss)) { b = e; bd = dx; } } if (b) { b.st = 'hurt'; b.t = 0; b.vx = p.face * 90; } }
+  if (p.edN >= 3) { p.edOn = 0; p.edH = 0; p.edCd = 1.2; p.vx = -p.face * 60; } };
+const damage0 = damage;
+damage = function (e, d, dir, heavy) { const h = H0; if (!h || h.id || !e || e.dead || e.inv > 0 || h.brI) return damage0(e, d, dir, heavy);
+  const lay = heavy || h.st === 'heavy' || h.st === 'atk' && h.combo >= 3, ign = h.st === 'heavy' && (h.cl || 0) >= 1, wf = h.wrath > 0 && !h.brW;
+  damage0(e, d, dir, heavy); if (wf) h.brW = 1;
+  const burn = x => { const n = x.br ? x.br.length : 0; if (!n || x.dead) return; x.br = []; x.brI = time; h.brI = 1; try { damage(x, d * 0.3 * n, dir, false); } /* through the other files' wrappers; h.brI makes this one pass it on */ finally { h.brI = 0; } };
+  if (wf) { for (const x of ens.slice()) burn(x); } else if (ign) burn(e); else if (lay && !e.dead) { const B = e.br || (e.br = []); if (B.length < 3) B.push([e.cutA || 0, time]); } };
+function brDraw() { const tq = floor(time * 10);
+  for (const h of heroes) if (h.id && h.edArm > 0 && h.st !== 'dead') { const x = round(h.x), y = round(h.y) - 60 - (tq & 2 ? 1 : 0); R(x - 1, y - 1, 3, 9, '#3a2606'); R(x - 3, y + 1, 7, 3, '#3a2606'); R(x, y, 1, 7, '#ffd870'); R(x - 2, y + 2, 5, 1, '#fff6d0'); }
+  for (const e of ens) { if (e.dead) continue; const cx = round(e.x), cy = round(e.y - (e.h || 30) * 0.55);
+    if (e.br) for (let i = 0; i < e.br.length; i++) { const a = e.br[i][0], c = cos(a), s = sin(a), L = 7, oy = (i - 1) * 4; for (let k = -L; k <= L; k++) { const x = cx + round(c * k), y = cy + oy + round(s * k); R(x, y, 2, 2, abs(k) > L - 2 ? '#5a1470' : '#e02a6a'); if (abs(k) < 3) R(x, y, 1, 1, '#ffb0d0'); } const fk = (tq + i * 3) % 4; R(cx + round(c * (fk * 3 - 5)), cy + oy + round(s * (fk * 3 - 5)) - 2 - (fk & 1), 1, 2, '#e02a6a'); }
+    if (e.brI != null) { const a = time - e.brI; if (a >= 0 && a < 0.36) { const st = floor(a / 0.06); for (let j = -2; j <= 2; j++) { const hgt = max(2, 22 - abs(j) * 5 - st * 3 + ((j + st) & 1) * 3), x = cx + j * 5; R(x - 2, cy + 6 - hgt, 5, hgt, '#16041f'); R(x - 1, cy + 7 - hgt, 3, hgt - 1, '#5a1470'); if (hgt > 6) R(x, cy + 10 - hgt, 2, hgt - 5, '#e02a6a'); if (hgt > 12) R(x, cy + 14 - hgt, 1, hgt - 10, '#ffb0d0'); } } } } }
+function heroFx() { brDraw(); for (const h of heroes) { const U = h.ux; if (!U || !U.length) continue; for (let i = U.length - 1; i >= 0; i--) { const a = time - U[i].t; if (!(a >= 0 && a < U[i].d)) U.splice(i, 1); } let re = h.st === 'burst' && h.t > 0.42 && h.t < ULT[h.id ? 1 : 0].end - 0.3; for (const q of U) { const a = time - q.t, f = UXB[q.k]; if (f) { f(q, a, 1 - a / q.d, 0, h); re = re || q.k !== 'cut' || q.sq < 1; } } if (re) uxHero(h);
     for (const q of U) { const a = time - q.t, f = UXF[q.k]; if (f) f(q, a, 1 - a / q.d, 1, h); } } }
 { const d0 = drawArcs; drawArcs = function () { g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; try { boltDraw(); heroFx(); } finally { g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; } return d0.apply(this, arguments); }; }
 

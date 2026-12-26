@@ -704,7 +704,13 @@ for (const m of MONSTERS) if (MON.role[m.key]) m.job = MON.role[m.key].job;
    ===================================================================================================================== */
 function monOnScr(x) { return x > camX + 8 && x < camX + W - 8; }
 function monWet(x) { try { const X = typeof WX !== 'undefined' ? WX : null; return X && X.k === 'flood' && typeof wFloodAt === 'function' ? wFloodAt(X, x) || 0 : 0; } catch (_) { return 0; } }
-function monBudget() { const t = MON.enc.on ? MON.enc.tok : [1, 1]; return twoP && alive().length > 1 ? [min(2, t[0] + 1), t[1]] : t; }
+/* QA B1: from the plague town on two melee attackers may work at once, from the cathedral on two ranged ones as well; two players add one more melee turn */
+function monBudget() { const E = MON.enc; let t = E.on ? E.tok : [1, 1]; if (E.on && E.a >= 1) t = [max(t[0], 2), max(t[1], E.a >= 3 ? 2 : 1)]; return twoP && alive().length > 1 ? [t[0] + 1, t[1]] : t; }
+/* health by act in the planned arenas (x1.8 instead of x1.5 for two players), and the old engine boss of the fortress and the cathedral */
+MON.hpA = [1, 1.3, 1.7, 2.1, 2.5]; MON.hpB = { fortress: 320, cathedral: 380 };
+function monHp(e) { try { const D = EDEF[e.type]; if (!D || e.giant || e.part) return;
+    if (e.type === 'boss') { const b = MON.hpB[ACTS[act] && ACTS[act].key]; if (b && e.max === D.hp * (twoP ? 1.5 : 1)) e.hp = e.max = b * (twoP ? 1.5 : 1); return; }
+    if (lock && MON.role[e.type] && encPlan(act, zoneI)) e.hp = e.max = D.hp * (MON.hpA[act] || 1) * (twoP ? 1.8 : 1); } catch (x) { monErr(x); } }
 function monAsk(e, h, cls, cost) {
   const D = MON.dir; cost = cost || 1; if (!h || h.st === 'dead' || dlgQ.length || !monOnScr(e.x)) return false;
   const hi = max(0, heroes.indexOf(h)); if (time - D.hit[hi] < (h.hp < (h.mhp || 100) * 0.34 ? 1.5 : 1) || time - D.last < (twoP ? 0.3 : 0.45)) return false;
@@ -925,6 +931,9 @@ const ENC = {
    They are called on every machine that runs the kill or the clear itself (the host, and a guest that simulates it too), so
    anything that must happen once (a drop) should be decided by the host only. The same facts as plain data, for polling:
    MON.enc.cl = [act, zone, time] of the last arena won, MON.enc.el = [kind, x, y, time, affix] of the last elite that died. */
+/* QA B1: one or two more bodies per wave, late and from the other side (kinds the player already knows). Appended to each wave's g. */
+const ENC_ADD = {'moor':[[[['husk',1,'W',5,170]],[['husk',1,'E',3.5,200]],[['husk',1,'W',4,180]]],[[['husk',1,'E',3.5,210]],[['husk',2,'W',3.5,170,34]],[['husk',1,'W',4.5,210],['husk',1,'E',5,215]]]],'plague':[[[['husk',1,'W',3,205],['hund',1,'E',4,190]],[['husk',1,'W',3.5,170],['husk',1,'E',5,200]]],[[['hund',1,'E',3,190],['husk',1,'E',4.5,215]],[['husk',1,'W',5.5,200],['husk',1,'E',6,210]]],[[['husk',1,'E',3,180],['husk',1,'W',4,200]],[['hund',1,'E',5,205],['husk',1,'W',5.5,215]]]],'fortress':[[[['husk',1,'W',4,180],['husk',1,'W',6,205]],[['husk',1,'W',3.5,180],['lancer',1,'W',6,200]],[['husk',1,'E',3.5,190],['husk',1,'W',5,215]]],[[['husk',2,'E',3,170,34],['lancer',1,'W',5,200]],[['lancer',1,'W',3.5,200],['husk',1,'W',5,220]],[['husk',1,'E',4,200],['husk',1,'W',5.5,220]]]],'cathedral':[[[['husk',1,'W',3,170],['husk',1,'E',4.5,190]],[['lancer',1,'W',3.5,205],['husk',1,'W',5,220]]],[[['husk',1,'W',4,180],['husk',1,'W',6,205]],[['husk',1,'W',3,170],['husk',1,'E',4.5,215]]],[[['lancer',1,'W',4,200],['husk',1,'W',5.5,220]],[['lancer',1,'E',5,215],['husk',1,'W',5.5,200]]]],'crypt':[[[['husk',1,'W',3.5,200],['husk',1,'E',4.5,215]],[['hund',1,'E',4,190],['husk',1,'W',5,205]],[['lancer',1,'W',4.5,200],['husk',1,'E',5.5,200]],[['husk',1,'E',5.5,205],['lancer',1,'W',6.5,215]]]]};
+for (const k in ENC_ADD) ENC_ADD[k].forEach((z, zi) => z.forEach((g, wi) => { const wv = ENC[k] && ENC[k][zi] && ENC[k][zi].waves[wi]; if (wv) wv.g = wv.g.concat(g); }));
 const ENC_HOOK = { clear: [], elite: [], kill: [] };
 function encEmit(k, a, b) { for (const f of ENC_HOOK[k]) { try { f(a, b); } catch (x) { monErr(x); } } }
 function encPlan(a, zi) { try { const A = ACTS[a], P = A && ENC[A.key], z = A && A.zones[zi]; return P && z && !z.boss && !z.climb && P[zi] || null; } catch (_) { return null; } }
@@ -954,6 +963,9 @@ function monEncTick(dt) { const E = MON.enc; if (!E.on) return;
   /* reinforcements do not keep an empty floor waiting: when the last one standing falls, the next group begins its tell at once */
   let live = 0, mx = -1e9; for (const e of ens) { if (e.dead) continue; if (e.st === 'spawn' && e.t < -1.2) mx = max(mx, e.t); else live++; }
   if (!live && mx > -1e9 && E.t > E.r0 + 0.4) { const sh = -1.2 - mx; for (const e of ens) if (!e.dead && e.st === 'spawn' && e.t < -1.2) e.t += sh; }
+  /* QA B1: the next wave does not wait for an empty floor: it begins its tell when ONE of this wave is left (the host decides; a guest is told) */
+  if (!(typeof NET !== 'undefined' && NET && NET.role === 'guest') && !dlgQ.length && waveI === E.w && E.t > E.r0 + 1.5) { const P = encPlan(act, zoneI); let n = 0; for (const e of ens) if (!e.dead) n++;
+    if (P && n === 1 && waveI + 1 < P.waves.length) { waveI++; if (!encWave()) waveI--; } }
 }
 /* a zone is won: a breath, a little life back, one line. E.cl is left for whoever wants to hang a story beat on it */
 function encClear(a, zi) { const P = encPlan(a, zi), E = MON.enc; E.cl = [a, zi, round(time * 10) / 10]; if (!P) return;
@@ -964,7 +976,7 @@ function encClear(a, zi) { const P = encPlan(a, zi), E = MON.enc; E.cl = [a, zi,
 
 /* ---------- hooks ---------- */
 if (typeof spawn === 'function') { const s0 = spawn; spawn = function (type, x) { const e = s0.apply(this, arguments);
-    try { const M = e && MON.def[e.type], R = e && MON.role[e.type];
+    try { const M = e && MON.def[e.type], R = e && MON.role[e.type]; if (e) monHp(e);
       if (R) { /* nothing an enemy decides is left to Math.random: its own seed comes from where and when it was made */
         e.rs = (((act | 0) + 1) * 7919 + ((zoneI | 0) + 1) * 613 + ((waveI | 0) + 1) * 97 + ens.length * 31 + round(x)) | 0; monR(e, 0, 1);
         e.ph = monR(e, 0, 6); e.cd = 0.6 + (ens.length % 3) * 0.45; e.cd0 = e.cd; e.sp = monR(e, 1.5, 3.5); e.rt = 1e9; e.an = 0; e.tk = ''; e.tc = 1; e.tg = 0; e.rk = 0; e.rd = R.hold; e.ps = 'spawn'; e.tl = 0; e.wo = 0; e.go = 0; e.fl1 = 0; }

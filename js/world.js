@@ -713,8 +713,12 @@ function wDrawProp0(p, cx) { const X = round(p.x - cx) + (p.sh > 0 ? round(rnd(-
   if (p.hp < p.max) for (let i = 0; i < (p.max - p.hp) * 3; i++) { const dx = round((hash(i, p.x) - 0.5) * p.w * 1.3), dy = round(GY - 6 - hash(p.x, i) * (p.h - 10)); R(X + dx, dy, 1, 2 + (i % 3), WCT[MSTONE]); R(X + dx + 1, dy + 1, 1, 1, WCT[MSTONE + 5]); } }
 
 /* ---------- the living world ---------- */
-function gspr(rgb) { let s = GSPR[rgb]; if (!s) { s = GSPR[rgb] = mk(64, 64); const x = s.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.35, `rgba(${rgb},0.38)`); gr.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); } return s; }
-function wglow(x, y, r, rgb, a) { if (a <= 0.01) return; g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, a); g.drawImage(gspr(rgb), round(x - r), round(y - r), r * 2, r * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+/* a halo round a small flame (round 24): three flat steps with an ordered-dither band between them, baked at its real size per colour and
+   radius, never a gradient and never stretched; fx.js lights the wall, this is only the glare round the wick */
+function gspr(rgb, R) { const key = rgb + ':' + R; let s = GSPR[key]; if (!s) { s = GSPR[key] = mk(R * 2, R * 2); const x = s.getContext('2d'), im = x.createImageData(R * 2, R * 2), d = im.data, c = rgb.split(',').map(Number), B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], st = [[0.3, 110], [0.62, 52], [1, 22]];
+    for (let py = 0; py < R * 2; py++) for (let px = 0; px < R * 2; px++) { const u = hypot(px - R + 0.5, py - R + 0.5) / R; let a = 0; for (let k = 0; k < 3; k++) { if (u < st[k][0]) { const nx = k < 2 ? st[k + 1][1] : 0; a = (st[k][0] - u) * R < 2 && B4[(px & 3) + (py & 3) * 4] < 8 ? nx : st[k][1]; break; } } if (!a) continue; const q = (py * R * 2 + px) * 4; d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = a; }
+    x.putImageData(im, 0, 0); } return s; }
+function wglow(x, y, r, rgb, a) { if (a <= 0.01) return; const R = max(4, round(r * 0.31) * 2); g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, a * 1.3); g.drawImage(gspr(rgb, R), round(x) - R, round(y) - R); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 const GOLD = '255,200,90';
 /* a hanging sprite drawn sheared about its top, one whole pixel at a time, so it sways without blurring */
 function w_sway(s, X, Y, sa) { const h = s.height, w = s.width; if (abs(sa) * h < 0.5) { g.drawImage(s, X, Y); return; } let y0 = 0; while (y0 < h) { const o = round(sa * y0); let y1 = y0 + 1; while (y1 < h && round(sa * y1) === o) y1++; g.drawImage(s, 0, y0, w, y1 - y0, X + o, Y + y0, w, y1 - y0); y0 = y1; } }
@@ -1598,7 +1602,25 @@ function wCathFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'cathe
   /* embers and ash carried from the tower: few at the west door, a steady stream by the end */
   const n = round(70 * near); for (let k = 0; k < n; k++) { const f = A.em[k], x = round(((W + 40 - (time * (30 + f.v * 50) + f.s * (W + 40) + cx * 1.2)) % (W + 40) + W + 40) % (W + 40)) - 20, y = round(GY + 20 - ((time * (22 + f.v * 30) + f.y * 240) % 240) + sin(time * 2 + f.p) * 5), hot = k % 3; if (hot) { R(x, y, f.v > 0.7 ? 2 : 1, f.v > 0.7 ? 2 : 1, sin(time * 9 + f.p) > 0 ? '#ffb040' : '#ff5a1e'); if (f.v > 0.7) R(x + 2, y + 1, 2, 1, '#8a120c'); } else R(x, y, 2, 1, '#5a4a4a'); } }
 /* ---------- the crypt under the bell ---------- */
-function wCryptInit(A) { const F = WF; A.wn = T.wins.slice();
+/* the grave he dug for the city (round 23): behind the last arena the ossuary wall is broken open on a pit, coffins stacked in three
+   receding tiers, and the bell rope comes down into it through a shaft of pale light, the only light here that is not blue */
+function wCryptPit() { const PX = 990, w = 212, hh = GY + VY, x0 = PX - (w >> 1), S = WPB(w, hh), cof = (x, y, cw, ch, m, t, cr) => { S.r(x, y, cw, ch, m + t); S.r(x, y, cw, 1, m + t + 1); S.r(x, y + ch - 1, cw, 1, m + max(0, t - 1)); S.r(x, y, 1, ch, m + t + 1); if (cr) { S.r(x + (cw >> 1), y + 2, 1, ch - 4, m + t + 2); S.r(x + (cw >> 1) - 2, y + 3, 5, 1, m + t + 2); } };
+  const edge = (y, sd) => 6 + round(4 * sin(y * 0.11 + sd) + 3 * sin(y * 0.37 + sd * 2) + 2 * (hash(y >> 3, sd + 1500) - 0.5) * 4);
+  S.f(0, 0, w, hh, (x, y) => { const l = edge(y, 1), r = w - 1 - edge(y, 4); if (x < l - 3 || x > r + 3) return -1; if (x < l || x > r) return MSTONE + ((y + (x < l ? 0 : 5)) % 9 === 0 ? 1 : x < l ? 2 : 4); if (x === l || x === r) return MSTONE + 1; return MDRK; });
+  /* far, middle and near tiers: each a ledge with coffins end-on, larger and darker toward the eye */
+  for (const [ty, ins, cw, ch, m, t, rows] of [[170, 50, 9, 5, MWALL, 3, 4], [214, 30, 13, 7, MWALL, 2, 4], [258, 12, 19, 10, MSTONE, 2, 3]]) { const a = ins, b = w - ins; S.r(a, ty, b - a, 2, m + t + 1); S.r(a, ty, b - a, 1, m + t + 2);
+    for (let r = 0; r < rows; r++) for (let x = a + 2 + (r % 2) * (cw >> 1), k = 0; x + cw < b - 1; x += cw + 2, k++) { if (hash(k + r * 31, ty) < (r > 1 ? 0.5 : r ? 0.22 : 0.08)) continue; const y = ty - (r + 1) * (ch + 1); if (S.g(x, y) !== MDRK || S.g(x + cw, y) !== MDRK) continue; cof(x, y, cw, ch, m, max(1, t - (r === rows - 1 ? 0 : 1)), ch > 6 && hash(k, r + ty) < 0.5); }
+    for (let x = a; x < b; x += 3) if (hash(x, ty + 3) < 0.3 && S.g(x, ty + 3) === MDRK) S.p(x, ty + 2, m + 1); }
+  S.f(0, 268, w, hh, (x, y) => S.g(x, y) === MDRK ? MDRK + 1 : -1);
+  /* the shaft of light: two hard steps, lifting whatever lies in it; and the rope with its loop */
+  S.f(86, 0, 126, 262, (x, y) => { const a = abs(x - 106), c = S.g(x, y), wd = 13 + (y > 200 ? (y - 200) >> 4 : 0); if (a > wd + 5 || c < 0) return -1; const inn = a <= wd - 4 || (a <= wd && ((x + y) & 1)); if (a > wd && !((x + y) & 1 && a <= wd + 3 && (y & 2))) return -1;
+    if (c === MDRK || c === MDRK + 1) return inn ? MBONE + 2 : MBONE + 1; return c % WNT < WNT - 2 && inn ? c + 2 : c % WNT < WNT - 1 ? c + 1 : c; });
+  for (let y = 0; y < 222; y++) { S.p(106, y, MBONE + (y % 4 < 2 ? 5 : 3)); S.p(107, y, MRAG + (y % 4 < 2 ? 2 : 4)); S.p(105, y, MDRK); S.p(108, y, MDRK); } for (let a = 0; a < 6.3; a += 0.2) { S.p(106.5 + cos(a) * 4, 228 + sin(a) * 6, MBONE + (cos(a) < 0 ? 5 : 3)); S.p(106.5 + cos(a) * 5, 228 + sin(a) * 7, MDRK); } S.r(105, 220, 4, 3, MBONE + 4);
+  for (let k = 0; k < 14; k++) S.p(96 + (hash(k, 1510) * 22 | 0), 20 + (hash(k, 1511) * 230 | 0), MBONE + 4);
+  const x2 = hall.getContext('2d'); x2.save(); x2.setTransform(1, 0, 0, 1, 0, 0); x2.drawImage(S.cv(), x0, 0); x2.restore();
+  for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) if (WF[k]) WF[k] = WF[k].filter(o => abs(o.x - PX) > (w >> 1) + 4); if (WF.crows) WF.crows = WF.crows.filter(c => abs(c.hx - PX) > (w >> 1) + 4);
+  ACC.push([PX, 70, 34, 0.9], [PX, GY - 30, 30, 0.7]); }
+function wCryptInit(A) { const F = WF; wCryptPit(); A.wn = T.wins.slice();
   /* the arches glow by themselves: each gets a light of its own in the light map, which the draw code makes breathe */
   A.al = A.wn.map(wx => { const a = [wx, 112, 36, 0.7]; ACC.push(a); return a; });
   /* roots that have come down through the vault, three shapes, and iron chains with a hook */

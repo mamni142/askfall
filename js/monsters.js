@@ -616,39 +616,60 @@ MON.fxDef.cloud = {
 
 /* ================= STENGAST: a waterspout imp that wakes when something warm walks under it =================
    it circles out of reach, stoops in a long arc through the hero and out the other side, and after two stoops it must land and turn back to stone for a breath */
+/* STENGAST, painted (install 17). Cold cathedral stone abcde against the red nave, wing skin in bruised violet mno,
+   one ember of an eye. Perched and asleep he goes one flat, lighter, mossy grey: a statue. */
+const GAR_P = { a: '#161824', b: '#343a50', c: '#646e86', d: '#a2aebc', e: '#dfe8e6', m: '#221a30', n: '#43334f', o: '#6c5676', K: '#07050a' }, GAR_S = { a: '#3a3c40', b: '#5c5e60', c: '#86888a', d: '#aeb0ae', e: '#d2d4cc', m: '#3a3c40', n: '#5c5e60', o: '#86888a', K: '#1c1c20' }, GAR_G = ['abcde', 'mno'];
+const GAR_HR = [
+  '.cddcb....',
+  'cdedccb...',
+  'cddccbbcb.',
+  'cdccbbcdcb',
+  '.ccbbbbccb',
+  '..bbaabba.',
+  '...aa.....'], GAR_HEAD = { p: GAR_P, g: GAR_G, a: [3, 3], r: GAR_HR }, GAR_HEAD_S = { p: GAR_S, g: GAR_G, a: [3, 3], r: GAR_HR };
 function monGarg(e, q) {
-  const P = MON.pal, { ol, tt, m0, m1, m2, k0 } = P, { st, a, wl, wu, su, hu, raw } = q, M = MON.def.garg;
+  const { st, a, wl, wu, su, raw, lx } = q, hk = q.hk || 0, M = MON.def.garg;
   const wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', perch = a === 'sitta' && rec, down = perch ? ease(clamp(q.t / 0.4, 0, 1)) : 0, wake = perch && q.t > M.atk.sitta.rec / monFast(e) - 0.4, stone = perch && down >= 1 && !wake;
-  const [t0, t1, t2, t3] = stone ? [P.t1, P.t2, P.t3, P.t4] : [P.t0, P.t1, P.t2, P.t3], ember = stone ? P.t1 : '#ff8a2a';
+  const P = stone ? GAR_S : GAR_P, ember = stone ? P.b : wind && wu > 0.6 ? '#ffe6ae' : '#ff8a2a', tt = stone ? P.d : '#e8e0c8';
   const f = sin(time * (rec && !perch ? 8 : 11) + e.ph), jit = wake ? round(sin(time * 60)) : 0;
-  let hip = [-3, -8], sh = [2, -17], hd = [6, -21], wa = -2.4 + f * 0.9, fold = 0, F1 = [-1, 0], F2 = [-4, -1], A1 = [7, -11], tl = -2.9, jaw = 0;
-  if (perch) { hip = [-2 + jit, -6]; sh = [2 + jit, -14 + round(2 * (1 - down))]; hd = [5 + jit, -17 + round(2 * (1 - down)) + 1]; fold = down; wa = -2.0; F1 = [3, 0]; F2 = [0, 0]; A1 = [5, -1]; tl = 0.25; }
-  else if (wind) { const k = ease(min(1, wl * 2.2)); sh = [1 - round(k), -18 - round(2 * k)]; hd = [5 - round(k), -23 - round(2 * k)]; wa = -1.75 + sin(time * 34) * 0.05 * wu; A1 = [8, -16 - round(3 * k)]; tl = -2.2; jaw = 1 + round(wu * 2); F1 = [1, -2]; F2 = [-2, -3]; }
-  else if (strike) { hip = [-6, -9]; sh = [3, -10]; hd = [8, -9]; wa = -3.05; fold = 0.45; A1 = [12, -4]; F1 = [-12, -6]; F2 = [-13, -9]; tl = -3.2; jaw = 3; }
-  else if (hu > 0) { wa = -2.0 + sin(time * 30) * 0.3; fold = 0.5 * hu; hd = [5 - round(2 * hu), -22]; A1 = [6, -15]; jaw = 2; }
-  const wing = (ox, oy, colM, colB, far) => { const S = [sh[0] - 2 + ox, sh[1] + 1 + oy], sp = 1 - fold * 0.75, L = 1 - fold * 0.35, w = far ? wa - 0.12 : wa, W2 = [S[0] + cos(w) * 9 * L, S[1] + sin(w) * 9 * L], d = [0.25 * sp + fold * 1.9, 1.1 * sp + fold * 2.1, 1.9 * sp + fold * 2.3], Ln = [12, 13, 10];
-    const T = d.map((dd, i) => [W2[0] + cos(w - dd) * Ln[i] * L, W2[1] + sin(w - dd) * Ln[i] * L]), mid = (p, r) => [(p[0] + r[0]) / 2 * 0.75 + W2[0] * 0.25, (p[1] + r[1]) / 2 * 0.75 + W2[1] * 0.25], B = [hip[0] + ox, hip[1] - 3 + oy];
-    const Pg = [S, W2, T[0], mid(T[0], T[1]), T[1], mid(T[1], T[2]), T[2], mid(T[2], B), B]; monPoly(Pg, ol, 1); monPoly(Pg, colM, 0);
-    for (let i = 0; i < 3; i++) monLn(W2[0], W2[1], T[i][0], T[i][1], colB, 1); monLn(S[0], S[1], W2[0], W2[1], t2, 2); R(W2[0] - 1, W2[1] - 2, 2, 2, t3); };
-  if (strike && !WH && !raw) for (let i = 0; i < 4; i++) R(-24 - i * 3, -16 + i * 4, 12 - i * 2, 1, i & 1 ? 'rgba(255,150,60,0.3)' : 'rgba(200,205,220,0.28)');
-  wing(-3, 1, m0, m1, 1);
+  let hip = [-3, -8], sh = [2, -17], hd = [6, -21], wa = -2.4 + f * 0.9, fold = 0, F1 = [-1, 0], F2 = [-4, -1], A1 = [7, -11], A2 = [5, -9], tl = -2.9, jaw = 0;
+  if (perch) { hip = [-2 + jit, -6]; sh = [2 + jit, -14 + round(2 * (1 - down))]; hd = [5 + jit, -17 + round(2 * (1 - down)) + 1]; fold = down; wa = -2.0; F1 = [3, 0]; F2 = [0, 0]; A1 = [5, -1]; A2 = [3, -1]; tl = 0.25; }
+  else if (wind) { const k = ease(min(1, wl * 2.2)); sh = [1 - round(k), -18 - round(2 * k)]; hd = [5 - round(2 * k), -23 - round(3 * k)]; wa = -1.75 + 0.25 * k + (wl > 0.45 ? sin(time * 34) * 0.05 : 0); A1 = [9, -16 - round(4 * k)]; A2 = [6, -15 - round(4 * k)]; tl = -2.2; jaw = 1 + round(wu * 2); F1 = [2, -3]; F2 = [-1, -4]; }   // rears up in the air: wings thrown high, claws spread, jaw dropping
+  else if (strike) { hip = [-6, -9]; sh = [3, -10]; hd = [8, -9]; wa = -3.05; fold = 0.45; A1 = [13, -4]; A2 = [11, -2]; F1 = [-12, -6]; F2 = [-13, -9]; tl = -3.2; jaw = 3; }                                                                                    // the stoop: a wedge, claws first
+  else if (hk > 0 && q.hd > 0) { wa = -2.9; fold = 0.6 * hk; sh = [3, -15]; hd = [8, -17 + round(2 * hk)]; A1 = [8, -8]; A2 = [6, -7]; jaw = 2; tl = -2.4; F1 = [-3, -1]; }                                                                                         // struck from behind: pitched forward, wings clapped shut
+  else if (hk > 0) { wa = -1.5 + sin(time * 30) * 0.2; hd = [4 - round(2 * hk), -23]; sh = [1, -17]; A1 = [8, -17]; A2 = [6, -16]; jaw = 2; F1 = [2, -2]; F2 = [0, -3]; tl = -2.5; }                                                                             // thrown back: wings flung open, limbs loose
+  const wing = (ox, oy, far) => { const S = [sh[0] - 2 + ox, sh[1] + 1 + oy], sp = 1 - fold * 0.75, L = (1 - fold * 0.35) * 1.15, w = far ? wa - 0.12 : wa, W2 = [S[0] + cos(w) * 9 * L, S[1] + sin(w) * 9 * L], d = [0.25 * sp + fold * 1.9, 1.1 * sp + fold * 2.1, 1.9 * sp + fold * 2.3], Ln = [13, 14, 11];
+    const T = d.map((dd, i) => [W2[0] + cos(w - dd) * Ln[i] * L, W2[1] + sin(w - dd) * Ln[i] * L]), mid = (p, r, k) => [(p[0] + r[0]) / 2 * k + W2[0] * (1 - k), (p[1] + r[1]) / 2 * k + W2[1] * (1 - k)], B = [hip[0] + ox, hip[1] - 3 + oy];
+    const Pg = [S, W2, T[0], mid(T[0], T[1], 0.72), T[1], mid(T[1], T[2], 0.72), T[2], mid(T[2], B, 0.72), B]; monPoly(Pg, P.K, 1); monPoly(Pg, far ? P.m : P.n, 0);
+    if (!far) { monPoly([W2, T[0], mid(T[0], T[1], 0.72), T[1]], P.o, 0); monPoly([S, W2, T[2], mid(T[2], B, 0.5)], P.m, 0); monPoly([W2, T[1], mid(T[1], T[2], 0.72), T[2]], P.n, 0); }                 // the first panel takes the light, the root sinks into shadow
+    for (let i = 0; i < 3; i++) monLn(W2[0], W2[1], T[i][0], T[i][1], far ? P.b : P.c, 1); monLn(S[0], S[1], W2[0], W2[1], far ? P.b : P.c, 2); if (!far) { monLn(S[0], S[1] - 1, W2[0], W2[1] - 1, P.d, 1); for (let i = 0; i < 3; i++) R(T[i][0], T[i][1], 1, 1, P.e); }
+    R(W2[0] - 1, W2[1] - 3, 2, 3, far ? P.c : P.d); R(W2[0] - 1, W2[1] - 3, 1, 1, far ? P.c : P.e); };                                                                                                // the thumb claw
+  if (strike && !raw) for (let i = 0; i < 4; i++) R(-24 - i * 3, -16 + i * 4, 12 - i * 2, 1, i & 1 ? 'rgba(255,150,60,0.3)' : 'rgba(200,205,220,0.28)');
+  wing(-3, 1, 1);
   // tail with a spade tip
-  { let px = hip[0] - 1, py = hip[1] + 1; const tx = [], ty = []; for (let i = 0; i < 7; i++) { const an = tl + (perch ? i * 0.12 : sin(time * 5 + e.ph - i * 0.6) * 0.3 - i * 0.12); px += cos(an) * 2; py = min(-1, py + sin(an) * 2); tx.push(round(px)); ty.push(round(py)); }
-    for (let i = 0; i < 7; i++) R(tx[i] - 1, ty[i] - 1, 3, 3, ol); for (let i = 0; i < 7; i++) R(tx[i], ty[i], 1, 1, i & 1 ? t1 : t2); R(tx[6] - 2, ty[6] - 2, 4, 4, ol); R(tx[6] - 1, ty[6] - 1, 2, 2, t2); }
-  const limb = (ax, ay, T, l1, l2, dir, c1, c2, claw) => { const [jx, jy, fx, fy] = monIK(ax, ay, T[0], T[1], l1, l2, dir); monSeg(ax, ay, jx, jy, 2, c1); monSeg(jx, jy, fx, fy, 2, c1, c2); for (let i = 0; i < 3; i++) monLn(fx, fy, fx + i + (claw ? 1 : 0), fy + (claw ? 1 : 2) - (i & 1), tt, 1); };
-  limb(hip[0] - 1, hip[1], F2, 6, 6, -1, t0, 0, 0);
-  // torso: a barrel of weathered stone, cracked across the chest
-  monSeg(hip[0], hip[1] - 1, sh[0], sh[1] + 2, 6, t1, t3); R(hip[0] - 2, hip[1] - 2, 5, 3, t0); R(sh[0] - 1, sh[1] + 3, 1, 2, ember); R(sh[0], sh[1] + 5, 1, 2, ember); R(sh[0] + 1, sh[1] + 7, 1, 1, ember); if (stone) { R(hip[0], hip[1] - 4, 2, 1, '#3e5a3a'); R(sh[0] - 3, sh[1] + 2, 1, 2, '#3e5a3a'); }
-  limb(hip[0] + 1, hip[1], F1, 6, 6, -1, t1, t2, 0);
-  // head: horns swept back, a blunt muzzle, one ember of an eye
-  { const hx = hd[0], hy = hd[1]; monLn(hx - 2, hy - 3, hx - 6, hy - 6, ol, 3); monLn(hx - 1, hy - 2, hx - 5, hy - 5, t2, 1); R(hx - 6, hy - 6, 1, 1, t3);
-    R(hx - 3, hy - 3, 7, 7, ol); R(hx - 2, hy - 2, 5, 5, t1); R(hx - 2, hy - 2, 5, 1, t3); R(hx + 1, hy - 1, 2, 3, t2); R(hx + 3, hy - 1, 4, 4, ol); R(hx + 3, hy, 3, 2, t2); R(hx + 3, hy, 3, 1, t3);
-    if (jaw) { R(hx + 1, hy + 3, 5, jaw + 1, ol); R(hx + 2, hy + 3, 3, jaw, stone ? t1 : '#74101a'); } R(hx + 5, hy + 2, 1, 2, tt); R(hx + 3, hy + 2 + jaw, 1, 1, tt);
-    R(hx, hy - 2, 3, 1, t0); R(hx, hy - 1, 2, 2, k0); R(hx + 1, hy - 1, 1, 1, ember); R(hx - 3, hy, 2, 3, ol); R(hx - 3, hy, 1, 2, t2);
+  { let px = hip[0] - 1, py = hip[1] + 1; const tx = [], ty = []; for (let i = 0; i < 8; i++) { const an = tl + (perch ? i * 0.12 : sin(time * 5 + e.ph - i * 0.6) * 0.3 - i * 0.12); px += cos(an) * 2; py = min(-1, py + sin(an) * 2); tx.push(round(px)); ty.push(round(py)); }
+    for (let i = 0; i < 8; i++) R(tx[i] - 1, ty[i] - 1, 3, 3, P.K); for (let i = 0; i < 8; i++) { R(tx[i], ty[i], i < 3 ? 2 : 1, i < 3 ? 2 : 1, P.b); R(tx[i], ty[i], 1, 1, i & 1 ? P.c : P.d); } R(tx[7] - 2, ty[7] - 2, 5, 5, P.K); R(tx[7] - 1, ty[7] - 1, 3, 3, P.c); R(tx[7] - 1, ty[7] - 1, 2, 1, P.e); }
+  const limb = (ax, ay, T, l1, l2, dir, fr, claw) => { const [jx, jy, fx, fy] = monIK(ax, ay, T[0], T[1], l1, l2, dir), D = P.a, Mi = fr ? P.c : P.b, Li = fr ? P.d : P.c; enmLimb(ax, ay, jx, jy, 3, D, Mi, Li, lx, fr && P.K); enmLimb(jx, jy, fx, fy, 2, D, Mi, Li, lx, fr && P.K);
+    for (let i = 0; i < 3; i++) enmLn(fx, fy, fx + i + (claw ? 1 : 0), fy + (claw ? (wind ? -1 + i : 1) : 2) - (i & 1), fr ? tt : P.c, 1); };
+  limb(hip[0] - 1, hip[1], F2, 6, 6, -1, 0, 0); limb(sh[0], sh[1] + 3, A2, 5, 6, 1, 0, 1);
+  // torso: a barrel of weathered stone, deep chest, cracked across with the fire that moves him
+  { const dx = sh[0] - hip[0], dy = sh[1] + 2 - (hip[1] - 1); enmLimb(hip[0], hip[1] - 1, sh[0], sh[1] + 2, 7, P.a, P.c, P.d, lx, P.K); const cxx = round(hip[0] + dx * 0.7), cyy = round(hip[1] - 1 + dy * 0.7);
+    R(cxx - 3, cyy - 2, 7, 5, P.c); R(cxx - 3, cyy - 2, 6, 1, P.e); R(cxx - 3, cyy - 1, 3, 2, P.d); R(cxx + 2, cyy + 1, 2, 2, P.b); R(hip[0] - 3, hip[1] - 3, 6, 4, P.b); R(hip[0] - 3, hip[1] - 3, 4, 1, P.c); R(hip[0] - 2, hip[1], 5, 1, P.a);
+    R(cxx - 1, cyy - 1, 1, 2, ember); R(cxx, cyy + 1, 1, 2, ember); R(cxx + 1, cyy + 3, 1, 1, ember); R(cxx - 2, cyy + 4, 3, 1, P.a); R(cxx - 1, cyy + 6, 3, 1, P.a);                                 // the crack, then two ribs
+    if (stone) { R(hip[0], hip[1] - 4, 3, 1, '#4e7044'); R(sh[0] - 3, sh[1] + 2, 2, 2, '#4e7044'); R(cxx + 1, cyy - 2, 2, 1, '#6a8c54'); } else q.GL.push([cxx, cyy + 1, 5, 'rgba(255,120,40,0.9)', 0.25 + wu * 0.35]); }
+  limb(hip[0] + 1, hip[1], F1, 6, 6, -1, 1, 0);
+  // head: two horns swept back, a blunt muzzle, one ember of an eye
+  { const hx = hd[0], hy = hd[1]; enmLn(sh[0], sh[1] + 1, hx - 1, hy + 2, P.K, 5); enmLn(sh[0], sh[1] + 1, hx - 1, hy + 2, P.c, 3); enmLn(sh[0], sh[1], hx - 1, hy + 1, P.d, 1);
+    enmLn(hx - 1, hy - 3, hx - 6, hy - 5, P.K, 3); enmLn(hx - 1, hy - 3, hx - 6, hy - 5, P.b, 1); R(hx - 7, hy - 6, 1, 1, P.c);
+    enmLn(hx - 2, hy - 3, hx - 6, hy - 8, P.K, 3); enmLn(hx - 2, hy - 3, hx - 6, hy - 8, P.d, 1); R(hx - 7, hy - 9, 2, 2, P.K); R(hx - 7, hy - 9, 1, 1, P.e);
+    R(hx - 4, hy - 4, 12, 9, P.K); R(hx - 3, hy + 4, 4, 1, P.K); enmMap(stone ? GAR_HEAD_S : GAR_HEAD, hx, hy, lx);
+    if (jaw) { R(hx, hy + 3, 7, jaw + 2, P.K); R(hx + 1, hy + 3, 4, jaw, stone ? P.b : '#8a1420'); R(hx + 1, hy + 3 + jaw, 5, 1, P.c); R(hx + 5, hy + 3 + jaw, 1, 1, P.d); R(hx + 2, hy + 2 + jaw, 1, 1, tt); }
+    R(hx + 5, hy + 2, 1, 2, tt); R(hx + 3, hy + 2, 1, 1, tt);
+    R(hx, hy - 2, 3, 1, P.a); R(hx, hy - 1, 2, 2, P.K); R(hx + 1, hy - 1, 1, 1, ember); if (!stone) R(hx, hy - 1, 1, 1, '#c8501a');
     if (!stone) q.GL.push([hx + 1, hy - 1, 6, 'rgba(255,140,40,0.9)', 0.5 + wu * 0.4]); q.TG = [hx + 2, hy, '#ffffff']; }
-  limb(sh[0] + 1, sh[1] + 3, A1, 5, 6, 1, t1, t3, 1);
-  wing(0, 0, m1, m2, 0);
-  if (wake && !WH && !raw) for (let i = 0; i < 3; i++) R(-6 + i * 5, -2 - ((time * 40 + i * 5) % 8), 1, 1, P.t4);
+  limb(sh[0] + 1, sh[1] + 3, A1, 5, 6, 1, 1, 1);
+  wing(0, 0, 0);
+  if (wake && !raw) for (let i = 0; i < 4; i++) R(-7 + i * 5, -2 - ((time * 40 + i * 5) % 8), 1 + (i & 1), 1, i & 1 ? P.d : P.e);
 }
 function monGargInit(e) { e.dn = 0; e.y = GY - 64; e.py = null; }
 function monGargPhys(e, dt, h, X) { if (e.st === 'hurt' || !MON_ST[e.st]) { e.vy = (e.vy || 0) + 300 * dt; e.y += e.vy * dt * 0.5; } else e.vy = 0; e.y = clamp(e.y, max(GY - 150, min(GY - 40, h.y - 110)), GY); }

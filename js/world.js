@@ -394,7 +394,7 @@ function mkHang(kind, len, sd, o = {}) {
       for (const dx of [-12, -6, 0, 6, 12]) { const yy = len + 11 + (abs(dx) < 9 ? 3 : 0); S.r(cx + dx - 1, yy, 3, 1, MIRON + 4); S.r(cx + dx, yy - 4, 1, 4, MWAX + 4); S.p(cx + dx, yy - 1, MWAX + 2); fl.push([dx, yy - 5]); } }
     else { S.r(cx, len, 1, 4, MIRON + 4); S.r(cx - 2, len + 4, 3, 1, MIRON + 4); S.r(cx - 3, len + 2, 1, 2, MIRON + 3); // a meat hook
       if (o.meat) { S.ball(cx, len + 11, 4, 7, MBLO, 1, 4); for (let k = 0; k < 4; k++) { S.r(cx - 2, len + 6 + k * 3, 5, 1, MBONE + (k & 1 ? 2 : 3)); } S.r(cx - 1, len + 18, 1, 4, MBONE + 3); S.p(cx - 1, len + 22, MBONE + 4); S.r(cx + 1, len + 18, 1, 2, MBLO + 3); } } }
-  const Cc = S.edge(kind === 'hanged' || kind === 'skel' ? undefined : MIRON).crop(); return { s: Cc.cv(), px: cx - Cc.ox, fl };
+  const Cc = S.edge(kind === 'hanged' || kind === 'skel' ? undefined : MIRON).crop(); { const cv0 = Cc.cv(); if (kind === 'hanged') { const x2 = cv0.getContext('2d'); x2.globalCompositeOperation = 'source-atop'; x2.fillStyle = 'rgba(0,0,0,0.4)'; x2.fillRect(0, 0, cv0.width, cv0.height); x2.globalCompositeOperation = 'source-over'; } return { s: cv0, px: cx - Cc.ox, fl }; };
 }
 
 /* ---------- everything that stands on, hangs from or is carved into the wall and the ground ---------- */
@@ -1731,7 +1731,8 @@ function wBrkUpd(dt) { const B = wBrk(); if (!B) return; const F = WF; if (F.qs 
   for (const d of B.deb) { d.t += dt; if (d.r) continue; d.vy += 560 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.y >= d.gy) { d.y = d.gy; if (!d.b && d.vy > 150) { d.b = 1; d.vy *= -0.32; d.vx *= 0.45; } else { d.r = 1; d.t = 0; } } }
   B.deb = B.deb.filter(d => !d.r || d.t < 9); for (const c of B.crk) c.t += dt; B.crk = B.crk.filter(c => c.t < 14); for (const q of B.pf) q.t += dt; B.pf = B.pf.filter(q => q.t < 0.45);
   for (const c of B.ifl) { if (c.d > 0) { c.d -= dt; continue; } c.vy += 620 * dt; c.y += c.vy * dt; if (c.y + c.ln >= GY) { c.dead = 1; wChips(B, c.x, GY, GY - 4, 2 + (c.ln > 9 ? 2 : 0), MGL2, wRn() < 0.5 ? -1 : 1, 0.5); } } B.ifl = B.ifl.filter(c => !c.dead); }
-function wBrkDraw(cx) { const B = WF && WF.brk; if (!B || B.k !== T.key) return;
+function wBrkDraw(cx) { const A0 = WF && WF.amb, k0 = A0 && A0.nfK > 0 ? (A0.nfK < 0.4 ? 0.05 : A0.nfK < 0.8 ? 0.1 : 0.15) : 0; if (k0) { g.fillStyle = 'rgba(0,0,0,' + k0 + ')'; g.fillRect(0, -VY, W, GY + VY); }
+  const B = WF && WF.brk; if (!B || B.k !== T.key) return;
   for (const c of B.crk) { const X = round(c.x - cx); if (X < -40 || X > W + 40) continue; const s = B.crack[c.v], k = min(1, c.t / 0.12) * c.w * (c.t > 13 ? 14 - c.t : 1), hw = max(1, round(28 * k)); g.drawImage(s, 28 - hw, 0, hw * 2, 9, X - hw, GY + 2, hw * 2, 9); }
   for (const d of B.deb) { const X = round(d.x - cx); if (X < -10 || X > W + 10) continue; const s = d.s[d.r ? d.ph & 1 : floor(d.t * 14 + d.ph) & 1], sink = d.r && d.t > 8 ? round((d.t - 8) * s.height) : 0; if (sink >= s.height) continue; g.drawImage(s, 0, 0, s.width, s.height - sink, X - (s.width >> 1), round(d.y) - s.height + sink, s.width, s.height - sink); }
   for (const q of B.pf) { const X = round(q.x - cx), s = B.puff[min(4, floor(q.t / 0.09))]; g.drawImage(s, X - 20, GY - 18); }

@@ -86,7 +86,7 @@ function tFig(w, h, ox, oy, L) {
    The game has no back views, so these two are sculpted here: the same characters as js/hero.js (palettes from HPAL and CAPEC),
    about twice the in-game height with real extra detail. The ring is in front of them: backs dark, every edge that faces it lit. */
 const TBR = {
-  steel: ['#05060c', '#0b0e17', '#141824', '#262d40', '#434c66', '#727c98', '#c4cce0'], gold: ['#2a1a06', '#5a3a0c', '#8a5c14', '#c88a1c', '#f0b838', '#ffd870', '#fff6b8'],
+  steel: ['#05060c', '#0b0e17', '#141824', '#262d40', '#434c66', '#727c98', '#a8b0c8'], gold: ['#2a1a06', '#5a3a0c', '#8a5c14', '#c88a1c', '#f0b838', '#ffd870', '#fff6b8'],
   plate: ['#040307', '#0c0a13', '#181624', '#2c283c', '#474262', '#726c96', '#b4aed6'], cu: ['#1c0804', '#3a1208', '#6a2a16', '#9a4226', '#e08a50'], crim: ['#22040a', '#4a0a14', '#6e0e1a', '#96121f', '#d82c3a'],
   blade: ['#030206', '#0c0a14', '#1b1826', '#2e2a40', '#454060', '#6e6890', '#9892ba'], hide: ['#0c0706', '#20130c', '#3a2416', '#5a3c24'], bone: ['#2a2620', '#5a5246', '#8a8070', '#c8bfae'], earth: ['#07030a', '#14050e', '#2e0918'] };
 /* paladin: closed helm with a three-spike crown, heavy pauldrons, the tower shield at his right side, the warhammer head-down at his left.
@@ -145,14 +145,16 @@ function tWarBack(layer, ws, b, hd) {
     F.poly([[-10 + s, -47], [10 + s, -47], [11 + s, -38], [-11 + s, -38]], P, dk); F.box(-10 + s, -48, 21, 3, Lh, 0.5); F.box(-10 + s, -48, 21, 1, Lh, 0.9); for (const x of [-6, 0, 6]) F.px(x + s, -47, K, 0.8);
   } else {
     // the greatsword: a dark slab planted in the heap, taller than his chest; light runs down the edge that faces the ring
-    const bx = 30, lean = 0, X = y => bx - (y + 60) * lean; F.poly([[X(-60) - 6, -60], [X(-60) + 6, -60], [X(-2) + 6, -2], [X(-2) - 6, -2]], B, { bev: 2.6, bevK: 1.3, amb: 0.4, dif: 0.9, spec: 0.5 });
-    for (let y = -56; y < -6; y++) { F.px(X(y), y, B, 0.03); F.px(X(y) - 1, y, B, y % 9 === 0 ? 0.03 : 0.34); } for (const y of [-44, -27]) { F.px(X(y) - 6, y, Er, 0); F.px(X(y) - 5, y + 1, B, 0.1); }
-    F.poly([[bx - 13, -65], [bx + 13, -65], [bx + 15, -59], [bx + 10, -60], [bx - 10, -60], [bx - 15, -59]], B, { bev: 1.6, amb: 0.3, dif: 0.95, spec: 0.5 }); F.box(bx - 1, -64, 3, 3, K, 0.8);
-    F.cap(bx, -66, 1.8, bx, -75, 1.8, Lh, { amb: 0.5, dif: 0.5 }); for (let y = -74; y < -66; y += 2) F.px(bx - 1 + ((y >> 1) & 1) * 2, y, Lh, 0.1); F.ell(bx, -77.5, 3, 3, B, met); F.px(bx, -78, K, 0.9);
+    const bx = 30, D = tSwordDims(), yP = -86, yG = yP + D.pomL, yQ = yG + D.grip, yB = yQ + D.gT, gh = D.gW >> 1, bh = D.bw >> 1; F.np();
+    for (let j = 0; j < D.pomL; j++) { const hw = min(D.pomW >> 1, j + 1, D.pomL - j); for (let i = -hw; i <= hw; i++) F.sp(bx + i, yP + j, B, i < 0 ? 0.8 : i ? 0.3 : 0.55); } // faceted pommel
+    for (let y = yG; y < yQ; y++) for (let i = -2; i <= 2; i++) F.sp(bx + i, y, Lh, (y + i) % 3 === 0 ? 0.1 : i < 0 ? 0.85 : i ? 0.35 : 0.6); // wrapped grip
+    F.np(); for (let j = 0; j < D.gT; j++) for (let i = -gh; i <= gh; i++) F.sp(bx + i, yQ + j, B, j === 0 ? 0.85 : i < 0 ? 0.55 : 0.3); // guard, square to the blade, with forward prongs
+    for (const m of [-1, 1]) for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) F.sp(bx + m * (gh - i), yQ + D.gT + j, B, m < 0 ? 0.6 : 0.3); for (let i = -1; i <= 1; i++) for (let j = 1; j < D.gT - 1; j++) F.sp(bx + i, yQ + j, K, i ? 0.5 : 0.9);
+    F.np(); for (let y = yB; y <= -2; y++) { const ric = y < yB + D.ric, hw = ric ? bh - 2 : bh; for (let i = -hw; i <= hw; i++) F.sp(bx + i, y, B, ric ? (i < 0 ? 0.5 : 0.25) : i === 0 ? 0.04 : i === -1 ? 0.72 : i < 0 ? 0.55 : 0.28); } // ricasso, blade with its fuller; the point is in the heap
     F.poly([[bx - 9, -4], [bx + 8, -4], [bx + 11, 0], [bx - 12, 0]], Er, { bev: 1, amb: 0.5, dif: 0.5 });
     // arms: the left hangs with a closed fist, the right reaches out to the pommel
     F.cap(-14 + s, -67 + up, 4.8, -18, -52, 4.2, P, dk); F.cap(-18, -52, 4.2, -18, -40, 3.8, P, dk); F.ell(-18, -37.5, 4, 4, P, met); F.ln(-21, -43, -15, -43, K, 0.45); F.ell(-18, -52, 4.6, 4.2, P, met);
-    F.cap(13 + s, -68 + up, 4.8, 21, -73, 4.2, P, dk); F.cap(21, -73, 4, bx - 1, -78, 3.6, P, dk); F.ell(bx, -78, 4.6, 3.6, P, met); F.ln(bx - 3, -75, bx + 3, -75, K, 0.45);
+    F.cap(13 + s, -68 + up, 4.8, 21, -70, 4.2, P, dk); F.cap(21, -70, 4, bx - 2, -72, 3.6, P, dk); F.ell(bx, -72, 4.6, 4, P, met); F.ln(bx - 3, -69, bx + 3, -69, K, 0.45);
     // pauldrons: the heavy spiked one on his left, a lighter one on the sword arm
     F.ell(14 + s, -71 + up, 7.4, 5.4, P, met); for (let a = 0.2; a < 2.95; a += 0.1) F.px(14 + s + cos(a) * 6.8, -70.5 + up + sin(a) * 4.8, K, 0.4);
     F.ell(-14 + s, -68 + up, 8, 5.4, P, dk); F.poly([[-19 + s, -77 + up], [-13 + s, -78 + up], [-22 + s, -88 + up]], P, { bev: 1.1, amb: 0.3, dif: 0.9 }); F.ell(-14 + s, -72 + up, 9.6, 6.6, P, met);
@@ -165,6 +167,9 @@ function tWarBack(layer, ws, b, hd) {
   }
   return F.done([null, TBR.plate, TBR.cu, TBR.crim, TBR.blade, TBR.hide, TBR.bone, TBR.earth], -1);
 }
+/* the greatsword's proportions as js/hero.js draws it (in-game pixels), and the scale of this back view: change them here only */
+const TSW = { k: 1.45, bw: 9, ric: 3, guard: 19, gth: 3, grip: 12, pomL: 4, pomW: 5 };
+function tSwordDims() { const k = TSW.k, o = v => round(v * k) | 1; return { bw: o(TSW.bw), ric: round(TSW.ric * k), gW: o(TSW.guard), gT: max(3, round(TSW.gth * k)), grip: round(TSW.grip * k), pomL: round(TSW.pomL * k), pomW: o(TSW.pomW) }; }
 const TBL = new Map(), TCW = ['#10030a', '#20060e', '#360a15', '#52101c'];
 function tBack(kind, layer, ws, b, hd) { const key = kind + layer + ws + (layer ? '' + b + hd : b + '0'); let f = TBL.get(key); if (!f) { f = (kind === 'p' ? tPalBack : tWarBack)(layer, ws, b, layer ? hd : 0); TBL.set(key, f); } return f; }
 /* a cape seen from behind: it hangs from the shoulders, streams away from the ring toward us, folds drift across it, the hem is torn.
@@ -182,9 +187,9 @@ function tBackDraw(kind, X, Y, ws, b, hd, gust, k) { const pal = kind === 'p', A
   g.drawImage(k ? A.sil : A.img, X + A.dx, Y + A.dy);
   if (pal) tBackCape(X + ws, Y - 72 + up, 12, 18, 62, CAPEC[1], '#ff7a3c', '#c88a1c', 1, gust, 3, 0.35, k); else tBackCape(X + ws, Y - 73 + up, 11, 15, 50, TCW, '#ff5a44', null, -1, gust, 5, 0.9, k);
   g.drawImage(k ? Bf.sil : Bf.img, X + Bf.dx, Y + Bf.dy); if (k) return;
-  if (pal) { const pu = 0.5 + 0.5 * sin(t * 2.2), hx = X - 29, hy = Y - 10; R(hx - 1, hy, 3, 3, pu > 0.45 ? '#fff6b8' : '#ffd870'); if (pu > 0.75) R(hx, hy + 1, 1, 1, '#ffffff'); for (const m of [-1, 1]) R(hx + m * 12, hy - 1, 1, 1, pu > 0.6 ? '#fff6b8' : '#f0b838');
+  if (pal) { const pu = 0.5 + 0.5 * sin(t * 2.2), hx = X - 29, hy = Y - 10; R(hx - 1, hy, 3, 3, pu > 0.45 ? '#ffe690' : '#ffd870'); if (pu > 0.75) R(hx, hy + 1, 1, 1, '#ffffff'); for (const m of [-1, 1]) R(hx + m * 12, hy - 1, 1, 1, pu > 0.6 ? '#ffe690' : '#f0b838');
     tGlow(hx, hy + 1, 7, '255,200,90', 0.16 + 0.16 * pu);
-    { const sc = (t * 0.3 + 0.2) % 1, gy = Y - 50 + floor(sc * 70); if (gy < Y - 24) { R(X + 35, gy, 1, 3, '#fff6b8'); R(X + 34, gy + 1, 1, 1, '#ffffff'); } R(X + 25, Y - 42, 1, 1, pu > 0.5 ? '#ffffff' : '#ffd870'); if (pu > 0.7) { R(X + 24, Y - 30, 3, 1, '#fff6b8'); } tGlow(X + 25, Y - 40, 6, '255,200,90', 0.08 + 0.1 * pu); } for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; if (u < 0.8) R(hx - 6 + i * 6 + sin(t * 2 + i * 2) * 2, hy - 6 - u * 22, 1, 1, u < 0.4 ? '#fff6b8' : '#c88a1c'); } }
+    { const sc = (t * 0.3 + 0.2) % 1, gy = Y - 50 + floor(sc * 70); if (gy < Y - 24) { R(X + 35, gy, 1, 3, '#ffd870'); R(X + 34, gy + 1, 1, 1, '#ffffff'); } R(X + 25, Y - 42, 1, 1, pu > 0.5 ? '#ffffff' : '#ffd870'); if (pu > 0.7) { R(X + 24, Y - 30, 3, 1, '#fff6d0'); } tGlow(X + 25, Y - 40, 6, '255,200,90', 0.08 + 0.1 * pu); } for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; if (u < 0.8) R(hx - 6 + i * 6 + sin(t * 2 + i * 2) * 2, hy - 6 - u * 22, 1, 1, u < 0.4 ? '#ffe690' : '#c88a1c'); } }
   else { const C = [FIRE.dark[0], FIRE.dark[1], FIRE.dark[2], '#ff8ab8'], fk = 1.1 + 0.6 * gust + 0.2 * sin(t * 1.3), dr = 0.18 + 0.2 * gust; tongues(X + 24, Y - 56, X + 24, Y - 6, 9, fk * 1.5, C, -dr, 2); tongues(X + 37, Y - 56, X + 37, Y - 10, 8, fk * 1.3, C, dr, 7); 
     for (let y = -52, i = 0; y < -10; y += 7, i++) { const on = sin(t * 5 + y * 0.3); R(X + 30, Y + y, 1, on > 0.2 ? 2 : 1, on > 0.2 ? '#ff5a94' : on > -0.5 ? '#b81e62' : '#4a1670'); }
     for (let i = 0; i < 5; i++) { const u = (t * 0.22 + i / 5) % 1; R(X + 29 + sin(t * 1.1 + i * 2.1) * 3 * u - u * u * 12 * gust, Y - 66 - u * 34, u < 0.6 ? 2 : 1, u < 0.3 ? 2 : 1, u < 0.45 ? '#2c0a2c' : '#1a0618'); }
@@ -389,7 +394,7 @@ const TG = { A: { w: 12.2, s: [[[5.6, 16.9], [7.2, 15.4], [7.2, 1.5], [8.4, 0.2]
   f: { w: 6.2, s: [[[5.9, 15.3], [4.7, 17.1], [3.0, 17.2], [1.7, 15.8], [1.7, 1.5], [2.8, 0.3], [3.6, 1.1]], [[-0.5, 9.3], [4.6, 10.1]]] },
   a: { w: 8.5, s: [[[1.0, 8.6], [2.6, 10.0], [5.7, 9.0], [5.7, 1.5], [6.8, 0.3], [7.6, 1.1]], [[5.7, 5.4], [2.9, 6.3], [1.5, 5.0], [1.5, 1.6], [2.6, 0.4], [5.7, 3.0]]] },
   l: { w: 4.6, s: [[[0.2, 16.6], [1.5, 15.3], [1.5, 1.5], [2.6, 0.3], [3.4, 1.1]], [[0.5, 9.7], [1.5, 8.7]]] } };
-const TM = { sel: 0, hover: -1, y: 0, FX: 16, FY: H - 94, PW: 130, PH: 54, LX: 14, LY: 4, U: 4, items: [['EN SPELARE', 'ENTER'], ['TVÅ SPELARE', '2'], ['KONTROLLER', 'K']] };
+const TM = { sel: 0, hover: -1, y: 0, FX: 16, FY: H - 108, PW: 130, PH: 68, cut: 0, btn: [], LX: 14, LY: 4, U: 4, items: [['EN SPELARE', 'ENTER'], ['TVÅ SPELARE', '2'], ['KONTROLLER', 'K'], ['ONLINE', 'O']] };
 function tLogoBuild() {
   const S = TM.U, pad = 4, nw = 2.5, na = 40 * PI / 180, nx = cos(na) * nw / 2, ny = sin(na) * nw / 2; let wu = 0; for (const ch of 'Askfall') wu += TG[ch].w + 0.7; wu -= 0.7;
   const cw = Math.ceil((wu + 2.2) * S) + pad * 2, chh = Math.ceil(18.4 * S) + pad * 2, m = mk(cw, chh), mx = m.getContext('2d'), X0 = pad + 1.8 * S, Y0 = pad + 17.9 * S; mx.fillStyle = '#fff'; TT.drips = []; let gx = 0;
@@ -417,9 +422,11 @@ function drawTitle() {
   if (!T.ready) { // build in short steps behind a single candle; the opening clock starts only when everything it needs exists
     if (!T.gen) T.gen = tBuild(); const s = Date.now(); let dn = false; do { dn = T.gen.next().done; } while (!dn && Date.now() - s < 12);
     g.fillStyle = '#020103'; g.fillRect(0, 0, W, H); tCandle(W >> 1, (H >> 1) - 3, 9, 0, 1, 0); if (dn) T.ready = true; return; }
-  if (T.t0 == null) { T.t0 = t; T.last = t; T.wind = 0; T.snd = {}; T.bolts = [tMkBolt(120 + DX, 215 + DX, 0, TI.b2)]; T.wdE = T.fleeAt = null; T.nextBolt = t + TI.end + 5; T.nextBell = t + TI.end + 24; T.nextGust = t + TI.end + 7; T.gustAt = T.tollAt = T.burst = -99; T.lines = tLines(); }
+  if (T.t0 == null) { T.t0 = t; T.last = t; T.wind = 0; T.snd = {}; T.bolts = [tMkBolt(120 + DX, 215 + DX, 0, TI.b2)]; T.wdE = T.fleeAt = null; T.nextBolt = t + TI.end + 5; T.nextBell = t + TI.end + 24; T.nextGust = t + TI.end + 7; T.gustAt = T.tollAt = T.burst = -99; T.lines = tLines();
+    if (T.skipQ) { T.t0 = t - TI.end; T.skipQ = 0; const c = T.actQ; T.actQ = null; if (c) setTimeout(() => { if (!tmBusy() && state === 'title') tmAct(c); }, 0); } } // a key pressed while the scene was still building is not lost
   const dt = clamp(t - T.last, 0, 0.1), ti = t - T.t0, intro = ti < TI.end; T.last = t;
-  { const hid = ti < TI.menu + 0.5; if (hid !== T.nbHid) { const nb = document.getElementById('netbtn'); if (nb && nb.style) { nb.style.visibility = hid ? 'hidden' : ''; T.nbHid = hid; } } }
+  { const so = (typeof SET !== 'undefined' && SET.open) || (typeof NET !== 'undefined' && NET.open) ? 1 : 0; if (T.setWas && !so) TM.sel = 0; T.setWas = so; } // back from the controls or the online panel: the cursor returns to the first row
+  { const hid = true; /* online is the menu's fourth row; the separate button of js/net.js stays hidden on the title */ if (hid !== T.nbHid) { const nb = document.getElementById('netbtn'); if (nb && nb.style) { nb.style.visibility = hid ? 'hidden' : ''; T.nbHid = hid; } } }
   const once = (k, at, fn) => { if (ti >= at && !T.snd[k]) { T.snd[k] = 1; if (ti < at + 0.4) try { fn(); } catch (e) { } } }, env = (at, dur) => t < at ? 0 : clamp(1 - (t - at) / dur, 0, 1);
   once('wind', 0.05, () => noise(2.4, 420, 0.1, 0.6, 0, 160)); once('bell', 0.3, () => sfx.bell()); once('th2', TI.b2, () => sfx.thunder()); once('boom', TI.logo1, () => sfx.boom());
   // ---- events on long timers ----
@@ -529,7 +536,9 @@ function drawTitle() {
 /* logo, subtitle and the menu tablet, all in the pixel canvas */
 function tUI(ti, shx, shy, strobe) {
   const T = TT, t = time, { FX, FY, PW, PH, LX, LY } = TM, lx = LX - T.lpad + shx, ly = LY - T.lpad + shy, hb = (t * 0.9) % 1, beat = exp(-hb * 9) + 0.6 * exp(-abs(hb - 0.22) * 14);
-  const lg = clamp((ti - TI.logo0) / (TI.logo1 - TI.logo0), 0, 1), since = ti - TI.logo1;
+  const lg = clamp((ti - TI.logo0) / (TI.logo1 - TI.logo0), 0, 1), since = ti - TI.logo1, cut = max(0, (typeof FIN !== 'undefined' && FIN.cut) | 0); // rows a crop mode hides at the bottom
+  if (cut !== TM.cut) { TM.cut = cut; TM.btn.forEach((b, i) => { b.style.top = (FY - cut + 4 + i * 14) / H * 100 + '%'; }); }
+  if (ti > 0.4 && ti < TI.logo0 - 0.2) tHf('ENTER HOPPAR ÖVER', W - 8, H - 12 - cut, (ti * 1.2) % 1 < 0.75 ? '#6a565e' : '#4a3a42', 2);
   if (lg > 0) { const rw = round(lg * T.lw), cool = clamp(1 - since / 1.0, 0, 1);
     tGlow(LX + 112, LY + 40, 110, '190,16,26', (0.14 + 0.1 * beat + 0.14 * strobe) * lg + 0.2 * cool * lg);
     g.drawImage(T.logo, 0, 0, rw, T.lh, lx, ly, rw, T.lh);
@@ -543,13 +552,13 @@ function tUI(ti, shx, shy, strobe) {
       if (p > 0.6 && since > 2) { const q = (p - 0.6) / 0.4, fy = Y + d.len + 2 + q * q * 150; if (fy < H) { R(X, fy, 1, 3, '#d81c24'); R(X, fy + 2, 1, 1, '#ff7a6a'); } } }
     const sub = 'EN ED UNDER DEN RÖDA RINGEN', sw = tHfW(sub), sx = LX + 116 - (sw >> 1) + shx, sy = LY + 85 + shy, n = floor((ti - TI.sub) * 36); if (n > 0) { const w1 = tHf(sub.slice(0, n), sx, sy, '#e6b8ac'); if (n < sub.length) R(sx + w1 + 2, sy, 1, 7, '#ffe8b4'); const og = clamp((n - sub.length) / 10, 0, 1); if (og > 0) for (const s of [-1, 1]) { const x0 = s < 0 ? sx - 8 : sx + sw + 7; for (let i = 0; i < round(22 * og); i++) R(x0 + s * (4 + i), sy + 3, 1, 1, i < 10 ? '#d89a28' : i < 17 ? '#7a4e12' : '#3a2406'); R(x0 - 1, sy + 2, 3, 3, '#d89a28'); R(x0, sy + 1, 1, 5, '#d89a28'); R(x0, sy + 3, 1, 1, '#b01420'); } } }
   if (ti < TI.hill1 + 0.3 && T.lines) { const N = T.lines.length, a = 0.35, tot = T.lines.reduce((n, s) => n + s.length + 12, 0); let k = 0, at = a, span = 0; for (; k < N; k++) { span = (TI.hill1 + 0.2 - a) * (T.lines[k].length + 12) / tot; if (ti < at + span) break; at += span; } if (ti >= a && k < N) { const lf = ti - at, d = lf < 0.12 ? 2 - floor(lf / 0.06) : span - lf < 0.12 ? 2 - floor((span - lf) / 0.06) : 0, s = T.lines[k].toUpperCase(), w = tHfW(s);
-      tHf(s, W >> 1, H - 18, '#e8d8c8', 1, clamp(d, 0, 3)); } }
+      tHf(s, W >> 1, H - 18 - cut, '#e8d8c8', 1, clamp(d, 0, 3)); } }
   // the tablet rises once the logo has struck; its candles catch one after the other
-  const mu = clamp((ti - TI.menu) / 0.6, 0, 1); if (mu <= 0) return; const yo = round((1 - ease(mu)) * 74), px = FX + shx, py = FY + yo + shy; TM.y += (TM.sel - TM.y) * 0.3; if (abs(TM.sel - TM.y) < 0.01) TM.y = TM.sel;
+  const mu = clamp((ti - TI.menu) / 0.6, 0, 1); if (mu <= 0) return; const yo = round((1 - ease(mu)) * 90), px = FX + shx, py = FY - cut + yo + shy; TM.y += (TM.sel - TM.y) * 0.3; if (abs(TM.sel - TM.y) < 0.01) TM.y = TM.sel;
   g.fillStyle = 'rgba(2,1,4,0.45)'; g.fillRect(px + 2, py + 3, PW, PH); g.drawImage(T.panel, px, py - 12);
   { const ry = py + 5 + round(TM.y * 14), pu = 0.5 + 0.5 * sin(t * 3.2); R(px + 5, ry, PW - 10, 13, '#4a0a14'); R(px + 5, ry, 76, 13, '#6e0e1a'); R(px + 5, ry, 40, 13, '#8a121c'); for (let y = 0; y < 13; y += 2) { R(px + 45 + (y & 2), ry + y, 2, 1, '#8a121c'); R(px + 81 + (y & 2), ry + y, 2, 1, '#6e0e1a'); }
     R(px + 5, ry, PW - 10, 1, '#d82c3a'); R(px + 5, ry + 12, PW - 10, 1, '#22040a'); R(px + 5, ry + 1, 30, 1, pu > 0.5 ? '#ff6a6a' : '#d82c3a'); tFlames(px + 8, ry + 11, px + 15, ry + 11, 4, 1.25, TFIRE.hot, 0.1, 2); }
-  for (let i = 0; i < 3; i++) { const on = TM.sel === i, hv = TM.hover === i, y = py + 8 + i * 14, it = TM.items[i]; tHf(it[0], px + (on ? 21 : 13), y, on ? '#fff0d0' : hv ? '#e0d0c0' : '#9a8a8e'); const kw = tHfW(it[1]); R(px + PW - 13 - kw, y - 2, kw + 5, 11, on ? '#22040a' : '#0c0912'); R(px + PW - 13 - kw, y - 2, kw + 5, 1, on ? '#d89a28' : '#3a2c42'); R(px + PW - 13 - kw, y + 8, kw + 5, 1, on ? '#7a4e12' : '#1a1422'); tHf(it[1], px + PW - 10 - kw, y, on ? '#ffe690' : '#70606e'); }
+  for (let i = 0; i < TM.items.length; i++) { const on = TM.sel === i, hv = TM.hover === i, y = py + 8 + i * 14, it = TM.items[i]; tHf(it[0], px + (on ? 21 : 13), y, on ? '#fff0d0' : hv ? '#e0d0c0' : '#9a8a8e'); const kw = tHfW(it[1]); R(px + PW - 13 - kw, y - 2, kw + 5, 11, on ? '#22040a' : '#0c0912'); R(px + PW - 13 - kw, y - 2, kw + 5, 1, on ? '#d89a28' : '#3a2c42'); R(px + PW - 13 - kw, y + 8, kw + 5, 1, on ? '#7a4e12' : '#1a1422'); tHf(it[1], px + PW - 10 - kw, y, on ? '#ffe690' : '#70606e'); }
   tCandle(px + 3, py - 7, 7, 0, ti >= TI.c1, clamp(1 - (ti - TI.c1) / 0.3, 0, 1)); tCandle(px + PW - 4, py - 5, 5, 2.1, ti >= TI.c2, clamp(1 - (ti - TI.c2) / 0.3, 0, 1));
   for (const [dx, T2, ph, ln] of [[30, 6.3, 0.2, 9], [PW - 36, 7.9, 0.7, 12]]) { const p = (t / T2 + ph) % 1, len = round(ln * (p < 0.6 ? ease(p / 0.6) : 1 - 0.6 * ease((p - 0.6) / 0.4))); R(px + dx, py + 1, 1, len, '#7a0a10'); R(px + dx, py + 1 + len, 1, 2, '#e0222a'); }
 }
@@ -557,10 +566,13 @@ function tUI(ti, shx, shy, strobe) {
 /* ---------- menu wiring: DOM buttons in #start are the click targets, the keyboard is read in the capture phase ---------- */
 function tmSel(i) { if (TM.sel !== i) { TM.sel = i; try { sfx.ui(); } catch (e) { } } }
 function tmHelp(v) { try { sfx.ui(); } catch (e) { } } // replaced by js/settings.js, which opens the key-binding panel
-function tmBusy() { return state !== 'title' || (typeof charUI !== 'undefined' && charUI) || (typeof SET !== 'undefined' && SET.open); }
+function tmBusy() { return state !== 'title' || (typeof charUI !== 'undefined' && charUI) || (typeof SET !== 'undefined' && SET.open) || (typeof NET !== 'undefined' && NET.open); }
 function tmIntro() { return !TT.ready || TT.t0 == null || time - TT.t0 < TI.menu + 0.3; }
-function tmSkip() { if (TT.t0 != null && time - TT.t0 < TI.end) TT.t0 = time - TI.end; try { audio(); } catch (e) { } }
-function tmPick(i) { if (tmBusy()) return; if (tmIntro()) return tmSkip(); TM.sel = i; if (i === 2) return tmHelp(true); twoP = i === 1; advance(); }
+const TMK = /^(Enter|NumpadEnter|Space|Digit2|KeyK|KeyO)$/;
+function tmNet() { try { if (typeof netView === 'function') { netView('menu'); if (typeof NUI !== 'undefined') NUI.kb = true; } } catch (e) { } }
+function tmAct(c) { if (c === 'KeyK') { TM.sel = 2; return tmHelp(true); } if (c === 'KeyO') { TM.sel = 3; return tmNet(); } TM.sel = c === 'Digit2' ? 1 : 0; try { audio(); } catch (e) { } twoP = c === 'Digit2'; advance(); }
+function tmSkip() { if (TT.t0 == null) TT.skipQ = 1; if (TT.t0 != null && time - TT.t0 < TI.end) TT.t0 = time - TI.end; try { audio(); } catch (e) { } }
+function tmPick(i) { if (tmBusy()) return; if (tmIntro()) return tmSkip(); TM.sel = i; if (i === 2) return tmHelp(true); if (i === 3) return tmNet(); twoP = i === 1; advance(); }
 { const st = document.createElement('style'); st.textContent = '#start.tm{top:0;left:0;right:0;bottom:0;animation:none;font-size:1.6rem;letter-spacing:0;line-height:1;pointer-events:none;text-shadow:none}' +
     '#start.tm button{position:absolute;margin:0;padding:0;border:0;background:none;color:transparent;font:inherit;cursor:pointer;pointer-events:auto;outline:none;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}' +
     '#sub.tm,#keys.tm{opacity:0;pointer-events:none;font-size:1rem;max-width:none}';
@@ -568,15 +580,17 @@ function tmPick(i) { if (tmBusy()) return; if (tmIntro()) return tmSkip(); TM.se
   const S = $('start'), sub = $('sub'), keys = $('keys'); if (sub) sub.classList.add('tm'); if (keys) keys.classList.add('tm');
   if (S) { S.classList.add('tm'); S.innerHTML = ''; S.setAttribute('role', 'menu');
     TM.items.forEach((it, i) => { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.textContent = it[0]; b.setAttribute('role', 'menuitem'); const s = b.style; s.left = (TM.FX + 3) / W * 100 + '%'; s.top = (TM.FY + 4 + i * 14) / H * 100 + '%'; s.width = (TM.PW - 6) / W * 100 + '%'; s.height = 14.4 / H * 100 + '%';
+      TM.btn.push(b);
       b.addEventListener('pointerenter', () => { TM.hover = i; if (!tmBusy()) tmSel(i); }); b.addEventListener('pointerleave', () => { if (TM.hover === i) TM.hover = -1; });
       b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); tmPick(i); }); S.appendChild(b); }); }
   addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); if (r.width) { TT.mx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); TT.my = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1); } });
-  addEventListener('keydown', e => { if (tmBusy()) return; const c = e.code; if (tmIntro()) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || c === 'Tab' || /^F\d/.test(c)) return; tmSkip(); // a menu key skips the opening and acts at once; any other key only skips
+  addEventListener('keydown', e => { if (tmBusy()) return; const c = e.code; if (TT.t0 == null) { if (!(e.repeat || e.ctrlKey || e.metaKey || e.altKey || c === 'Tab' || /^F\d/.test(c))) { TT.skipQ = 1; TT.actQ = TMK.test(c) ? c : null; e.stopImmediatePropagation(); e.preventDefault(); } return; }
+    if (tmIntro()) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || c === 'Tab' || /^F\d/.test(c)) return; tmSkip(); // a menu key skips the opening and acts at once; any other key only skips
       if (!/^(Enter|NumpadEnter|Space|Digit2|KeyK|KeyO)$/.test(c)) { e.stopImmediatePropagation(); e.preventDefault(); return; } }
-    if (c === 'ArrowUp' || c === 'KeyW') return tmSel((TM.sel + 2) % 3); if (c === 'ArrowDown' || c === 'KeyS') return tmSel((TM.sel + 1) % 3); if (e.repeat) return;
+    if (c === 'ArrowUp' || c === 'KeyW') return tmSel((TM.sel + 3) % 4); if (c === 'ArrowDown' || c === 'KeyS') return tmSel((TM.sel + 1) % 4); if (e.repeat) return;
     if (c === 'KeyK') { TM.sel = 2; e.stopImmediatePropagation(); e.preventDefault(); return tmHelp(true); } if (c === 'Digit2') { TM.sel = 1; return; } // game.js starts two players on Digit2 itself
-    if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (TM.sel === 2) { e.stopImmediatePropagation(); e.preventDefault(); return tmHelp(true); }
+    if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (TM.sel >= 2) { e.stopImmediatePropagation(); e.preventDefault(); return TM.sel === 2 ? tmHelp(true) : tmNet(); }
       // game.js handles a plain Enter as "one player"; every other case is started here, after which its own advance() is a no-op in the select state
       if (TM.sel === 1 || c !== 'Enter') { try { audio(); } catch (er) { } twoP = TM.sel === 1; advance(); } } }, true);
-  addEventListener('pointerdown', e => { if (tmBusy() || e.target !== cv) return; if (tmIntro()) { tmSkip(); e.stopPropagation(); return; } if (TM.sel === 2) { e.stopPropagation(); return tmHelp(true); } twoP = TM.sel === 1; }, true); }
+  addEventListener('pointerdown', e => { if (tmBusy() || e.target !== cv) return; if (tmIntro()) { tmSkip(); e.stopPropagation(); return; } if (TM.sel >= 2) { e.stopPropagation(); return TM.sel === 2 ? tmHelp(true) : tmNet(); } twoP = TM.sel === 1; }, true); }
 { const baseRender = render; render = function () { if (state === 'title') drawTitle(); else baseRender(); }; }

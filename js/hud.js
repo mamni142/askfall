@@ -111,7 +111,7 @@ function hudVial(cx, lv, lag, sl, C, ph) {
 }
 
 function hudHero(h, sl, dt) {
-  const S = HUD.s[sl], p = h.pg || PROG[0], cls = h.id ? 1 : 0, A = hudBuild(cls), dead = h.st === 'dead', mhp = h.mhp || 100, hp = dead ? 0 : clamp(h.hp / mhp, 0, 1), mn = clamp(h.mana / (h.mmana || 100), 0, 1), SK = SKILLS[h.id] || [], km = h.km || {};
+  const S = HUD.s[sl], p = h.pg || PROG[0], cls = h.id ? 1 : 0, A = hudBuild(cls), dead = h.st === 'dead', mhp = h.mhp || 100, hp = dead ? 0 : clamp(h.hp / mhp, 0, 1), mn = clamp(h.mana / (h.mmana || 100), 0, 1), SK = SKILLS[h.id] || [], guest = sl === 1 && typeof netGuest === 'function' && netGuest() && typeof KM !== 'undefined' && !!KM[0], km = (guest ? KM[0] : h.km) || {};   // online, the guest plays the second hero with the one-player keys
   /* state kept between frames: the slosh of the liquids, the jolt of a hit, the start of wrath, abilities coming back, the rank climbing */
   if (S.h !== h) { S.h = h; S.hp = hp; S.mn = mn; S.sl = S.sv = S.ml = S.mv = S.hit = S.wrT = S.rkT = 0; S.wr = h.wrath > 0; S.rk = -1; const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { S.ok[i] = -1; S.bl[i] = 0; S.kc[i] = KC[i] || ''; S.kl[i] = hudKey(KC[i]) || 'JKLUOP'[i]; } S.kb = hudKey(km.burst) || 'I'; }
   /* the labels follow the player's own bindings, also when they are changed in the middle of a game */
@@ -148,12 +148,12 @@ function hudHero(h, sl, dt) {
   if (full || S.wrT > 0) { const L = S.wrT > 0 ? 7 + round((0.7 - S.wrT) * 70) : 7 + tick % 3, c = S.wrT > 0 ? '#ffffff' : GC[0];
     if (S.wrT > 0 || tick % 2 === 0) { hb(80 - L, 19, L * 2 + 1, 1, c); hb(80, 19 - L, 1, L * 2 + 1, c); } if (S.wrT > 0 || tick % 2) for (let k = 4; k < L - 1; k++) { hb(80 - k, 19 - k, 1, 1, c); hb(80 + k, 19 - k, 1, 1, c); hb(80 - k, 19 + k, 1, 1, c); hb(80 + k, 19 + k, 1, 1, c); } }
   if (wr) hfText(HF3, hudDg(Math.ceil(h.wrath)), ox + 81, oy + 17, warn ? (tick % 2 ? '#ffffff' : '#ff3a2a') : '#ffffff', 1);
-  hfText(HF3, S.kb, ox + 81, oy + 27, full ? (tick % 2 ? '#ffffff' : GC[0]) : wr ? GC[1] : '#6a6880', 1);
+  hfText(S.kb.length > 1 ? HF3 : HF5, S.kb, ox + 81, oy + (S.kb.length > 1 ? 27 : 26), full ? (tick % 2 ? '#ffffff' : GC[0]) : wr ? GC[1] : '#6a6880', 1);
   /* abilities: the icon is lit when it can be used, dim when it cannot be paid for, absent while locked; it blinks as it comes back and answers the key */
   for (let i = 0; i < 6; i++) { const sx = HUDSX[i] + 2, own = !dead && (i < 4 || has(h, SK[i - 4])), ok = !own ? 0 : i === 1 ? h.stam >= 25 : i === 2 ? h.stam >= 22 : i === 3 ? h.mana >= 34 : i < 4 ? 1 : SK[i - 4] === 'virvel' ? h.stam >= 30 : h.mana >= (SK[i - 4] === 'vigd' ? 40 : 25);
     const o = ok ? 1 : 0; if (own && o && S.ok[i] === 0) S.bl[i] = 0.45; S.ok[i] = own ? o : -1; S.bl[i] = max(0, S.bl[i] - dt); const bl = (S.bl[i] > 0 && floor(S.bl[i] * 14) % 2 === 0) || (own && o && keys[S.kc[i]]);
     if (own) { hb(sx, 16, 7, 7, !o ? '#0c0a12' : i < 3 ? '#2a1418' : cls ? '#3a2a10' : '#0a2a30'); g.drawImage(A.ic, i * 7, bl ? 14 : o ? 0 : 7, 7, 7, ox + sx, oy + 16, 7, 7); if (bl) { hb(sx - 1, 15, 9, 1, '#ffffff'); hb(sx - 1, 23, 9, 1, '#ffffff'); hb(sx - 1, 15, 1, 9, '#ffffff'); hb(sx + 7, 15, 1, 9, '#ffffff'); } }
-    hfText(HF3, S.kl[i], ox + sx + 4, oy + 27, bl ? '#ffffff' : o ? '#ffe6a0' : own ? '#8a8474' : '#4a4858', 1); }
+    hfText(S.kl[i].length > 1 ? HF3 : HF5, S.kl[i], ox + sx + 4, oy + (S.kl[i].length > 1 ? 27 : 26), bl ? '#ffffff' : o ? '#ffe6a0' : own ? '#8a8474' : '#4a4858', 1); }
   /* level on the shield */
   hfText(HF3, hudDg(p.lvl), ox + 81, oy + 3, h.lvlT > 0 && floor(time * 10) % 2 ? '#ffffff' : '#ffe6a0', 1, 3);
   /* the skulls' eyes smoulder: they beat with the heart at low health and burn in wrath; blood runs from them down the slab */
@@ -174,7 +174,7 @@ function hudHero(h, sl, dt) {
   const lx = right ? ox - jx - 5 : ox - jx + HUDW + 5, lal = right ? 2 : 0;
   if (wr) { if (won || !warn) hfText(HF5, 'VREDE', lx, oy - jy + (S.wrT > 0.58 ? 6 : 10), warn ? '#ffffff' : cls ? '#ffe6a0' : '#ffb04a', lal, S.wrT > 0.5 ? 0 : cls ? 2 : 1, 0, S.wrT > 0.58 ? 2 : 1); }
   else if (la < 2.4) hfText(HF5, 'NY NIVÅ', lx, oy - jy + 10 - (la < 0.12 ? 2 : 0), floor(time * 10) % 2 && la < 1 ? '#ffffff' : '#ffe6a0', lal, 2);
-  else if ((p.ap || p.tp) && !dead) { hfText(HF3, twoP && sl ? 'BACKSTEG' : 'TAB', lx, oy - jy + 8, floor(time * 2.5) % 2 ? '#ffffff' : '#ffe6a0', lal); hfText(HF3, 'NYA POÄNG', lx, oy - jy + 16, floor(time * 2.5) % 2 ? '#ffe6a0' : '#c8963c', lal); }
+  else if ((p.ap || p.tp) && !dead) { hfText(HF3, twoP && sl && !guest ? 'BACKSTEG' : 'TAB', lx, oy - jy + 8, floor(time * 2.5) % 2 ? '#ffffff' : '#ffe6a0', lal); hfText(HF3, 'NYA POÄNG', lx, oy - jy + 16, floor(time * 2.5) % 2 ? '#ffe6a0' : '#c8963c', lal); }
   /* hit chain in the top corner: big numerals that punch in, the rank beneath, and a fuse of blood that burns down */
   if (h.chain >= 3 && h.chainT > 0 && !dead) { let ri = -1; for (let i = 0; i < RANKS.length; i++) if (h.chain >= RANKS[i][0]) ri = i; if (ri > S.rk) S.rkT = 0.4; S.rk = ri;
     const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = 1, wn = hfW(HF7, s) * sc, al = right ? 2 : 0, x0 = right ? W - 8 : 8, y0 = HUDH + 21, col = rk ? rk[2] : '#8a8474';
@@ -214,7 +214,7 @@ function hudBoss(dt) {
     fr = clamp(b.hp / (b.max || 1), 0, 1), fw = round(w * fr), lw = round(w * clamp(typeof bossLag === 'number' ? bossLag : fr, 0, 1)), C = ph > 2 ? ['#ffd27a', '#ff7a3a', '#c8280e', '#7a1408'] : ph > 1 ? ['#ff8a6a', '#e02a2a', '#a01018', '#5a0810'] : ['#ff5a4a', '#b01420', '#8a0e16', '#4a0610'];
   const R2 = (px, py, ww, hh, c) => { if (ww > 0 && hh > 0) { g.fillStyle = c; g.fillRect(px, py, ww, hh); } };
   g.drawImage(HUD.bfr, x - 10, y - 5);
-  { const be = $('boss'), nm = be && be.classList && !be.classList.contains('hide') ? hudTxt(be.textContent) : ''; if (nm) hfText(HF5, nm, W / 2, HUDBY - 16, '#f0d8b0', 1, 2, 0, 1); }
+  { const be = $('boss'), nm = be && be.classList && !be.classList.contains('hide') ? hudTxt(be.textContent) : ''; if (nm) { const s2 = hfW(HF5, nm) * 2 <= W - 40 ? 2 : 1; hfText(HF5, nm, W / 2, HUDBY - 9 - 7 * s2, '#f0d8b0', 1, 2, 0, s2); } }
   if (lw > fw) { R2(x + fw, y, lw - fw, 3, '#f0d8c8'); R2(x + fw, y + 3, lw - fw, 3, '#b89888'); R2(x + lw - 1, y, 1, 6, '#ffffff'); }
   if (fw > 0) { R2(x, y, fw, 1, C[0]); R2(x, y + 1, fw, 2, C[1]); R2(x, y + 3, fw, 2, C[2]); R2(x, y + 5, fw, 1, C[3]); if (fw < w) for (let r = 1; r < 6; r++) R2(x + fw - 1 + round(sin(time * 5 + r * 1.3)), y + r, 1, 1, C[0]);
     if (fw > 10) { const gx = floor((time * 60) % (w + 80)); if (gx < fw - 3) { R2(x + gx, y + 1, 3, 1, '#ffd0c8'); R2(x + gx + 1, y + 2, 1, 1, '#ffd0c8'); } } if (ph > 2) for (let i = 0; i < 6; i++) { const bx = floor(hash(i, 40) * w); if (bx < fw - 1) R2(x + bx, y + 5 - floor((time * (4 + i) + i) % 6), 1, 1, '#fff0b0'); } }
@@ -237,12 +237,12 @@ function hudWords() {
   /* banner: the title in double-size capitals over a blood rule, the line beneath it in red; it arrives and leaves in dither steps */
   const be = $('ban'); if (be && be.style) { const html = String(be.innerHTML || ''), on = +be.style.opacity > 0.5; if (html !== HUI.ban) { HUI.ban = html; const m = html.split(/<small>/i); HUI.banA = hudTxt(m[0].replace(/<[^>]*>/g, '')); HUI.banB = hudTxt((m[1] || '').replace(/<[^>]*>/g, '')); if (on) HUI.banT = time; }
     if (on && !HUI.banOn) HUI.banT = time; if (!on && HUI.banOn) HUI.banOff = time; HUI.banOn = on; const tin = time - HUI.banT, tout = time - HUI.banOff;
-    if ((on || tout < 0.24) && (HUI.banA || HUI.banB)) { const d = on ? (tin < 0.06 ? 3 : tin < 0.12 ? 2 : tin < 0.18 ? 1 : 0) : tout < 0.08 ? 1 : tout < 0.16 ? 2 : 3, A2 = HUI.banA, B2 = HUI.banB, sc = A2 && hfW(HF5, A2) * 2 <= W - 40 ? 2 : 1, y = A2 ? 74 : 88, aw = A2 ? hfW(HF5, A2) * sc : 0;
+    if ((on || tout < 0.24) && (HUI.banA || HUI.banB)) { const d = on ? (tin < 0.06 ? 3 : tin < 0.12 ? 2 : tin < 0.18 ? 1 : 0) : tout < 0.08 ? 1 : tout < 0.16 ? 2 : 3, A2 = HUI.banA, B2 = HUI.banB, sc = A2 ? (hfW(HF5, A2) * 3 <= W - 60 ? 3 : hfW(HF5, A2) * 2 <= W - 40 ? 2 : 1) : 1, y = (typeof VY === 'number' ? VY : 0) + (A2 ? 34 : 52), aw = A2 ? hfW(HF5, A2) * sc : 0;
       if (A2) { hfText(HF5, A2, W / 2, y - (on && tin < 0.1 ? 2 : 0), '#f0dcc0', 1, 0, d, sc); const rw = min(round(aw / 2) + 14, on ? round(tin * 520) : 999); if (d < 2 && rw > 3) { const ry = y + 7 * sc + 5; R2(W / 2 - rw - 1, ry - 1, rw * 2 + 2, 3, '#050308'); R2(W / 2 - rw, ry, rw * 2, 1, '#b01420'); R2(W / 2 - 3, ry - 2, 7, 5, '#050308'); R2(W / 2 - 2, ry - 1, 5, 3, '#c8963c'); R2(W / 2 - 1, ry - 1, 2, 1, '#ffe6a0'); } }
-      if (B2) hfText(HF5, B2, W / 2, A2 ? y + 7 * sc + 12 : y, A2 ? '#e02a2a' : '#f0dcc0', 1, A2 ? 0 : 1, d, hfW(HF5, B2) > W - 20 ? 1 : 1); } }
+      if (B2) hfText(HF5, B2, W / 2, A2 ? y + 7 * sc + 12 : y, A2 ? '#e02a2a' : '#f0dcc0', 1, A2 ? 0 : 1, d, !A2 && hfW(HF5, B2) * 2 <= W - 40 ? 2 : 1); } }
   /* dialogue: an iron plate at the foot of the picture, the speaker in gold, the line typed out as the game types it */
   const de = $('dlg'), shown = de && de.classList && !de.classList.contains('hide') && typeof dlgQ !== 'undefined' && dlgQ.length > 0; if (shown && !HUI.dOn) HUI.dT = time; HUI.dOn = !!shown;
-  if (shown) { const sp = de.querySelector('span'), name = hudTxt(dlgQ[0][0]), full = hudTxt(dlgQ[0][1]), n = hudTxt(sp ? sp.textContent : '').length, bw = 380, x0 = (W - bw) >> 1;
+  if (shown) { const sp = de.querySelector('span'), name = hudTxt(dlgQ[0][0]), full = hudTxt(dlgQ[0][1]), n = hudTxt(sp ? sp.textContent : '').length, bw = min(W - 40, 480), x0 = (W - bw) >> 1;
     if (HUI.wk !== full) { HUI.wk = full; HUI.f = HF5; HUI.lines = hudWrap(full, HF5, bw - 26); if (HUI.lines.length > 5) { HUI.f = HF3; HUI.lines = hudWrap(full, HF3, bw - 26); } }
     const f = HUI.f, lh = f === HF5 ? 10 : 7, bh = 22 + max(2, HUI.lines.length) * lh, age = time - HUI.dT, y0 = H - 7 - bh + (age < 0.04 ? 4 : age < 0.08 ? 2 : 0);
     R2(x0 - 1, y0 - 1, bw + 2, bh + 2, '#050308'); R2(x0, y0, bw, bh, '#100c16'); R2(x0, y0, bw, 1, '#5e5c78'); R2(x0, y0 + 1, bw, 1, '#383646'); R2(x0, y0 + bh - 2, bw, 1, '#1c1a26'); R2(x0, y0 + bh - 1, bw, 1, '#2e2c3c'); R2(x0, y0 + 2, 3, bh - 4, '#8a0e16'); R2(x0, y0 + 2, 1, bh - 4, '#e02a2a'); R2(x0 + bw - 3, y0 + 2, 3, bh - 4, '#1c1a26');

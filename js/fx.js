@@ -52,7 +52,10 @@ function finAct() {
   sx.putImageData(si, 0, 0);
   /* puddles for the rain acts: a strip of thin mirror streaks that repeats every 256 px and travels with the ground */
   let wet = null; if (D.wet) { wet = mk(W + 256, 22); const wx = wet.getContext('2d'); wx.fillStyle = '#fff'; for (let px = 0; px < W + 256; px++) { const u = px & 255; for (let p = 0; p < 7; p++) { const c = hash(p, 31) * 256, hw = 14 + hash(p, 32) * 30, dp = 6 + hash(p, 33) * 15, e = 1 - ((u - c) / hw) ** 2; if (e <= 0) continue; const hh = round(dp * e); for (let y = 0; y < hh; y++) if (y < 3 || (y & 1) === 0 && FINBAY[(px & 3) + (y & 3) * 4] > y / 30) wx.fillRect(px, y, 1, 1); } } }
-  A = FIN.acts[key] = { base, add, shaft, wet, air: D.air, floor: D.floor, grade: D.grade, warm: finCol('rgba(' + (T.ac && T.ac.rgb || '255,170,80') + ',1)'), acc: finCol((T.glowc || 'rgba(255,170,80,') + '1)') }; T.grade = A.grade; return A;
+  /* air between the backdrop and the play wall: a band of the horizon colour that thickens towards the ground in dithered steps */
+  let haze = null; if (D.air) { haze = mk(W, 96); const hx = haze.getContext('2d'), hi2 = hx.createImageData(W, 96), hd = hi2.data, ar = D.air.map(v => min(255, round(v * 1.25 + 14)));
+    for (let y = 0; y < 96; y++) { const q = (y / 95) ** 1.4 * 3, b = floor(q), f = q - b; for (let px = 0; px < W; px++) { const L = min(3, b + (FINBAY[(px & 3) + (y & 3) * 4] < f ? 1 : 0)); if (!L) continue; const i = (y * W + px) * 4; hd[i] = ar[0]; hd[i + 1] = ar[1]; hd[i + 2] = ar[2]; hd[i + 3] = L * 30; } } hx.putImageData(hi2, 0, 0); }
+  A = FIN.acts[key] = { base, add, shaft, wet, haze, air: D.air, floor: D.floor, grade: D.grade, warm: finCol('rgba(' + (T.ac && T.ac.rgb || '255,170,80') + ',1)'), acc: finCol((T.glowc || 'rgba(255,170,80,') + '1)') }; T.grade = A.grade; return A;
 }
 /* depth by air: each time an act's layers are built, the far layer is washed towards the act's horizon colour (lighter, flatter),
    the middle layer a little, and the near foreground silhouettes are pushed darker. Done once per layer, on the layer itself. */
@@ -60,6 +63,8 @@ function finAir(A) {
   if (!A.air) return; const wash = (c, col, a) => { if (!c || c._fin || !c.getContext) return; c._fin = 1; try { const x = c.getContext('2d'); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = a; x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.restore(); } catch (e) { } }, ac = 'rgb(' + A.air.join(',') + ')';
   if (typeof far !== 'undefined') wash(far, ac, 0.26); if (typeof mid !== 'undefined') wash(mid, ac, 0.11); if (typeof fore !== 'undefined') wash(fore, '#020106', 0.3);
 }
+/* called by game.js after the whole backdrop is drawn and before the hall wall: the haze lies on the far world, never on the fighters */
+function fxBetween(cx) { try { if (!T) return; const A = finAct(); if (A.haze) { const a = g.globalAlpha; g.globalAlpha = 1; g.drawImage(A.haze, 0, GY - 92); g.globalAlpha = a; } } catch (e) { } }
 const FINK = { r: 0, g: 0, b: 0, k: '0,0,0' }, FINW = { r: 255, g: 255, b: 255, k: '255,255,255' };
 /* ---------- the light map: act shadow, stepped light from every source, contact shadows; multiplied over the scene ---------- */
 function lightPass(cx) {
@@ -141,8 +146,8 @@ const HI = { cv: null, x: null, n: 0 };
 function finFit() {
   const dpr = window.devicePixelRatio || 1, dw = round(innerWidth * dpr), dh = round(innerHeight * dpr), s = min(dw / W, dh / H), n = max(1, floor(s + 0.001)), st = $('stage') && $('stage').style; if (!st) return;
   /* hard pixels whenever they can be had: the next multiple up if the window is only a few pixels short of it (the picture is cropped
-     by at most 2.5%), else the multiple below from 3x up or when it nearly fills the window; only small windows take the enlarged copy */
-  const k = s < 1 ? 1 : (n + 1) / s <= 1.025 ? n + 1 : n >= 3 || n / s >= 0.94 ? n : 0; FIN.whole = k > 0; FIN.k = k;
+     by at most 2.5%), else the multiple below when it fills at least four fifths of the window (640x360: 2x at 1280x720, 3x at 1080p, 4x at 1440p, 6x at 4K); else the enlarged copy */
+  const k = s < 1 ? 1 : (n + 1) / s <= 1.025 ? n + 1 : n >= 2 && n / s >= 0.8 || n / s >= 0.94 ? n : 0; FIN.whole = k > 0; FIN.k = k;
   if (k) { st.width = cv.style.width = W * k / dpr + 'px'; st.height = cv.style.height = H * k / dpr + 'px'; st.marginLeft = (dw - W * k) & 1 ? 1 / dpr + 'px' : '0'; st.marginTop = (dh - H * k) & 1 ? 1 / dpr + 'px' : '0'; HI.n = 0; if (HI.cv) HI.cv.style.display = 'none'; }
   else { const sc = max(1, min(innerWidth / W, innerHeight / H)); st.width = cv.style.width = floor(W * sc) + 'px'; st.height = cv.style.height = floor(H * sc) + 'px'; st.marginLeft = st.marginTop = '0'; HI.n = min(8, Math.ceil(s)); }
 }

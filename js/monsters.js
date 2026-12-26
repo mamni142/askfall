@@ -119,6 +119,7 @@ function monDraw(e, raw) {
       if ((e.elite || e.pack) && typeof AFX !== 'undefined' && AFX[e.elite || e.pack]) { const al0 = g.globalAlpha; glow(0, -M.h / 2, max(22, M.h) * (e.elite ? 1 : 0.8), AFX[e.elite || e.pack].c, (e.elite ? 0.42 : 0.2) + 0.12 * sin(time * 8)); g.globalAlpha = al0; if (typeof enmEliteBack === 'function') enmEliteBack(e, M); }
     }
     WH = e.flash > 0;
+    if (!raw) { const rl = !M.fly && st === 'wind' ? (a === 'snurr' ? M.reach2 : a === 'bett' || a === 'bak' || a === 'hugg' || a === 'spy' || a === 'klyv' ? M.reach : 0) : 0; e._wl = rl ? wl : 0; e._rl = rl || 0; e._rb = a === 'snurr' ? 1 : 0; }   // read by the reach marks in the front layer
     if (raw || WH || !MON.rim[e.type] || !monRim(e, q, M)) M.draw(e, q);
     const fl = WH; WH = false;
     if (!raw) {
@@ -793,7 +794,7 @@ function monFront(cx) {
   try { g.translate(-cx, 0);
     for (const e of ens) if (!e.dead && (e._st || e.st) === 'spawn' && e.t < 0 && e.tl && MON.role[e.type] && e.x > cx - 40 && e.x < cx + W + 40) monTellDraw(e);
     for (const f of MON.fx) { const F = MON.fxDef[f.k]; if (F && F.draw) F.draw(f); }
-    if (typeof enmReach === 'function') for (const e of ens) if (!e.dead && e._wl > 0 && (e._st || e.st) === 'wind' && !MON.def[e.type] && EDEF[e.type].reach) { g.save(); g.translate(round(e.x), GY); g.scale(e.face, 1); enmReach(e.atk === 'charge' ? 150 : EDEF[e.type].reach, e._wl); g.restore(); }
+    if (typeof enmReach === 'function') for (const e of ens) if (!e.dead && e._wl > 0 && e._rl > 0 && (e._st || e.st) === 'wind') { g.save(); g.translate(round(e.x), GY); g.scale(e.face, 1); enmReach(e._rl, e._wl); if (e._rb) { g.scale(-1, 1); enmReach(e._rl, e._wl); } g.restore(); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.font = '8px monospace'; g.textAlign = 'center';
     for (const e of ens) if (MON.def[e.type] && !e.dead && e.elite && (e._st || e.st) !== 'spawn' && AFX[e.elite]) { const y = round(e.y - e.h - 12), n = AFX[e.elite].n, c = AFX[e.elite].p, f = round(28 * clamp(e.hp / e.max, 0, 1)); g.fillStyle = '#000'; g.fillText(n, round(e.x) + 1, y + 1); g.fillStyle = c; g.fillText(n, round(e.x), y);
       R(e.x - 15, y + 1, 30, 5, '#050308'); R(e.x - 14, y + 2, 28, 3, '#1a0a10'); R(e.x - 14, y + 2, f, 3, c); R(e.x - 14, y + 2, f, 1, '#ffffff'); R(e.x - 16, y, 1, 7, '#c8963c'); R(e.x + 15, y, 1, 7, '#c8963c'); }

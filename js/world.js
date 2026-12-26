@@ -305,10 +305,27 @@ function bWall(C) {
     if (fy < 16) { const a = abs(fl - 12); if (a < 7 && fy > 2 + max(0, 6 - (7 - a) * 2.4)) return fl - 12 === -6 ? MWALL + 2 : MWALL; if (a < 8 && fy > 1 + max(0, 6 - (8 - a) * 2.4)) return MWALL + (fl > 12 ? 4 : 1); return fy === 0 ? MWALL + 3 + min(1, l) : a > 10 && fy > 3 && fy < 13 ? MWALL + 1 : MWALL + 2 + (l > 1 ? 1 : 0); }
     if (fy < 18) return fy === 16 ? MWALL + 3 : MWALL;
     const row = floor(yy / 9), ox = (row % 2) * 11, lx2 = (x + ox) % 22, ly2 = yy % 9; return lx2 === 0 || ly2 === 0 ? MWALL : MWALL + (yy > 48 ? 1 : ly2 === 1 ? 2 : hash(row, floor((x + ox) / 22)) < 0.3 ? 2 : 1); };
+  /* the top of the hall: over the blind arcade a clerestory in every bay, and the wall arch of the vault springing from capital to capital */
+  const clr = (x, y) => { const dx = ((nwA[x] + 105) % 210 + 210) % 210 - 105, a = abs(dx), ln = -VY + 4 + (a / 105) ** 2 * 40, v = y - ln;
+    if (a >= 92 && y >= -37 && y < -31) return y === -37 ? MSTONE + 5 : y === -32 ? MSTONE + 1 : (y === -35 && a % 3 === 0) ? MSTONE + 1 : MSTONE + (a > 102 ? 3 : dx > 0 ? 4 : 2);
+    if (pilA[x] === 99 && a > 92 && y >= -31 && y < -22 && a >= 92 + (y + 31) * 1.4) return a - (92 + (y + 31) * 1.4) < 1 ? MSTONE : MSTONE + (a > 102 ? 3 : dx > 0 ? 4 : 2);
+    if (v < 0) { const s2 = y - (-32 - (105 - a) * 1.7), s3 = y - (-32 - (105 - a) * 0.8); if (a > 58 && abs(s2) < 1.6) return MSTONE + (s2 < -0.5 ? 1 : dx > 0 ? 3 : 2); if (a > 30 && abs(s3) < 1.3 && v < -4) return MSTONE + (s3 < 0 ? 1 : 2);
+      const k = floor(-v); return y < -VY + 5 ? MWALL : k % 7 === 6 || (x + (floor(k / 7) % 2) * 9) % 18 === 0 ? MWALL : MWALL + 1; }
+    if (v < 4) return MSTONE + (v < 1 ? 2 : v < 2 ? (dx > 0 ? 5 : 4) : v < 3 ? 3 : 1);
+    if (v < 6) return MWALL;
+    if (y >= -3) return MSTONE + (y === -3 ? 5 : y === -2 ? 3 : 1);
+    if (y >= -6 && a < 20) return MSTONE + (y === -6 ? 5 : y === -4 ? 1 : 3);
+    const glass = (d, yy, big) => { if (i === 2) { if (yy === -20 || yy === -21) return MIRON + 2; if ((d + 60) % 5 === 0) return MIRON + (yy > -14 ? 3 : 1); const hz = fbm(d * 0.1 + x * 0.01, yy * 0.08); return yy > -15 - hz * 6 ? MGLS + 3 : yy > -26 - hz * 8 ? MGLS + 2 : yy > -42 - hz * 8 ? MGLS + 1 : MGLS; }
+      if (big) { const rd = hypot(d, yy + 42); if (abs(rd - 6) < 1.1 || (abs(d) < 1 && yy > -35)) return MSTONE + 3; if (rd < 5) return rd < 2 ? MGLS : MGL2 + (rd < 3.6 ? 5 : 3); }
+      const u = d + yy + 400, w2 = d - yy + 400; if (u % 6 === 0 || w2 % 6 === 0) return MGLS; const hq = hash(floor(u / 6) + floor(x / 210) * 7, floor(w2 / 6)); return MGLS + (hq < 0.35 ? 2 : hq < 0.8 ? 3 : 4); };
+    if (arch(dx, y, 12, -36, -7)) return glass(dx, y, 1); if (arch(dx, y, 15, -36, -7)) return MSTONE + (arch(dx, y, 13, -36, -7) ? 1 : dx < 0 || y < -48 ? 4 : 3); if (arch(dx, y, 16, -36, -7)) return MWALL;
+    const d2 = a - 34; if (arch(d2, y, 5, -26, -7)) return glass(d2, y, 0); if (arch(d2, y, 7, -26, -7)) return MSTONE + (arch(d2, y, 6, -26, -7) ? 1 : (dx < 0 ? -d2 : d2) < 0 || y < -32 ? 4 : 3);
+    return -9; };
   HB.f(0, -VY, L, HW, (x, y) => {
     if (y >= GY) return ground(x, y - GY);
     const te = topEdge[x]; if (y < te) return -1;
     if (hoA[x] !== 99) { const dx = hoA[x]; if (arch(dx, y, 8, 86, 128)) return abs(dx) < 1 && y > 104 + hash(x, 3) * 9 || (y > 122 && abs(dx) > 5) ? MSTONE + 2 : -1; if (arch(dx, y, 11, 86, 131)) return MSTONE + (y > 128 ? 5 : dx > 0 ? 4 : arch(dx, y, 10, 86, 130) ? 2 : 3); if (y > 131 && y < 135 && abs(dx) < 14) return MSTONE + (y === 132 ? 5 : 2); }
+    if (hasW && i > 0 && y < 0) { const v = clr(x, y); if (v !== -9) return v; }
     const wi = wiA[x], wdx = wdxA[x];
     if (wi >= 0) {
       if (ROSE[wi]) { const dy = y - 98, r = hypot(wdx, dy), a = Math.atan2(dy, wdx); if (r < 40) { if (r >= 36) return MSTONE + (r > 39 ? 1 : wdx - dy > 8 ? 4 : wdx - dy < -30 ? 2 : 3); if (r >= 34) return MSTONE + 1;
@@ -831,10 +848,11 @@ const WLV = {
   /* ================= the frozen fortress (first pass) ================= */
   4: {
     sky() { const B = WPB(W, H, VY);
-      B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - 262, y - 44), cl = fbm(x * 0.008 + 11 + y * 0.004, y * 0.04), c2 = fbm(x * 0.03 + 4, y * 0.1), bar = cl + c2 * 0.35;
+      B.f(0, -VY, W, HW, (x, y) => { const mx = round(W * 0.66), my = 18, d = hypot(x - mx, y - my), cl = fbm(x * 0.008 + 11 + y * 0.004, y * 0.04), c2 = fbm(x * 0.03 + 4, y * 0.1), bar = cl + c2 * 0.35;
         /* the moon: a whole round disc, lit from the upper right, with its seas; kept clear of the hero bars in the top corners */
-        if (d < 13.5) return MSKYM + (d > 12.2 ? 9 : hypot(x - 258, y - 41) < 3.2 || hypot(x - 266, y - 49) < 2.4 || hypot(x - 256, y - 50) < 1.8 || hypot(x - 268, y - 39) < 1.4 ? 9 : hypot(x - 266, y - 40) < 11.5 ? 11 : 10); if (y < 120 && bar < 0.5 && hash(x * 1.7, y * 0.9) > 0.997) return MSKYM + 10;
-        return MSKYM + clamp(floor((0.1 + 0.5 * (y / 215) + (cl - 0.5) * 0.9 + (c2 - 0.5) * 0.2 + (d < 26 ? 0.2 : d < 48 ? 0.1 : 0)) * 10), 0, 9); });
+        if (d < 13.5) return MSKYM + (d > 12.2 ? 9 : hypot(x - mx + 4, y - my + 3) < 3.2 || hypot(x - mx - 4, y - my - 5) < 2.4 || hypot(x - mx + 6, y - my - 6) < 1.8 || hypot(x - mx - 6, y - my + 5) < 1.4 ? 9 : hypot(x - mx - 4, y - my + 4) < 11.5 ? 11 : 10); if (y < 120 && bar < 0.5 && hash(x * 1.7, y * 0.9) > 0.9965) return MSKYM + (hash(x, y) < 0.3 ? 10 : 8);
+        const up = fbm(x * 0.006 + 40, y * 0.05 + 7), v = 0.2 + 0.42 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 1.15 + (c2 - 0.5) * 0.2 + (y < 40 ? (up - 0.5) * 0.5 * min(1, (40 - y) / 50) : 0) + (d < 26 ? 0.2 : d < 48 ? 0.1 : d < 84 ? 0.04 : 0);
+        return MSKYM + clamp(floor(v * 10), 0, 9); });
       return B.cv(); },
     far() { const w = 560, B = WPB(w, H, VY), r1 = new Float32Array(w), r2 = new Float32Array(w), per = (x, f, s) => sin(x / w * 6.283 * f + s);
       for (let x = 0; x < w; x++) { r1[x] = floor(116 + per(x, 1, 0.5) * 26 + per(x, 3, 2) * 16 + abs(per(x, 7, 1)) * 12 + abs(per(x, 17, 3)) * 5); r2[x] = floor(160 + per(x, 2, 4) * 16 + abs(per(x, 5, 0)) * 14 + abs(per(x, 13, 2)) * 5); }
@@ -966,7 +984,7 @@ function wFlames(w, h, n, cols, sd, dens) { const out = [], tg = [], top = cols.
 function wFireInit() { if (!WFIRE) WFIRE = { back: wFlames(520, 84, 8, WFB, 31, 12), main: wFlames(520, 60, 8, WFM, 57, 7), fore: wFlames(520, 72, 8, WFN, 83, 22) }; return WFIRE; }
 /* one row of fire: frames f0.. of row, from source x sx0, wd wide, standing on screen line yb at screen x X0; li 0..1 is how
    far it has risen (a function of the slice, so a fire can spread), and the surface heaves slice by slice */
-function wFireRow(row, X0, yb, wd, sx0, li, ph) { const fr = floor(time * 11), h = row[0].height; for (let sl = 0; sl * 40 < wd; sl++) { const l = typeof li === 'function' ? li(sl * 40 / wd) : li; if (l <= 0.02) continue;
+function wFireRow(row, X0, yb, wd, sx0, li, ph) { const fr = floor(time * 11), h = row[0].height; for (let sl = 0; sl * 26 < wd; sl++) { const l = typeof li === 'function' ? li(sl * 26 / wd) : li; if (l <= 0.02) continue;
     const sg = round(3 * sin(time * 2.3 + sl * 0.7 + ph) + 2 * sin(time * 4.1 - sl * 1.9 + ph)), vis = max(2, round(h * l) + sg), ww = min(26, wd - sl * 26); g.drawImage(row[(fr + ((sl * 5 + (ph | 0)) >> 2)) & 7], (sx0 + sl * 26) % (520 - 26), 0, ww, min(h, vis), X0 + sl * 26, yb - min(h, vis), ww, min(h, vis)); } }
 
 /* a landing of scaffold timber: deck planks on a heavy beam, iron straps, rope lashings, knee braces into the wall.
@@ -1018,7 +1036,12 @@ function wTowerInit() {
   for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) F[k] = F[k].filter(o => o.x < x0 - 4); F.crows = F.crows.filter(c => c.hx < x0 - 4);
   T.zones[zi + 1].x = XT; wFireInit();
   const puff = [1, 2, 3].map(t => w_obj(22, 16, S => { S.e(7, 9, 6, 5, MDRK + t); S.e(14, 7, 6, 6, MDRK + t); S.e(11, 11, 8, 4, MDRK + max(1, t - 1)); S.e(15, 4, 3, 2, MDRK + min(4, t + 1)); S.e(5, 6, 2, 2, MDRK + min(4, t + 1)); }).cv());
-  F.tw = { strip, led: wLedgeDefs(XT, RS), lsp: {}, puff, lit: null, rt: 0 };
+  /* either side of the shaft: the tower wall cut through, heavy ashlar in shade with a string course and a slit now and then */
+  const SW = 72, sB = WPB(SW, GY + RS + VY); sB.f(0, 0, SW, GY + RS + VY, (x, y) => { const q = SW - 1 - x; if (q < 2) return MSTONE + (q ? 2 : 1); if (q < 5) return MWALL; const yy = y + 7, cs = yy % 380; if (cs < 4) return MSTONE + (cs === 0 ? 4 : cs === 3 ? 1 : 2);
+    const row = floor(yy / 20), qq = q + (row % 2) * 18, bx = qq % 36, by = yy % 20, sl = yy % 190; if (q > 25 && q < 32 && sl > 58 && sl < 86) return q === 26 || q === 31 || sl === 59 || sl === 85 ? MSTONE + (sl === 85 ? 4 : 2) : MDRK; if (by === 0 || bx === 0) return MWALL;
+    const h = hash(row, floor(qq / 36) + 900); return MWALL + (by === 1 ? (h < 0.5 ? 3 : 2) : h < 0.22 ? 1 : by > 16 ? 1 : 2); });
+  const sideL = sB.cv(), sideR = mk(SW, GY + RS + VY); { const c = sideR.getContext('2d'); c.translate(SW, 0); c.scale(-1, 1); c.drawImage(sideL, 0, 0); }
+  F.tw = { strip, sideL, sideR, SW, led: wLedgeDefs(XT, RS), lsp: {}, puff, lit: null, rt: 0 };
   F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0 };
 }
 /* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
@@ -1057,7 +1080,7 @@ function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 =
     for (const q of plats) if (q.led && q.y > GY - 40 && !q.crk) { q.crk = 1; if (typeof tone === 'function') tone(140, 70, 0.3, 0.12, 'sawtooth'); } }
 }
 function wMechBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const tw = F.tw, x0 = round(X.x0 - cx), f = X.fire, FI = WFIRE, li = X.st === 2 ? u => clamp(f * 2.2 - (1 - abs(u - 0.5) * 2), 0, 1) : f;
-  if (X.s > 0) { g.drawImage(tw.strip, 0, X.R - X.s, 520, GY + VY, x0, -VY, 520, GY + VY); for (let k = 1; x0 - 26 * (k - 1) > 0; k++) { g.drawImage(tw.strip, 0, X.R - X.s, 26, GY + VY, x0 - 26 * k, -VY, 26, GY + VY); g.drawImage(tw.strip, 494, X.R - X.s, 26, GY + VY, x0 + 494 + 26 * k, -VY, 26, GY + VY); } }
+  if (X.s > 0) { g.drawImage(tw.strip, 0, X.R - X.s, 520, GY + VY, x0, -VY, 520, GY + VY); for (let k = 1; k <= 3 && x0 - tw.SW * (k - 1) > 0; k++) { g.drawImage(tw.sideL, 0, X.R - X.s, tw.SW, GY + VY, x0 - tw.SW * k, -VY, tw.SW, GY + VY); g.drawImage(tw.sideR, 0, X.R - X.s, tw.SW, GY + VY, x0 + 520 + tw.SW * (k - 1), -VY, tw.SW, GY + VY); } }
   if (X.st >= 4 && gateOpen) { const gx = round(L - 46 - cx); for (let i = -14; i <= 14; i += 2) { const hh = round(40 + sin(time * 6 + i) * 14); R(gx + i, GY - hh, 2, hh, i % 4 ? T.ramp[9] : T.ramp[11]); } }
   if (f > 0) {
     /* the fire throws its light up the wall in hard-edged bands that jump with the flames */
@@ -1342,7 +1365,7 @@ function wPlagueInit(A) { const F = WF;
   A.fog = wFogs('#4c5632', '#a4ac60', '#2c3420');
   /* the sky moves: two decks of miasma in hard bands, the low one quicker, lit from under by the town's sulphur light */
   const deck = (w, h, n, sd, t) => { const c = mk(w, h), x = c.getContext('2d'); for (let k = 0; k < n; k++) { const cx0 = floor(hash(k, sd) * w), cy = 6 + floor(hash(k, sd + 1) * (h - 14)), hw = 22 + floor(hash(k, sd + 2) * 44), hh = 3 + floor(hash(k, sd + 3) * 5); for (let px = -hw; px <= hw; px++) { const u = px / hw, e = round(hh * sqrt(1 - u * u) * (0.7 + 0.3 * sin(px * 0.35 + k))), up = round(e * 0.6); if (e < 1) continue; for (const ox of [0, -w, w]) { const X = cx0 + px + ox; if (X < 0 || X >= w) continue; x.fillStyle = WCT[MSKYM + t]; x.fillRect(X, cy - up, 1, up + e); x.fillStyle = WCT[MSKYM + t + 2]; x.fillRect(X, cy + e - 1, 1, 1); if ((px + k) % 5 < 3) x.fillRect(X, cy + e - 2, 1, 1); x.fillStyle = WCT[MSKYM + max(0, t - 1)]; x.fillRect(X, cy - up, 1, max(1, up >> 1)); } } } return c; };
-  A.cl = [[deck(W, 70, 12, 861, 2), 3, 4], [deck(W, 60, 9, 871, 3), 7, 44]]; A.ring = [[sky, sky, sky, sky], [sky, sky, sky, sky]]; A.lit = [sky, sky];
+  A.cl = [[deck(W, 70, 12, 881, 2), 2, -62], [deck(W, 70, 12, 861, 2), 3, 4], [deck(W, 60, 9, 871, 3), 7, 44]]; A.ring = [[sky, sky, sky, sky], [sky, sky, sky, sky]]; A.lit = [sky, sky];
   /* the far town, alive: two pyres burning on the far bank with their smoke standing up in the still air, windows that go dark and light, the water catching it */
   A.far = [0, 1, 2, 3].map(k => { const c = mk(far.width, far.height), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); }; x.drawImage(far, 0, 0); x.translate(0, VY);
     for (const [fx, fy, s] of [[96, 197, 0], [318, 196, 1], [470, 197, 3]]) { const f = (k + s) & 3; P(fx - 4, fy, 9, 2, '#8a2c0c'); P(fx - 3, fy - 2 - (f & 1), 6, 3, '#ff6a1e'); P(fx - 1 - (f > 1 ? 1 : 0), fy - 5 - (f >> 1), 3, 4, '#ffb040'); P(fx, fy - 2, 2, 2, '#fff0a0'); P(fx + (f & 1 ? 3 : -4), fy - 7 - f, 1, 1, '#ff6a1e'); P(fx - 6, fy + 2, 13, 1, '#1a1c10');
@@ -1507,7 +1530,7 @@ function wSil(w, top, cols, deco) { const c = mk(w, H), x = c.getContext('2d'), 
   for (let px = 0; px < w; px++) { const t = tp[px], l = tp[(px + w - 1) % w], r = tp[(px + 1) % w]; if (t >= H) continue; x.fillStyle = cols[0]; x.fillRect(px, t, 1, H - t); if (l > t) { x.fillStyle = cols[1]; x.fillRect(px, t, 1, min(H - t, l - t + 1)); } else if (r > t + 1) { x.fillStyle = cols[2]; x.fillRect(px, t + 1, 1, min(H - t, r - t)); } x.fillStyle = cols[1]; x.fillRect(px, t, 1, 1); }
   if (deco) deco(x, tp); return c; }
 /* a fog band: ordered dither, thin at its waving top and solid at the foot, never translucent */
-function wFogBand(col, sd, hh = 46) { const w = 256, c = mk(w, hh), x = c.getContext('2d'), rim = wMix(col, '#ffffff', 0.14), TAU = 6.283, top = px => 12 + 5 * sin(px / w * TAU * 2 + sd) + 3 * sin(px / w * TAU * 5 + sd * 2) - 4 * max(0, sin(px / w * TAU * 9 + sd * 3)) ** 2 - 2 * max(0, sin(px / w * TAU * 17 + sd));
+function wFogBand(col, sd, hh = 46) { const w = 448, c = mk(w, hh), x = c.getContext('2d'), rim = wMix(col, '#ffffff', 0.14), TAU = 6.283, top = px => 12 + 5 * sin(px / w * TAU * 2 + sd) + 3 * sin(px / w * TAU * 5 + sd * 2) - 4 * max(0, sin(px / w * TAU * 9 + sd * 3)) ** 2 - 2 * max(0, sin(px / w * TAU * 17 + sd));
   for (let px = 0; px < w; px++) { const t0 = round(top(px)), tl = round(top((px + w - 1) % w)), tr = round(top((px + 1) % w)); x.fillStyle = col; x.fillRect(px, t0, 1, hh - t0); x.fillStyle = rim; x.fillRect(px, t0, 1, 1 + max(0, tl - t0, tr - t0)); }
   /* a few loose banks riding above the main one */
   for (let k = 0; k < 5; k++) { const cx0 = floor(hash(k, sd * 7 + 1) * w), hw = 8 + floor(hash(k, sd * 7 + 2) * 12), cy = 3 + floor(hash(k, sd * 7 + 3) * 5); for (let d = -hw; d <= hw; d++) { const e = round(2.5 * sqrt(1 - (d / hw) ** 2)); if (e < 1) continue; const X = ((cx0 + d) % w + w) % w; x.fillStyle = col; x.fillRect(X, cy - e + 1, 1, e * 2 - 1); x.fillStyle = rim; x.fillRect(X, cy - e + 1, 1, 1); } }
@@ -1551,7 +1574,7 @@ function wDepthActs(A, Hz, D, tone, P) { const fb = (a, b) => (A.fb = [wFogBand(
         for (let y = 10; y < 200; y += 34) { for (const ox of [-18, 0, 18]) { P(x, 516 + ox, y, 8, 20, dk); P(x, 518 + ox, y - 2, 4, 2, dk); P(x, 516 + ox, y, 1, 20, lt); } P(x, 486, y + 26, 68, 2, lt); P(x, 486, y + 28, 68, 1, dk); }
         for (let y = 20; y < 150; y += 44) { P(x, 520, y + 6, 2, 3, '#ff8a2a'); } for (let d = 44; d < 118; d += 6) { const a = (d - 40) / 80, yy = 104 + a * a * 110; P(x, 520 + d, yy + 6, 2, 10, dk); P(x, 520 - d, yy + 6, 2, 10, dk); }
         for (let y = 80; y < 140; y += 20) P(x, 167, y, 6, 10, dk); });
-    fb(0.3, 0.5); A.dp = [{ c: 'far', r: 0.08, y: 0 }, { c: A.fb[0], r: 0.12, v: 2, y: 150 }, { c: tower, r: 0.2, y: 0 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 170 }]; }
+    fb(0.3, 0.5); A.dpx = (T.ruinFrom || 0) - 60; A.dp = [{ c: 'far', r: 0.08, y: 0 }, { c: A.fb[0], r: 0.12, v: 2, y: 150 }, { c: tower, r: 0.2, y: 0 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 170 }]; }
   else if (A.k === 'plague') {
     /* over the roofs: the old aqueduct that fed the town, broken in one place, and the mill of Kvarngränd with its dead sails */
     const w1 = 820, aq = wSil(w1, px => { let t = H + 4; const sp = px % 82, k = floor(px / 82); if (k !== 6) { t = 96; if (sp > 12 && sp < 70) { const a = (sp - 12) / 58; t = 96 + 14; t = 110 + 0; t = min(H + 4, 110 + (1 - sin(a * 3.1416)) * 0 ); } } if (k !== 6 && sp > 12 && sp < 70) { const a = (sp - 12) / 58; t = 96; } if (k === 6) t = sp < 20 ? 96 + sp * 2 : sp > 66 ? 96 + (82 - sp) * 3 : H + 4; const d = abs(px - 300); if (d < 12) t = min(t, 40 + (d > 9 ? 4 : 0)); return t; }, tone(0.3), (x, tp) => { const dk = wMix(Hz, D, 0.5), lt = wMix(Hz, D, 0.12);
@@ -1562,7 +1585,7 @@ function wDepthActs(A, Hz, D, tone, P) { const fb = (a, b) => (A.fb = [wFogBand(
         for (let q = 0; q < 10; q++) P(x, 290 + q, 40 - q, 20 - q * 2, 1, tone(0.3)[0]); for (const [dx, dy, full] of [[1, -1, 1], [1, 1, 0], [-1, 1, 1], [-1, -1, 0]]) for (let r = 2; r < 34; r++) { P(x, 300 + dx * r, 46 + dy * r * 0.8, 2, 2, dk); if (full && r > 8 && r % 2) P(x, 300 + dx * r + (dx > 0 ? 0 : -5 * dy) , 46 + dy * r * 0.8 + (dy > 0 ? 0 : 0), 5, 2, tone(0.3)[0]); else if (!full && r % 6 === 0) P(x, 300 + dx * r - 3, 46 + dy * r * 0.8, 7, 1, dk); }
         P(x, 299, 60, 3, 4, '#c8b450'); P(x, 296, 78, 2, 3, dk); P(x, 303, 90, 2, 3, dk); });
     fb(0.25, 0.45); A.dp = [{ c: 'far', r: 0.08, y: 0 }, { c: A.fb[0], r: 0.12, v: 2, y: 150 }, { c: aq, r: 0.22, y: 0 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 170 }]; }
-  else if (A.k === 'crypt') {
+  else if (A.k === 'crypt' && WOPEN) {
     /* the vault goes on: a second row of piers and arches far back, pale with distance, and the feet of something enormous between them */
     const Hc = WCT[MWALL + 4] || Hz, w1 = 660, back = wSil(w1, px => { const sp = px % 110, a = (sp - 18) / 92; return sp < 18 ? 0 : 30 + (1 - sin(a * 3.1416)) * 70 > 100 ? 0 : 0; }, [wMix(Hc, '#4a86c8', 0.22), wMix(Hc, '#4a86c8', 0.5), wMix(Hc, D, 0.25)], (x, tp) => { x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (let k = 0; k < 6; k++) for (let sp = 20; sp < 108; sp++) { const a = (sp - 20) / 88, yt = 44 + round((1 - sin(a * 3.1416)) ** 0.6 * 60); x.fillRect(k * 110 + sp, yt, 1, 196 - yt); } x.globalCompositeOperation = 'source-over';
         const lt = wMix(Hc, '#4a86c8', 0.5), dk = wMix(Hc, D, 0.25); for (let k = 0; k < 6; k++) { P(x, k * 110 + 1, 30, 1, H, lt); P(x, k * 110 + 16, 30, 2, H, dk); for (let y = 36; y < 196; y += 16) P(x, k * 110 + 2, y, 14, 1, dk); P(x, k * 110 - 2, 26, 24, 4, lt); P(x, k * 110 - 2, 30, 24, 1, dk); } P(x, 0, 196, w1, H - 196, wMix(Hc, D, 0.2)); P(x, 0, 196, w1, 1, lt); });
@@ -1571,7 +1594,7 @@ function wDepthActs(A, Hz, D, tone, P) { const fb = (a, b) => (A.fb = [wFogBand(
 /* the frame: compose, hand over, give back */
 { const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || state === 'title' || !(A.ring || A.dp || A.cl || A.far)) return r0.apply(this, arguments);
     const s0 = sky, f0 = far, m0 = mid, g0 = fog; let sk = sky, fr = far; if (A.ring) { const east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sk = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; } if (A.far) fr = A.far[floor(time * 5) & 3];
-    if (A.cl || A.dp) { const x = A.skx; if (sk) x.drawImage(sk, 0, 0); else { x.fillStyle = A.bg || T.ramp[0]; x.fillRect(0, 0, W, H); } if (A.cl) for (const [c, v, y] of A.cl) wTileTo(x, c, time * v + camX * 0.04, y + VY);
+    if (A.dpx && camX + W < A.dpx) { far = mid = fog = A.blank; } else if (A.cl || A.dp) { const x = A.skx; if (sk) x.drawImage(sk, 0, 0); else { x.fillStyle = A.bg || T.ramp[0]; x.fillRect(0, 0, W, H); } if (A.cl) for (const [c, v, y] of A.cl) wTileTo(x, c, time * v + camX * 0.04, y + VY);
       if (A.dp) { for (const p of A.dp) { const c = p.c === 'far' ? fr : p.c === 'mid' ? m0 : p.c; if (c) wTileTo(x, c, camX * p.r + (p.v ? time * p.v : 0), p.y ? p.y + VY : 0); } far = mid = fog = A.blank; } else far = fr; sky = A.skc; } else { sky = sk; far = fr; }
     try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; mid = m0; fog = g0; lightning = lt; } }; }
 /* ---------- the things the story's found texts hang on, in the acts that had none yet ----------

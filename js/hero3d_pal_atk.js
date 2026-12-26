@@ -29,6 +29,10 @@
       id === 5 || id === 10 ? (q, i, t) => ({ lg: t < M.act[0] + 0.001 ? 14 : 7 }) : null); }
   /* the charged blows: clip time = h.t - h.rel; the head lands at C.sw */
   if (typeof PHK !== 'undefined') { const H = MOVES[1].h; for (let lv = 0; lv < 3; lv++) C['heavySwing_h' + lv] = build(PHK[lv], H.rec[lv], [0.02, H.sw], lv === 1, 1, q => ({ lg: q[0] < H.sw ? 14 : 7 })); }
+  /* the skills and the ultimate, from the same tables as the 2D figure (PSK, PSKT, PUK): kast = wound back over the shoulder, thrown overhand (the hammer leaves at PSKT.kast[0]); vigd = lifted in both
+     hands and driven head first into the ground on one knee; burst = raised, planted, the shield thrust at the sky (sg), hauled overhead, arched back, down with the great one */
+  if (typeof PSK !== 'undefined') { C.kast = build(PSK.kast, PSKT.kast[1], [0.1, PSKT.kast[0]], false, 1); C.vigd = build(PSK.vigd, PSKT.vigd[1], [0.09, PSKT.vigd[0]], false, 1, q => ({ lg: q[0] < 0.1 ? 14 : 6 }));
+    C.burst = build(PUK, 2.2, [1.34, 1.42], false, 1, q => (q[0] > 0.68 && q[0] < 1 ? { shyaw: 0.4, shp: -0.5, sg: 1 } : { lg: q[0] > 1.36 ? 7 : 14 })); }
   /* the hold while a heavy charges: a stage for each level (h.cl): overhead · coiled round with the hammer level behind him · arched back under it on his toes */
   { const st = [[0, -1.72, 3, -43, -2, -2, -8, 7, 0, 0, -1, 0, 0, 0, 1, 0], [0, -3.38, -9, -26, 3, 4, -8, 8, 0, 0, 1, -1, 0, 0, 1, 0], [0, -2.6, -2, -45, -5, -3, -7, 6, 0, 0, -2, -1, 0, 0, 1, 0]].map(q => conv(q, false, { lg: 14, glow: 0.5 }));
     C.heavy = { dur: 1.4, keys: [{ t: 0, pose: conv(PKF.c1[0], false) }, { t: 0.3, pose: st[0], ease: 'out' }, { t: 1.4, pose: st[0] }],

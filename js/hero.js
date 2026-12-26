@@ -38,13 +38,13 @@ function ultAll(h, dmg, pct, M) { const gb = typeof GB !== 'undefined' && GB.on 
   for (const e of ens) { if (e.dead || e.st === 'spawn') continue; const part = gb && e !== gb && (e.open !== undefined || e.max > 1e8); if (gb && (e === gb || part)) { if (e === gb || !e.open || gbHit) continue; gbHit = true; H0 = h; hitM = M; damage(e, gb.max * pct / (e.mult || 1), sign(e.x - h.x) || h.face, true); hitM = null; continue; }
     if (abs(e.x - camX - W / 2) > W / 2 + 40) continue; const boss = e === bossRef || e.type === 'boss' || !!e.boss; H0 = h; hitM = M; damage(e, boss ? min(e.max, 1e6) * pct : dmg, sign(e.x - h.x) || h.face, true); hitM = null; } H0 = h; }
 function ultBeat(h, k, n) { const f = h.face, c = 0, gy = h.y, tx = h.x + f * 70; h.sw++;
-  if (k === 'spirit') { ufx.push({ k: 'pil', x: h.x + f * 8, life: 0.9, max: 0.9, c, w: 15 }); for (let i = 1; i <= 5; i++) for (const s of [1, -1]) gmarks.push({ x: h.x + s * i * 18, y: gy, life: 1.2, max: 1.2, c, sp: 42 - i * 5, dl: i * 0.04 }); shake = max(shake, 10); hs = max(hs, 0.1); h.bst = { x: h.x + f * 8, y: gy - 30, t: time, p: 0 }; sfx.thunder(); capeKick(h, -f * 3, -7); }
-  else if (k === 'sl') { const i = n - 1, a = [0.42, -0.5, 0.18, -0.3, 0.6][i % 5]; ufx.push({ k: 'sl', x: camX + W / 2 + [-70, 60, -20, 90, 0][i % 5], y: GY - 70 + [10, -20, 30, 0, -10][i % 5], a, life: 0.34, max: 0.34, c }); ultAll(h, 2.2, 0.014, { hs: 0.03, sk: 5, kx: i % 2 ? -3 : 3, kb: 50, up: 70, rg: 0, cut: a, stag: 1 }); shake = max(shake, 7); sfx.swing(); capeKick(h, (i % 2 ? 4 : -4), -2); }
-  else if (k === 'rise') { ufx.push({ k: 'pil', x: h.x + f * 34, life: 0.85, max: 0.85, c, w: 30 }); ufx.push({ k: 'sl', x: h.x + f * 34, y: GY - 110, a: -0.22 * f, v: 1, life: 0.45, max: 0.45, c }); ultAll(h, 8, 0.05, { hs: 0.16, sk: 14, kx: 0, kb: 220, up: 320, rg: 0, cut: -1.3, stag: 1 }); h.bst = { x: h.x + f * 34, y: gy - 40, t: time, p: 0 }; hs = max(hs, 0.14); shake = max(shake, 16); chromaT = max(chromaT, 0.05); kickY -= 8; slow = max(slow, 0.25); sfx.boom(); sfx.heavy(); capeKick(h, -f * 5, -9); gmarks.push({ x: h.x + f * 34, y: gy, life: 1.6, max: 1.6, c }); }
+  if (k === 'spirit') { uxPush(h, { k: 'pil', x: h.x + f * 8, d: 0.9, c, w: 15 }); for (let i = 1; i <= 5; i++) for (const s of [1, -1]) gmarks.push({ x: h.x + s * i * 18, y: gy, life: 1.2, max: 1.2, c, sp: 42 - i * 5, dl: i * 0.04 }); shake = max(shake, 10); hs = max(hs, 0.1); h.bst = { x: h.x + f * 8, y: gy - 30, t: time, p: 0 }; sfx.thunder(); capeKick(h, -f * 3, -7); }
+  else if (k === 'sl') { const i = n - 1, a = [0.42, -0.5, 0.18, -0.3, 0.6][i % 5]; uxPush(h, { k: 'sl', x: camX + W / 2 + [-70, 60, -20, 90, 0][i % 5], y: GY - 70 + [10, -20, 30, 0, -10][i % 5], a, d: 0.34, c }); ultAll(h, 2.2, 0.014, { hs: 0.03, sk: 5, kx: i % 2 ? -3 : 3, kb: 50, up: 70, rg: 0, cut: a, stag: 1 }); shake = max(shake, 7); sfx.swing(); capeKick(h, (i % 2 ? 4 : -4), -2); }
+  else if (k === 'rise') { uxPush(h, { k: 'pil', x: h.x + f * 34, d: 0.85, c, w: 30 }); uxPush(h, { k: 'sl', x: h.x + f * 34, y: GY - 110, a: -0.22 * f, v: 1, d: 0.45, c }); ultAll(h, 8, 0.05, { hs: 0.16, sk: 14, kx: 0, kb: 220, up: 320, rg: 0, cut: -1.3, stag: 1 }); h.bst = { x: h.x + f * 34, y: gy - 40, t: time, p: 0 }; hs = max(hs, 0.14); shake = max(shake, 16); chromaT = max(chromaT, 0.05); kickY -= 8; slow = max(slow, 0.25); sfx.boom(); sfx.heavy(); capeKick(h, -f * 5, -9); gmarks.push({ x: h.x + f * 34, y: gy, life: 1.6, max: 1.6, c }); }
   else if (k === 'rain') { for (let i = 0; i < 70; i++) part(camX + rnd(0, W), rnd(-30, 60) - VY, rnd(-25, 25), rnd(110, 260), rnd(0.9, 1.6), i % 3 ? '#a8163c' : i % 2 ? '#ff7a3a' : '#e03464', { g: 220, s: i % 4 ? 1 : 2, add: i % 3 ? 0 : 1, stick: i % 3 ? 1 : 0 }); }
-  else if (k === 'sky') { ufx.push({ k: 'sky', x: tx, life: 1.5, max: 1.5 }); sfx.holy(); }
-  else if (k === 'ring') { ufx.push({ k: 'ring', x: tx, y: gy, life: 1.5, max: 1.5 }); sfx.bell(); shake = max(shake, 4); }
-  else if (k === 'drop') { ufx.push({ k: 'ham', x: tx, y: gy, life: 0.75, max: 0.75 }); sfx.swing(); }
+  else if (k === 'sky') { uxPush(h, { k: 'sky', x: tx, d: 1.5 }); sfx.holy(); }
+  else if (k === 'ring') { uxPush(h, { k: 'ring', x: tx, y: gy, d: 1.5 }); sfx.bell(); shake = max(shake, 4); }
+  else if (k === 'drop') { uxPush(h, { k: 'ham', x: tx, y: gy, d: 0.75 }); sfx.swing(); }
   else if (k === 'fall') { ultAll(h, 12, 0.11, { hs: 0.2, sk: 16, kx: 0, kb: 260, up: 280, rg: 0, cut: 1.3, stag: 1 }); h.bst = { x: tx, y: gy - 30, t: time, p: 1 }; hs = max(hs, 0.16); shake = max(shake, 18); chromaT = max(chromaT, 0.05); kickY += 9; slow = max(slow, 0.3); sfx.boom(); sfx.bell(); sfx.heavy(); for (const r of [0.35, 0.55, 0.8]) shockRing(tx, gy - 1, 220, 3, r); star(tx, gy - 6, 200, 3);
     for (let i = 0; i <= 6; i++) for (const s of i ? [1, -1] : [1]) gmarks.push({ x: tx + s * i * 22, y: gy, life: 1.6, max: 1.6, c: 3, sp: 46 - i * 5, dl: i * 0.035 }); for (const x of heroes) { if (x.st === 'dead') { x.st = 'idle'; x.t = 0; x.hp = 50; x.inv = 2; x.y = GY; star(x.x, GY - 20, 70, 3); } else x.hp = min(x.mhp || 100, x.hp + 12); } }
   else if (k === 'bless') { for (let i = 0; i < 26; i++) part(tx + rnd(-150, 150), rnd(0, 90), rnd(-12, 12), rnd(20, 60), rnd(1, 1.8), i % 2 ? '#fff6d0' : '#ffd870', { add: 1, g: 14, s: i % 3 ? 1 : 2 }); } }
@@ -453,7 +453,7 @@ function hamShape(t, q, L) { const a = abs(q), k0 = L - 3, u = t - k0, sd = q > 
   return 's' + (q > 0.5 ? 'w' : q < -0.5 ? 'V' : 'v'); }
 let HAMT = 1; const WCACHE = new Map();
 function wBake(kind, ai, L) { const key = kind * 16384 + ai * 128 + L; let B = WCACHE.get(key); if (B) return B; if (WCACHE.size > 900) WCACHE.clear();
-  const D = WDIR[ai], c = D[1], s = D[2], sg = s * 0.6 - c * 0.8 >= 0 ? 1 : -1, shape = kind ? hamShape : swdShape, R0 = L + 16, n = R0 * 2 + 1, PT = new Array(n * n).fill(''), CL = new Array(n * n).fill(''), rim = WRIM[kind]; HAMT = -c * 0.6 - s * 0.8 >= 0 ? 1 : -1;
+  const D = WDIR[ai], c = D[1], s = D[2], sg = s * 0.6 - c * 0.8 >= 0 ? 1 : -1, shape = kind === 2 ? (t, q, l) => hamShape(t / 3, q / 3, l / 3) : kind ? hamShape : swdShape, R0 = L + (kind === 2 ? 44 : 16), n = R0 * 2 + 1, PT = new Array(n * n).fill(''), CL = new Array(n * n).fill(''), rim = WRIM[min(kind, 1)]; HAMT = -c * 0.6 - s * 0.8 >= 0 ? 1 : -1;
   for (let y = -R0 + 3; y <= R0 - 3; y++) for (let x = -R0 + 3; x <= R0 - 3; x++) { const v = shape(x * c + y * s, (y * c - x * s) * sg, L); if (v) { const i = (y + R0) * n + x + R0; PT[i] = v[0]; CL[i] = v[1]; } }
   const OUT = CL.slice();
   for (let y = 3; y < n - 3; y++) for (let x = 3; x < n - 3; x++) { const i = y * n + x, p = PT[i];
@@ -802,3 +802,47 @@ const HB_W = 176, HB_H = 136, HB_X = 88, HB_Y = 112, HBC = [];
 function heroBody(h) { const i = h.slot | 0, e = HBC[i] || (HBC[i] = { c: mk(HB_W, HB_H), t: -1, x: 0, y: 0 }); e.x = round(h.x - camX) - HB_X; e.y = round(h.y) - HB_Y; if (e.t === time && e.h === h) return e; e.t = time; e.h = h;
   const og = g, oc = camX, oh = H0, x = e.c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, HB_W, HB_H); x.translate(0, HB_Y - round(h.y)); g = x; camX = h.x - HB_X;
   try { drawHero(h, true); } finally { g = og; camX = oc; H0 = oh; x.setTransform(1, 0, 0, 1, 0, 0); } return e; }
+
+// ───────────────────────── ultimate shapes ─────────────────────────
+/* The big shapes of the ultimates are plain data on the hero (h.ux: kind, place, start time, duration) and drawn here, above the dimmed scene: each has three or four held
+   forms that change shape and cool in colour instead of fading. Warrior: slanted, ragged dark flame. Paladin: straight gold lines, rings and crosses. */
+function uxPush(h, o) { o.t = time; (h.ux || (h.ux = [])).push(o); if (h.ux.length > 14) h.ux.shift(); }
+function ufxH() { const o = []; for (const h of heroes) for (const q of h.ux || []) { const a = time - q.t; if (a >= 0 && a < q.d) o.push({ k: q.k, x: q.x, y: q.y, life: q.d - a, max: q.d }); } return o; } // for the light pass: the live shapes in the old ufx form
+const UXT = typeof VY === 'number' ? -VY : 0, UXH = GY - UXT; // top row of the screen in world space, and the height from there to the ground
+const UXD = ['#16041f', '#5a1470', '#e02a6a', '#ffb0d0'], UXG = ['#c88a1c', '#ffd870', '#fff6d0'];
+// a cut across the whole screen: a white hairline, then it tears open into flame, breaks into shards, and the last slivers lift away
+function uxSlash(q, a, u) { const C = UXD, sl = Math.tan(q.a), fr = a < 0.05 ? 0 : u > 0.55 ? 1 : u > 0.28 ? 2 : 3, HL = round(W * 0.7), LN = fr === 0 ? round(HL * a / 0.05) : HL, tq = floor(time * 14), up = fr === 3 ? round((1 - u / 0.28) * 7) : 0;
+  const col = (d, th, c, off = 0) => { if (th < 1) return; if (q.v) R(round(q.x + d * sl) - (th >> 1) + off, round(q.y + d), th, 3, c); else R(round(q.x + d), round(q.y + d * sl) - (th >> 1) + off, 3, th, c); };
+  for (let d = -LN; d < LN; d += 3) { const e = 1 - (abs(d) / HL) ** 2, i = floor(d / 3), r = hash(i, 5), r2 = hash(i + tq, 9);
+    if (fr === 0) { col(d, 2, '#ffffff'); continue; }
+    if (fr === 1) { const th = round(24 * e * (0.75 + 0.25 * r)), lick = r2 > 0.7 ? round(7 * e) : 0; col(d, th + 4 + lick, C[0], -(lick >> 1)); col(d, th, C[2]); col(d, round(th * 0.45), C[3]); col(d, max(1, round(th * 0.15)), '#ffffff'); }
+    else if (fr === 2) { if (hash(floor(i / 5), 3) < 0.22) continue; const th = round(15 * e * (0.6 + 0.4 * r)), lick = r2 > 0.6 ? round(8 * e) : 0; col(d, th + 4 + lick, C[0], -(lick >> 1)); col(d, th, C[1]); col(d, round(th * 0.4), C[2], -1); }
+    else { if (hash(floor(i / 4), 3) < 0.5) continue; const th = round(7 * e * r); col(d, th + 2, C[0], -up); col(d, th, C[1], -up); } } }
+// a pillar of dark flame out of the ground: it climbs in a few frames, sways and licks sideways, then thins, loses its core and breaks into rising strands
+function uxPillar(q, a, u) { const C = UXD, X = round(q.x), tq = floor(time * 12), top = round(GY - (UXH + 10) * min(1, a / 0.12)), fr = u > 0.45 ? 0 : u > 0.25 ? 1 : 2, Wd = q.w * [1, 0.7, 0.4][fr];
+  for (let y = GY; y > top; y -= 3) { const hgt = (GY - y) / UXH, i = floor(y / 3), sway = round((hash(floor(i / 4) + tq, 3) - 0.5) * (3 + 7 * hgt)), w = max(1, round(Wd * (1 - 0.35 * hgt) * (0.8 + 0.4 * hash(i + tq, 7)))), base = y > GY - 12 ? round((12 - (GY - y)) * 1.2) : 0;
+    if (fr === 2 && (i + tq) % 4 < 2) continue;
+    const tl = (i + tq) % 5 === 0 ? 4 + round(hash(i, tq) * 6) : 0, sd = hash(i, 2) > 0.5 ? 1 : -1, hw = w + base;
+    R(X - hw - 2 + sway, y - 3, hw * 2 + 4, 3, C[0]); if (tl) { R(X + sway + (sd > 0 ? hw + 2 : -hw - 2 - tl), y - 6, tl, 3, C[0]); R(X + sway + (sd > 0 ? hw + tl : -hw - tl - 2), y - 9, 2, 3, C[1]); }
+    R(X - hw + sway, y - 3, hw * 2, 3, C[1]); if (fr < 2) { const m = round(w * 0.6); R(X - m + sway, y - 3, m * 2, 3, C[2]); } if (fr === 0 && w > 5) { const m = round(w * 0.25); R(X - m + sway, y - 3, m * 2, 3, i % 7 === 0 ? '#ffffff' : C[3]); } } }
+// the sky opens: a seam of light widens in three steps into a shaft of straight falling lines under a stepped ring, then closes the same way, cooled to dull gold
+function uxSky(q, a, u) { const X = round(q.x), tq = floor(time * 14), st = a < 0.1 ? 0 : a < 0.25 ? 1 : a < 0.45 ? 2 : u < 0.1 ? 0 : u < 0.22 ? 1 : 3, op = [0.06, 0.35, 0.7, 1][st], cool = u < 0.22, E = cool ? UXG[0] : UXG[1], I = cool ? UXG[1] : UXG[2], hw = y => max(2, round((16 + (y - UXT) * 0.2) * op));
+  for (let y = UXT; y < GY; y += 4) { const w = hw(y); R(X - w - 2, y, 2, 4, '#7a5a20'); R(X + w, y, 2, 4, '#7a5a20'); R(X - w, y, 2, 4, E); R(X + w - 2, y, 2, 4, E); }
+  if (st > 0) for (let k = -12; k <= 12; k++) { if (!k) continue; const dx = k * 6, y0 = UXT + max(0, Math.ceil(((abs(dx) + 4) / op - 16) / 0.2)); for (let y = y0 + (tq * 4 + k * k * 5) % 14; y < GY - 6; y += 14) R(X + dx, y, 1, 8, k % 2 ? E : I); }
+  R(X - 1, UXT, 3, UXH, I); if (st === 3) { R(X - 4, UXT, 1, UXH, E); R(X + 4, UXT, 1, UXH, E); }
+  for (let r = -4; r <= 4; r++) { const w = round(46 * op * sqrt(1 - (r / 4.5) ** 2)), n = round(46 * op * sqrt(max(0, 1 - ((abs(r) + 1) / 4.5) ** 2))), t = abs(r) === 4 ? w * 2 + 1 : max(2, w - n + 1); if (abs(r) === 4) R(X - w, UXT + 6 + r, t, 1, E); else { R(X - w, UXT + 6 + r, t, 1, r < 0 ? E : I); R(X + w - t + 1, UXT + 6 + r, t, 1, r < 0 ? E : I); } }
+  { const w = hw(GY); R(X - w, GY - 1, w * 2, 1, I); if (st === 3) R(X - (w >> 1), GY - 2, w, 1, '#ffffff'); } }
+// the ring of judgement: a white disc on the ground, a thick bright band running outward, then a thin ring with crosses of light standing on it, then dull broken dashes
+function uxRing(q, a, u) { const X = round(q.x), Y = round(q.y), tq = floor(time * 14), rx = 26 + 150 * ease(min(1, a / 0.5)), ry = round(rx * 0.15), fr = a < 0.08 ? 0 : a < 0.5 ? 1 : u > 0.2 ? 2 : 3, th = [0, 5, 3, 2][fr], C = fr === 3 ? ['#7a5a20', UXG[0], UXG[0]] : UXG;
+  for (let dy = -ry; dy <= ry; dy++) { const hw = round(rx * sqrt(1 - (dy / (ry + 0.5)) ** 2)); if (fr === 0) { R(X - hw, Y + dy, hw * 2 + 1, 1, abs(dy) > ry - 2 ? C[1] : '#ffffff'); continue; }
+    if (fr === 3 && (dy + tq) & 1) continue; const nw = round(rx * sqrt(max(0, 1 - ((abs(dy) + 1) / (ry + 0.5)) ** 2))), w = max(th, hw - nw + th), c = C[dy < 0 ? 0 : 1];
+    if (abs(dy) === ry) R(X - hw, Y + dy, hw * 2 + 1, 1, c); else { R(X - hw, Y + dy, w, 1, c); R(X + hw - w + 1, Y + dy, w, 1, c); if (fr === 1) { R(X - hw + 1, Y + dy, 2, 1, C[2]); R(X + hw - 2, Y + dy, 2, 1, C[2]); } } }
+  if (fr === 1 || fr === 2) for (let i = 0; i < 12; i++) { const an = i / 12 * PI * 2 + 0.26, px = round(X + cos(an) * rx * 0.92), py = round(Y + sin(an) * ry * 0.92), hg = fr === 1 ? 5 : 9 + ((i + tq) % 3 === 0 ? 2 : 0); R(px, py - hg, 1, hg, C[2]); R(px - 2, py - hg + 2, 5, 1, C[1]); R(px - 1, py, 3, 1, C[1]); } }
+// the great hammer of light: the paladin's own hammer drawn large and whole, falling under straight streaks; planted, it cools and comes apart row by row
+const UXC = { ...HMP[1], 5: '#ecc858', 4: '#c2942c', 3: '#86641c', 2: '#86641c', G: '#ecc858', g: '#c2942c', R: '#fff4c0' };
+function uxHam(q, a, u) { const X = round(q.x), d = min(1, a / 0.2), L = 66, y1 = q.y - 94, yh = round(UXT - 150 + (y1 - UXT + 150) * d * d), fr = a < 0.3 ? 0 : u > 0.35 ? 1 : u > 0.18 ? 2 : 3, tq = floor(time * 14), pl = fr < 2 ? HMP[1] : UXC; HMP[1].R = '#ffffff';
+  for (const r of wBake(2, wIdx(PI / 2), L)) { const yy = yh + r[1]; if (yy > q.y + 1) break; if (fr === 2 && (r[1] + tq) % 3 === 0 || fr === 3 && ((r[1] + tq) % 2 || '345GR'.includes(r[3]))) continue; R(X + r[0], yy, r[2], 1, pl[r[3]]); }
+  if (d < 1) for (let i = 0; i < 8; i++) R(X - 42 + i * 12, yh - 34 - i % 3 * 16, 2, 50, i % 2 ? UXG[2] : UXG[0]); }
+const UXF = { sl: uxSlash, pil: uxPillar, sky: uxSky, ring: uxRing, ham: uxHam };
+function heroFx() { for (const h of heroes) { const U = h.ux; if (!U || !U.length) continue; for (let i = U.length - 1; i >= 0; i--) { const a = time - U[i].t; if (!(a >= 0 && a < U[i].d)) U.splice(i, 1); } for (const q of U) { const a = time - q.t, f = UXF[q.k]; if (f) f(q, a, 1 - a / q.d); } } }
+{ const d0 = drawArcs; drawArcs = function () { g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; try { heroFx(); } finally { g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; } return d0.apply(this, arguments); }; }

@@ -14,7 +14,7 @@
   /* --- the chain's joints: the pose each strike ends in and the next begins in --- */
   const S1 = { rx: 2, ry: -2.8, yaw: -0.2, pB: 0.08, pT: 0.22, cB: 0.2, cT: 0.45, hT: -0.2, fRx: 10, fLx: -8, fLp: 0.3, sx: 8, sy: -6, sz: -2, sa: -0.28, sb: -0.4, sr: -0.3, grip: 2 };
   const S2 = { rx: 0, ry: 0.4, yaw: -0.65, pT: -0.15, cT: -0.4, cB: -0.08, hT: 0.35, fLx: -4, fRx: 8, sx: 4, sy: 9.5, sz: 6, sa: 2.15, sb: 0.4, sr: 0.3, grip: 2 };
-  const S3 = { rx: 2, ry: -2.2, yaw: 0.45, pT: 0.5, cT: 0.95, cB: 0.1, hT: -0.9, fLx: -7, fRx: 9, sx: 3, sy: -1, sz: -4, sa: 3.14, sb: -5.74, sr: 1.57, grip: 2 };
+  const S3 = { rx: 2, ry: -2.2, yaw: 0.45, pT: 0.5, cT: 0.95, cB: 0.1, hT: -0.9, fLx: -7, fRx: 9, sx: 3, sy: -1, sz: -4, sa: 2.92, sb: -5.74, sr: 1.1, grip: 2 };
   const S4 = { rx: 0, ry: 0.8, yaw: -0.55, pT: -0.1, cT: -0.3, cB: -0.1, hT: 0.25, fLx: -5, fRx: 6, sx: 2, sy: 11, sz: 4.5, sa: 8.23, sb: -5.98, sr: 0.2, grip: 2 };
   const S4n = { ...S4, sa: 8.23 - PI * 2, sb: -5.98 + PI * 2 };
 
@@ -33,13 +33,13 @@
 
   /* level sweeps (3 girdle, 11 running, 12 in the air, 14 reaping): the blade tips back off the near shoulder, goes round level, near side first, across the front and on round
      the far side until it is behind him again; the hips unwind under it. o: what differs (height of the hands, crouch, legs) */
-  const sweep = (from, o, T) => { const lo = o.lo || 0, air = o.air ? { fLx: -3, fLy: 7, fLp: 0.6, fRx: 4, fRy: 9, fRp: 0.5 } : null, B = { sa: 3.14 + lo * 0.12, sr: 1.57, grip: 2 },
-      ant = { rx: -1, ry: -1.5 - lo * 7.5, yaw: -1.0, pT: -0.35, cT: -0.7, cB: 0.05 + lo * 0.3 + (o.lean || 0), pB: lo * 0.2, hT: 0.8, fLx: -7 - lo * 2, fRx: 7 + lo * 2, sx: -2, sy: 1.5 - lo * 6, sz: 8, sb: -0.39, ...B, ...air },
-      hit = { rx: 2, ry: -2 - lo * 7.5, yaw: 0.2, pT: 0.35, cT: 0.6, cB: 0.12 + lo * 0.3 + (o.lean || 0), pB: lo * 0.2, hT: -0.5, fLx: -8 - lo * 2, fLp: 0.6, fRx: 10 + lo * 2, sx: 9, sy: 1.5 - lo * 6, sz: -1, sb: -3.74, ...B, ...air, trail: 1, glow: 0.6 },
-      fol = { ...S3, ry: S3.ry - lo * 6, cB: S3.cB + lo * 0.25, pB: lo * 0.15, sy: S3.sy - lo * 5, sb: -5.6, ...B, ...air, trail: 0.3 }, end = { ...fol, sb: -5.74, trail: 0 };
+  const sweep = (from, o, T) => { const lo = o.lo || 0, air = o.air ? { fLx: -3, fLy: 7, fLp: 0.6, fRx: 4, fRy: 9, fRp: 0.5 } : null, B = { sa: 3.14 + lo * 0.12, sr: 1.1, grip: 2 },
+      ant = { rx: -1, ry: -1.5 - lo * 7.5, yaw: -1.0, pT: -0.35, cT: -0.7, cB: 0.05 + lo * 0.3 + (o.lean || 0), pB: lo * 0.2, hT: 0.8, fLx: -7 - lo * 2, fRx: 7 + lo * 2, sx: -2, sy: 1.5 - lo * 6, sz: 8 + (o.out || 0), sb: -0.39, ...B, sa: B.sa - 0.34, ...air },
+      hit = { rx: 2, ry: -2 - lo * 7.5, yaw: 0.2, pT: 0.35, cT: 0.6, cB: 0.12 + lo * 0.3 + (o.lean || 0), pB: lo * 0.2, hT: -0.5, fLx: -8 - lo * 2, fLp: 0.6, fRx: 10 + lo * 2, sx: 9 + (o.out || 0) * 0.5, sy: 1.5 - lo * 6, sz: -1, sb: -3.74, ...B, sa: B.sa + 0.17, ...air, trail: 1, glow: 0.6 },
+      fol = { ...S3, ry: S3.ry - lo * 6, cB: S3.cB + lo * 0.25, pB: lo * 0.15, sy: S3.sy - lo * 5, sb: -5.6, ...B, sa: B.sa - 0.22, ...air, trail: 0.3 }, end = { ...fol, sb: -5.74, trail: 0 };
     return { dur: T[4], keys: [K(0, from), K(T[0] - 0.02, ant, 'out'), K(T[0], { ...ant, pT: -0.05, yaw: -0.8 }, 'in'), K(T[1], hit, 'snap'), K(T[2], fol, 'out'), K(T[4], end, 'io')], trail: [[T[0] - 0.01, T[1] + 0.06]] }; };
   C.atk3 = sweep(S2, {}, [0.1, 0.183, 0.3, 0, 0.4]);
-  C.atk11 = sweep({ grip: 2 }, { lean: 0.15 }, [0.1, 0.183, 0.3, 0, 0.4]);
+  C.atk11 = sweep({ grip: 2 }, { lean: 0.15, out: 2.5 }, [0.1, 0.183, 0.3, 0, 0.4]);
   C.atk12 = sweep({ grip: 2 }, { air: 1 }, [0.083, 0.167, 0.27, 0, 0.34]);
   C.atk14 = sweep({ grip: 2 }, { lo: 1 }, [0.1, 0.167, 0.28, 0, 0.38]);
 
@@ -50,7 +50,7 @@
     C.atk4 = { dur: 0.42, keys: [K(0, S3), K(0.1, ant, 'out'), K(0.117, { ...ant, pT: 0.25, yaw: 0.2 }, 'in'), K(0.183, hit, 'snap'), K(0.24, ov, 'out'), K(0.42, S4, 'back')], trail: [[0.11, 0.22]] }; }
 
   /* 5 gravestroke (and 10, the ground slam, the same blow slower and deeper): a short hop with the blade hauled far back over the head, then both hands bring it down into the ground */
-  const grave = (q, deep) => { const up = { rx: -1, ry: 4, yaw: -0.6, pB: -0.1, sB: -0.1, cB: -0.3, cT: -0.3, hB: -0.2, fLx: -4, fLy: 6, fLp: 0.5, fRx: 4, fRy: 8, fRp: 0.4, sx: -1, sy: 12.5, sz: 3, sa: 2.6, sb: 0.15, sr: 0, grip: 2, glow: 0.3 },
+  const grave = (q, deep) => { const up = { rx: -1, ry: 4, yaw: -0.6, pB: -0.1, sB: -0.1, cB: -0.3, cT: -0.3, hB: -0.2, fLx: -4, fLy: 6, fLp: 0.5, fRx: 4, fRy: 8, fRp: 0.4, sx: -1, sy: 12.5, sz: 5.8, sa: 2.6, sb: 0.15, sr: 0, grip: 2, glow: 0.3 },
       apex = { ...up, ry: 8, cB: -0.4, fLy: 10, fRy: 12, sa: 2.78, sx: -2, glow: 0.6 },
       hit = { rx: 4, ry: -8 - deep, yaw: -0.3, pB: 0.3, sB: 0.2, cB: 0.45 + deep * 0.03, cT: 0.15, hB: 0.2, fLx: -10, fLp: 0.6, fRx: 12, sx: 9, sy: -6, sz: 0, sa: -1.05, sb: 0, sr: 0, grip: 2, trail: 1, glow: 1 },
       ov = { ...hit, ry: hit.ry - 1, cB: hit.cB + 0.07, sa: -1.12, trail: 0.3, glow: 0.6 }, hold = { ...hit, ry: hit.ry + 1, cB: hit.cB - 0.05, sa: -1.08, trail: 0, glow: 0.2 },
@@ -59,7 +59,7 @@
   C.atk5 = grave(1, 0); C.atk10 = grave(0.66 / 0.62, 2);
 
   /* 6 skyward cut (8 out of the roll, 9 the launcher): a deep crouch over the blade laid low in front, then the whole body uncoils and the cut goes straight up past the head */
-  const sky = q => { const ant = { ry: -6.5, yaw: -0.3, pB: 0.2, cB: 0.35, cT: 0.4, hB: -0.1, fLx: -9, fRx: 8, sx: 4, sy: -9, sz: 1, sa: -0.95, sb: -0.2, sr: 0, grip: 2 },
+  const sky = q => { const ant = { ry: -6.5, yaw: -0.3, pB: 0.2, cB: 0.35, cT: 0.4, hB: -0.1, fLx: -9, fRx: 8, sx: 4, sy: -9, sz: 3.8, sa: -0.95, sb: -0.2, sr: 0, grip: 2 },
       hit = { rx: 0, ry: 5, yaw: -0.65, pB: -0.08, cB: -0.3, cT: -0.4, hB: -0.3, fLx: -5, fLy: 3, fLp: 0.6, fRx: 5, fRy: 5, fRp: 0.6, sx: 1.5, sy: 12.5, sz: 4, sa: 2.3, sb: 0.25, sr: 0, grip: 2, trail: 1, glow: 0.7 },
       ov = { ...hit, ry: 4, sa: 2.62, sx: 0.5, trail: 0.4, glow: 0.2 }, end = { ry: 1, yaw: -0.55, cB: -0.08, cT: -0.2, sx: 3, sy: 8, sz: 4.5, sa: 2.25, sb: 0.2, grip: 2 };
     return { dur: 0.38 * q, keys: [K(0, { grip: 2 }), K(0.066 * q, ant, 'out'), K(0.083 * q, ant), K(0.15 * q, hit, 'snap'), K(0.21 * q, ov, 'out'), K(0.38 * q, end, 'back')], trail: [[0.08 * q, 0.19 * q]] }; };
@@ -67,13 +67,13 @@
 
   /* 13 falling wheel: knees up, the blade held out ahead, one whole turn forward round his own middle while he drops */
   { const tuck = { pvx: 0, pvy: 24, pB: 0.2, cB: 0.3, hB: 0.2, fLx: -2, fLy: 8, fLp: 0.6, fRx: 3, fRy: 10, fRp: 0.5, sx: 6, sy: 3, sz: 2, sa: 0.9, sb: 0, sr: 0, grip: 2 };
-    C.atk13 = { dur: 0.44, keys: [K(0, { grip: 2 }), K(0.08, { ...tuck, tilt: 0.2 }, 'out'), K(0.1, { ...tuck, tilt: 0.2 }), K(0.3, { ...tuck, tilt: -PI * 2, trail: 1, glow: 0.6 }, 'io'), K(0.44, { ...tuck, tilt: -PI * 2, fLy: 3, fRy: 4, fLx: -5, fRx: 5, sa: -0.5, sy: -3, cB: 0.15 }, 'out')], trail: [[0.1, 0.32]] }; }
+    C.atk13 = { dur: 0.44, keys: [K(0, { grip: 2 }), K(0.08, { ...tuck, tilt: 0.2 }, 'out'), K(0.1, { ...tuck, tilt: 0.2 }), K(0.3, { ...tuck, tilt: -PI * 2, trail: 1, glow: 0.6 }, 'io'), K(0.44, { ...tuck, tilt: -PI * 2, fLy: 3, fRy: 4, fLx: -5, fRx: 5, sa: -0.5, sy: -3, cB: 0.15 }, 'out')], trail: [[0.1, 0.32]], fn(h, t, P, I) { if (h.onG) { const o = { tilt: -PI * 2, rx: 3, ry: -8, pB: 0.3, sB: 0.2, cB: 0.42, hB: 0.15, fLx: -10, fLy: 0, fLp: 0.6, fRx: 12, fRy: 0, fRp: 0, sx: 9, sy: -6.5, sz: 0.5, sa: -0.6, sb: 0, sr: 0.1, trail: 0, glow: 0.4 }; for (const k in o) P[I[k]] = o[k]; } } }; }
 
   /* 15 long thrust: the hands drawn back to the rear hip with the blade level, then a full lunge behind the point */
-  { const ant = { rx: -3, ry: -1.5, yaw: -0.9, pT: -0.3, cT: -0.55, cB: 0.05, hT: 0.7, fLx: -7, fRx: 3, fRy: 1.5, sx: -5, sy: -1.5, sz: 6.5, sa: 0.06, sb: 0.05, sr: 1.57, grip: 2 },
-      hit = { rx: 5, ry: -3.5, yaw: -0.05, pT: 0.3, cT: 0.5, cB: 0.3, hT: -0.3, fLx: -11, fLp: 0.6, fRx: 13, sx: 12.5, sy: -1, sz: 2, sa: 0, sb: 0, sr: 1.57, grip: 2, trail: 1, glow: 0.7 },
+  { const ant = { rx: -5, ry: -3.5, yaw: -0.85, pT: -0.3, cT: -0.6, cB: -0.06, pB: 0.05, hT: 0.9, fLx: -8, fRx: 0.5, fRy: 2.2, fRp: -0.2, sx: -8, sy: -7.5, sz: 9.5, sa: 0.12, sb: 0.08, sr: 0.9, grip: 2 },
+      hit = { rx: 5, ry: -3.5, yaw: -0.05, pT: 0.3, cT: 0.5, cB: 0.3, hT: -0.3, fLx: -11, fLp: 0.6, fRx: 13, sx: 12.5, sy: -1, sz: 2, sa: 0, sb: 0, sr: 0.9, grip: 2, trail: 1, glow: 0.7 },
       end = { rx: 2, ry: -1.5, yaw: -0.3, cB: 0.12, cT: 0.2, fLx: -8, fRx: 9, sx: 7, sy: -2, sz: 3, sa: 0.25, sb: 0, sr: 0.6, grip: 2 };
-    C.atk15 = { dur: 0.4, keys: [K(0, { grip: 2 }), K(0.115, ant, 'out'), K(0.133, ant), K(0.2, hit, 'snap'), K(0.27, { ...hit, rx: 4.5, trail: 0.2, glow: 0.2 }, 'out'), K(0.4, end, 'io')], trail: [[0.13, 0.22]] }; }
+    C.atk15 = { dur: 0.4, keys: [K(0, { grip: 2 }), K(0.07, ant, 'out'), K(0.133, { ...ant, rx: -5.5, sx: -9 }), K(0.2, hit, 'snap'), K(0.27, { ...hit, rx: 4.5, trail: 0.2, glow: 0.2 }, 'out'), K(0.4, end, 'io')], trail: [[0.13, 0.22]] }; }
 
   /* the charged blow, one cut for each level (h.atkVar 'h0' 'h1' 'h2' after the release; the hit lands at 0.13):
      h0 headsman's cleave, overhead and down in front · h1 wide reap, a level sweep right round him · h2 sundering wheel, from the ground behind, over the head, into the ground */
@@ -83,7 +83,8 @@
       tail = (H, dur) => [K(0.18, { ...H, ry: H.ry - 1, cB: H.cB + 0.06, sa: H.sa - 0.06, trail: 0.3, glow: 0.6 }, 'out'), K(dur - 0.14, { ...H, ry: H.ry + 1, trail: 0, glow: 0.2 }, 'io'), K(dur, { rx: 3, ry: -3.5, yaw: -0.4, pB: 0.12, cB: 0.2, fLx: -8, fRx: 9, sx: 8, sy: -5, sz: 1, sa: -0.9, sb: 0, sr: 0, grip: 2 }, 'io')];
     C.heavySwing_h0 = { dur: 0.45, keys: [K(0, coil), K(0.055, top, 'out'), K(0.13, hit(0), 'snap'), ...tail(hit(0), 0.45)], trail: [[0.04, 0.17]] };
     C.heavySwing_h2 = { dur: 0.58, keys: [K(0, { ...coil, sa: 3.9, ry: -7, cB: 0.4 }), K(0.06, { ...top, ry: 6, fLy: 5, fRy: 7, fLp: 0.5, fRp: 0.4, sa: 2.0 }, 'in'), K(0.13, hit(3), 'snap'), ...tail(hit(3), 0.58)], trail: [[0.0, 0.2]] };
-    C.heavySwing_h1 = sweep({ ...coil, sa: 3.14, sb: 0.3, sr: 1.57 }, { lo: 0.45 }, [0.05, 0.13, 0.27, 0, 0.5]); }
+    C.heavySwing_h1 = { dur: 0.5, keys: [K(0, { grip: 2 })], fn(h, t, P, I) { if (typeof reapAt !== 'function') return; const E = u => u * u * (3 - 2 * u), cl = (v, a, b) => Math.max(a, Math.min(b, v)), th = t < 0.13 ? 2.9 - 3.4 * E(cl(t / 0.13, 0, 1)) : -0.5 - 2.3 * (1 - (1 - cl((t - 0.13) / 0.22, 0, 1)) ** 2), q = reapAt(th), k = cl((2.9 - th) / 3.4, 0, 1), rc = E(cl((t - 0.38) / 0.12, 0, 1)), ry = -5.5 + 2.5 * rc,
+        o = { rx: -1 + 4 * k, ry, yaw: -0.5 - (th - 0.6) * 0.45, pB: 0.14, sB: 0.1, cB: 0.26 - 0.1 * rc, pT: 0.25 - 0.5 * k, cT: 0.4 * (1 - k) - 0.2, hT: (th - 0.6) * 0.3, fLx: -9, fRx: 10, fLp: 0.4 * k, sa: q[1], sb: th, sr: 1.1, sx: 1 + Math.cos(th) * 7, sz: 1.5 + Math.sin(th) * 6, sy: 22 - (28 + ry) + 1, grip: 2, trail: t < 0.3 ? 1 : 0, glow: 1 - rc }; for (const n in o) P[I[n]] = o[n]; } }; }
 
   /* --- continuity of the turning channels across clips --- */
   const TURN = ['sa', 'sb', 'yaw', 'tilt'];
@@ -102,8 +103,8 @@
   C.virvel = { dur: 1.02, keys: [{ t: 0, pose: { grip: 2 } }], fn(h, t, P, I) { const V = VIRV, w = ez(min(1, t / V.coil)), sp = t >= V.coil ? 1 : 0, th = spinAng(t), q = virvAt(th), cr = q[2], lo = cl((cr - 3) / 6, 0, 1), fin = th > 14.14 ? ez(cl((th - 15.7) / 3.15, 0, 1)) : 0;
       if (t < V.end) { const k = sp ? 1 : w, ry = -cr * 0.9 * k - 1.5 * (1 - k) * w;
         set(P, I, { rx: 1.5 * sp, ry, yaw: -0.5 - (sp ? th + 0.55 : 0.9 * w + (th + 0) * 1), pB: 0.06 + 0.2 * lo * k, sB: 0.05 + 0.12 * lo * k, cB: (0.14 + 0.3 * lo - 0.3 * max(0, q[1])) * k, cT: sp ? 0.35 : -0.5 * w, pT: sp ? -0.1 : -0.25 * w, hT: sp ? -0.5 : 0.6 * w, hB: 0.1 * lo,
-          fLx: -7 - 2 * lo, fRx: 7 + 2 * lo, fLy: max(0, sin(th)) * 2.5 * sp, fRy: max(0, -sin(th)) * 2.5 * sp, sa: q[1], sb: th, sr: 1.45, sx: 1 + cos(th) * 7, sz: 1.5 + sin(th) * 6, sy: lerp(-3.5, -q[0] - (28 + ry) + 2, k), grip: 2, trail: sp, glow: 0.25 + 0.6 * fin });
-        if (fin > 0) { const o = { ...PLANT, yaw: -0.25 - PI * 6, sb: PI * 6 }; delete o.sa; delete o.sx; delete o.sy; delete o.sz; mix(P, I, o, fin * fin); P[I.sr] = lerp(1.45, 0.2, fin); } }
+          fLx: -7 - 2 * lo, fRx: 7 + 2 * lo, fLy: max(0, sin(th)) * 2.5 * sp, fRy: max(0, -sin(th)) * 2.5 * sp, sa: q[1], sb: th, sr: 1.1, sx: 1 + cos(th) * 7, sz: 1.5 + sin(th) * 6, sy: lerp(-3.5, -q[0] - (28 + ry) + 2, k), grip: 2, trail: sp, glow: 0.25 + 0.6 * fin });
+        if (fin > 0) { const o = { ...PLANT, yaw: -0.25 - PI * 6, sb: PI * 6 }; delete o.sa; delete o.sx; delete o.sy; delete o.sz; mix(P, I, o, fin * fin); P[I.sr] = lerp(1.1, 0.2, fin); } }
       else { const s = t - V.end, e = ez(cl((s - 0.1) / 0.12, 0, 1)), bo = exp(-s * 14) * cos(s * 28); set(P, I, { ...PLANT, yaw: -0.25 - PI * 6, sb: PI * 6 }); P[I.ry] += 3.5 * e - 1.2 * bo; P[I.cB] += 0.05 * bo - 0.2 * e; P[I.sa] += 0.06 * bo + 0.3 * e; P[I.sy] += 2.5 * e; P[I.sx] -= 1.5 * e; P[I.fRx] -= 3 * e; P[I.fLx] += 2 * e; P[I.trail] = s < 0.05 ? 1 : 0; P[I.glow] = 1 - e; } } };
   /* FALLHUGG: a rising cut off the ground, the blade wheels back over the head, a falling cleave in front, the landing (the idle state's own landing pose takes over there) */
   C.fall = { dur: 1.6, keys: [{ t: 0, pose: { grip: 2 } }], fn(h, t, P, I) { const D = WDIVE; let a, o;

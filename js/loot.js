@@ -105,7 +105,7 @@ function ltUpdate(dt) {
   try { ltWatch(dt); } catch (e) { ltErr(e); }
 }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments); try { ltUpdate(dt); } catch (e) { ltErr(e); } return r; }; }
-if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { if (typeof ltActEnd === 'function') ltActEnd(fresh); } catch (e) { ltErr(e); } LTG = []; LT.fx = []; LT.cd = 0; LT.killN = LT.lastBlod = 0; const r = a0.apply(this, arguments); try { if (typeof ltPg === 'function') for (const h of heroes) { ltPg(h); applyStats(h); if (!(h.hp <= h.mhp)) h.hp = h.mhp; h.hpLag = h.hp; } if (LT.ui) for (const u of LT.ui) u.open = false; } catch (e) { ltErr(e); } return r; }; }
+if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { if (typeof ltActEnd === 'function') ltActEnd(fresh); } catch (e) { ltErr(e); } LTG = []; LT.fx = []; LT.cd = 0; LT.killN = LT.lastBlod = 0; const r = a0.apply(this, arguments); try { if (typeof ltPg === 'function') for (const h of heroes) { ltPg(h); const m0 = h.mhp, full = h.hp >= m0; applyStats(h); if (full || !(h.hp <= h.mhp)) h.hp = h.mhp; h.hpLag = h.hp; } if (LT.ui) for (const u of LT.ui) u.open = false; } catch (e) { ltErr(e); } return r; }; }
 
 /* ---------- stats: buffs (and equipment, further down) go through the same path as attributes and talents ---------- */
 if (typeof applyStats === 'function') { const a0 = applyStats; applyStats = function (h) { a0.apply(this, arguments); try { if (typeof ltGear === 'function') ltGear(h); if (h.lbD > 0) h.dmgM *= 1.35; if (h.lbH > 0) { h.spdM += 0.25; h.atkM += 0.2; } if (h.hp > h.mhp) h.hp = h.mhp; if (h.hpLag > h.mhp) h.hpLag = h.mhp; if (h.mana > h.mmana) h.mana = h.mmana; } catch (e) { ltErr(e); } }; }
@@ -245,3 +245,392 @@ function ltHudBuffs(h, i) {
     if (cnt > 1 && typeof hfText === 'function') hfText(HF3, String(cnt), x + 15, y + 11, '#ffffff', 2, 0); }
 }
 if (typeof drawHud === 'function') { const d0 = drawHud; drawHud = function () { d0.apply(this, arguments); try { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; for (let i = 0; i < heroes.length; i++) if (heroes[i] && heroes[i].st !== 'dead') ltHudBuffs(heroes[i], i); g.imageSmoothingEnabled = sm; } catch (e) { ltErr(e); } }; }
+
+/* ====================================================================================================================
+   ITEMS AND ARMOUR. Seven slots for each hero (weapon, helm, harness, gauntlets, boots, charm, and the shield for the
+   paladin or the hilt for the warrior). Five rarities. An item is plain data:
+   { id, s: slot, c: class (0 warrior, 1 paladin, -1 both), r: rarity 0..4, lv, n: name, b: [stat, value], a: [[stat, value] ...], fx: effect key }
+   ==================================================================================================================== */
+const LRAR = [{ n: 'VANLIG', c: '#a8a6b8', d: '#5e5c78', l: '#e6e4f0', rgb: '168,166,184' }, { n: 'OVANLIG', c: '#5fd06a', d: '#1e7a3a', l: '#c8ffc0', rgb: '95,208,106' }, { n: 'SÄLLSYNT', c: '#4aa0ff', d: '#1c4aa8', l: '#c0e4ff', rgb: '74,160,255' },
+  { n: 'EPISK', c: '#b862ff', d: '#5a1ea0', l: '#ecc8ff', rgb: '184,98,255' }, { n: 'LEGENDARISK', c: '#ffb428', d: '#a85a08', l: '#fff0b0', rgb: '255,180,40' }];
+const LSLOT = ['VAPEN', 'HJÄLM', 'HARNESK', 'HANDSKAR', 'STÖVLAR', 'AMULETT', ['FÄSTE', 'SKÖLD']], LBAG = 24;
+const ltSlotName = (s, cls) => Array.isArray(LSLOT[s]) ? LSLOT[s][cls ? 1 : 0] : LSLOT[s];
+/* b: size of a roll at item level 1, common; p: shown as per cent */
+const LSTAT = { str: { n: 'STYRKA', b: 0.6 }, dex: { n: 'SMIDIGHET', b: 0.6 }, vit: { n: 'LIVSKRAFT', b: 0.7 }, ene: { n: 'ENERGI', b: 0.7 }, dmg: { n: 'SKADA', b: 4, p: 1 }, hp: { n: 'HÄLSA', b: 9 }, rune: { n: 'RUNLADDNING', b: 7, p: 1 },
+  crit: { n: 'KRITISK TRÄFF', b: 3, p: 1 }, arm: { n: 'PANSAR', b: 3, p: 1 }, spd: { n: 'FART', b: 3, p: 1 }, atk: { n: 'HUGGTAKT', b: 4, p: 1 }, ls: { n: 'LIV PER DRÅP', b: 1 } };
+const LBASE = [['dmg', 6], ['hp', 12], ['arm', 4], ['atk', 4], ['spd', 3], ['rune', 8], [['crit', 4], ['arm', 4]]], LRM = [1, 1.15, 1.35, 1.6, 1.9];
+const LNOUN = [[['SLAGSVÄRD', 'BÖDELSKLINGA', 'ASKKLINGA'], ['KITTELHJÄLM', 'GRAVHJÄLM', 'VARGHJÄLM'], ['RINGBRYNJA', 'JÄRNHARNESK', 'ASKPANSAR'], ['STRIDSHANDSKAR', 'JÄRNNÄVAR'], ['RYTTARSTÖVLAR', 'JÄRNSKOR'], ['BENAMULETT', 'RUNSTEN', 'SOTRING'], ['LÄDERFÄSTE', 'KEDJEFÄSTE', 'BENFÄSTE']],
+  [['STRIDSHAMMARE', 'KLOCKHAMMARE', 'DOMSHAMMARE'], ['TUNNHJÄLM', 'KORSHJÄLM', 'EDSHJÄLM'], ['PLÅTHARNESK', 'VAKTPANSAR', 'LJUSBRYNJA'], ['PLÅTHANDSKAR', 'EDSNÄVAR'], ['PLÅTSKOR', 'PILGRIMSSKOR'], ['RELIK', 'BÖNERING', 'LJUSKORS'], ['TORNSKÖLD', 'VAKTSKÖLD', 'GRYNINGSSKÖLD']]];
+const LGEN = { str: 'BJÖRNENS', dex: 'VARGENS', vit: 'OXENS', ene: 'SIARENS', dmg: 'BÖDELNS', hp: 'VÄKTARENS', rune: 'RISTARENS', crit: 'KORPENS', arm: 'SMEDENS', spd: 'STORMENS', atk: 'JÄGARENS', ls: 'IGELNS' };
+/* special effects: e = may roll on an epic; the rest belong to one legendary each */
+const LFX = {
+  runrist: { e: 1, n: 'RUNRISTAD', t: 'BRYNSTEN, SIGILL OCH FJÄDER VARAR HALVA TIDEN LÄNGRE' },
+  tagg: { e: 1, n: 'TAGGAD', t: 'DEN SOM SLÅR DIG TAR SJÄLV SKADA' },
+  torst: { e: 1, n: 'BLODTÖRST', t: 'VARJE DRÅP LÄKER 5 LIV' },
+  gnista: { e: 1, n: 'GNISTREGN', t: 'VAR FEMTE TRÄFF SLÅR GNISTOR SOM SKADAR ALLA INTILL' },
+  askbrand: { t: 'TUNGA HUGG LÄMNAR BRINNANDE MARK SOM SVEDER FIENDER' },
+  blodsrus: { t: 'VARJE DRÅP GER 5% SKADA I 6 SEKUNDER, UPP TILL FEM GÅNGER' },
+  glodhjarta: { t: 'UNDER EN TREDJEDEL LIV: 30% MER SKADA OCH EN GLÖD SOM BRÄNNER ALLA NÄRA' },
+  eko: { t: 'VAR FJÄRDE TRÄFF EKAR: HUGGET FALLER EN GÅNG TILL' },
+  gryning: { t: 'EN BLOCKERING SLÄPPER EN RING AV LJUS SOM SKADAR FIENDER OCH LÄKER DIG' },
+  klockslag: { t: 'TUNGA SLAG RINGER: ALLA FIENDER RUNT MÅLET TAR EN DEL AV SLAGET' },
+  edskrona: { t: 'UNDER EN TREDJEDEL LIV: EN PELARE AV LJUS LÄKER DIG OCH KASTAR FIENDER BAKÅT. EN GÅNG PER 45 SEKUNDER' },
+  pilgrim: { t: 'DÄR EN RULLNING SLUTAR VIGS MARKEN I 4 SEKUNDER' },
+  skarva: { t: 'ALLT DU PLOCKAR UPP RINGER I KLÄPPEN: RUNKRAFT, OCH FIENDER NÄRA VACKLAR' },
+  ring: { t: 'RUNVREDEN LÄKER 30% LIV NÄR DEN VÄCKS OCH VARAR 3 SEKUNDER LÄNGRE' } };
+/* the legendaries: hand-made, one effect each. c: class, s: slot, a: stats at item level 1 (scaled like any roll) */
+const LLEG = [
+  { u: 'askbrand', c: 0, s: 0, n: 'ASKBRAND', a: [['str', 1.2], ['crit', 4]] }, { u: 'blodsrus', c: 0, s: 3, n: 'BÖDELSGREPPET', a: [['dmg', 5], ['ls', 1.5]] },
+  { u: 'glodhjarta', c: 0, s: 2, n: 'GLÖDHJÄRTAT', a: [['hp', 14], ['str', 1]] }, { u: 'eko', c: 0, s: 6, n: 'ÅTERKLANGEN', a: [['atk', 5], ['dmg', 4]] },
+  { u: 'gryning', c: 1, s: 6, n: 'GRYNINGSVALLEN', a: [['hp', 14], ['vit', 1]] }, { u: 'klockslag', c: 1, s: 0, n: 'KLOCKSLAGET', a: [['str', 1.2], ['rune', 8]] },
+  { u: 'edskrona', c: 1, s: 1, n: 'EDSKRONAN', a: [['vit', 1.2], ['arm', 3]] }, { u: 'pilgrim', c: 1, s: 4, n: 'PILGRIMSSTEGEN', a: [['dex', 1], ['hp', 10]] },
+  { u: 'skarva', c: -1, s: 5, n: 'KLÄPPENS SKÄRVA', a: [['ene', 1.2], ['dmg', 4]] }, { u: 'ring', c: -1, s: 5, n: 'DEN RÖDA RINGEN', a: [['vit', 1], ['crit', 3]] }];
+/* the fonts have no per cent sign: add one to the two fonts the loot screens use */
+try { for (const [f, w, rows] of [[HF3, 3, [5, 1, 2, 4, 5]], [HF5, 5, [0x19, 0x1a, 0x02, 0x04, 0x08, 0x0b, 0x13]]]) if (f && !f.g['%']) { f.g['%'] = { w, rows, acc: 0, i: f.list.length }; f.list.push(f.g['%']); f.cw = max(f.cw, w + 2); f.cache = [new Map(), new Map(), new Map(), new Map()]; } } catch (e) { }
+
+function ltPg(h) { const p = h.pg; if (!p) return null; if (!Array.isArray(p.bag)) p.bag = []; if (!Array.isArray(p.eq) || p.eq.length !== 7) p.eq = [null, null, null, null, null, null, null]; if (typeof p.lp !== 'number') { p.lp = 0; p.lg = 0; p.lid = 1; } return p; }
+const ltRoll = (key, lv, r, k) => { const v = LSTAT[key].b * (k || 1) * (1 + (lv - 1) * 0.28) * LRM[r] * rnd(0.85, 1.15); return max(1, round(v)); };
+/* host: make one item for this hero. Higher rarity: more lines and bigger rolls; an epic carries one effect; a legendary is one of the named ones */
+function ltMakeItem(h, r, lv) {
+  const p = ltPg(h), cls = h.id ? 1 : 0; lv = max(1, lv | 0);
+  if (r >= 4) { const own = new Set(); for (const it of p.bag.concat(p.eq)) if (it && it.fx) own.add(it.fx); let pool = LLEG.filter(q => (q.c < 0 || q.c === cls) && !own.has(q.u)); if (!pool.length) pool = LLEG.filter(q => q.c < 0 || q.c === cls);
+    const q = pool[floor(random() * pool.length)], B = LBASE[q.s], b = Array.isArray(B[0]) ? B[cls] : B; p.lg++; p.lp = 0;
+    return { id: p.lid++, s: q.s, c: q.c, r: 4, lv, n: q.n, b: [b[0], ltRoll(b[0], lv, 4, b[1] / LSTAT[b[0]].b)], a: q.a.map(([k, v]) => [k, ltRoll(k, lv, 4, v / LSTAT[k].b)]), fx: q.u }; }
+  /* a slot the hero has nothing in yet is favoured, so the first finds fill the doll */
+  let s = floor(random() * 7); { const empty = []; for (let i = 0; i < 7; i++) if (!p.eq[i] && !p.bag.some(it => it && it.s === i)) empty.push(i); if (empty.length && random() < 0.7) s = empty[floor(random() * empty.length)]; }
+  const B = LBASE[s], b = Array.isArray(B[0]) ? B[cls] : B, keys = Object.keys(LSTAT).filter(k => k !== b[0]), a = [];
+  for (let i = 0; i < [0, 1, 2, 3][r]; i++) { const k = keys.splice(floor(random() * keys.length), 1)[0]; a.push([k, ltRoll(k, lv, r)]); }
+  const N = LNOUN[cls][s], noun = N[min(N.length - 1, floor((lv - 1) / 5 * N.length + random() * 0.6))], fx = r === 3 ? Object.keys(LFX).filter(k => LFX[k].e)[floor(random() * 4)] : '';
+  return { id: p.lid++, s, c: s === 5 ? -1 : cls, r, lv, n: (a.length ? LGEN[a[0][0]] + ' ' : '') + noun, b: [b[0], ltRoll(b[0], lv, r, b[1] / LSTAT[b[0]].b)], a, fx };
+}
+function ltItemSum(it, S) { if (!it) return S; S[it.b[0]] = (S[it.b[0]] || 0) + it.b[1]; for (const [k, v] of it.a || []) S[k] = (S[k] || 0) + v; return S; }
+function ltHasFx(h, k) { const p = h && h.pg; if (!p || !Array.isArray(p.eq)) return false; for (const it of p.eq) if (it && it.fx === k) return true; return false; }
+/* equipment enters the hero's numbers right after attributes and talents (applyStats is wrapped above) */
+function ltGear(h) {
+  const p = h.pg; if (!p || !Array.isArray(p.eq)) { h.lArm = h.lCrit = h.lRune = h.lLs = 0; return; } const S = {}; for (const it of p.eq) ltItemSum(it, S); const v = k => S[k] || 0;
+  h.dmgM += v('str') * 0.06 + v('dmg') / 100; h.spdM += v('dex') * 0.02 + v('spd') / 100; h.atkM += v('dex') * 0.03 + v('atk') / 100; h.rollM = max(0.4, h.rollM - v('dex') * 0.04);
+  h.mhp += v('vit') * 12 + v('hp'); h.mmana += v('ene') * 12; h.regM += v('ene') * 0.1; h.lArm = min(0.6, v('arm') / 100); h.lCrit = min(0.6, v('crit') / 100); h.lRune = v('rune') / 100; h.lLs = v('ls');
+  if (h.lbK > 0) h.dmgM += 0.05 * min(5, h.lbK); if (h.lGh > 0) h.dmgM += 0.3;
+}
+
+/* ---------- drops: every hero gets their own, rolled for their own class ---------- */
+const LTAB = { kill: [56, 32, 10, 1.7, 0.3], clear: [28, 40, 23, 7.5, 1.5], elite: [0, 50, 34, 13, 3], boss: [0, 0, 58, 32, 10] };
+function ltRarRoll(h, src) { const p = ltPg(h), T2 = LTAB[src].slice(); T2[4] += min(12, p.lp * 0.12); if (src === 'boss' && !p.lg && act >= 2) return 4; let s = 0; for (const v of T2) s += v; let r = random() * s; for (let i = 0; i < 5; i++) { r -= T2[i]; if (r < 0) return i; } return 1; }
+function ltDropItem(it, x, y, o) { o = o || {}; const q = { type: 'it', id: LT.did = (LT.did | 0) % 1000000 + 1, x: ltClampX(x), y: min(y, GY - 4), vx: o.vx || 0, vy: o.vy ?? -170, t: 0, s: 0, b: 0, o: o.o ?? -1, to: -1, ct: 0, life: o.life || (it.r >= 2 ? 120 : 60), pl: o.pl ? 1 : 0, r: it.r, nh: o.nh ?? -1, it }; LTG.push(q); return q; }
+function ltItemDrops(src, x, y) {
+  const A = alive(), two = heroes.length > 1; let n = 0;
+  for (const h of A) { const p = ltPg(h); if (!p) continue; if (src === 'kill' && random() > 0.065) continue; if (src === 'clear' && random() > 0.8) continue;
+    const r = ltRarRoll(h, src); if (r < 4) p.lp += { kill: 1, clear: 3, elite: 5, boss: 12 }[src];
+    const s = ltSlot(h), it = ltMakeItem(h, r, act + 1), ox = (two ? (s ? 20 : -20) : 0) + (src === 'clear' ? -16 : 0); ltDropItem(it, x + ox, y, { o: two ? s : -1, vx: src === 'kill' || src === 'elite' ? rnd(-40, 40) : 0, vy: src === 'clear' ? 0 : -190, pl: src === 'clear' || src === 'boss' }); n++; }
+  return n;
+}
+/* the boss falls: an item of at least blue for every hero, and blood for the road */
+if (typeof bossDone === 'function') { const b0 = bossDone; bossDone = function () { const first = T && !T._bossDone; try { if (first && ltHost() && state === 'play' && typeof ACTS !== 'undefined' && act < ACTS.length - 1) { const A = alive(), x = A.length ? A.reduce((a, h) => a + h.x, 0) / A.length : (H0 ? H0.x : 0); ltItemDrops('boss', x + 30, GY - 80); ltDropPk('blod', x - 30, GY - 80, { vy: 0, pl: 1, life: 60 }); } } catch (e) { ltErr(e); } return b0.apply(this, arguments); }; }
+const ltCanTake = (h, q) => { const p = ltPg(h), it = q.it; if (!p || !it) return false; if (q.nh === ltSlot(h)) return false; if (it.c >= 0 && it.c !== (h.id ? 1 : 0)) return false; return !p.eq[it.s] || p.bag.length < LBAG; };
+/* host: into the bag; a slot that is still bare is filled at once, so a find helps even before the bag is opened */
+function ltTake(q, h) { const p = ltPg(h), it = q.it; if (!p.eq[it.s]) { p.eq[it.s] = it; q.au = 1; applyStats(h); } else p.bag.push(it); q.s = 2; q.to = ltSlot(h); q.ct = 0; q.vx = q.vy = 0; }
+/* when an act ends, what still lies on the ground and belongs to somebody goes into their bag */
+function ltActEnd(fresh) { if (fresh || !ltHost()) return; for (const q of LTG) { if (!q || q.type !== 'it' || q.s === 2 || !q.it) continue; for (const h of heroes) { if (q.o >= 0 && ltSlot(h) !== q.o) continue; q.nh = -1; if (ltCanTake(h, q)) { const p = ltPg(h); if (!p.eq[q.it.s]) p.eq[q.it.s] = q.it; else p.bag.push(q.it); break; } } } }
+
+/* ---------- the bag: equip, take off, drop. Host only; the guest asks (see the net part) ---------- */
+function ltDoEquip(h, i) { const p = ltPg(h), it = p.bag[i]; if (!it || h.st === 'dead') return false; if (it.c >= 0 && it.c !== (h.id ? 1 : 0)) return false; const old = p.eq[it.s]; p.eq[it.s] = it; if (old) p.bag[i] = old; else p.bag.splice(i, 1); applyStats(h); return true; }
+function ltDoUnequip(h, s) { const p = ltPg(h), it = p.eq[s]; if (!it || p.bag.length >= LBAG) return false; p.eq[s] = null; p.bag.push(it); applyStats(h); return true; }
+function ltDoDrop(h, where, i) { const p = ltPg(h); let it; if (where === 'eq') { it = p.eq[i]; if (!it) return false; p.eq[i] = null; applyStats(h); } else { it = p.bag[i]; if (!it) return false; p.bag.splice(i, 1); } ltDropItem(it, h.x + h.face * 18, h.y - 22, { vx: h.face * 50, vy: -120, nh: ltSlot(h), life: 90 }); return true; }
+function ltAct(h, a, i) { if (!h || state !== 'play') return false; i = i | 0; if (!ltHost()) { try { netSend({ t: 'loot', a, i }); } catch (e) { } return true; } return a === 'eq' ? ltDoEquip(h, i) : a === 'un' ? ltDoUnequip(h, i) : a === 'db' ? ltDoDrop(h, 'bag', i) : a === 'de' ? ltDoDrop(h, 'eq', i) : false; }
+
+/* ---------- what the effects do (host) ---------- */
+function ltQuiet(f) { const s = [hs, shake, kickX, kickY, chromaT, flash], h0 = H0; LT.inFx = (LT.inFx | 0) + 1; try { f(); } catch (e) { ltErr(e); } LT.inFx--; H0 = h0; hs = s[0]; shake = s[1]; kickX = s[2]; kickY = s[3]; chromaT = s[4]; flash = s[5]; }
+function ltArea(h, x, r, d, skip) { let n = 0; ltQuiet(() => { for (const e of ens.slice()) { if (!e || e.dead || e === skip || e.st === 'spawn' || abs(e.x - x) > r + (e.w || 0)) continue; H0 = h; damage(e, d, sign(e.x - x) || h.face, false); n++; } }); return n; }
+if (typeof damage === 'function') { const d0 = damage; damage = function (e, d, dir, heavy) {
+    const h = H0, plain = !LT.inFx && h && e && !e.dead && heroes.includes(h); let r0 = 0;
+    try { if (plain) { r0 = h.rage; if (h.lCrit > 0 && !critF && random() < h.lCrit) { d *= 1.75; critF = true; } } } catch (x) { ltErr(x); }
+    const hp0 = e ? e.hp : 0, res = d0.call(this, e, d, dir, heavy);
+    try { if (plain && e.hp < hp0) { H0 = h; if (h.lRune > 0 && h.rage > r0 && !(h.wrath > 0)) h.rage = min(100, h.rage + (h.rage - r0) * h.lRune); if (ltHost()) ltOnHit(h, e, d, dir, heavy); H0 = h; } } catch (x) { ltErr(x); }
+    return res; }; }
+function ltOnHit(h, e, d, dir, heavy) {
+  const p = h.pg; if (!p || !Array.isArray(p.eq)) return; h.lHit = ((h.lHit | 0) + 1) % 1000;
+  if (ltHasFx(h, 'gnista') && h.lHit % 5 === 0) { h.lGnN = (h.lGnN | 0) + 1; h.lFxX = round(e.x); h.lFxY = round(e.y - (e.h || 30) * 0.5); ltArea(h, e.x, 42, 1.2 * h.dmgM, null); }
+  if (ltHasFx(h, 'eko') && h.lHit % 4 === 0 && !(h.lEk > 0)) { h.lEk = 0.26; h.lEkD = d * 0.6; h.lEkX = round(e.x); }
+  if (heavy && ltHasFx(h, 'askbrand') && !LTG.some(q => q && q.type === 'zn' && abs(q.x - e.x) < 20)) LTG.push({ type: 'zn', k: 'burn', x: round(e.x), y: ltFloor(e.x, e.y - 4), t: 0, life: 3.6, tk: 0.3, o: ltSlot(h), r: 28 });
+  if (heavy && ltHasFx(h, 'klockslag') && !(h.lKlT > 0)) { h.lKlT = 1.2; h.lKlN = (h.lKlN | 0) + 1; h.lFxX = round(e.x); h.lFxY = round(e.y - (e.h || 30) * 0.5); ltArea(h, e.x, 84, d * 0.4, e); }
+}
+if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const h = H0, was = e && e.dead, r = k0.apply(this, arguments);
+    try { if (e && !was && e.dead && h && ltHost() && heroes.includes(h) && h.st !== 'dead' && e.type && !e.part) { if (h.lLs > 0) h.hp = min(h.mhp, h.hp + h.lLs); if (ltHasFx(h, 'torst')) { h.hp = min(h.mhp, h.hp + 5); h.lToN = (h.lToN | 0) + 1; } if (ltHasFx(h, 'blodsrus')) { h.lbK = min(5, (h.lbK | 0) + 1); h.lbKt = h.lbKtm = 6; applyStats(h); } } } catch (x) { ltErr(x); } return r; }; }
+/* a blow lands on a hero: armour takes its share; thorns answer; the dawn wall answers a block */
+function ltHurt(h, d, dir) {
+  if (h.guard > 0 && dir === -h.face) { if (ltHasFx(h, 'gryning')) { h.lGrN = (h.lGrN | 0) + 1; h.hp = min(h.mhp, h.hp + 6); ltArea(h, h.x, 70, 2 * h.dmgM, null); } return; }
+  if (has(h, 'varn') && h.wardT <= 0) return;
+  if (ltHasFx(h, 'tagg')) { let best = null, bd = 70; for (const e of ens) if (e && !e.dead && e.st !== 'spawn' && abs(e.x - h.x) < bd && abs(e.y - h.y) < 60) { bd = abs(e.x - h.x); best = e; } if (best) { h.lTgN = (h.lTgN | 0) + 1; h.lFxX = round(best.x); h.lFxY = round(best.y - (best.h || 30) * 0.5); ltQuiet(() => { H0 = h; damage(best, 1.5 * h.dmgM, sign(best.x - h.x) || 1, false); }); } }
+  return h.lArm > 0 ? d * (1 - h.lArm) : d;
+}
+if (typeof burstFx === 'function') { const b0 = burstFx; burstFx = function (h) { const r = b0.apply(this, arguments); try { if (h && ltHost() && ltHasFx(h, 'ring')) { h.wrath += 3; h.wrathMax = h.wrath; h.hp = min(h.mhp, h.hp + round(h.mhp * 0.3)); h.lRiN = (h.lRiN | 0) + 1; } } catch (e) { ltErr(e); } return r; }; }
+function ltOnPick(h, q) { if (ltHasFx(h, 'skarva')) { h.lSkN = (h.lSkN | 0) + 1; h.rage = min(100, h.rage + 15); for (const e of ens) if (e && !e.dead && e.st !== 'spawn' && e.type !== 'boss' && !e.giant && !e.part && abs(e.x - h.x) < 90 && !(e.inv > 0)) { e.vx = (sign(e.x - h.x) || 1) * 120; e.st = 'hurt'; e.t = 0; } } }
+function ltHeroTick(h, dt, host) {
+  for (const f of ['lbKt', 'lEdT', 'lPgT', 'lKlT']) if (h[f] > 0) h[f] = max(0, h[f] - dt);
+  if (h.lbK > 0 && !(h.lbKt > 0)) { h.lbK = 0; applyStats(h); }
+  if (!host || h.st === 'dead') { if (h.st === 'dead' && host) { if (h.lbK) { h.lbK = 0; h.lbKt = 0; } if (h.lGh) { h.lGh = 0; } h.lEk = 0; } return; }
+  const low = h.hp < h.mhp * 0.34;
+  { const on = low && ltHasFx(h, 'glodhjarta') ? 1 : 0; if ((h.lGh | 0) !== on) { h.lGh = on; h.lGhT = 0.4; applyStats(h); } if (on) { h.lGhT = (h.lGhT || 0) - dt; if (h.lGhT <= 0) { h.lGhT = 1; ltArea(h, h.x, 46, 0.6 * h.dmgM, null); } } }
+  if (low && !(h.lEdT > 0) && ltHasFx(h, 'edskrona')) { h.lEdT = h.lEdTm = 45; h.lEdN = (h.lEdN | 0) + 1; h.hp = min(h.mhp, h.hp + round(h.mhp * 0.35)); h.inv = max(h.inv, 0.8); for (const e of ens) if (e && !e.dead && e.st !== 'spawn' && e.type !== 'boss' && !e.giant && !e.part && abs(e.x - h.x) < 90) { e.vx = (sign(e.x - h.x) || 1) * 260; e.st = 'hurt'; e.t = 0; } }
+  if (h.lEk > 0) { h.lEk -= dt; if (h.lEk <= 0) { h.lEk = 0; let best = null, bd = 46; for (const e of ens) if (e && !e.dead && e.st !== 'spawn' && abs(e.x - h.lEkX) < bd) { bd = abs(e.x - h.lEkX); best = e; } if (best) { h.lEkN = (h.lEkN | 0) + 1; h.lFxX = round(best.x); h.lFxY = round(best.y - (best.h || 30) * 0.5); ltQuiet(() => { H0 = h; damage(best, h.lEkD || 1, h.face, false); }); } } }
+  { const st = h.st, pv = LT.pst.get(h); LT.pst.set(h, st); if (pv === 'roll' && st !== 'roll' && !(h.lPgT > 0) && h.onG && ltHasFx(h, 'pilgrim')) { h.lPgT = 5; if (holyZ.length > 3) holyZ.shift(); holyZ.push({ x: h.x, y: h.y, life: 4, max: 4, r: 38, own: h, tk: 0.55 }); h.lPgN = (h.lPgN | 0) + 1; } }
+}
+/* burning ground left by Askbrand: bites whoever of the enemy stands in it, twice a second */
+function ltZoneTick(q, dt, host) { q.life -= dt; if (!host) return; q.tk -= dt; if (q.tk <= 0) { q.tk = 0.5; const h = heroes[q.o] || heroes[0]; if (h) ltArea(h, q.x, q.r, 0.8 * (h.dmgM || 1), null); } }
+LT.pst = new WeakMap();
+
+/* ---------- one function per change, by hero index, for the net code and anyone else (the host runs them; a guest's call becomes a request) ---------- */
+function lootRoll(src, x, y) { return ltHost() ? ltItemDrops(src, x, y) : 0; }
+function lootPick(i, dropId) { const h = heroes[i], q = LTG.find(o => o && o.id === dropId && o.s < 2); if (!h || !q || !ltHost() || h.st === 'dead') return false; if (q.type === 'it') { if (!ltCanTake(h, q)) return false; ltTake(q, h); } else if (q.type === 'pk') ltCollect(q, h); else return false; return true; }
+function lootEquip(i, slot, itemId) { const h = heroes[i]; if (!h) return false; const p = ltPg(h), k = p.bag.findIndex(it => it && it.id === itemId); return k >= 0 ? ltAct(h, 'eq', k) : false; }
+function lootUnequip(i, slot) { const h = heroes[i]; return h ? ltAct(h, 'un', slot | 0) : false; }
+function lootDrop(i, itemId) { const h = heroes[i]; if (!h) return false; const p = ltPg(h), k = p.bag.findIndex(it => it && it.id === itemId), s = p.eq.findIndex(it => it && it.id === itemId); return k >= 0 ? ltAct(h, 'db', k) : s >= 0 ? ltAct(h, 'de', s) : false; }
+function lootUse(i, itemId) { return lootEquip(i, -1, itemId); }
+
+/* ---------- item pictures: one 16x16 drawing per slot and class, trimmed in the rarity's three tones ---------- */
+const LMET = [['#14121c', '#383646', '#5e5c78', '#a8a6c2'], ['#383646', '#5e5c78', '#a8a6c2', '#e6e4f0']], LACC = [['#5a0810', '#b01420', '#e02a2a'], ['#7a5a20', '#c8963c', '#ffe6a0']], LBONE = ['#8a8474', '#d8d0b8', '#f0e8d0'];
+const ltRarC = q => { const R2 = LRAR[clamp((q.it ? q.it.r : q.r) | 0, 0, 4)]; return [R2.d, R2.c, R2.l]; };
+const LART = [
+  /* weapon */ (P, M, A, R2, cls) => { if (!cls) { for (let i = 0; i < 10; i++) { const bx = 5 + i, by = 10 - i; P(bx, by - 1, 1, 1, M[3]); P(bx, by, 1, 1, M[2]); P(bx + 1, by, 1, 1, M[1]); P(bx + 1, by + 1, 1, 1, M[0]); } P(15, 0, 1, 1, '#ffffff'); P(14, 0, 1, 1, M[3]);
+      for (const [gx, gy] of [[2, 8], [3, 9], [6, 12], [7, 13]]) { P(gx, gy, 2, 2, R2[1]); P(gx, gy, 1, 1, R2[2]); } P(4, 10, 2, 2, R2[2]); P(5, 11, 1, 1, R2[0]); P(3, 12, 2, 1, A[1]); P(2, 13, 2, 1, A[0]); P(3, 12, 1, 1, A[2]); P(0, 14, 2, 2, R2[1]); P(0, 14, 1, 1, R2[2]); P(9, 5, 1, 1, '#e02a6a'); P(11, 3, 1, 1, '#e02a6a'); P(10, 5, 1, 1, '#5a1470'); }
+    else { P(7, 7, 2, 8, '#5a3418'); P(7, 7, 1, 8, '#8a5a30'); P(7, 10, 2, 1, A[1]); P(7, 13, 2, 1, A[1]); P(6, 15, 4, 1, A[0]); P(6, 15, 1, 1, A[1]);
+      P(2, 1, 12, 6, M[2]); P(2, 1, 12, 1, M[3]); P(2, 5, 12, 1, M[1]); P(2, 6, 12, 1, M[0]); P(1, 0, 2, 8, M[1]); P(13, 0, 2, 8, M[1]); P(1, 0, 2, 1, M[3]); P(13, 0, 2, 1, M[2]); P(1, 1, 1, 6, M[2]); P(1, 7, 2, 1, M[0]); P(13, 7, 2, 1, M[0]); P(14, 1, 1, 6, M[0]);
+      P(4, 1, 1, 6, A[1]); P(11, 1, 1, 6, A[1]); P(4, 1, 1, 1, A[2]); P(11, 1, 1, 1, A[2]); P(4, 6, 1, 1, A[0]); P(11, 6, 1, 1, A[0]); P(7, 2, 2, 3, R2[1]); P(7, 2, 1, 1, R2[2]); P(8, 4, 1, 1, R2[0]); P(6, 3, 1, 1, R2[0]); P(9, 3, 1, 1, R2[0]); } },
+  /* helm */ (P, M, A, R2, cls) => { if (!cls) { P(5, 2, 6, 1, M[2]); P(4, 3, 8, 1, M[2]); P(3, 4, 10, 6, M[1]); P(4, 10, 3, 3, M[1]); P(9, 10, 3, 3, M[1]); P(5, 2, 3, 1, M[3]); P(4, 3, 2, 1, M[3]); P(3, 4, 2, 4, M[2]); P(3, 4, 1, 3, M[3]); P(11, 5, 2, 5, M[0]); P(11, 10, 1, 3, M[0]); P(4, 12, 3, 1, M[0]);
+      P(4, 7, 8, 2, '#050308'); P(5, 7, 2, 1, '#e02a2a'); P(9, 7, 2, 1, '#e02a2a'); P(5, 7, 1, 1, '#ff8a7a'); P(3, 6, 10, 1, R2[1]); P(3, 6, 3, 1, R2[2]); P(11, 6, 2, 1, R2[0]); P(7, 7, 2, 5, M[2]); P(7, 7, 1, 5, M[3]); P(7, 0, 2, 2, A[1]); P(8, 0, 3, 1, A[2]); P(10, 1, 2, 1, A[1]); P(11, 2, 1, 2, A[0]); }
+    else { P(5, 1, 6, 1, M[2]); P(4, 2, 8, 12, M[2]); P(4, 2, 2, 12, M[3]); P(10, 2, 2, 12, M[1]); P(11, 3, 1, 11, M[0]); P(5, 1, 3, 1, M[3]); P(4, 13, 8, 1, M[0]); P(4, 13, 2, 1, M[1]);
+      P(7, 4, 2, 9, A[1]); P(5, 7, 6, 2, A[1]); P(7, 4, 1, 9, A[2]); P(5, 7, 6, 1, A[2]); P(8, 12, 1, 1, A[0]); P(4, 5, 3, 1, '#050308'); P(9, 5, 3, 1, '#050308'); P(5, 10, 1, 1, M[0]); P(5, 12, 1, 1, M[0]); P(10, 10, 1, 1, '#050308'); P(10, 12, 1, 1, '#050308');
+      P(4, 2, 8, 1, R2[1]); P(4, 2, 3, 1, R2[2]); P(10, 2, 2, 1, R2[0]); P(7, 1, 2, 1, R2[2]); P(7, 0, 2, 1, R2[1]); } },
+  /* harness */ (P, M, A, R2, cls) => { P(1, 2, 5, 4, M[2]); P(10, 2, 5, 4, M[1]); P(1, 2, 5, 1, M[3]); P(10, 2, 5, 1, M[2]); P(1, 5, 5, 1, M[0]); P(10, 5, 5, 1, M[0]); P(14, 3, 1, 3, M[0]); P(1, 3, 1, 2, M[3]);
+    P(4, 3, 8, 8, M[1]); P(4, 3, 3, 8, M[2]); P(4, 4, 1, 5, M[3]); P(10, 5, 2, 6, M[0]); P(6, 2, 4, 1, A[0]); P(6, 3, 4, 1, '#050308'); P(5, 11, 6, 2, M[1]); P(5, 11, 2, 2, M[2]); P(9, 11, 2, 2, M[0]); P(4, 10, 8, 1, A[1]); P(4, 10, 3, 1, A[2]); P(10, 10, 2, 1, A[0]); P(5, 13, 6, 1, M[0]); P(5, 13, 2, 1, M[1]);
+    P(2, 4, 3, 1, R2[1]); P(2, 4, 1, 1, R2[2]); P(11, 4, 3, 1, R2[0]);
+    if (cls) { P(7, 5, 2, 5, A[1]); P(6, 6, 4, 1, A[1]); P(7, 5, 1, 5, A[2]); P(7, 6, 2, 1, R2[2]); } else { P(8, 5, 1, 5, M[0]); P(7, 6, 2, 2, R2[1]); P(7, 6, 1, 1, R2[2]); P(6, 8, 1, 1, M[0]); P(9, 8, 1, 1, '#050308'); } },
+  /* gauntlets */ (P, M, A, R2) => { P(4, 1, 9, 4, M[1]); P(4, 1, 9, 1, M[3]); P(4, 2, 2, 3, M[2]); P(11, 2, 2, 3, M[0]); P(4, 4, 9, 1, R2[1]); P(4, 4, 3, 1, R2[2]); P(11, 4, 2, 1, R2[0]); P(5, 5, 7, 5, M[1]); P(5, 5, 2, 5, M[2]); P(10, 6, 2, 4, M[0]); P(5, 9, 7, 1, M[3]); P(10, 9, 2, 1, M[2]);
+    for (let k = 0; k < 4; k++) { P(5 + k * 2, 10, 1, k === 3 ? 3 : 4, k < 2 ? M[2] : M[1]); P(5 + k * 2, k === 3 ? 12 : 13, 1, 1, M[0]); } P(3, 6, 2, 4, M[1]); P(3, 6, 1, 3, M[2]); P(3, 9, 2, 1, M[0]); P(6, 2, 1, 1, A[2]); P(9, 2, 1, 1, A[1]); P(7, 6, 2, 2, A[1]); P(7, 6, 1, 1, A[2]); },
+  /* boots */ (P, M, A, R2) => { P(5, 1, 6, 9, M[1]); P(5, 1, 2, 9, M[2]); P(5, 3, 1, 6, M[3]); P(10, 2, 1, 8, M[0]); P(4, 1, 8, 2, R2[1]); P(4, 1, 3, 1, R2[2]); P(10, 2, 2, 1, R2[0]); P(5, 10, 7, 1, M[1]); P(5, 10, 2, 1, M[2]);
+    P(5, 11, 9, 3, M[1]); P(5, 11, 9, 1, M[2]); P(12, 11, 2, 1, M[3]); P(13, 12, 2, 2, M[2]); P(14, 12, 1, 1, M[3]); P(4, 14, 12, 1, '#1a0806'); P(4, 13, 2, 1, M[0]); P(5, 6, 6, 1, A[1]); P(5, 6, 2, 1, A[2]); P(10, 6, 1, 1, A[0]); P(3, 11, 2, 1, A[1]); P(2, 10, 1, 1, A[2]); P(8, 12, 1, 1, M[0]); },
+  /* charm */ (P, M, A, R2, cls) => { const B = cls ? A : LBONE; for (let i = 0; i < 5; i++) { P(3 + i, 1 + i, 1, 1, i % 2 ? M[2] : M[3]); P(12 - i, 1 + i, 1, 1, i % 2 ? M[1] : M[2]); }
+    const rows = [[7, 2], [6, 4], [5, 6], [4, 8], [4, 8], [5, 6], [6, 4], [7, 2]]; rows.forEach(([x0, w], j) => { P(x0, 6 + j, w, 1, B[1]); P(x0, 6 + j, 1, 1, j < 4 ? B[2] : B[0]); P(x0 + w - 1, 6 + j, 1, 1, B[0]); if (j > 0 && j < 7) { P(x0 + 1, 6 + j, w - 2, 1, R2[1]); if (j < 4) P(x0 + 1, 6 + j, 1, 1, R2[2]); else P(x0 + w - 2, 6 + j, 1, 1, R2[0]); } });
+    P(7, 8, 1, 1, '#ffffff'); P(6, 9, 1, 1, R2[2]); P(9, 10, 2, 1, R2[0]); P(7, 5, 2, 1, B[2]); },
+  /* hilt | shield */ (P, M, A, R2, cls) => { if (!cls) { P(7, 0, 2, 3, M[2]); P(7, 0, 1, 3, M[3]); P(2, 3, 12, 2, M[1]); P(2, 3, 12, 1, M[3]); P(1, 2, 2, 4, R2[1]); P(13, 2, 2, 4, R2[1]); P(1, 2, 2, 1, R2[2]); P(13, 2, 1, 1, R2[2]); P(1, 5, 2, 1, R2[0]); P(14, 3, 1, 3, R2[0]);
+      for (let y = 5; y < 12; y++) { P(6, y, 4, 1, y % 2 ? A[0] : A[1]); P(6 + ((y - 5) % 4), y, 1, 1, A[2]); } P(5, 12, 6, 3, M[1]); P(6, 15, 4, 1, M[0]); P(5, 12, 6, 1, M[3]); P(5, 13, 1, 2, M[2]); P(10, 13, 1, 2, M[0]); P(7, 13, 2, 1, R2[2]); P(7, 14, 2, 1, R2[1]); }
+    else { P(3, 1, 10, 11, M[2]); P(4, 0, 8, 1, M[3]); P(4, 12, 8, 1, M[1]); P(5, 13, 6, 1, M[1]); P(6, 14, 4, 1, M[0]); P(7, 15, 2, 1, M[0]); P(3, 1, 2, 11, M[3]); P(11, 2, 2, 10, M[1]); P(12, 3, 1, 9, M[0]);
+      P(5, 2, 6, 10, '#24224a'); P(6, 12, 4, 1, '#24224a'); P(8, 2, 3, 10, '#14122a'); P(8, 12, 2, 1, '#14122a'); P(7, 3, 2, 9, A[1]); P(5, 6, 6, 2, A[1]); P(7, 3, 1, 9, A[2]); P(5, 6, 6, 1, A[2]); P(7, 6, 2, 2, R2[1]); P(7, 6, 1, 1, R2[2]); P(4, 2, 1, 1, A[2]); P(11, 2, 1, 1, A[1]); P(4, 11, 1, 1, A[1]); P(11, 11, 1, 1, A[0]); } }];
+function ltItemSpr(it, ghost) { const cls = it.c >= 0 ? it.c : (it.cl | 0), r = clamp(it.r | 0, 0, 4), key = 'it' + it.s + cls + (ghost ? 'g' : r); return ltSpr(key, 16, 16, P => { const G1 = ['#1c1a26', '#24222e', '#2e2c3c', '#383646']; ghost ? LART[it.s](P, G1, G1, G1, cls) : LART[it.s](P, LMET[cls], LACC[cls], [LRAR[r].d, LRAR[r].c, LRAR[r].l], cls); }, ghost ? '#0c0a12' : '#050308'); }
+const LPOUCH = () => ltSpr('pouch', 11, 11, P => { P(4, 0, 3, 1, '#c8963c'); P(3, 1, 5, 1, '#8a5a30'); P(4, 2, 3, 1, '#5a3418'); P(2, 3, 7, 1, '#8a5a30'); P(1, 4, 9, 5, '#8a5a30'); P(2, 9, 7, 2, '#5a3418'); P(1, 4, 2, 4, '#c89050'); P(8, 5, 2, 4, '#5a3418'); P(4, 5, 3, 3, '#c8963c'); P(4, 5, 3, 1, '#ffe6a0'); P(5, 6, 1, 1, '#2a1204'); });
+Object.assign(LBX, { rus: { c: ['#8a0e16', '#e02a2a', '#ff8a7a'], spr: () => ltItemSpr({ s: 3, c: 0, r: 4 }) }, ed: { c: ['#5e5c78', '#8a8474', '#d8d0b8'], spr: () => ltItemSpr({ s: 1, c: 1, r: 4 }) }, gh: { c: ['#c8280e', '#ff7a3a', '#ffe6ae'], spr: () => ltItemSpr({ s: 2, c: 0, r: 4 }) } });
+function ltHudBuffs2(h, list) { if (h.lbK > 0) list.push([h.lbKt, h.lbKtm || 6, 'rus', h.lbK]); if (h.lGh > 0) list.push([9, 9, 'gh']); if (h.lEdT > 0) list.push([h.lEdT, h.lEdTm || 45, 'ed']); }
+
+/* ---------- an item on the ground: a beam in its rarity's colour, taller for the rarer, the name above from blue up ---------- */
+function ltBeam(X, Y, r, C, tq) {
+  if (r < 1) return; const hgt = [0, 16, 28, 46, 72][r], w = r > 3 ? 5 : r > 1 ? 3 : 1;
+  for (let y = 0; y < hgt; y++) { const yy = Y - y, top = hgt - y; if (top < 9 && ((y + (X & 1)) & 1)) continue; if (top < 4 && ((y >> 1) & 1)) continue; const lit = ((y + tq) % 7) === 0;
+    if (w === 1) R(X, yy, 1, 1, lit ? C[2] : C[1]); else if (w === 3) { R(X - 1, yy, 3, 1, lit ? C[1] : C[0]); R(X, yy, 1, 1, lit ? '#ffffff' : C[2]); } else { R(X - 2, yy, 5, 1, C[0]); R(X - 1, yy, 3, 1, lit ? C[2] : C[1]); R(X, yy, 1, 1, '#ffffff'); } }
+  if (r > 2) for (let i = 0; i < (r > 3 ? 5 : 3); i++) { const ph = (tq * 2 + i * 17) % 48, px = X + (i % 2 ? 1 : -1) * (4 + (i * 3) % 5), py = Y - 4 - ph; if (ph < hgt - 6) { R(px, py, 1, 2, C[2]); if (r > 3 && ph % 12 < 4) { R(px - 1, py, 3, 1, '#ffffff'); R(px, py - 1, 1, 3, '#ffffff'); } } }
+  if (r > 3) { const k = tq % 4 < 2 ? 0 : 1; R(X - 9 - k, Y, 19 + k * 2, 1, C[1]); R(X - 5, Y - 1, 11, 1, C[2]); R(X - 2, Y - 2, 5, 1, '#ffffff'); } else if (r > 1) { R(X - 5, Y, 11, 1, C[0]); R(X - 2, Y - 1, 5, 1, C[1]); }
+}
+function ltDrawItem(q, cx) {
+  const it = q.it; if (!it || typeof it.s !== 'number') return; const X = round(q.x - cx); if (X < -60 || X > W + 60) return; if (q.s === 1 && q.life < 4 && floor(time * (q.life < 1.5 ? 16 : 8)) % 2) return;
+  const C = ltRarC(q), sp = ltItemSpr(it), tq = floor(time * 10), ph = hash(round(q.x), 7) * 4, bob = q.s === 1 ? [0, -1, -1, 0][floor(time * 2.5 + ph) % 4] : 0, by = round(q.y) - 2 + bob, sx = X - 9, sy = by - 17;
+  if (q.s === 2) { if (q.ct < 0.09) g.drawImage(sp, sx, round(q.y) - 9); else { const n = q.ct < 0.13 ? 3 : 1, Yc = round(q.y); R(X - n, Yc, n * 2 + 1, 1, '#ffffff'); R(X, Yc - n, 1, n * 2 + 1, '#ffffff'); R(X - 1, Yc - 1, 3, 3, C[2]); } return; }
+  if (q.s === 1) { ltBeam(X, round(q.y) - 1, it.r, C, tq); R(X - 6, round(q.y), 13, 1, 'rgba(5,3,8,0.55)'); R(X - 4, round(q.y) + 1, 9, 1, 'rgba(5,3,8,0.4)'); }
+  if (it.r > 0) glow(X, by - 8, it.r > 2 ? (tq % 8 < 4 ? 17 : 15) : 12, 'rgba(' + LRAR[it.r].rgb + ',1)', q.s === 1 ? 0.3 + it.r * 0.06 : 0.2);
+  g.drawImage(sp, sx, sy);
+  if (it.r > 3 && q.s === 1) { const k = tq % 12; if (k < 3) { const n = [1, 2, 1][k]; R(sx + 3 - n, sy + 4, n * 2 + 1, 1, '#ffffff'); R(sx + 3, sy + 4 - n, 1, n * 2 + 1, '#ffffff'); } else if (k > 5 && k < 9) { const n = [1, 2, 1][k - 6]; R(sx + 14 - n, sy + 12, n * 2 + 1, 1, '#ffffff'); R(sx + 14, sy + 12 - n, 1, n * 2 + 1, '#ffffff'); } }
+  let ty = sy - 9;
+  if (q.o >= 0 && heroes.length > 1) { const h = heroes[q.o], c = h && h.id ? ['#7a5a20', '#ffd870'] : ['#5a1470', '#e02a6a'], py = sy - 8; R(X - 3, py - 1, 7, 7, '#050308'); R(X - 2, py, 5, 4, c[0]); R(X - 2, py, 5, 1, c[1]); R(X - 1, py + 4, 3, 1, c[0]); if (typeof hfText === 'function') hfText(HF3, q.o ? '2' : '1', X, py, '#ffffff', 1, 3); ty -= 9; }
+  if (it.r >= 2 && q.s === 1 && typeof hfText === 'function') { const n = String(it.n || ''), w = hfW(HF3, n), stag = (round(q.x / 9) % 2) * 8; R(X - (w >> 1) - 3, ty - 2 - stag, w + 6, 9, '#050308'); R(X - (w >> 1) - 2, ty - 1 - stag, w + 4, 7, '#14121c'); R(X - (w >> 1) - 2, ty - 1 - stag, w + 4, 1, C[0]); hfText(HF3, n, X, ty + 1 - stag, C[1], 1, 3); }
+}
+/* the moment it drops: blue glints, purple bursts, gold arrives like a struck bell (all shapes, no sound needed) */
+function ltItemSpawnFx(q) {
+  const r = q.it ? q.it.r : 0, C = ltRarC(q); if (r < 2) return;
+  if (r === 2) { ltFx('glint', q.x, q.y - 10, 0.3, {}); return; }
+  ltFx('burst', q.x, q.y - 8, r > 3 ? 0.6 : 0.42, { c: C, big: r > 3 ? 1 : 0, q }); for (let i = 0; i < (r > 3 ? 3 : 1); i++) ltFx('ring', q.x, ltFloor(q.x, q.y), 0.4, { c: C, dl: 0.25 + i * 0.12, R: r > 3 ? 1.6 + i * 0.5 : 1.2 });
+  if (r > 3) { dmgNum(q.x, q.y - 46, 'LEGENDARISK', LRAR[4].c, 1); shake = max(shake, 3); try { tone(523, 523, 0.5, 0.1, 'triangle'); tone(659, 659, 0.5, 0.09, 'triangle', 0.1); tone(784, 784, 0.6, 0.09, 'triangle', 0.2); tone(1046, 1046, 0.9, 0.08, 'sine', 0.3); } catch (e) { } } else ltChime(587, 880, 0.09);
+}
+function ltItemPickFx(q) { const h = heroes[q.to], it = q.it; if (!h || !it) return; const C = ltRarC(q); ltFx('ring', h.x, h.y, 0.36, { h, c: C }); dmgNum(h.x, h.y - 46, String(it.n || ''), C[1], it.r > 1); if (it.r > 2) ltFx('rise', h.x, h.y, 0.6, { h, c: C, n: 6 }); ltChime(it.r > 2 ? 660 : 440, it.r > 2 ? 990 : 550, 0.07); const u = LT.ui && LT.ui[q.to]; if (u) u.fresh = time; }
+
+/* ---------- burning ground (Askbrand): dark flame in ragged strips, a scorched line beneath ---------- */
+function ltDrawZone(q, cx) { const X = round(q.x - cx), Y = round(q.y), r = q.r || 28, tq = floor(time * 13), end = q.life < 0.7; if (X < -60 || X > W + 60) return; R(X - r, Y, r * 2, 1, '#16041f'); R(X - r + 3, Y + 1, r * 2 - 6, 1, '#16041f');
+  for (let i = -r; i < r; i += 2) { if (end && ((i >> 1) + tq) % 2) continue; const k = 1 - abs(i) / r, hh = round(2 + k * 9 * (0.5 + hash(i + tq * 3, 5)) + (hash(i, tq) > 0.8 ? 5 : 0)), ln = round(hash(i, 3) * 2) - 1; R(X + i, Y - hh, 2, hh, '#5a1470'); if (hh > 4) R(X + i + (ln > 0 ? 1 : 0), Y - hh + 2, 1, hh - 2, '#e02a6a'); if (hh > 8) R(X + i, Y - 3, 1, 3, '#ffb0d0'); R(X + i + ln, Y - hh - 2, 1, 2, '#16041f'); }
+  glow(X, Y - 4, r, 'rgba(224,42,106,1)', 0.25); }
+function ltFxDraw2(f, cx, X, Y, u, C) {
+  if (f.k === 'burst') { const big = f.big, st = floor(u * 5), r = (big ? [5, 12, 18, 22, 24] : [4, 9, 13, 16, 17])[st], c = st < 1 ? '#ffffff' : st < 3 ? C[2] : st < 4 ? C[1] : C[0], x0 = f.q ? round(f.q.x - cx) : X, y0 = f.q ? round(f.q.y - 8) : Y, th = st < 2 ? 3 : 1, o = th >> 1;
+    R(x0 - r, y0 - o, r * 2 + 1, th, c); R(x0 - o, y0 - r, th, r * 2 + 1, c); const d = round(r * 0.6); for (let k = (st < 3 ? 2 : d - 3); k <= d; k++) for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) R(x0 + sx * k, y0 + sy * k, 1 + (st < 2 ? 1 : 0), 1 + (st < 2 ? 1 : 0), c);
+    if (big && st < 3) { R(x0 - 1, -VY, 3, y0 + VY, C[st < 1 ? 2 : 1]); R(x0, -VY, 1, y0 + VY, '#ffffff'); } }
+  else if (f.k === 'pillar') { const st = floor(u * 5), w = [9, 7, 5, 3, 1][st]; R(X - w, -VY, w * 2, Y + VY, st < 1 ? '#ffffff' : C[st < 3 ? 1 : 0]); if (w > 4) R(X - w + 3, -VY, w * 2 - 6, Y + VY, st < 2 ? '#ffffff' : C[2]); for (let i = -5; i <= 5; i++) { const hh = round((6 - abs(i)) * (5 - st) * 0.8); if (hh > 0) R(X + i * 3, Y - hh, 3, hh, i % 2 ? C[1] : C[2]); } }
+  else if (f.k === 'eclipse') { const st = floor(u * 6), r = [26, 22, 18, 13, 8, 4][st], yy = Y - 46 + st * 5; for (let dy = -r; dy <= r; dy++) { const hw = round(sqrt(r * r - dy * dy)), iw = r > 4 ? round(sqrt(max(0, (r - 3) * (r - 3) - dy * dy))) : 0; if (abs(dy) > r - 3 || !iw) R(X - hw, yy + dy, hw * 2 + 1, 1, st < 1 ? '#ffffff' : C[1]); else { R(X - hw, yy + dy, hw - iw + 1, 1, dy < 0 ? C[2] : C[1]); R(X + iw, yy + dy, hw - iw + 1, 1, C[0]); } } }
+  else if (f.k === 'thorn') { const st = floor(u * 3), n = [9, 15, 19][st], d = f.dir > 0 ? 1 : -1; for (let i = -3; i <= 3; i++) { const ln = n - abs(i) * 3 + (i & 1) * 2, yy = Y + i * 4, x0 = X + d * 9; if (ln < 2) continue; R(d > 0 ? x0 - 1 : x0 - ln - 1, yy - 1, ln + 3, 3, '#050308'); R(d > 0 ? x0 : x0 - ln, yy, ln, 1, st < 1 ? '#ffffff' : C[2 - st]); R(d > 0 ? x0 + ln : x0 - ln - 1, yy, 1, 1, '#ffffff'); } }
+  else if (f.k === 'rays') { const st = floor(u * 4), n = [14, 26, 34, 38][st]; for (let i = -2; i <= 2; i++) { const yy = Y - 20 + i * 7, ln = n - abs(i) * 5; for (const sd of [-1, 1]) { R(sd > 0 ? X + 10 + st * 6 : X - 10 - st * 6 - ln, yy, ln, 1 + (st < 2 && !i ? 1 : 0), st < 1 ? '#ffffff' : C[st < 3 ? 2 : 1]); } } }
+}
+const LWATCH = ['lGnN', 'lEkN', 'lKlN', 'lGrN', 'lEdN', 'lSkN', 'lRiN', 'lToN', 'lTgN', 'lbK', 'lGh'];
+function ltHeroWatch(h, S, dt) {
+  const first = !S.w2; if (first) S.w2 = {}; const HO = LPK.vard.c, FI = LPK.glod.c, BL = LPK.blod.c, DK = ['#5a1470', '#e02a6a', '#ffb0d0'];
+  for (const k of LWATCH) { const v = h[k] | 0, p = S.w2[k] | 0; if (v === p) continue; S.w2[k] = v; if (first) continue; const fx = h.lFxX || h.x, fy = h.lFxY || h.y - 20, gy = ltFloor(fx, fy);
+    if (k === 'lGnN') { sparks(fx, fy, 16, '#ffd27a'); ltFx('ring', fx, gy, 0.36, { c: FI, R: 1.5 }); ltFx('burst', fx, fy, 0.3, { c: FI }); }
+    else if (k === 'lEkN') { arcs.push({ cut: 1, x: fx, y: fy, a: rnd(-0.9, 0.9), life: 0.22, max: 0.22, len: 34 }); ltFx('burst', fx, fy, 0.3, { c: DK }); dmgNum(fx, fy - 24, 'EKO', '#ff6aa0', 0); try { sfx.swing(); } catch (e) { } }
+    else if (k === 'lKlN') { for (let i = 0; i < 3; i++) ltFx('ring', fx, gy, 0.42, { c: HO, dl: i * 0.09, R: 3.2 }); ltFx('burst', fx, fy, 0.4, { c: HO, big: 0 }); try { sfx.bell(); } catch (e) { } shake = max(shake, 4); }
+    else if (k === 'lGrN') { for (let i = 0; i < 2; i++) ltFx('ring', h.x, h.y, 0.4, { h, c: HO, dl: i * 0.1, R: 2.8 }); ltFx('rays', h.x, h.y, 0.34, { h, c: HO }); dmgNum(h.x, h.y - 56, 'GRYNING', '#ffe08a', 1); try { sfx.holy(); } catch (e) { } }
+    else if (k === 'lEdN') { ltFx('pillar', h.x, h.y, 0.5, { h, c: HO }); for (let i = 0; i < 3; i++) ltFx('ring', h.x, h.y, 0.4, { h, c: HO, dl: 0.1 + i * 0.1, R: 3.4 }); ltFx('rise', h.x, h.y, 0.7, { h, c: HO, n: 8 }); dmgNum(h.x, h.y - 56, 'EDEN HÅLLER', '#ffe08a', 1); try { sfx.holy(); sfx.bell(); } catch (e) { } shake = max(shake, 5); }
+    else if (k === 'lSkN') { for (let i = 0; i < 2; i++) ltFx('ring', h.x, h.y, 0.42, { h, c: HO, dl: i * 0.1, R: 3.4 }); try { tone(880, 440, 0.6, 0.08, 'sine'); tone(1320, 660, 0.5, 0.05, 'sine', 0.02); } catch (e) { } }
+    else if (k === 'lRiN') { ltFx('eclipse', h.x, h.y, 0.6, { h, c: BL }); ltFx('rise', h.x, h.y, 0.7, { h, c: BL, n: 8 }); dmgNum(h.x, h.y - 56, 'RÖDA RINGEN', '#ff5a4a', 1); }
+    else if (k === 'lToN') ltFx('rise', h.x, h.y, 0.5, { h, c: BL, n: 3 });
+    else if (k === 'lTgN') { sparksDir(fx, fy, sign(fx - h.x) || 1, 8, '#e8d8c8'); ltFx('thorn', h.x, h.y - 22, 0.24, { h, c: ['#5e5c78', '#a8a6c2', '#ffffff'], dir: sign(fx - h.x) || 1 }); }
+    else if (k === 'lbK' && v > p) ltFx('rise', h.x, h.y, 0.4, { h, c: BL, n: 2 + v });
+    else if (k === 'lGh') { if (v) { ltFx('ring', h.x, h.y, 0.4, { h, c: FI, R: 1.8 }); dmgNum(h.x, h.y - 56, 'GLÖDHJÄRTA', '#ff7a3a', 1); } if (!ltHost()) applyStats(h); } }
+  if (h.lGh > 0 && h.st !== 'dead' && random() < dt * 16) part(h.x + rnd(-12, 12), h.y - rnd(0, 8), rnd(-10, 10), -rnd(30, 80), rnd(0.25, 0.5), random() < 0.5 ? '#ff7a3a' : '#ffe6ae', { add: 1 });
+}
+function ltDrawHeroFx2(h, cx, X, Y, tq) {
+  const p = h.pg; if (!p || !Array.isArray(p.eq)) return;
+  if (h.lGh > 0) { for (let i = -6; i <= 6; i++) { if (abs(i) < 2) continue; const hh = 2 + ((tq + i * 5 + 40) % 4) + (abs(i) < 4 ? 2 : 0); R(X + i * 2, Y - hh, 2, hh, i % 2 ? '#c8280e' : '#ff7a3a'); if (hh > 4) R(X + i * 2, Y - 2, 1, 2, '#ffe6ae'); } const k = tq % 4 < 2 ? 1 : 0; R(X + h.face - 1 - k, Y - 27, 3 + k * 2, 1, '#ff7a3a'); R(X + h.face, Y - 28 - k, 1, 3 + k * 2, '#ff7a3a'); R(X + h.face, Y - 27, 1, 1, '#ffffff'); }
+  if (h.lbK > 0) for (let i = 0; i < min(5, h.lbK); i++) { const px = X - (min(5, h.lbK) - 1) * 3 + i * 6, py = Y - 52 - ((tq + i) % 4 === 0 ? 1 : 0); R(px - 2, py - 1, 5, 3, '#1a0806'); R(px - 1, py - 2, 3, 5, '#1a0806'); R(px - 1, py, 3, 1, '#e02a2a'); R(px, py - 1, 1, 3, '#e02a2a'); R(px, py, 1, 1, '#ff8a7a'); }
+  /* a rare weapon shows: a small tint at the tip in the rarity's colour, nothing more */
+  const wp = p.eq[0], tp = h.tp; if (wp && wp.r >= 3 && tp && tp[0] === tp[0] && tp[1] === tp[1] && abs(tp[0] - h.x) < 140) { glow(round(tp[0] - cx), round(tp[1]), tq % 8 < 4 ? 9 : 8, 'rgba(' + LRAR[wp.r].rgb + ',1)', wp.r > 3 ? 0.34 : 0.24); if (wp.r > 3 && tq % 16 < 3) { const n = [1, 2, 1][tq % 16], px = round(tp[0] - cx), py = round(tp[1]); R(px - n, py, n * 2 + 1, 1, '#fff0b0'); R(px, py - n, 1, n * 2 + 1, '#fff0b0'); } }
+}
+
+/* ====================================================================================================================
+   THE BAG SCREEN. Drawn on the game canvas in the status display's own language (ink, iron, bone, gold, bitmap fonts).
+   One panel per player on this machine; two local players can both have theirs open, side by side. Offline the game
+   stands still while a panel is open (the same pause the character screen uses); online it runs on underneath.
+   ==================================================================================================================== */
+LT.ui = [0, 1].map(() => ({ open: false, cx: 3, cy: 0, fresh: -9, seenT: -9, shk: 0, pop: 0, mx: -1, my: -1 }));
+const LDOLL = { '1,0': 1, '2,0': 5, '0,1': 0, '1,1': 2, '2,1': 6, '0,2': 3, '1,2': 4 }, LPW = 304, LPH = 254;
+const ltNetOn = () => typeof netGame === 'function' && netGame();
+/* which heroes are played from this keyboard, and with which key layout */
+function ltLocal() { if (ltNetOn()) return ltHost() ? [{ p: 0, km: heroes[0] ? heroes[0].km : KM[1] }] : [{ p: 1, km: KM[0] }]; return heroes.map((h, i) => ({ p: i, km: h.km })); }
+function ltInvCode(km) { const used = new Set(); for (const k in km) for (const c of [].concat(km[k])) used.add(c); for (const c of km === KM[2] ? ['KeyC', 'KeyX', 'KeyH'] : ['KeyE', 'KeyQ', 'KeyR']) if (!used.has(c)) return c; return km === KM[2] ? 'KeyC' : 'KeyE'; }
+const ltDownCode = km => km === KM[2] ? ['ArrowDown'] : km === KM[0] ? ['KeyS', 'ArrowDown'] : ['KeyS'];
+const ltCell = (cx, cy) => cx >= 3 ? { bag: (cx - 3) + cy * 6 } : LDOLL[cx + ',' + cy] !== undefined ? { eq: LDOLL[cx + ',' + cy] } : null;
+const ltInvOpen = () => !!(charUI && charUI.inv);
+function ltInvSync() { if (!ltInvOpen()) { for (const u of LT.ui) u.open = false; return false; } if (!LT.ui.some(u => u.open)) { charUI = null; return false; } return true; }
+function ltInvToggle(p) { const u = LT.ui[p], h = heroes[p]; if (!u || !h) return; ltTabInit(); if (LT.tab >= 0 && typeof charTabOpen === 'function' && !ltInvOpen()) { try { charTabOpen('loot', p); return; } catch (e) { ltErr(e); } } ltInvSync(); if (u.open) { u.open = false; if (!LT.ui.some(x => x.open)) charUI = null; else if (charUI) charUI.p = LT.ui[0].open ? 0 : 1; }
+  else { u.open = true; u.seenT = time; ltPg(h); if (!ltInvOpen()) { charUI = { p, c: 0, r: 0, inv: 1 }; for (const k in keys) keys[k] = false; } } try { sfx.ui(); } catch (e) { } }
+function ltInvClose() { for (const u of LT.ui) u.open = false; if (ltInvOpen()) charUI = null; try { sfx.ui(); } catch (e) { } }
+function ltUiAct(p, drop) {
+  const u = LT.ui[p], h = heroes[p]; if (!h) return; const pg = ltPg(h), c = ltCell(u.cx, u.cy); if (!c) return; let ok = false;
+  if (c.bag !== undefined) { if (pg.bag[c.bag]) ok = ltAct(h, drop ? 'db' : 'eq', c.bag); } else if (pg.eq[c.eq]) ok = ltAct(h, drop ? 'de' : 'un', c.eq);
+  if (ok) { u.pop = 1; try { drop ? sfx.ui() : (sfx.ok(), sfx.clang()); } catch (e) { } } else { u.shk = 1; try { sfx.no(); } catch (e) { } }
+}
+function ltUiKey(p, km, code) {
+  const u = LT.ui[p]; let dx = 0, dy = 0;
+  if (km.l.includes(code)) dx = -1; else if (km.r.includes(code)) dx = 1; else if (code !== 'Space' && km.jump.includes(code)) dy = -1; else if (ltDownCode(km).includes(code)) dy = 1;
+  else if (code === km.atk || (code === 'Enter' && p === (LT.ui[0].open ? 0 : 1))) return ltUiAct(p, false), true; else if (code === km.heavy) return ltUiAct(p, true), true; else return false;
+  for (let n = 0; n < 12; n++) { u.cx = (u.cx + dx + 9) % 9; u.cy = (u.cy + dy + 4) % 4; if (ltCell(u.cx, u.cy)) break; } try { sfx.ui(); } catch (e) { } return true;
+}
+/* every key press passes here first. Returns true when the loot screen used it */
+function ltKeyDown(e) {
+  const c = e.code; if (state !== 'play' || !heroes.length || e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(c)) return false;
+  if ((typeof SET !== 'undefined' && SET && SET.open) || (typeof NET !== 'undefined' && NET && NET.open)) return false;
+  const loc = ltLocal(), open = ltInvSync();
+  if (!open) { if (e.repeat || dlgQ.length || !alive().length || charUI) return false; for (const L2 of loc) if (c === ltInvCode(L2.km) && heroes[L2.p]) { ltInvToggle(L2.p); return true; } return false; }
+  if (e.repeat) return true;
+  if (c === 'Escape' || c === 'Tab' || c === 'Backspace') { ltInvClose(); return true; }
+  for (const L2 of loc) { if (c === ltInvCode(L2.km)) { ltInvToggle(L2.p); return true; } }
+  for (const L2 of loc) if (LT.ui[L2.p].open && ltUiKey(L2.p, L2.km, c)) return true;
+  return true;
+}
+if (typeof addEventListener === 'function') addEventListener('keydown', e => { try { ltNetInit(); if (ltKeyDown(e)) { e.stopImmediatePropagation(); e.preventDefault(); } } catch (x) { ltErr(x); } }, true);
+/* the character screen's own two hooks: while the bag is the open screen, it is drawn and it takes the keys */
+if (typeof drawChar === 'function') { const d0 = drawChar; drawChar = function () { if (charUI && charUI.inv) { try { if (typeof CH !== 'undefined' && CH.on) { CH.on = false; $('chr').classList.add('hide'); } ltDrawInv(); } catch (e) { ltErr(e); ltInvClose(); } return; } return d0.apply(this, arguments); }; }
+if (typeof charKey === 'function') { const c0 = charKey; charKey = function (code) { if (charUI && charUI.inv) { try { ltKeyDown({ code, repeat: false }); } catch (e) { ltErr(e); } return; } return c0.apply(this, arguments); }; }
+
+/* ---------- drawing ---------- */
+function ltBox(x, y, w, h, sunk) { const B = (a, b, c, d, col) => { g.fillStyle = col; g.fillRect(a, b, c, d); };
+  if (sunk) { B(x, y, w, h, '#050308'); B(x + 1, y + 1, w - 2, h - 2, '#0c0a12'); B(x + 1, y + h - 2, w - 2, 1, '#2e2c3c'); B(x + w - 2, y + 1, 1, h - 2, '#1c1a26'); return; }
+  B(x - 1, y - 1, w + 2, h + 2, '#050308'); B(x, y, w, h, '#14121c'); B(x, y, w, 1, '#5e5c78'); B(x, y + 1, w, 1, '#383646'); B(x, y, 1, h, '#383646'); B(x, y + h - 2, w, 1, '#1c1a26'); B(x, y + h - 1, w, 1, '#0c0a12'); B(x + w - 1, y + 1, 1, h - 1, '#0c0a12'); }
+function ltPanelBg(x, y) {
+  let c = LT.spr.get('panel'); if (!c) { c = mk(LPW + 6, LPH + 6); const o = g; g = c.getContext('2d'); try { const X = 3, Y = 3; ltBox(X, Y, LPW, LPH);
+      for (let py = 3; py < LPH - 3; py++) for (let px = 2 + (py & 1) * 2; px < LPW - 2; px += 4) if (hash(px, py + 40) > 0.6) { g.fillStyle = '#1c1a26'; g.fillRect(X + px, Y + py, 1, 1); }
+      /* bone edging inside the iron, thorns along the top, gold studs in the corners */
+      g.fillStyle = '#8a8474'; g.fillRect(X + 3, Y + 3, LPW - 6, 1); g.fillStyle = '#4a3c44'; g.fillRect(X + 3, Y + LPH - 4, LPW - 6, 1); g.fillRect(X + 3, Y + 3, 1, LPH - 6); g.fillRect(X + LPW - 4, Y + 3, 1, LPH - 6);
+      for (let tx = 22; tx < LPW - 16; tx += 20) { g.fillStyle = '#050308'; g.fillRect(X + tx - 1, Y - 3, 3, 4); g.fillStyle = '#d8d0b8'; g.fillRect(X + tx, Y - 2, 1, 3); g.fillStyle = '#f0e8d0'; g.fillRect(X + tx, Y - 2, 1, 1); }
+      for (const [cx2, cy2] of [[X - 2, Y - 2], [X + LPW - 3, Y - 2], [X - 2, Y + LPH - 3], [X + LPW - 3, Y + LPH - 3]]) { g.fillStyle = '#050308'; g.fillRect(cx2, cy2, 5, 5); g.fillStyle = '#c8963c'; g.fillRect(cx2 + 1, cy2 + 1, 3, 3); g.fillStyle = '#ffe6a0'; g.fillRect(cx2 + 1, cy2 + 1, 2, 1); g.fillStyle = '#7a5a20'; g.fillRect(cx2 + 3, cy2 + 3, 1, 1); }
+      ltBox(X + 6, Y + 6, LPW - 12, 15, 1); ltBox(X + 6, Y + 144, LPW - 12, 94, 1); g.fillStyle = '#2e2c3c'; g.fillRect(X + 151, Y + 148, 1, 86); g.fillStyle = '#050308'; g.fillRect(X + 152, Y + 148, 1, 86);
+    } finally { g = o; } LT.spr.set('panel', c); }
+  g.drawImage(c, x - 3, y - 3);
+}
+function ltSlotBox(x, y, it, ghost, cur, tq) {
+  g.fillStyle = '#050308'; g.fillRect(x, y, 22, 22); g.fillStyle = '#8a8474'; g.fillRect(x + 1, y + 1, 20, 1); g.fillRect(x + 1, y + 1, 1, 20); g.fillStyle = '#4a3c44'; g.fillRect(x + 1, y + 20, 20, 1); g.fillRect(x + 20, y + 1, 1, 20); g.fillStyle = '#d8d0b8'; g.fillRect(x + 1, y + 1, 1, 1); g.fillStyle = '#0c0a12'; g.fillRect(x + 2, y + 2, 18, 18);
+  if (it) { const R2 = LRAR[clamp(it.r | 0, 0, 4)]; g.fillStyle = R2.d; g.fillRect(x + 2, y + 2, 18, 18); g.fillStyle = R2.c; g.fillRect(x + 2, y + 2, 18, 1); g.fillRect(x + 2, y + 2, 1, 18); g.fillStyle = R2.l; g.fillRect(x + 2, y + 2, 2, 1); g.fillStyle = '#100e18'; g.fillRect(x + 3, y + 3, 16, 16); g.fillStyle = '#1c1a26'; g.fillRect(x + 3, y + 3, 16, 1);
+    g.drawImage(ltItemSpr(it), x + 2, y + 2); if (it.r > 3 && tq % 14 < 3) { const n = [1, 2, 1][tq % 14]; g.fillStyle = '#ffffff'; g.fillRect(x + 5 - n, y + 5, n * 2 + 1, 1); g.fillRect(x + 5, y + 5 - n, 1, n * 2 + 1); } }
+  else if (ghost) g.drawImage(ltItemSpr(ghost, 1), x + 2, y + 2);
+  if (cur) { const k = tq % 6 < 3 ? 0 : 1, c = '#ffe6a0', d = '#c8963c'; for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const px = x - 2 - k + sx * (25 + k * 2), py = y - 2 - k + sy * (25 + k * 2); g.fillStyle = '#050308'; g.fillRect(px - 1 + (sx ? -4 : 0), py - 1, 7, 3); g.fillRect(px - 1, py - 1 + (sy ? -4 : 0), 3, 7); g.fillStyle = sy ? d : c; g.fillRect(px + (sx ? -4 : 0), py, 5, 1); g.fillRect(px, py + (sy ? -4 : 0), 1, 5); } }
+}
+const ltStatTxt = (k, v) => (v >= 0 ? '+' : '-') + abs(v) + (LSTAT[k].p ? '% ' : ' ') + LSTAT[k].n;
+function ltWrap(s, f, wmax) { const out = []; let ln = ''; for (const w of String(s).split(' ')) { const t = ln ? ln + ' ' + w : w; if (ln && hfW(f, t) > wmax) { out.push(ln); ln = w; } else ln = t; } if (ln) out.push(ln); return out; }
+/* one item written out. cmp: the item it is measured against (what is worn in that slot), so every line can say better or worse */
+function ltCard(x, y, w, it, cmp, head, cls) {
+  let yy = y; if (head) { hfText(HF3, head, x, yy, '#8a8474', 0, 3); yy += 8; } if (!it) { hfText(HF3, 'TOMT', x, yy + 2, '#4a4858', 0, 3); return; }
+  const R2 = LRAR[clamp(it.r | 0, 0, 4)], nm = String(it.n || ''), big = hfW(HF5, nm) <= w; if (big) { hfText(HF5, nm, x, yy, R2.c, 0, 0); yy += 11; } else { const L2 = ltWrap(nm, HF5, w); if (L2.length <= 2 && L2.every(s => hfW(HF5, s) <= w)) for (const s of L2) { hfText(HF5, s, x, yy, R2.c, 0, 0); yy += 10; } else { hfText(HF3, nm, x, yy + 1, R2.c, 0, 0); yy += 9; } yy += 1; }
+  hfText(HF3, R2.n + ' ' + ltSlotName(it.s, it.c >= 0 ? it.c : cls), x, yy, R2.d === '#5e5c78' ? '#8a8474' : R2.c, 0, 3); hfText(HF3, 'NIVÅ ' + (it.lv | 0), x + w, yy, '#8a8474', 2, 3); yy += 7; g.fillStyle = R2.d; g.fillRect(x, yy, w, 1); yy += 4;
+  const C = {}; if (cmp) ltItemSum(cmp, C); const mine = {}; ltItemSum(it, mine);
+  const row = (k, v, col) => { hfText(HF3, ltStatTxt(k, v), x, yy, col, 0, 3); if (cmp && cmp !== it) { const d = v - (C[k] || 0); if (d) { const t = (d > 0 ? '+' : '-') + abs(d); hfText(HF3, t, x + w, yy, d > 0 ? '#5fd06a' : '#ff5a4a', 2, 3); g.fillStyle = d > 0 ? '#5fd06a' : '#ff5a4a'; const ax = x + w - hfW(HF3, t) - 6; if (d > 0) { g.fillRect(ax + 1, yy, 1, 1); g.fillRect(ax, yy + 1, 3, 1); g.fillRect(ax + 1, yy + 2, 1, 3); } else { g.fillRect(ax + 1, yy + 4, 1, 1); g.fillRect(ax, yy + 3, 3, 1); g.fillRect(ax + 1, yy, 1, 3); } } } yy += 7; };
+  row(it.b[0], it.b[1], '#f0e8d0'); for (const [k, v] of it.a || []) row(k, v, '#b8c8e8');
+  if (cmp && cmp !== it) for (const k in C) if (!mine[k]) { hfText(HF3, ltStatTxt(k, -C[k]), x, yy, '#ff5a4a', 0, 3); yy += 7; }
+  if (it.fx && LFX[it.fx]) { yy += 2; const F = LFX[it.fx]; if (F.n) { hfText(HF3, F.n, x, yy, R2.l, 0, 3); yy += 7; } for (const s of ltWrap(F.t, HF3, w)) { hfText(HF3, s, x, yy, it.r > 3 ? '#ffd870' : '#d8a8ff', 0, 3); yy += 7; } }
+}
+function ltDrawPanel(p, x, y, km) {
+  const h = heroes[p], u = LT.ui[p]; if (!h) return; const pg = ltPg(h), cls = h.id ? 1 : 0, tq = floor(time * 10), sx = u.shk > 0 ? (tq % 2 ? 1 : -1) : 0; u.shk = max(0, u.shk - 0.12); u.pop = max(0, u.pop - 0.1); x += sx;
+  ltPanelBg(x, y);
+  hfText(HF5, cls ? 'PALADINEN' : 'KRIGAREN', x + 12, y + 10, '#ffe6a0', 0, 2); hfText(HF3, 'UTRUSTNING', x + 12 + hfW(HF5, cls ? 'PALADINEN' : 'KRIGAREN') + 8, y + 12, '#8a8474', 0, 3); hfText(HF3, 'NIVÅ ' + (pg.lvl | 0), x + LPW - 12, y + 12, '#d8d0b8', 2, 3);
+  /* the doll: seven sockets set out like a standing figure, joined by thin iron */
+  const DX = [x + 14, x + 60, x + 106], DY = [y + 28, y + 58, y + 88]; g.fillStyle = '#2e2c3c'; g.fillRect(DX[1] + 10, DY[0] + 22, 2, 8); g.fillRect(DX[1] + 10, DY[1] + 22, 2, 8); g.fillRect(DX[0] + 22, DY[1] + 10, 24, 2); g.fillRect(DX[1] + 22, DY[1] + 10, 24, 2); g.fillRect(DX[0] + 10, DY[1] + 22, 2, 8); g.fillRect(DX[2] + 10, DY[0] + 22, 2, 8);
+  g.fillStyle = '#050308'; g.fillRect(DX[1] + 12, DY[0] + 22, 1, 8); g.fillRect(DX[1] + 12, DY[1] + 22, 1, 8); g.fillRect(DX[0] + 22, DY[1] + 12, 24, 1); g.fillRect(DX[1] + 22, DY[1] + 12, 24, 1);
+  const cur = ltCell(u.cx, u.cy) || {};
+  for (const key in LDOLL) { const [cx2, cy2] = key.split(',').map(Number), s = LDOLL[key]; ltSlotBox(DX[cx2], DY[cy2], pg.eq[s], { s, c: cls, r: 0 }, cur.eq === s, tq); }
+  hfText(HF3, ltSlotName(cur.eq !== undefined ? cur.eq : -1, cls) || '', x + 14, y + 30, '#8a8474', 0, 3);
+  /* the hero's numbers as they stand with what is worn */
+  const pc = v => (v >= 0 ? '+' : '-') + abs(round(v * 100)) + '%', ST = [['HÄLSA', String(round(h.mhp))], ['SKADA', pc(h.dmgM - 1)], ['PANSAR', round((h.lArm || 0) * 100) + '%'], ['KRIT', round((h.lCrit || 0) * 100) + '%'], ['FART', pc(h.spdM - 1)], ['HUGG', pc(h.atkM - 1)]];
+  ST.forEach(([n, v], i) => { const px = x + 12 + (i % 2) * 66, py = y + 117 + (i >> 1) * 8; hfText(HF3, n, px, py, '#8a8474', 0, 3); hfText(HF3, v, px + 58, py, '#f0e8d0', 2, 3); });
+  /* the bag */
+  const BX = x + 150, BY = y + 36; hfText(HF3, 'VÄSKA', BX, y + 27, '#d8d0b8', 0, 3); hfText(HF3, pg.bag.length + '/' + LBAG, BX + 142, y + 27, pg.bag.length >= LBAG ? '#ff5a4a' : '#8a8474', 2, 3);
+  for (let i = 0; i < LBAG; i++) ltSlotBox(BX + (i % 6) * 24, BY + floor(i / 6) * 24, pg.bag[i], null, cur.bag === i, tq);
+  /* what the cursor is on, and what it would replace */
+  const it = cur.bag !== undefined ? pg.bag[cur.bag] : cur.eq !== undefined ? pg.eq[cur.eq] : null, worn = it && cur.bag !== undefined ? pg.eq[it.s] : null;
+  if (it) { ltCard(x + 12, y + 150, 134, it, worn, cur.bag !== undefined ? '' : 'BUREN', cls); if (cur.bag !== undefined) ltCard(x + 158, y + 150, 134, worn, null, 'BUREN NU', cls); }
+  else hfText(HF3, cur.eq !== undefined ? 'INGET BURET HÄR' : 'TOM PLATS', x + 12, y + 152, '#4a4858', 0, 3);
+  const kA = hudKey(km.atk), kH = hudKey(km.heavy), kI = hudKey(ltInvCode(km)); let fx2 = x + 12; const hint = (k, t, on) => { const w = hfW(HF3, k) + 4; g.fillStyle = '#050308'; g.fillRect(fx2 - 1, y + 241, w + 2, 9); g.fillStyle = on ? '#c8963c' : '#383646'; g.fillRect(fx2, y + 242, w, 7); g.fillStyle = on ? '#ffe6a0' : '#5e5c78'; g.fillRect(fx2, y + 242, w, 1); hfText(HF3, k, fx2 + 2, y + 243, on ? '#1a0806' : '#14121c', 0, 3); hfText(HF3, t, fx2 + w + 3, y + 243, on ? '#d8d0b8' : '#5e5c78', 0, 3); fx2 += w + hfW(HF3, t) + 12; };
+  if (!LT.inTab) { hint(kA, cur.bag !== undefined ? 'UTRUSTA' : 'TA AV', !!it); hint(kH, 'SLÄNG', !!it); hint(kI, 'STÄNG', true); }
+  u.rect = [x, y]; u.dx = DX; u.dy = DY; u.bx = BX; u.by = BY;
+}
+function ltDrawInv() {
+  if (!ltInvSync()) return; const loc = ltLocal().filter(L2 => LT.ui[L2.p].open && heroes[L2.p]); if (!loc.length) { ltInvClose(); return; }
+  const sm = g.imageSmoothingEnabled, cut = typeof FIN !== 'undefined' && FIN && FIN.cut > 0 ? FIN.cut : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
+  /* the world behind is put out in an ordered pattern over a flat dark tone: no soft veil */
+  g.fillStyle = 'rgba(3,2,6,0.62)'; g.fillRect(0, 0, W, H); g.fillStyle = '#050308'; for (let yy = 0; yy < H; yy += 2) g.fillRect(0, yy, W, 1);
+  const y = max(6, round((H - cut - LPH) / 2)), two = heroes.length > 1 && !ltNetOn();
+  for (const L2 of loc) ltDrawPanel(L2.p, two ? (L2.p ? W - LPW - 10 : 10) : round((W - LPW) / 2), y, L2.km);
+  g.imageSmoothingEnabled = sm;
+}
+/* ---------- the mouse: point to look, click to equip or take off, right click to drop ---------- */
+function ltMouse(e) { try { if (!ltInvOpen()) return null; const b = cv.getBoundingClientRect(); if (!b.width) return null; const mx = (e.clientX - b.left) / b.width * W, my = (e.clientY - b.top) / b.height * H;
+    for (const L2 of ltLocal()) { const u = LT.ui[L2.p]; if (!u.open || !u.rect) continue; for (const key in LDOLL) { const [cx2, cy2] = key.split(',').map(Number); if (mx >= u.dx[cx2] && mx < u.dx[cx2] + 22 && my >= u.dy[cy2] && my < u.dy[cy2] + 22) return { p: L2.p, cx: cx2, cy: cy2 }; }
+      const bx = floor((mx - u.bx) / 24), by = floor((my - u.by) / 24); if (bx >= 0 && bx < 6 && by >= 0 && by < 4 && mx - u.bx - bx * 24 < 22 && my - u.by - by * 24 < 22) return { p: L2.p, cx: bx + 3, cy: by }; } } catch (x) { } return null; }
+if (typeof addEventListener === 'function') { addEventListener('pointermove', e => { const m = ltMouse(e); if (m) { LT.ui[m.p].cx = m.cx; LT.ui[m.p].cy = m.cy; } });
+  addEventListener('pointerdown', e => { if (!ltInvOpen()) return; const m = ltMouse(e); try { e.stopImmediatePropagation(); e.preventDefault(); } catch (x) { } if (m) { LT.ui[m.p].cx = m.cx; LT.ui[m.p].cy = m.cy; ltUiAct(m.p, e.button === 2); } }, true);
+  addEventListener('contextmenu', e => { if (ltInvOpen()) e.preventDefault(); }); }
+
+/* ---------- the bag's mark under each hero's bar: its key, how full, and a gold blink when something new went in ---------- */
+function ltHudBag(h) {
+  const p = h.pg; if (!p || !Array.isArray(p.bag) || (!p.bag.length && !p.eq.some(Boolean))) return; const sl = ltSlot(h), i = heroes.indexOf(h), L2 = ltLocal().find(q => q.p === i), u = LT.ui[i] || {}, x = sl === 1 ? W - 9 - 17 : 9, y = 5 + (typeof HUDH === 'number' ? HUDH : 42) + 3, nw = time - (u.fresh || -9) < 6 && (u.seenT || -9) < (u.fresh || -9), bl = nw && floor(time * 6) % 2;
+  g.fillStyle = '#050308'; g.fillRect(x - 1, y - 1, 19, 19); g.fillStyle = bl ? '#ffe6a0' : '#8a8474'; g.fillRect(x, y, 17, 1); g.fillRect(x, y, 1, 17); g.fillStyle = bl ? '#c8963c' : '#4a3c44'; g.fillRect(x, y + 16, 17, 1); g.fillRect(x + 16, y, 1, 17); g.fillStyle = '#0c0a12'; g.fillRect(x + 1, y + 1, 15, 15);
+  const sp = LPOUCH(); g.drawImage(sp, x + 2, y + 2); if (p.bag.length) hfText(HF3, String(p.bag.length), x + 16, y + 11, p.bag.length >= LBAG ? '#ff5a4a' : '#ffffff', 2, 0);
+  if (L2) { const k = hudKey(ltInvCode(L2.km)), w = hfW(HF3, k) + 4, kx = sl === 1 ? x - w - 3 : x + 20; if (nw) hfText(HF3, 'NYTT', sl === 1 ? x - 2 : x + 20, y + 11, '#ffe6a0', sl === 1 ? 2 : 0, 0); else { g.fillStyle = '#050308'; g.fillRect(kx - 1, y + 4, w + 2, 9); g.fillStyle = '#383646'; g.fillRect(kx, y + 5, w, 7); g.fillStyle = '#5e5c78'; g.fillRect(kx, y + 5, w, 1); hfText(HF3, k, kx + 2, y + 6, '#d8d0b8', 0, 3); } }
+}
+if (typeof drawHud === 'function') { const d1 = drawHud; drawHud = function () { d1.apply(this, arguments); try { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; for (const h of heroes) if (h) ltHudBag(h); g.imageSmoothingEnabled = sm; } catch (e) { ltErr(e); } }; }
+
+/* ---------- online: the guest asks, the host does. Until js/net.js knows the 'loot' message itself, it is caught here ---------- */
+function ltNetInit() { if (LT.netW || typeof netMsg !== 'function') return; LT.netW = true; const m0 = netMsg; netMsg = function (m) { try { if (m && m.t === 'loot') { if (NET.role === 'host' && NET.phase === 'game' && state === 'play' && heroes[1] && ['eq', 'un', 'db', 'de'].includes(m.a)) { const i = m.i | 0, h = heroes[1]; m.a === 'eq' ? ltDoEquip(h, i) : m.a === 'un' ? ltDoUnequip(h, i) : m.a === 'db' ? ltDoDrop(h, 'bag', i) : ltDoDrop(h, 'eq', i); } return; } } catch (e) { ltErr(e); } return m0.apply(this, arguments); }; }
+
+/* ---------- the character screen's tab strip (interface team): when it exists, the bag is its UTRUSTNING tab and my key opens it there ---------- */
+function ltTabInit() {
+  if (LT.tab !== undefined || typeof charTabAdd !== 'function') return; LT.tab = -1;
+  const pOf = h => max(0, heroes.indexOf(h)), kmOf = h => { const L2 = ltLocal().find(q => q.p === pOf(h)); return L2 ? L2.km : (h.km || KM[0]); };
+  const hit = (x, y, h) => { const u = LT.ui[pOf(h)]; if (!u.rect) return null; for (const key in LDOLL) { const [cx2, cy2] = key.split(',').map(Number); if (x >= u.dx[cx2] && x < u.dx[cx2] + 22 && y >= u.dy[cy2] && y < u.dy[cy2] + 22) return [cx2, cy2]; } const bx = floor((x - u.bx) / 24), by = floor((y - u.by) / 24); return bx >= 0 && bx < 6 && by >= 0 && by < 4 ? [bx + 3, by] : null; };
+  try { LT.tab = charTabAdd({ id: 'loot', name: 'UTRUSTNING', order: 1,
+      draw(R2, h) { const p = pOf(h); LT.ui[p].seenT = time; LT.inTab = 1; try { ltDrawPanel(p, round(R2.x + (R2.w - LPW) / 2), round(R2.y + max(0, (R2.h - LPH) / 2)), kmOf(h)); } finally { LT.inTab = 0; } },
+      key(code, h) { const p = pOf(h), km = kmOf(h), u = LT.ui[p]; if (km.l.includes(code) && u.cx === 0) return false; if (km.r.includes(code) && u.cx === 8) return false; return ltUiKey(p, km, code); },
+      move(x, y, h) { const c = hit(x, y, h); if (c) { const u = LT.ui[pOf(h)]; u.cx = c[0]; u.cy = c[1]; } }, click(x, y, h) { const c = hit(x, y, h); if (c) { const u = LT.ui[pOf(h)]; u.cx = c[0]; u.cy = c[1]; ltUiAct(pOf(h), false); return true; } return false; },
+      badge(h) { const u = LT.ui[pOf(h)]; return u && (u.fresh || -9) > (u.seenT || -9) ? 'NYTT' : ''; },
+      hints(h) { const km = kmOf(h); return [[[hudKey(km.atk)], 'UTRUSTA'], [[hudKey(km.heavy)], 'SLÄNG']]; } }); } catch (e) { ltErr(e); LT.tab = -1; }
+}

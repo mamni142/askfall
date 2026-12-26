@@ -42,24 +42,37 @@ function enmCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn, hi) {
    screen, then put down with (1) a closed 1 px near-black outline, and (2) a 1 px lit edge in the act's rim colour (T.rim)
    on every edge that faces the key light, upper left. Whole pixels only: no scaling, no blur, no alpha ramps.
    fn draws the figure in its local space (feet at 0,0, facing +x). Returns false when it could not be done (then draw plainly). */
-const ENM_BUF = { c: null, W: 240, H: 300, ox: 120, oy: 270 };
+const ENM_BUF = { c: null, W: 168, H: 164, ox: 84, oy: 138, m: typeof WeakMap === 'function' ? new WeakMap() : null, fr: 0, ms: 0, n: 0 };
 const ENM_SL = { husk: 20, lancer: 20, brute: 26, riddare: 16, pest: 12, bodel: 16, hund: 60 };   // ground covered by one full walk cycle, so a planted foot stays planted
+/* Cost: the finished sprite of each creature is kept in its own small canvas (a side table keyed by the enemy object, so
+   nothing is added to the enemy's data) and rebuilt on every second frame only, half the creatures on each frame; on the
+   other frame it is one drawImage. The pose therefore animates at 30 per second, the position at 60.
+   The rim is a light, not a halo: only edges that face up, and only where the 3 px above them are open air, so the gaps
+   between limbs and the undersides stay dark. */
 function enmLit(e, fn, rimCol) {
-  if (typeof mk !== 'function') return false; const old = g, B = ENM_BUF;
-  try { const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), f = e.face < 0 ? -1 : 1;
-    ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
-    g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0);
-    bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
-    cx.globalCompositeOperation = 'copy'; cx.drawImage(b, -1, 0); cx.globalCompositeOperation = 'source-over'; cx.drawImage(b, 0, -1); cx.globalCompositeOperation = 'destination-out'; cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 0);
-    cx.globalCompositeOperation = 'source-in'; cx.fillStyle = rimCol || (typeof T !== 'undefined' && T && T.rim) || '#a8c0d2'; cx.fillRect(0, 0, B.W, B.H);
-    g.save(); g.scale(f, 1); const x = -B.ox, y = -B.oy;
-    g.drawImage(b, x + 1, y); g.drawImage(b, x, y + 1); g.drawImage(b, x - 1, y); g.drawImage(b, x, y - 1); g.drawImage(a, x, y); g.drawImage(c, x, y); g.restore(); return true;
-  } catch (x) { g = old; ENM_BUF.bad = (ENM_BUF.bad | 0) + 1; if (ENM_BUF.bad > 3) enmLit = function () { return false; }; return false; }
+  const B = ENM_BUF; if (typeof mk !== 'function' || !B.m) return false; const old = g, f = e.face < 0 ? -1 : 1;
+  try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; B.m.set(e, K); }
+    const fr = round(time * 60), key = e.st + (e.atk || '');
+    if (K.f !== f || K.key !== key || fr - K.fr >= 2 || fr < K.fr || ((fr & 1) === K.k && fr !== K.fr)) {
+      const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = K.cv.getContext('2d');
+      ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
+      g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0);
+      bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
+      cx.globalCompositeOperation = 'copy'; cx.drawImage(b, 0, -1); cx.globalCompositeOperation = 'destination-out'; cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 1); cx.drawImage(b, 0, 2); cx.drawImage(b, 0, 3);
+      cx.globalCompositeOperation = 'source-in'; cx.fillStyle = rimCol || (typeof T !== 'undefined' && T && T.rim) || '#a8c0d2'; cx.fillRect(0, 0, B.W, B.H);
+      kx.globalCompositeOperation = 'copy'; kx.drawImage(b, 1, 0); kx.globalCompositeOperation = 'source-over'; kx.drawImage(b, 0, 1); kx.drawImage(b, -1, 0); kx.drawImage(b, 0, -1); kx.drawImage(a, 0, 0); kx.drawImage(c, 0, 0);
+      K.f = f; K.fr = fr; K.key = key; }
+    g.save(); g.scale(f, 1); g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
+  } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
 }
+/* for other teams (shadows, reflections): the finished body of a living creature as it was last drawn, without glows.
+   Returns { cv, ox, oy } (draw cv at screenX - ox, screenY - oy; it already faces the way the creature does) or null. */
+function enmBody(e) { const K = ENM_BUF.m && ENM_BUF.m.get(e); return K && K.fr >= 0 ? { cv: K.cv, ox: ENM_BUF.ox, oy: ENM_BUF.oy } : null; }
 /* where a blow will land: a row of ticks on the ground from the attacker to the end of its reach, filling in as the wind-up
    runs and turning white for the last fifth. Local space. */
-function enmReach(len, wl, c0, c1) { if (WH || wl <= 0.15) return; const n = floor(len / 4), k = Math.ceil(n * min(1, wl * 1.3)), hot = wl > 0.8;
-  for (let i = 1; i <= k; i++) R(i * 4, 0, 2, 1, hot && (i === k || sin(time * 40) > 0) ? '#ffffff' : i === k ? c1 : c0); if (k >= n) { R(n * 4 + 2, -2, 1, 3, hot ? '#ffffff' : c1); R(n * 4 + 1, 0, 3, 1, hot ? '#ffffff' : c1); } }
+function enmReach(len, wl) { if (wl <= 0.15) return; const n = floor(len / 6), k = Math.ceil(n * min(1, wl * 1.3)), hot = wl > 0.8, bl = hot && sin(time * 40) > 0;
+  for (let i = 1; i <= k; i++) { R(i * 6 - 1, -4, 5, 5, '#07050a'); R(i * 6, -3, 3, 3, bl ? '#ffffff' : i === k ? '#ff5a4a' : '#b01420'); R(i * 6, -3, 3, 1, bl ? '#ffffff' : '#ff9a8a'); }
+  if (k >= n) { R(n * 6 + 4, -9, 4, 10, '#07050a'); R(n * 6 + 5, -8, 2, 8, hot ? '#ffffff' : '#ff5a4a'); } }
 function enmArc(cx, cy, r, a0, a1, col) { const n = max(2, round(abs(a1 - a0) * r / 3)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, w = 1 + round(2 * i / n); R(cx + cos(a) * r, cy + sin(a) * r, w, w, col); } }
 // elites: tongues of affix-coloured fire rising behind the body and a burning sigil on the ground, then a floating crown in front
 const ENM_EL = { husk: [9, -40], lancer: [2, -61], wraith: [2, -53], brute: [6, -67], boss: [1, -112] };
@@ -104,7 +117,7 @@ function drawEnemy(e, raw) {
   WH = e.flash > 0;
   const body = () => { if (ty === 'husk') enmHusk(e, q); else if (ty === 'lancer') enmLancer(e, q); else if (ty === 'wraith') enmWraith(e, q); else if (ty === 'brute') enmBrute(e, q); else enmBoss(e, q); };
   if (raw || WH || boss || !enmLit(e, body, ty === 'wraith' ? '#9a5ae0' : null)) body();   // the shade is lit by its own violet, not by the hall
-  if (!raw && !boss && st === 'wind' && !D.fly && (a === '' || a === 'charge') && q.reach) enmReach(a === 'charge' ? 150 : q.reach, wl, '#74101a', '#e02a2a');
+  if (!raw && !boss) e._wl = st === 'wind' && !D.fly && (a === '' || a === 'charge') ? wl : 0;   // read by the reach marks in the front layer ('_' fields are never sent)
   const fl = WH; WH = false;
   if (!raw) { if (e.elite && st !== 'spawn') enmEliteCrown(e); g.restore(); if (!fl && st !== 'spawn') for (const G of q.GL) glow(X + e.face * round(G[0]), round(e.y) + round(G[1]), G[2], G[3], G[4]); }
 }
@@ -144,8 +157,8 @@ function enmHusk(e, q) {
   // torso: knotted spine down the back, open ribs at the front; the chest swells as it breathes
   for (let i = 0; i < tall; i++) {
     const k = i / (tall - 1), y = hipY - i, w = 5 + round(4 * sin(k * 2.6) + (k > 0.45 && k < 0.85 ? max(0, q.br) * 0.8 : 0)), x = tx(k), rib = k > 0.4 && k < 0.92;
-    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 5 === 3 ? f0 : f1); { const le = lx < 0 ? x : x + w - 1, se = lx < 0 ? x + w - 1 : x; R(se, y, 1, 1, f0); if (w > 5) R(se - lx, y, 1, 1, i & 1 ? f0 : f1); if (!rib || !(i & 1)) R(le, y, 1, 1, k > 0.8 ? f3 : f2); if (k > 0.93) R(x + 1, y, w - 2, 1, f2); }
-    if (i % 3 === 1) R(x - 1, y, 2, 1, b1);
+    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, f1); { const le = lx < 0 ? x : x + w - 1, se = lx < 0 ? x + w - 1 : x; R(se, y, 1, 1, f0); if (w > 5) R(se - lx, y, 1, 1, i & 1 ? f0 : f1); if (!rib || !(i & 1)) R(le, y, 1, 1, k > 0.8 ? f3 : f2); if (k > 0.93) R(x + 1, y, w - 2, 1, f2); }
+    if (i % 4 === 1) R(lx < 0 ? x + w - 2 : x, y, 2, 1, b1);
     if (rib) { if (v === 1) { R(x + 2, y, w - 2, 1, '#0e0408'); if (i & 1) { R(x + 2, y, 1, 1, b1); R(x + w - 1, y, 2, 1, b2); } } else { R(x + 2, y, w - 3, 1, i & 1 ? b1 : '#0e0408'); if (i & 1) R(x + w - 2, y, 1, 1, b2); } }
     else if (k > 0.08 && k <= 0.4) R(x + w - 2, y, 2, 1, i & 1 ? g1 : g0);
   }

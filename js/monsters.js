@@ -737,7 +737,7 @@ function monUpdate(dt) {
         e.x = clamp(e.x, lo, hi); if (e.y > GY) { e.y = GY; e.vy = 0; } if (!M.fly && e.y < GY - 170) { e.y = GY - 170; e.vy = max(0, e.vy); } }
       const h = near(e) || H; if (!h) continue; const X = { fast: monFast(e), wf: monWF(e), ok: h.st !== 'dead' && !dlgQ.length, lo, hi, atkMax: 2 };
       if (e.st === 'spawn') { e.ps = 'spawn';
-        if (e.t < 0) { if (!e.tl && e.t > -0.85) { if (!EDEF[e.type].fly && monWet(e.x) > 0.25) e.t = -0.85; else { e.tl = 1; monTellFx(e); } } continue; } // waiting its turn, then 0.8 s of tell
+        if (e.t < 0) { if (!e.tl && e.t > -1.25) { if (!EDEF[e.type].fly && monWet(e.x) > 0.25) e.t = -1.25; else { e.tl = 1; monTellFx(e); } } continue; } // waiting its turn, then 0.8 s of tell
         if (M && M.phys) M.phys(e, dt, h, X); continue; }
       if (M && M.phys) { M.phys(e, dt, h, X); if (e.dead) continue; }
       if (e.st === 'walk') {                                                      // the stock states hand back to 'walk': from there on the enemy is ours
@@ -766,29 +766,31 @@ function monFxUpd(dt) { if (!MON.fx.length) return; for (const f of MON.fx) { f.
 function monTellFx(e) { if (!monOnScr(e.x) && abs(e.x - camX - W / 2) > W) return; const fly = EDEF[e.type].fly;
   if (!fly) { for (let i = 0; i < 5; i++) part(e.x + rnd(-6, 6), GY - 1, rnd(-26, 26), -rnd(20, 70), rnd(0.3, 0.6), T.ramp[i & 1 ? 5 : 7], { g: 300 }); noise(0.5, 140, 0.16, 1.2, 0, 60); }
   else if (e.type === 'hangd') noise(0.5, 420, 0.07, 7, 0, 160); else tone(520, 760, 0.5, 0.035, 'triangle'); }
-function monTellDraw(e) { const u = clamp((e.t + 0.8) / 0.8, 0, 1), X = round(e.x), ty = e.type, w = MON.def[ty] ? MON.def[ty].w : EDEF[ty].w, rim = T && T.rim || '#a8c0d2', ol = '#07050a';
+function monTellDraw(e) { const u = clamp((e.t + 1.2) / 1.2, 0, 1), X = round(e.x), ty = e.type, w = MON.def[ty] ? MON.def[ty].w : EDEF[ty].w, rim = T && T.rim || '#a8c0d2', ol = '#07050a';
   if (ty === 'hangd') { // the rope comes down first, a noose swinging on its end, and bile drips from it
     const n = round(10 + u * 34), sw = round(sin(time * 5 + e.ph) * (1 + u * 3)); R(X - 1, 0, 3, n, ol); R(X, 0, 1, n, '#8a7648'); for (let j = 3; j < n; j += 4) R(X, j, 1, 1, '#c8b070');
     R(X + sw - 3, n, 7, 8, ol); R(X + sw - 2, n + 1, 5, 6, '#8a7648'); R(X + sw - 1, n + 2, 3, 4, ol); R(X + sw - 2, n + 1, 2, 1, '#c8b070'); if (u > 0.3) { const d = round((time * 34 + e.ph * 9) % 16); R(X + sw, n + 9 + d, 1, 3, '#9ac83c'); R(X + sw, n + 9 + d, 1, 1, '#e0ff8a'); } return; }
   if (EDEF[ty].fly) { // the air knots itself: a ring of sparks closing on a hard little star
-    const cy = (ty === 'garg' ? GY - 64 : GY - 34) - 14, c0 = ty === 'garg' ? '#767c8c' : '#8a3ad0', c1 = ty === 'garg' ? '#e0e4f0' : '#ffd0ff', r = round(26 - 19 * u), st8 = floor(time * 12) % 8;
-    for (let i = 0; i < 8; i++) { const an = (i + st8 * 0.5) * 0.7854, px = X + round(cos(an) * r), py = cy + round(sin(an) * r * 0.8); R(px - 1, py - 1, 4, 4, ol); R(px, py, 2, 2, i & 1 ? c0 : c1); }
-    const k = round(1 + u * 4); R(X - k - 1, cy - 1, k * 2 + 3, 3, ol); R(X - 1, cy - k - 1, 3, k * 2 + 3, ol); R(X - k, cy, k * 2 + 1, 1, c1); R(X, cy - k, 1, k * 2 + 1, c1); R(X, cy, 1, 1, '#ffffff'); return; }
+    const cy = (ty === 'garg' ? GY - 64 : GY - 34) - 14, c0 = ty === 'garg' ? '#767c8c' : '#8a3ad0', c1 = ty === 'garg' ? '#e0e4f0' : '#ffd0ff', r = round(34 - 24 * u), st8 = floor(time * 12) % 8;
+    for (let i = 0; i < 8; i++) { const an = (i + st8 * 0.5) * 0.7854, px = X + round(cos(an) * r), py = cy + round(sin(an) * r * 0.8); R(px - 1, py - 1, 5, 5, ol); R(px, py, 3, 3, i & 1 ? c0 : c1); }
+    const k = round(2 + u * 7); R(X - k - 1, cy - 1, k * 2 + 3, 3, ol); R(X - 1, cy - k - 1, 3, k * 2 + 3, ol); R(X - k, cy, k * 2 + 1, 1, c1); R(X, cy - k, 1, k * 2 + 1, c1); R(X, cy, 1, 1, '#ffffff'); return; }
   /* the ground splits where it will come up: a black crack with a lit lip that widens, slabs tilting out of it, stones
      thrown up, and for the last half a bone hand feeling its way out */
-  const hw = round(4 + u * (w + 2)), jt = floor(time * 14 + e.ph) % 3;
+  const hw = round(7 + u * (w + 7)), jt = floor(time * 14 + e.ph) % 3;
   R(X - hw - 1, GY - 2, hw * 2 + 3, 4, ol); R(X - hw, GY - 2, hw * 2 + 1, 1, rim); R(X - hw + 2, GY, max(1, hw * 2 - 3), 1, '#2a0a10');
-  for (const sd of [-1, 1]) { const bx = X + sd * (hw + 1), hgt = round(2 + u * 4); R(bx - 2, GY - 2 - hgt, 5, hgt + 2, ol); R(bx - 1, GY - 1 - hgt, 3, hgt, T.ramp[5]); R(bx - 1, GY - 1 - hgt, sd < 0 ? 3 : 1, 1, rim); R(bx + (sd < 0 ? 1 : -1), GY - hgt, 1, hgt - 1, T.ramp[3]); }
-  for (let i = 0; i < 5; i++) { const k = (time * 2.2 + i * 0.21 + e.ph) % 1, px = X + round((i - 2) * hw * 0.5 + (i - 2) * k * 5), py = GY - 3 - round(sin(k * PI) * (7 + i * 2 + u * 8)); R(px - 1, py - 1, 4, 4, ol); R(px, py, 2, 2, T.ramp[6]); R(px, py, 1, 1, rim); }
-  if (u > 0.45) { const k = (u - 0.45) / 0.55, hh = round(3 + k * 9), hx = X + (jt - 1); R(hx - 2, GY - hh - 3, 6, hh + 3, ol); R(hx - 1, GY - hh, 3, hh, '#746d5a'); R(hx - 1, GY - hh, 1, hh, '#d8d0b8');
+  for (const sd of [-1, 1]) { const bx = X + sd * (hw + 1), hgt = round(4 + u * 9); R(bx - 2, GY - 2 - hgt, 5, hgt + 2, ol); R(bx - 1, GY - 1 - hgt, 3, hgt, T.ramp[5]); R(bx - 1, GY - 1 - hgt, sd < 0 ? 3 : 1, 1, rim); R(bx + (sd < 0 ? 1 : -1), GY - hgt, 1, hgt - 1, T.ramp[3]); }
+  for (let i = 0; i < 5; i++) { const k = (time * 2.2 + i * 0.21 + e.ph) % 1, px = X + round((i - 2) * hw * 0.5 + (i - 2) * k * 5), py = GY - 3 - round(sin(k * PI) * (12 + i * 3 + u * 16)); R(px - 1, py - 1, 5, 5, ol); R(px, py, 3, 3, T.ramp[6]); R(px, py, 3, 1, rim); }
+  for (let i = 0; i < 3; i++) { const k = (time * 1.3 + i * 0.33 + e.ph) % 1, py = GY - 6 - round(k * (22 + u * 22)), px = X + (i - 1) * round(hw * 0.6); R(px - 1, py - 1, 4, 6, ol); R(px, py, 2, 4, rim); R(px, py, 2, 1, '#ffffff'); }
+  if (u > 0.45) { const k = (u - 0.45) / 0.55, hh = round(5 + k * 13), hx = X + (jt - 1); R(hx - 2, GY - hh - 3, 6, hh + 3, ol); R(hx - 1, GY - hh, 3, hh, '#746d5a'); R(hx - 1, GY - hh, 1, hh, '#d8d0b8');
     for (let f = 0; f < 3; f++) { const fy = GY - hh - 2 - ((f + jt) % 2); R(hx - 3 + f * 2, fy - 1, 3, 4, ol); R(hx - 2 + f * 2, fy, 1, 3, f ? '#a0987f' : '#d8d0b8'); } }
 }
 function monFront(cx) {
-  let any = MON.fx.length > 0; if (!any) for (const e of ens) if (!e.dead && ((MON.def[e.type] && e.elite) || ((e._st || e.st) === 'spawn' && e.t < 0 && e.tl))) { any = true; break; } if (!any) return;
+  let any = MON.fx.length > 0; if (!any) for (const e of ens) if (!e.dead && (e._wl > 0 || (MON.def[e.type] && e.elite) || ((e._st || e.st) === 'spawn' && e.t < 0 && e.tl))) { any = true; break; } if (!any) return;
   g.save();
   try { g.translate(-cx, 0);
     for (const e of ens) if (!e.dead && (e._st || e.st) === 'spawn' && e.t < 0 && e.tl && MON.role[e.type] && e.x > cx - 40 && e.x < cx + W + 40) monTellDraw(e);
     for (const f of MON.fx) { const F = MON.fxDef[f.k]; if (F && F.draw) F.draw(f); }
+    if (typeof enmReach === 'function') for (const e of ens) if (!e.dead && e._wl > 0 && (e._st || e.st) === 'wind' && !MON.def[e.type] && EDEF[e.type].reach) { g.save(); g.translate(round(e.x), GY); g.scale(e.face, 1); enmReach(e.atk === 'charge' ? 150 : EDEF[e.type].reach, e._wl); g.restore(); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.font = '8px monospace'; g.textAlign = 'center';
     for (const e of ens) if (MON.def[e.type] && !e.dead && e.elite && (e._st || e.st) !== 'spawn' && AFX[e.elite]) { const y = round(e.y - e.h - 12), n = AFX[e.elite].n, c = AFX[e.elite].p, f = round(28 * clamp(e.hp / e.max, 0, 1)); g.fillStyle = '#000'; g.fillText(n, round(e.x) + 1, y + 1); g.fillStyle = c; g.fillText(n, round(e.x), y);
       R(e.x - 15, y + 1, 30, 5, '#050308'); R(e.x - 14, y + 2, 28, 3, '#1a0a10'); R(e.x - 14, y + 2, f, 3, c); R(e.x - 14, y + 2, f, 1, '#ffffff'); R(e.x - 16, y, 1, 7, '#c8963c'); R(e.x + 15, y, 1, 7, '#c8963c'); }
@@ -871,13 +873,13 @@ function encApply() { if (typeof ACTS === 'undefined') return; ACTS.forEach((A, 
 function encWave() {
   const z = T && T.zones[zoneI], P = encPlan(act, zoneI), wv = P && P.waves[waveI]; if (!wv || !lock) return false;
   const E = MON.enc, rest = waveI === 0 ? 0.2 : max(0.2, (wv.rest != null ? wv.rest : 1.2) - 1.1), G = wv.g.concat(twoP && wv.g2 ? wv.g2 : []), lo = lock[0] + 16, hi = lock[1] - 16, made = []; let n = 0;
-  E.on = 1; E.a = act; E.z = zoneI; E.w = waveI; E.t = 0; E.r0 = rest + 0.8; E.tok = wv.tok || [1, 1]; E.fl = P.flood ? 1 : 0; if (waveI === 0) E.cof = 0;
+  E.on = 1; E.a = act; E.z = zoneI; E.w = waveI; E.t = 0; E.r0 = rest + 1.2; E.tok = wv.tok || [1, 1]; E.fl = P.flood ? 1 : 0; if (waveI === 0) E.cof = 0;
   G.forEach((q, gi) => { const kind = EDEF[q[0]] ? q[0] : typeof WFALL !== 'undefined' && WFALL[q[0]] || 'husk', cnt = q[1], at = q[3] || 0, d = q[4] == null ? 150 : q[4], gap = q[5] || 30;
     for (let i = 0; i < cnt; i++) { let sg = q[2] === 'W' ? -1 : 1, x = clamp(z.x + sg * (d + i * gap), lo, hi);
       for (let k = 0; k < 8 && heroes.some(h => h.st !== 'dead' && abs(h.x - x) < 84); k++) { x += sg * 28; if (x > hi || x < lo) { sg = -sg; x = clamp(H0.x + sg * (96 + k * 12), lo, hi); } }   // never rise beside a hero
       for (let k = 0; k < 6 && made.some(m => abs(m.x - x) < 18 && !!EDEF[m.type].fly === !!EDEF[kind].fly); k++) x = x + sg * 20 > hi || x + sg * 20 < lo ? x - sg * 20 * (k + 1) : x + sg * 20;                                         // nor on top of each other
       const p0 = parts.length, r0 = fxRings.length, e = spawn(kind, x); parts.length = min(parts.length, p0); fxRings.length = min(fxRings.length, r0);                                  // the burst comes with the tell, not now
-      e.t = -(rest + 0.8 + at + i * 0.35); e.tl = 0; e.cd = e.cd0 = 0.5 + (n % 4) * 0.5; e.wv = 1; e.gi = gi; e.mi = i; if (e.ax != null) e.ax = e.x; made.push(e); n++; } });
+      e.t = -(rest + 1.2 + at + i * 0.35); e.tl = 0; e.cd = e.cd0 = 0.5 + (n % 4) * 0.5; e.wv = 1; e.gi = gi; e.mi = i; if (e.ax != null) e.ax = e.x; made.push(e); n++; } });
   if (wv.el && AFX[wv.el[0]]) { const k = wv.el[0], e = made.find(m => m.gi === wv.el[1] && m.mi === wv.el[2]) || made[0];
     if (e) { e.elite = k; e.hp = e.max = e.max * 2.6; for (const m of made) if (m !== e && (m.type === 'husk' || m.type === 'hund')) m.pack = k; banner('', 'ELITFLOCK: ' + AFX[k].n); sfx.bell(); } }
   return made.length > 0;
@@ -888,8 +890,8 @@ function monEncTick(dt) { const E = MON.enc; if (!E.on) return;
   if (!lock || zoneI !== E.z) { E.on = 0; if (zoneI > E.z) encClear(E.a, E.z); return; }
   E.t += dt; if (typeof rockT === 'number') rockT = max(rockT, 2);                   // no loose rocks fall into a planned fight
   /* reinforcements do not keep an empty floor waiting: when the last one standing falls, the next group begins its tell at once */
-  let live = 0, mx = -1e9; for (const e of ens) { if (e.dead) continue; if (e.st === 'spawn' && e.t < -0.8) mx = max(mx, e.t); else live++; }
-  if (!live && mx > -1e9 && E.t > E.r0 + 0.4) { const sh = -0.8 - mx; for (const e of ens) if (!e.dead && e.st === 'spawn' && e.t < -0.8) e.t += sh; }
+  let live = 0, mx = -1e9; for (const e of ens) { if (e.dead) continue; if (e.st === 'spawn' && e.t < -1.2) mx = max(mx, e.t); else live++; }
+  if (!live && mx > -1e9 && E.t > E.r0 + 0.4) { const sh = -1.2 - mx; for (const e of ens) if (!e.dead && e.st === 'spawn' && e.t < -1.2) e.t += sh; }
 }
 /* a zone is won: a breath, a little life back, one line. E.cl is left for whoever wants to hang a story beat on it */
 function encClear(a, zi) { const P = encPlan(a, zi), E = MON.enc; E.cl = [a, zi, round(time * 10) / 10]; if (!P) return;
@@ -920,7 +922,7 @@ if (typeof damage === 'function') { const d1 = damage; damage = function (e, d, 
 /* a coffin smashed inside a locked arena let a husk out three times in ten, by dice. Now it is a rule the player can learn:
    the first coffin broken in each planned zone holds one, and it rises with the same tell as everything else */
 if (typeof breakProp === 'function') { const b0 = breakProp; breakProp = function (p, dir) { const n0 = ens.length, r = b0.apply(this, arguments);
-    try { if (ens.length > n0) ens.length = n0; const E = MON.enc; if (p && p.type === 'coffin' && lock && E.on && !E.cof) { E.cof = 1; const p0 = parts.length, e = spawn('husk', p.x); parts.length = min(parts.length, p0); e.t = -0.85; e.cd = e.cd0 = 0.8; } } catch (x) { monErr(x); } return r; }; }
+    try { if (ens.length > n0) ens.length = n0; const E = MON.enc; if (p && p.type === 'coffin' && lock && E.on && !E.cof) { E.cof = 1; const p0 = parts.length, e = spawn('husk', p.x); parts.length = min(parts.length, p0); e.t = -1.25; e.cd = e.cd0 = 0.8; } } catch (x) { monErr(x); } return r; }; }
 if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy); } catch (x) { monErr(x); } return r; }; }
 if (typeof drawEnemy === 'function') { const d0 = drawEnemy; drawEnemy = function (e, raw) { if (e && MON.def[e.type]) { try { monDraw(e, raw); } catch (x) { monErr(x); } return; } return d0.apply(this, arguments); }; }
 /* render() looks every living enemy up in a fixed table of eye glows; while it runs, ours wear the one state it skips */

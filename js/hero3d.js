@@ -162,7 +162,7 @@ const DT = new Uint8Array(NM); { const d = { 1: 1, 2: 1, 19: 1, 20: 1, 3: 2, 21:
 let SH_T = 0, SH_HEAT = 0, SH_RUNE = 0;
 const RUNES = [0b101101, 0b011011, 0b110110, 0b100111, 0b011101, 0b111010, 0b001111, 0b110011];
 function shadeBuf() {
-  const a = max(1, round(S * 0.8)), a2 = max(2, round(S * 2.3)), wI = max(1, round(S * 0.5)), aB = a * BW, a2B = a2 * BW, wB = wI * BW, iS = 1 / S, k127 = 1 / 127, rw = max(1, round(S * 0.7)), rd = max(1, round(S * 0.5)) * (BW + 1), rz = 2.6 * S;
+  const a = max(1, round(S * 0.8)), a2 = max(2, round(S * 2.3)), wI = max(1, round(S * 0.34)), aB = a * BW,   /* K7: the ink line is 1 px at 3x like the paladin's (was 2) */ a2B = a2 * BW, wB = wI * BW, iS = 1 / S, k127 = 1 / 127, rw = max(1, round(S * 0.7)), rd = max(1, round(S * 0.5)) * (BW + 1), rz = 2.6 * S;
   const zFar = -2.5 * S, bl = max(1, round(S * 0.45)), bvl = bl * (BW + 1), bz = 0.55 * S, soft = 1.2 * iS;
   const sd1 = S * 1.6, s1 = round(-0.56 * sd1) + round(-0.83 * sd1) * BW, sd2 = S * 3.4, s2 = round(-0.56 * sd2) + round(-0.83 * sd2) * BW, sd3 = S * 6.2, s3 = round(-0.56 * sd3) + round(-0.83 * sd3) * BW;
   const X0 = max(MARG, bx0 - wI - 1), X1 = min(BW - MARG, bx1 + wI + 1), Y0 = max(MARG, by0 - wI - 1), Y1 = min(BH - MARG, by1 + wI + 1); bx0 = X0; bx1 = X1; by0 = Y0; by1 = Y1;
@@ -401,7 +401,7 @@ const DEF = {
     P[I.tilt] = sg; P[I.pvx] = 0; P[I.pvy] = 40; P[I.yaw] = -0.62 + 0.22 * sw; P[I.ry] = 0.6; P[I.pB] = -0.04 + 0.07 * k * kick; P[I.sB] = -0.02; P[I.cB] = -0.06; P[I.cT] = 0.16 * k * kick; P[I.pT] = -0.14 * k * kick; P[I.cS] = 0.05 * sw;
     P[I.hB] = 0.2 + 0.06 * k2; P[I.hS] = 0.2 + 0.05 * sw; P[I.hT] = 0.34 + 0.12 * k * kick;
     P[I.fLx] = -2.2 - 7.5 * k * kick; P[I.fLy] = 0.4 + 6.5 * max(0, -k) * kick; P[I.fLp] = 0.75 - 0.3 * k; P[I.fRx] = 2.2 + 7.5 * k2 * kick; P[I.fRy] = 0.4 + 6.5 * max(0, k2) * kick; P[I.fRp] = 0.75 + 0.3 * k2;
-    P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -7.5 - 1.5 * sg * 5; P[I.sy] = -9.5 + 0.6 * k; P[I.sz] = 9; P[I.sa] = -PI / 2 - 0.22 - 1.6 * sg + 0.06 * k; P[I.sb] = -0.1; P[I.sr] = 0.3;
+    P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -12.5 - 1.5 * sg * 5; P[I.sy] = -9 + 0.6 * k; P[I.sz] = 3; P[I.sa] = -PI / 2 - 0.34 - 1.6 * sg + 0.06 * k;   /* at his side and back, behind the near leg: the legs stay readable */ P[I.sb] = -0.1; P[I.sr] = 0.3;
     P[I.laS] = 1.05 + 0.1 * k2; P[I.laA] = 0.06; P[I.laE] = 2.0 + 0.12 * sin(t * 17);
   },
   hurt(h, t, P, m) {
@@ -415,7 +415,7 @@ const DEF = {
     const A = sst(0, 0.075, t), B = sst(0.09, 0.24, t), C = sst(0.2, 0.36, t), D = sst(0.44, 0.66, t), hd = sst(0.34, 0.46, t) * (1 - D), s2 = t - 0.64, bo = s2 > 0 ? exp(-s2 * 9) * abs(sin(s2 * 15)) : 0, tr = sin(t * 55) * hd,
       K = (p, a, b, c, d) => { let v = p + (a - p) * A; v += (b - v) * B; v += (c - v) * C; return v + (d - v) * D; };
     P[I.rx] = K(0, -2.5, -1, 4, 12.5); P[I.ry] = K(0, -1, -7, -12.3, -17.0) - 0.8 * hd + 1.1 * bo; P[I.pB] = K(0.02, -0.12, 0.2, 0.5, 0.56); P[I.sB] = K(0.03, -0.1, 0.15, 0.3, 0.48) + 0.05 * hd; P[I.cB] = K(0.03, -0.22, 0.25, 0.4, 0.5) + 0.06 * hd - 0.05 * bo;
-    P[I.hB] = K(0, -0.35, 0.3, 0.5, -0.3) + 0.2 * hd; P[I.hT] = K(0.3, 0.3, 0.3, 0.4, 0.95); P[I.yaw] = K(-0.6, -0.8, -0.6, -0.5, -0.42); P[I.cT] = K(0.06, 0.1, 0, -0.1, -0.05);
+    P[I.hB] = K(0, -0.35, 0.3, 0.5, 0.14) + 0.2 * hd;   /* the head comes to rest on the ground, not held up */ P[I.hT] = K(0.3, 0.3, 0.3, 0.4, 0.95); P[I.yaw] = K(-0.6, -0.8, -0.6, -0.5, -0.42); P[I.cT] = K(0.06, 0.1, 0, -0.1, -0.05);
     P[I.fLx] = K(-5, -9, -8, -8.5, -8.6); P[I.fRx] = K(5, 3, 4, -3.5, -7.6); P[I.fRy] = 3 * A * (1 - B) + 1.5 * D; P[I.fLp] = K(0, 0, 0.3, 0.9, 1.1); P[I.fRp] = K(0, 0.2, 0.2, 0.9, 1.1);
     P[I.laS] = K(0.1, -0.6, 0.2, 1.15, 2.55) + 0.02 * tr; P[I.laA] = K(0.16, 0.9, 0.5, 0.3, 0.5); P[I.laE] = K(0.4, 0.5, 0.9, 0.12, 0.6) + 0.25 * hd;
     P[I.raS] = K(0, -0.3, -0.3, 0.7, 0.45); P[I.raA] = K(0.3, 0.35, 0.35, 0.45, 0.75); P[I.raE] = K(0.3, 0.3, 0.3, 0.6, 1.0);
@@ -471,7 +471,13 @@ const DEF = {
     else { const k = ukf(UKW, t); o.ang = k[1] + (t < 0.34 ? sin(t * 70) * 0.012 : 0); o.hx = k[2]; o.hy = k[3]; o.lean = k[4]; o.by = k[5]; o.f1x = k[6]; o.f2x = k[7]; o.f1l = k[8]; o.f2l = k[9]; o.hdy = k[10]; o.tw = k[11]; fromOld(P, o); P[I.sb] = -0.15 + 0.25 * k[11]; P[I.sr] = 0.35; P[I.trail] = t > 0.6 && t < 1.7 ? 1 : 0; P[I.glow] = 1; }
   },
   dash(h, t, P, m) {
-    const u = min(1, t / 0.2), e = sin(u * PI), o = oclr(); o.lean = 6 + e; o.by = 3 + e; o.hpx = 1; o.f1x = -10 - e; o.f1l = 1 + e * 2 + (h.onG ? 0 : 3); o.f2x = 8; o.f2l = 2 * (1 - u) + (h.onG ? 0 : 5); o.hdy = 2; o.tw = 1; o.ang = 2.95; o.hx = -4; o.hy = -20; fromOld(P, o); P[I.sb] = -0.35; P[I.sr] = 0.9; P[I.sz] = 6; P[I.hB] = -0.1;
+    // launch (he throws himself flat, the off arm punching forward), the line (long from the front hand to the trailing foot, the blade level behind him), the gather (legs come under him, chest lifts). In the air both legs trail like a dive
+    const u = min(1, t / 0.2), s1 = sst(0, 0.28, u), en = sst(0.62, 1, u), k = s1 * (1 - en), air = h.onG ? 0 : 1, q = sin(time * 31) * k;
+    P[I.yaw] = -0.5 - 0.12 * k; P[I.rx] = 1 + 2.5 * k; P[I.ry] = air ? -1 + 1.2 * k : -2.5 - 3.2 * k; P[I.pB] = 0.1 + 0.26 * k; P[I.sB] = 0.1 + 0.2 * k; P[I.cB] = 0.14 + 0.3 * k - 0.1 * en; P[I.hB] = -0.14 - 0.5 * k; P[I.hT] = 0.22; P[I.cT] = 0.22 * k; P[I.pT] = -0.08 * k;
+    if (air) { P[I.fLx] = -6 - 8 * k; P[I.fLy] = 4.5 + 4.5 * k; P[I.fLp] = 0.5 + 0.6 * k; P[I.fRx] = 3 - 7 * k + 4 * en; P[I.fRy] = 6 + 1.5 * k + 1.5 * en; P[I.fRp] = 0.4 + 0.5 * k; }
+    else { P[I.fLx] = -7 - 7.5 * k + 2 * en; P[I.fLy] = 0.4 + 2.2 * k; P[I.fLp] = 0.9 * k; P[I.fRx] = 6 + 6 * k - 2 * en; P[I.fRy] = 3.2 * k * (1 - s1 * 0.5); P[I.fRp] = -0.3 * k; }
+    P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -10 - 2.5 * k; P[I.sy] = -6.5 + 3.2 * k; P[I.sz] = 8.6; P[I.sa] = 3.5 - 0.3 * k + 0.012 * q; P[I.sb] = -0.12; P[I.sr] = 0.15;
+    P[I.laS] = 0.15 + 1.35 * k; P[I.laA] = 0.18; P[I.laE] = 0.45 - 0.25 * k;
   },
   virvel(h, t, P, m) {
     const V = VIRV, o = oclr();
@@ -845,7 +851,7 @@ function drawW3D(h, bodyOnly) {
   if (bx1 > bx0) { shadeBuf(); resolve(flashW); } else { B.d[0] = B.d[1] = B.d[2] = B.d[3] = 0; B.o[0] = B.o[1] = B.o[2] = B.o[3] = 0; }
   // render-only read-outs the old renderer also left on the hero
   { const bx = h.x - GOX, by = h.y - GOY, bw = h.bw && h.bw.length === 4 ? h.bw : (h.bw = [0, 0, 0, 0]), hd = h.hand && h.hand.length === 2 ? h.hand : (h.hand = [0, 0]), tp = h.tp && h.tp.length === 2 ? h.tp : (h.tp = [0, 0]); bw[0] = bx + BWV[0] / S; bw[1] = by + BWV[1] / S; bw[2] = bx + BWV[2] / S; bw[3] = by + BWV[3] / S; hd[0] = m.hand[0]; hd[1] = m.hand[1]; tp[0] = bw[2]; tp[1] = bw[3]; m.tip[0] = h.bw[2]; m.tip[1] = h.bw[3]; h.cax = 0; h.cay = -34; }
-  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round((h.y + (m.oy = abs(m.oy0 = (m.oy0 || 0) + ((m.key === 'hang' ? 6.5 : 0) - (m.oy0 || 0)) * min(1, dtd * 12)) < 0.05 ? 0 : m.oy0)) * OUT) / OUT,   /* in the noose he hangs lower: the loop sits at his neck */ sm = g.imageSmoothingEnabled, fx = !bodyOnly;
+  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round((h.y + (m.oy = abs(m.oy0 = (m.oy0 || 0) + ((m.key === 'hang' ? 13 : 0) - (m.oy0 || 0)) * min(1, dtd * 12)) < 0.05 ? 0 : m.oy0)) * OUT) / OUT,   /* in the noose he hangs lower: the loop sits at his neck */ sm = g.imageSmoothingEnabled, fx = !bodyOnly;
   if (!bodyOnly) { const sy = h.onG ? Y : (typeof GY === 'number' ? GY : Y), w = clamp(15 - (sy - Y) / 9, 5, 15); const sa2 = clamp(1 - (sy - Y) / 110, 0.3, 1) * 0.11; g.fillStyle = 'rgba(4,3,10,' + sa2.toFixed(3) + ')'; for (let q = 0; q < 3; q++) { const kq = 1 - q * 0.26; g.beginPath(); g.ellipse(X + F * P[I.rx] * 0.5, sy + 0.6, (w + 2) * kq, 2.6 * kq, 0, 0, TAU); g.fill(); } }
   trailPush(h, m, P[I.trail], bodyOnly ? 0 : dtd, P[I.ext]);
   if (fx) { g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true;

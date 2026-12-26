@@ -451,7 +451,7 @@ const DEF = {
       K = (p, a, b, c, d) => { let v = p + (a - p) * A; v += (b - v) * B; v += (c - v) * C; return v + (d - v) * D; };
     P[iRX] = K(0, -3, -1, 4, 13); P[iRY] = K(0, -1.2, -8, -15, -21.8) - hd + 1.2 * bo; P[iPB] = K(0.03, -0.05, 0.15, 0.45, 0.56); P[iSB] = K(0.04, -0.16, 0.15, 0.3, 0.48) + 0.05 * hd; P[iCB] = K(0.03, -0.42, 0.25, 0.4, 0.5) + 0.05 * hd - 0.05 * bo;
     P[iHB] = K(0.03, -0.32, 0.3, 0.5, -0.28) + 0.2 * hd; P[iHT] = K(0.3, 0.3, 0.3, 0.4, 0.9); P[iYAW] = K(-0.85, -0.9, -0.8, -0.7, -0.6); P[iCS] = 0.05 * A * (1 - B);
-    P[iFLX] = K(-5.5, -8, -8, -9, -13.6); P[iFRX] = K(6, 5, 4, -4, -12.4); P[iFRY] = 2.4 * A * (1 - B) + 1.2 * D; P[iFLP] = K(0, 0, 0.3, 1.0, 1.25); P[iFRP] = K(0, -0.2, 0.2, 1.0, 1.25);
+    P[iFLX] = K(-5.5, -8, -8, -9, -13.6); P[iFRX] = K(6, 5, 4, -4, -3.5); P[I.fRz] = K(1, 1, 1, 1, 3.5); P[iFRY] = 2.4 * A * (1 - B) + 1.2 * D; P[iFLP] = K(0, 0, 0.3, 1.0, 1.25); P[iFRP] = K(0, -0.2, 0.2, 1.0, 1.25);
     P[iSX] = K(-10, -6, -8, 2, -5); P[iSY] = K(-9, -4, -9, -14, -5); P[iSZ] = K(13.6, 13.6, 13.4, 13, 15.5); P[iSA] = K(3.6, 2.95, 3.7, 3.7, 3.7); P[iSBB] = -0.1;
     P[iHX] = K(15, 12, 13, 12.5, 21); P[iHY] = K(-6, -8, -9, -12, -1.5); P[iHZ] = K(-1.5, -1.5, -2, -3, -5); P[iHW] = K(0.9, 0.75, 0.9, 0.9, 1.5); P[iHP] = K(-0.06, -0.3, 0, 0.12, 0.55); P[iHR] = K(0.08, 0.08, 0, 0, 1.5); P[iPL] = C * (1 - sst(0.46, 0.56, t));
     if (t < 0.22) m.dk = null;
@@ -541,8 +541,8 @@ const DEF = {
     const u = clamp(t / 0.22, 0, 1), k = 1 - ez(u), e2 = u * u * (3 - 2 * u), w = ez(clamp((u - 0.5) / 0.5, 0, 1)), q = ez(min(1, u / 0.5)), dn = sin(PI * u);
     m.hoK = 0; DEF.idle(h, time, P, m); const rc = time - (m.rchT || -9) < 0.4 && time >= (m.rchT || 0) ? 1 : 0, r0x = rc ? m.rchX : 13.5, r0y = rc ? m.rchY : 4.5, rcc = rc ? m.rchC * (1 - ez(min(1, u / 0.6))) : 0;   /* starts where the reaching hand met the hammer */
     P[iRY] -= 5 * rcc; P[iCB] += 0.3 * rcc; P[iSB] += 0.06 * rcc;
-    P[iSX] = lerp(lerp(r0x, 11.5, q), P[iSX], w); P[iSY] = lerp(lerp(r0y, 7.6, q), P[iSY], w); P[iSZ] = lerp(11.5, P[iSZ], w) + 2.5 * dn; P[iSA] += -2.12 - 4.16 * e2 + TAU; P[iSR] = 1.5 * min(1, dn * 1.4); P[iSBB] += 0.12 * dn;
-    P[iCB] -= 0.1 * k - 0.07 * dn; P[iRX] -= 1.4 * k; P[iRY] += 1.5 * dn; P[iFRY] = P[iFLY] = 0.8 * dn; P[iFRP] = P[iFLP] = 0.25 * dn; P[iYAW] += 0.22 * k; P[iCT] -= 0.1 * k; P[iHB] -= 0.07 * k; P[iFRX] += 1.2 * k; P[iGL] = k;
+    P[iSX] = lerp(lerp(r0x, 11.5, q), P[iSX], w); P[iSY] = lerp(lerp(r0y, 7.6, q), P[iSY], w); P[iSZ] = lerp(11.5, P[iSZ], w) + 1.5 * dn; P[iSA] = lerp(0.3, -0.35, e2); P[iSBB] = 2.0 * ez(clamp((u - 0.25) / 0.75, 0, 1)); P[iSR] = 0;   /* then round the viewer's side at hip height (the sweep spelling: sb turns, sa stays low), never down through the ground or up over the helm */ P[iSY] -= 3.5 * dn * (1 - w);   /* caught head first out in front; its weight takes the arm down and the head sinks ahead of him (no swing round under the fist); the idle's cross-fade carries it on back to the hip */
+    P[iCB] -= 0.1 * k - 0.1 * dn; P[iRX] -= 1.4 * k; P[iRY] -= 1.6 * dn;  P[iYAW] += 0.22 * k; P[iCT] -= 0.1 * k; P[iHB] -= 0.07 * k; P[iFRX] += 1.2 * k; P[iGL] = k;
   },
   /* the ultimate: the hammer is raised to the opened sky, held, and brought down with the great one (beats: ULT[1] in js/hero.js) */
   burst(h, t, P, m) {
@@ -590,7 +590,7 @@ function poseOf(h, m, dtd) {
   if (m.turn > 0) { const u = 1 - m.turn / 0.18, w = sin(u * PI); if (u < 0.5) F = -F; const k = w * w * (3 - 2 * w); for (let j = 0; j < NCH; j++) T[j] += (FRONT[j] - T[j]) * k; T[iGR] = 1; T[iPL] = 0; }
   // cross-fade from the pose that was on screen when the clip changed
   if (m.fresh) { P.set(T); m.key = key; m.bt = 1; m.sa = T[iSA]; m.sb = T[iSBB]; m.sav = m.sbv = 0; m.lw = T[iGR] >= 2 ? 1 : 0; }
-  else { if (key !== m.key) { if (key === 'idle' && m.key && (m.key.slice(0, 3) === 'atk' || m.key.slice(0, 5) === 'heavy' || m.key === 'burst' || m.key === 'cast' || m.key === 'kast' || m.key === 'vigd')) m.stl = 1; m.Qp.set(P); m.Qp[iSA] = m.sa; m.Qp[iSBB] = m.sb; m.key = key; m.bt = 0; m.bd = BLEND[key] || 0.07;
+  else { if (key !== m.key) { if (key === 'idle' && m.key && (m.key.slice(0, 3) === 'atk' || m.key.slice(0, 5) === 'heavy' || m.key === 'burst' || m.key === 'cast' || m.key === 'kast' || m.key === 'vigd')) m.stl = 1; m.Qp.set(P); m.Qp[iSA] = m.sa; m.Qp[iSBB] = m.sb; { const pk = m.key; m.key = key; m.bt = 0; m.bd = pk === 'catch' && key === 'idle' ? 0.2 : BLEND[key] || 0.07; }
       /* the same hammer direction can be written two ways (in its swing plane, or as a sweep round him): fade from the one that is nearer to the new clip's */
       { const Q = m.Qp, d1 = 2 * abs(wrapPI(T[iSA] - Q[iSA])) + abs(wrapPI(T[iSBB] - Q[iSBB])), d2 = 2 * abs(wrapPI(T[iSA] - PI + Q[iSA])) + abs(wrapPI(T[iSBB] - Q[iSBB] - PI)); if (d2 < d1 - 0.2) { Q[iSA] = PI - Q[iSA]; Q[iSBB] += PI; Q[iSR] += PI; m.sa = PI - m.sa; m.sb += PI; m.sav = -m.sav; } } }
     if (m.bt < 1) { m.bt = min(1, m.bt + dtd / m.bd); const u = ez(m.bt), Qp = m.Qp; for (let j = 0; j < NCH; j++) { let d = T[j] - Qp[j]; if (j === iYAW || j === iTI || j === iSBB || j === iSR || j === iSA || j === iHW) d = wrapPI(d); P[j] = Qp[j] + d * u; } P[iGR] = u < 0.5 ? Qp[iGR] : T[iGR]; P[iTR] = T[iTR]; P[iGL] = T[iGL]; }
@@ -869,6 +869,7 @@ function trailPut(m, x, y, a, b, c, t, s2) { const T = m.tr, i = (m.trh % TRN) *
    Each layer is one whole shape that thins to a point at its tail: a wide soft band of deep gold, a narrower one of gold, a thin hot core of ivory */
 const TRL = [0.2, 0.13, 1.0, 0.16, 0.26, 0.62, 0.11, 0.8, 0.24], TRC = HC + 1, TRH = 6.5;
 const TRB = new Float32Array(120 * 5);
+let TRG = null;
 function trailDraw3(h, m, wr) {
   const T = m.tr, n = m.trn; if (n < 2) return; const ox = round((h.x - camX) * OUT) / OUT - h.x;
   let k0 = n - 1; { let pa = -1; for (let k = n - 1; k >= 0; k--) { const i = ((m.trh - n + k + TRN * 4) % TRN) * 7, age = time - T[i + 5]; if (T[i + 6] <= 0.02 || age > TRL[0] || age < -0.001 || (pa >= 0 && age - pa > 0.08)) break; pa = age; k0 = k; } }
@@ -879,6 +880,7 @@ function trailDraw3(h, m, wr) {
   let q0 = 0; for (let q = cap - 2; q >= 2; q--) { const ax = PX[q * 5 + 5] - PX[q * 5], ay = PX[q * 5 + 6] - PX[q * 5 + 1], bx = PX[q * 5] - PX[q * 5 - 10], by = PX[q * 5 + 1] - PX[q * 5 - 9], la = ax * ax + ay * ay, lb = bx * bx + by * by; if (la > 0.2 && lb > 0.2 && ax * bx + ay * by < 0.35 * sqrt(la * lb)) { q0 = q; break; } }   // the path turns back on itself: the ribbon begins after the turn
   if (cap - q0 < 3) return;
   for (let pass = 0; pass < 3; pass++) { let ax = PX[q0 * 5], ay = PX[q0 * 5 + 1]; for (let q = q0 + 1; q < cap - 1; q++) { const nx = (ax + 2 * PX[q * 5] + PX[q * 5 + 5]) / 4, ny = (ay + 2 * PX[q * 5 + 1] + PX[q * 5 + 6]) / 4; ax = PX[q * 5]; ay = PX[q * 5 + 1]; PX[q * 5] = nx; PX[q * 5 + 1] = ny; } }
+  if (typeof fxhdRibbon === 'function' && typeof UXG !== 'undefined') { const Pp = []; for (let q = q0; q < cap; q++) Pp.push(PX[q * 5], PX[q * 5 + 1]); let ok = false; try { ok = fxhdRibbon(Pp, TRG || (TRG = ['#6a4208', UXG[0], UXG[1], UXG[2]]), str, 9); } catch (e) { } if (ok) return; }   // the effects layer's smooth tapered ribbon (the same one the warrior's blade uses) when its hi-res path is on
   for (let L = 0; L < 3; L++) { const life = TRL[L * 3], wf = TRL[L * 3 + 2]; let cnt = 0;
     g.beginPath();
     for (let pass = 0; pass < 2; pass++) for (let q = q0; q < cap; q++) { const k = pass ? cap - 1 + q0 - q : q, age = PX[k * 5 + 4]; if (age > life) continue;
@@ -935,7 +937,7 @@ function drawP3D(h, bodyOnly) {
   if (bx1 > bx0) { shadeBuf(); resolve(flashW); } else { B.d[0] = B.d[1] = B.d[2] = B.d[3] = 0; B.o = [0, 0, 0, 0]; }
   // render-only read-outs the old renderer also left on the hero
   { const bx = h.x - GOX, by = h.y - GOY; h.bw = [bx + BWV[0] / S, by + BWV[1] / S, bx + BWV[2] / S, by + BWV[3] / S]; h.hand = [m.hand[0], m.hand[1]]; h.tp = [bx + BWV[4] / S, by + BWV[5] / S]; m.tip[0] = h.tp[0]; m.tip[1] = h.tp[1]; m.head[0] = h.tp[0]; m.head[1] = h.tp[1]; h.cax = 0; h.cay = -34; }
-  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round((h.y + (m.oy = abs(m.oy0 = (m.oy0 || 0) + ((m.key === 'hang' ? 11 : 0) - (m.oy0 || 0)) * min(1, dtd * 12)) < 0.05 ? 0 : m.oy0)) * OUT) / OUT,   /* in the noose he hangs lower: the loop sits at his neck */ sm = g.imageSmoothingEnabled, fx = !bodyOnly && !flashW, o = B.o;
+  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round((h.y + (m.oy = abs(m.oy0 = (m.oy0 || 0) + ((m.key === 'hang' ? 18 : 0) - (m.oy0 || 0)) * min(1, dtd * 12)) < 0.05 ? 0 : m.oy0)) * OUT) / OUT,   /* in the noose he hangs lower: the loop sits at his neck */ sm = g.imageSmoothingEnabled, fx = !bodyOnly && !flashW, o = B.o;
   if (!bodyOnly) { const sy = h.onG ? Y : (typeof GY === 'number' ? GY : Y), w = clamp(17 - (sy - Y) / 9, 5, 17); g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(X + F * P[iRX] * 0.5, sy + 0.5, w, 2.4, 0, 0, TAU); g.fill(); if (h.onG && !dead) { g.fillStyle = 'rgba(0,0,0,0.38)'; if (P[iFRY] < 0.6) { g.beginPath(); g.ellipse(X + m.fr + F * 1.5, sy + 0.4, 6.2, 1.5, 0, 0, TAU); g.fill(); } if (P[iFLY] < 0.6) { g.beginPath(); g.ellipse(X + m.fl + F * 1.5, sy + 0.4, 6.2, 1.5, 0, 0, TAU); g.fill(); } } }
   trailPush(h, m, P[iTR], bodyOnly ? 0 : dtd);
   // dust where a foot comes down and where he lands

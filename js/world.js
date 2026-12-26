@@ -651,7 +651,7 @@ function updWorld(dt) {
     if (c.st === 0) { let fled = false; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - c.x) < 62 && abs(h.y - 18 - c.y) < 120) { c.st = 1; c.t = 0; c.f = h.x < c.x ? 1 : -1; c.vx = c.f * rnd(45, 95); c.vy = c.bat ? rnd(10, 40) : -rnd(40, 80); for (let k = 0; k < 3; k++) part(c.x + rnd(-3, 3), c.y - 3, rnd(-20, 20), rnd(-10, 25), rnd(0.7, 1.3), k ? '#0a0a12' : T.ramp[5], { g: 50 }); if (!c.bat && typeof tone === 'function') tone(rnd(480, 560), 300, 0.13, 0.05, 'sawtooth'); fled = true; break; }
       if (!fled && !c.bat) { if (c.hp > 0) { c.hp -= dt; c.x += c.hd * 16 * dt; if (c.hp <= 0) c.x = round(c.x); } else if ((c.ht -= dt) <= 0) { c.ht = rnd(2, 7); c.hd = c.x - c.hx > 4 ? -1 : c.x - c.hx < -4 ? 1 : random() < 0.5 ? 1 : -1; if (random() < 0.6) { c.hp = 0.2; c.f = c.hd; } else c.f = -c.f; } } }
     else if (c.st === 1) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; if (c.bat) c.vy += (sin(c.t * 9 + c.p) * 260 - (c.y > 60 ? 70 : 0)) * dt; else c.vy -= 70 * dt; if (c.y < -24 || c.t > 5 || abs(c.x - mx) > W / 2 + 60) { c.st = 2; c.t = rnd(14, 28); } }
-    else { c.t -= dt; if (c.t <= 0 && abs(c.hx - mx) > W / 2 + 50) { c.st = 0; c.x = c.hx; c.y = c.hy; c.hp = 0; } } }
+    else if (c.st === 2) { c.t -= dt; if (c.t <= 0 && abs(c.hx - mx) > W / 2 + 50) { c.st = 0; c.x = c.hx; c.y = c.hy; c.hp = 0; } } }
   F.ratT -= dt; if (F.ratT <= 0) { F.ratT = WS === 3 ? rnd(0.6, 2.2) : rnd(3, 8); if (F.rats.length < (WS === 3 ? 7 : 2)) { const d = random() < 0.5 ? 1 : -1; F.rats.push({ x: camX + (d > 0 ? -14 : W + 14), d, v: rnd(70, 115), p: 0, t: rnd(0.6, 2) }); } }
   for (const r of F.rats) { r.t -= dt; if (r.p > 0) r.p -= dt; else { r.x += r.d * r.v * dt; if (r.t <= 0) { r.p = rnd(0.3, 0.9); r.t = rnd(0.8, 2.2); } }
     for (const h of heroes) if (h.st !== 'dead' && abs(h.x - r.x) < 38 && h.y > GY - 30) { r.d = sign(r.x - h.x) || 1; r.v = 175; r.p = 0; }
@@ -667,7 +667,7 @@ function updWorld(dt) {
 }
 function drawBackFx(cx) {
   const F = WF; if (!F || !T) return; const A = T.ramp, AC = T.ac, on = x => x > cx - 50 && x < cx + W + 50;
-  if (F.bolt && typeof lightning !== 'undefined' && lightning > 0.5) { for (const [px, py] of F.bolt) if (px >= 0 && px < L && topEdge[px] > py) { R(px - cx - 1, py, 3, 2, 'rgba(190,240,225,0.3)'); R(px - cx, py, 1, 2, '#f4fbe2'); }
+  if (F.bolt && WLT > 0.5) { for (const [px, py] of F.bolt) if (px >= 0 && px < L && topEdge[px] > py) { R(px - cx - 1, py, 3, 2, 'rgba(190,240,225,0.3)'); R(px - cx, py, 1, 2, '#f4fbe2'); }
     for (let sx = 0; sx < W; sx += 2) { const wx = sx + cx; if (wx >= 0 && wx < L) { const te = topEdge[wx]; if (te > 0 && te < GY) R(sx, te, 2, 1, A[11]); } } }
   wMechBack(cx); wPlats(cx);
   for (const e of F.eyes) { if (!on(e.x) || sin(time * 0.33 + e.p) < -0.25) continue; let nr = false; for (const h of heroes) if (abs(h.x - e.x) < 44) nr = true; if (nr) continue; const bl = (time * 0.6 + e.p) % 1, shut = bl < 0.09 && hash(floor(time * 0.6 + e.p), 3) < 0.6, X = round(e.x - cx); if (shut) continue; R(X - 2, e.y, 1, 1, AC.f[1]); R(X + 1, e.y, 1, 1, AC.f[1]); if (bl > 0.5) { R(X - 2, e.y, 1, 1, AC.f[2]); R(X + 1, e.y, 1, 1, AC.f[2]); } }
@@ -683,7 +683,7 @@ function drawBackFx(cx) {
     for (let q = 1; q < 5; q++) R(round(fx(time - q * 0.09) - cx), round(fy(time - q * 0.09)) + q, 1, 1, q < 3 ? AC.f[1] : AC.f[0]); R(X - 1, Y - 1, 3, 3, AC.f[1]); R(X, Y - 2, 1, 5, AC.f[1]); R(X, Y - 1, 1, 2, AC.f[2]); wglow(X, Y, 13, AC.rgb, 0.45 * pulse + 0.2); }
   for (const r of F.rats) { const X = round(r.x - cx), mv = r.p <= 0, s = F.spr.rat[mv ? floor(time * 14) & 1 : 0][r.d > 0 ? 0 : 1]; g.drawImage(s, X - 6, GY - 5); for (let q = 0; q < 5; q++) R(X - r.d * (6 + q), GY - 2 + round(sin(time * 14 + q) * (mv ? 0.9 : 0.4)), 1, 1, WCT[MRAG + 4]); }
   for (const c of F.crows) { if (c.st === 2 || !on(c.x)) continue; const X = round(c.x - cx), Y = round(c.y), fi = c.f > 0 ? 0 : 1;
-    if (c.st === 1) g.drawImage(F.spr[sin(time * (c.bat ? 26 : 17) + c.p) > 0 ? 'up' : 'dn'][fi], X - 6, Y - 6);
+    if (c.st === 1 || c.st === 3) g.drawImage(F.spr[sin(time * (c.bat ? 26 : 17) + c.p) > 0 ? 'up' : 'dn'][fi], X - 6, Y - 6);
     else if (c.bat) { const K = '#07060c'; R(X - 1, Y, 3, 5, K); R(X - 2, Y + 1, 5, 3, K); R(X - 1, Y + 5, 1, 1, K); R(X + 1, Y + 5, 1, 1, K); R(X - 2, Y + 1, 1, 2, A[4]); R(X + 2, Y + 1, 1, 2, A[5]); if (sin(time * 0.9 + c.p) > 0.3) { R(X - 1, Y + 4, 1, 1, AC.f[1]); R(X + 1, Y + 4, 1, 1, AC.f[1]); } }
     else g.drawImage(F.spr[c.hp <= 0 && hash(floor(time * 1.6 + c.p), c.hx) > 0.78 ? 'peck' : 'sit'][fi], X - 6, Y - 10 - (c.hp > 0 ? round(sin(c.hp / 0.2 * PI) * 3) : 0)); }
 }
@@ -1244,3 +1244,51 @@ function wBeaconDraw(cx) { const X = WX, F = WF; if (!X || X.k !== 'beacon' || !
     const mw = round(min(70, t * 9)); R(X1 - mw, GY, mw * 2, 2, '#141c28'); R(X1 - mw + 3, GY, max(0, mw * 2 - 6), 1, '#2a3648'); for (let k = 0; k < 6; k++) { const dx = round((hash(k, 77) - 0.5) * 2 * mw); if ((floor(time * 3) + k) % 3) R(X1 + dx, GY, 3, 1, '#ff8a2a'); }
     if (t < 14) for (let k = 0; k < 5; k++) { const dx = -34 + k * 17, cyc = (time * 1.4 + k * 0.3) % 1; R(X1 + dx, GY - 14 + round(cyc * 14), 1, 2, '#a8c8e8'); } }
   else if (floor(time * 1.5) & 1) { R(X1 - 1, GY - 100, 2, 6, '#eaf2ff'); R(X1 - 1, GY - 92, 2, 2, '#eaf2ff'); } }
+
+/* ---------- living backgrounds ----------
+   Everything here is decoration: it reads the game but never changes it, and uses time and position only, so nothing
+   needs to be the same on two machines. Frames are baked once per act (WF.amb); per frame it is a few dozen blits.
+   The engine's sky pass (a still sky, and a white veil for lightning) is replaced from here: while the engine renders,
+   `sky` is one of the baked sky frames and `lightning` is 0; the real value is in WLT. */
+let WLT = 0;
+const wGust = wx => sin(wx * 0.012 - time * 1.6) + 0.5 * sin(wx * 0.031 - time * 2.7) + 0.3 * sin(time * 0.37);
+function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; if (T.key === 'moor') wMoorInit(A); return A; }
+function wMoorInit(A) {
+  /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
+     and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
+  const ring = (src, k, strong) => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(src, 0, 0); const cols = strong ? ['#4a0a12', '#8a1418', '#d02c1c', '#ff6a3a'] : ['#2e0a12', '#4a0a12', '#8a1418', '#c02a1c'];
+    for (let a = 0; a < 6.2832; a += 0.012) { const fl = sin(a * 7 + k * 1.57) * 0.9 + sin(a * 3 - k * 0.8) * 0.6, r0 = 15.5 + (k === 1 || k === 3 ? 0.5 : k === 2 ? 1 : 0), ca = cos(a), sa = sin(a);
+      for (let r = r0 - 1; r <= r0 + 2.4 + max(0, fl) * (strong ? 2.6 : 1.4); r += 0.5) { const d = r - r0, px = round(340 + ca * r), py = round(64 + sa * r); x.fillStyle = cols[d < 0 ? 1 : d < 1 ? (k === 2 ? 3 : 2) + (strong && d < 0.6 ? 0 : 0) : d < 2 ? 1 : 0]; x.fillRect(px, py, 1, 1); } }
+    if (strong) for (let q = 0; q < 5; q++) { const a = q * 1.2566 + k * 0.11, len = 5 + ((q + k) % 3) * 2; for (let r = 19; r < 19 + len; r++) { x.fillStyle = r < 21 ? cols[2] : cols[1]; x.fillRect(round(340 + cos(a) * r), round(64 + sin(a) * r), 1, 1); } }
+    return c; };
+  A.ring = [0, 1].map(st => [0, 1, 2, 3].map(k => ring(sky, k, st)));
+  const o = WCT.slice(MSKYM, MSKYM + 12), ou = WCU.slice(MSKYM, MSKYM + 12); A.lit = [2, 4].map(s => { for (let k = 0; k < 10; k++) { WCT[MSKYM + k] = o[min(k < 3 ? k + s - 1 : 9, k + s)]; WCU[MSKYM + k] = ou[min(k < 3 ? k + s - 1 : 9, k + s)]; } const c = ring(bSky(0), 2, 1); return c; });
+  for (let k = 0; k < 12; k++) { WCT[MSKYM + k] = o[k]; WCU[MSKYM + k] = ou[k]; } A.sky0 = sky;
+  /* grass: a strip of blades in five leans, a tall dim row for behind the fight and a short dark one for in front */
+  const grass = (hi, lo, m, t0, sd) => [-1, 0, 1, 2, 4].map(ln => w_obj(96, hi + 2, S => { for (let x = 0; x < 96; x++) { const hsh = hash(x, sd); if (hsh < 0.38) continue; const h = lo + floor(hash(x, sd + 1) * (hi - lo + 1)), st = hash(x, sd + 2); for (let j = 0; j < h; j++) { const u = j / h; S.p(x + round(ln * (0.6 + st * 0.6) * u * u), hi + 1 - j, m + t0 + (j === h - 1 && st > 0.5 ? 2 : u > 0.5 ? 1 : 0)); } if (st > 0.9 && h > hi - 2) { S.p(x + round(ln * 1.1), hi - h, MBONE + 2); } } }).cv());
+  A.gb = grass(11, 5, MMOSS, 1, 700); A.gf = grass(6, 2, MMOSS, 0, 720);
+  /* ground fog: low banks with a lumpy lit top, in two tones, no blending */
+  const fogs = lt => [0, 1, 2].map(v => { const w = 150, c = mk(w, 16), x = c.getContext('2d'); for (let px = 0; px < w; px++) { const e = min(1, px / 26, (w - px) / 26), hh = round((5 + 4 * sin(px * 0.09 + v * 2) + 3 * sin(px * 0.23 + v) + 2 * sin(px * 0.51 + v * 5)) * e); if (hh < 1) continue; x.fillStyle = T.fogc[lt]; x.fillRect(px, 16 - hh, 1, hh); x.fillStyle = T.fogc[lt + 1]; x.fillRect(px, 16 - hh, 1, 1 + (hh > 7 ? 1 : 0)); if (hh > 5 && (px + v * 3) % 9 < 5) { x.fillStyle = T.fogc[lt + 1]; x.fillRect(px, 16 - hh + 4, 1, 1); } if (hh > 3) { x.fillStyle = T.fogc[max(0, lt - 1)]; x.fillRect(px, 14, 1, 2); } } return c; }); A.fog = fogs(1); A.fogF = fogs(0);
+  A.fk = [...Array(34)].map((_, k) => ({ s: hash(k, 801), y: hash(k, 802), v: 40 + hash(k, 803) * 90, p: hash(k, 804) * 6.28, n: k % 5 === 0 }));
+}
+function wAmb(dt) { const F = WF; if (!F || !T) return; const A = F.amb && F.amb.k === T.key ? F.amb : wAmbInit(); if (A.k !== 'moor') return; const mx = camX + W / 2;
+  /* crows come back: one that has been away long enough flies in to its perch if the perch is in view */
+  for (const c of F.crows) { if (c.bat) continue; if (c.st === 2 && c.t <= 0 && abs(c.hx - mx) < W / 2 - 20 && !heroes.some(h => abs(h.x - c.hx) < 90)) { c.st = 3; c.t = 0; c.f = hash(c.hx, floor(time)) < 0.5 ? 1 : -1; c.sx = c.hx - c.f * rnd(110, 170); c.sy = c.hy - rnd(70, 110); }
+    if (c.st === 3) { c.t += dt; const u = min(1, c.t / 1.7), e = 1 - (1 - u) * (1 - u); c.x = c.sx + (c.hx - c.sx) * e; c.y = c.sy + (c.hy - 6 - c.sy) * e + sin(u * PI) * -10; if (u >= 1) { c.st = 0; c.x = c.hx; c.y = c.hy; c.hp = 0; c.ht = rnd(1, 3); } } } }
+function wAmbBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor') return; const east = clamp(camX / max(1, L - W), 0, 1);
+  /* a far flight of birds crossing the sky now and then */
+  { const cyc = (time / 23) % 1; if (cyc < 0.42) { const u = cyc / 0.42, bx = W + 30 - u * (W + 90), by0 = 34 + floor(time / 23) % 3 * 9; for (let k = 0; k < 6; k++) { const x = round(bx + (k % 2 ? k : -k) * 4 + k * 5), y = round(by0 + k * 3 + sin(time * 2 + k) * 2), f = floor(time * 7 + k * 1.3) % 4, wy = f === 0 ? -2 : f === 2 ? 1 : 0; if (x < -6 || x > W + 6) continue; R(x, y, 2, 1, '#05070a'); R(x - 2, y + wy, 2, 1, '#05070a'); R(x + 2, y + wy, 2, 1, '#05070a'); if (f !== 1 && f !== 3) { R(x - 3, y + wy * 2, 1, 1, '#05070a'); R(x + 4, y + wy * 2, 1, 1, '#05070a'); } } } }
+  /* ground fog rolling behind the fight, thickest over the graves in the middle of the moor */
+  for (let k = 0; k < 9; k++) { const wx = ((k * 263 + time * (5 + (k % 3) * 3)) % (L + 300)) - 150, X = round(wx - cx); if (X < -160 || X > W + 10) continue; const mid = 1 - abs(wx / L - 0.5) * 1.4; if (hash(k, 811) > 0.35 + mid * 0.7) continue; g.drawImage(A.fog[k % 3], X, GY - 13 + (k % 2) * 2 + round(sin(time * 0.5 + k) * 1.2)); }
+  /* the tall grass, bowing as each gust passes */
+  for (let sx = -(((cx % 16) + 16) % 16); sx < W; sx += 16) { const wx = sx + cx; if (wx < 0 || wx >= L - 16 || topEdge[wx + 8] <= 0 && 0) continue; const gv = wGust(wx), fi = gv < -0.7 ? 0 : gv < 0 ? 1 : gv < 0.7 ? 2 : gv < 1.3 ? 3 : 4; g.drawImage(A.gb[fi], ((wx % 96) + 96) % 96, 0, 16, 13, sx, GY - 12, 16, 13); } }
+function wAmbFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor') return; const east = clamp(camX / max(1, L - W), 0, 1);
+  for (let sx = -((((cx + 5) % 16) + 16) % 16); sx < W; sx += 16) { const wx = sx + cx + 5; if (wx < 0 || wx >= L - 16) continue; const gv = wGust(wx + 40), fi = gv < -0.7 ? 0 : gv < 0 ? 1 : gv < 0.7 ? 2 : gv < 1.3 ? 3 : 4; g.drawImage(A.gf[fi], ((wx * 7 % 96) + 96) % 96 & ~15, 0, 16, 8, sx, GY - 5, 16, 8); }
+  /* what the wind carries: ash and dead leaves, slow in the lulls, streaking in the gusts; more of it toward the east */
+  const n = round(14 + 20 * east); for (let k = 0; k < n; k++) { const f = A.fk[k], gv = wGust(cx + f.s * W), sp = f.v * (1 + 0.5 * max(0, gv)), x = round(((f.s * (W + 60) + time * sp - cx * (f.n ? 1.3 : 0.6)) % (W + 60) + W + 60) % (W + 60)) - 30, y = round(20 + f.y * (GY - 10) + sin(time * 1.3 + f.p) * 8 + sin(time * 3.1 + f.p * 2) * 3);
+    if (f.n) { const fr = floor(time * 8 + k) % 4; R(x, y, fr & 1 ? 2 : 3, 1, '#3a2418'); R(x + (fr > 1 ? 1 : 0), y + (fr & 1 ? 1 : -1), 1, 1, '#6a3a1c'); } else { R(x, y, gv > 0.8 ? 3 : 1, 1, k % 3 ? '#8a9488' : '#c8541c'); } }
+  /* low fog in front of the feet, thin and quick */
+  for (let k = 0; k < 6; k++) { const wx = ((k * 397 + time * (16 + (k % 2) * 7)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.fogF[(k + 1) % 3], 0, 6, 150, 10, X, GY + 4 + (k % 3) * 9, 150, 10); } }
+{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wAmb(dt); }; wMechBack = function (cx) { wAmbBack(cx); b0(cx); }; wMechFront = function (cx) { f0(cx); wAmbFront(cx); };
+  const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || !A.ring || state === 'title') return r0.apply(this, arguments);
+    const s0 = sky, east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sky = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; try { return r0.apply(this, arguments); } finally { sky = s0; lightning = lt; } }; }

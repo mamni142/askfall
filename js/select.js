@@ -16,7 +16,7 @@ const CLS = [
   { name: 'PALADINEN', kind: 'HAMMARE OCH SKÖLD · LJUS', role: 'HAMMARE OCH SKÖLD', st: [6, 4, 8, 8], col: '255,205,110', ink: '#ffd27a', hi: '#ffe08a', lo: '#8a6a24', field: '#0e1430', el: ['#ffffff', '#fff0b0', '#ffc850', '#e0a030'] }];
 /* the picture is laid out on a 480x270 core that sits centred on the canvas, whatever its size: the hall is baked wider and taller
    round it (ox to each side, oy above, by below), the tablets hang at the canvas edges and the key rail lies along its foot */
-function selFrame() { const ox = max(0, (W - 480) >> 1), ex = max(0, H - 270), oy = round(ex * 2 / 3); return { rw: W, rh: H, ox, oy, by: ex - oy }; }
+function selFrame() { const ox = max(0, (W - 480) >> 1), ex = max(0, H - 270), oy = round(ex * 2 / 3); return { rw: W, rh: H, ox, oy, by: ex - oy, hs: ox >= 60 && ex >= 60 ? 2 : 1 }; }
 const SELATTR = ['STYRKA', 'SMIDIGHET', 'LIVSKRAFT', 'ENERGI'];
 const SELBMP = {
   sword: ['....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '..#####..', '....#....', '....#....', '...###...'],
@@ -387,13 +387,13 @@ function selHero(i, dt, hx, fy, l, dim) {
   selBox(h, () => { g = ox; camX = h.x - 150; ox.translate(0, 150 - GY); drawHero(); ox.setTransform(1, 0, 0, 1, -camX, 150 - GY); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; if (h.fx) selFxDraw(h.fx); });
   ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over';
   const kd = clamp(0.24 * (1 - l) + dim, 0, 0.8); if (kd > 0.02) { ox.globalCompositeOperation = 'source-atop'; ox.fillStyle = `rgba(5,3,9,${(round(kd * 8) / 8).toFixed(3)})`; ox.fillRect(0, 0, 300, 170); ox.globalCompositeOperation = 'source-over'; }
-  main.imageSmoothingEnabled = false; main.globalAlpha = 1; main.drawImage(SEL.off, round(hx + h.x - h.hx) - 150, fy - 150);       // native size: one sprite pixel is one picture pixel
+  { const Z = (SEL.fr && SEL.fr.hs) || 1; main.imageSmoothingEnabled = false; main.globalAlpha = 1; main.drawImage(SEL.off, 0, 0, 300, 170, round(hx + (h.x - h.hx) * Z) - 150 * Z, fy - 150 * Z, 300 * Z, 170 * Z); }       // the live sprite, pixel for pixel, at a whole-number size
 }
 
 /* ---------- the picture ---------- */
 function drawSel() {
   buildSel(); g = main;
-  const FR = SEL.fr || selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RY = 54 + CY, FS = () => g.fillRect(-OX, -OY, RW, RH);
+  const FR = SEL.fr || selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RY = 54 + CY, Z = FR.hs || 1, FS = () => g.fillRect(-OX, -OY, RW, RH);
   const L = SEL.L, M = SEL.M + OX, t = time, dt = clamp(t - SEL.last, 0, 0.05), tin = t - SEL.t0, out = SEL.out >= 0 ? t - SEL.out : -1, HX = SEL.NX; SEL.last = t;
   const on = i => SEL.pick[0] === i || (twoP && SEL.pick[1] === i), F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(round(x), round(y), w, h); };
   for (let i = 0; i < 2; i++) { const tg = on(i) ? 1 : 0; SEL.lit[i] += (tg - SEL.lit[i]) * min(1, dt * (tg ? 5 : 8)); SEL.pul[i] = max(0, SEL.pul[i] - dt * 2.6); if (tg && !SEL.was[i] && out < 0 && t - SEL.selT[i] > 0.05) selCall(i); SEL.was[i] = tg;
@@ -410,7 +410,7 @@ function drawSel() {
   for (let i = 0; i < 2; i++) pos[i] = [HX[i] + off(1) + (i ? -1 : 1) * round(2 * ease(lit[i])), SEL.FOOT + round(ease(lit[i])) + sky];
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#020104'; g.fillRect(0, 0, RW, RH); g.translate(OX, OY);
   /* far wall: the rose, the lancets, the saints, the altar; haze lifts it away from the piers */
-  lay(L.far, 0.35); lits(L.farL, 0.35, 0.9);
+  lay(L.far, 0.35); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3 * intro; lay(L.far, 0.35); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; lits(L.farL, 0.35, 1);
   { const wx = 240 + off(0.35), blaze = out >= 0.3 ? step(clamp(1 - (out - 0.3) / 0.9, 0, 1), 6) : 0;
     g.globalCompositeOperation = 'lighter';
     if (bolt > 0) { g.globalAlpha = 0.4 * bolt; lay(L.far, 0.35); g.globalAlpha = bolt; lay(L.glass[3], 0.35); }
@@ -424,7 +424,7 @@ function drawSel() {
   { const n = floor(t / 9), u = (t - n * 9) / 3.2, d = hash(n, 5) > 0.5 ? 1 : -1; if (u < 1 && hash(n, 6) > 0.35) for (let k = 0; k < 4; k++) { const x = (d > 0 ? -20 - OX : W + OX + 20) + d * (u * (RW + 60) - k * 14 - hash(k, n) * 10), y = 34 + CY + hash(k, n + 2) * (50 - CY * 0.5) + sin(t * 5 + k * 2) * 5 - u * 14, fr = SELBMP.bat[floor(t * 9 + k) & 1]; fr.forEach((r, j) => { for (let p = 0; p < 5; p++) if (r[p] === '#') F(x + p, y + j, 1, 1, '#07050c'); }); } }
   /* piers, ribs and gargoyles; torn banners; censers swinging on their chains */
   lay(L.mid, 0.6); lits(L.midL, 0.6, 1);
-  for (const c of L.cand) if (c[2] === 0.6) selCandle(c[0] + off(0.6), c[1] + sky, t, c[0]);
+  for (const c of L.cand) if (c[2] === 0.6) { const i = c[0] < 240 ? 0 : 1, x = c[0] + off(0.6), y = c[1] + sky; selCandle(x, y, t, c[0]); if (la(i) > 0.5) { F(x, y - 7 - (floor(t * 9 + c[0]) & 1), 1, 2, i ? '#ffe890' : '#ff6a1e'); selHalo(x, y - 3, 6, i ? '#ffd27a' : '#ff5a3c', 0.14); } }
   for (let i = 0; i < 2; i++) { const bx = (i ? W - 197 - 14 : 197) + off(0.6) - 4, by = 46 + CY + sky, B = L.ban[i], a = clamp(max(0.25, la(i)), 0, 1);
     for (let y = 0; y < 46; y++) { const sx = round(sin(t * 1.15 + y * 0.13 + i * 2) * (y / 46) * 1.6); g.drawImage(B[0], 0, y, 22, 1, bx + sx, by + y, 22, 1); g.globalAlpha = a; g.drawImage(B[1], 0, y, 22, 1, bx + sx, by + y, 22, 1); g.globalAlpha = 1; } }
   for (let s = 0; s < 2; s++) { const ax = (s ? 346 : 134) + off(0.6), len = (s ? 30 : 36) - (CY >> 1), th = sin(t * 1.25 + s * 2.1) * 0.11 + sin(t * 0.53 + s) * 0.04, ex = ax + sin(th) * len, ey = 43 + CY + cos(th) * len + sky;
@@ -432,7 +432,7 @@ function drawSel() {
     F(ex - 1, ey, 3, 2, '#3a3442'); F(ex - 3, ey + 2, 7, 5, '#15121a'); F(ex - 2, ey + 7, 5, 1, '#15121a'); F(ex - 3, ey + 2, 7, 1, '#6a5230'); F(ex - 2, ey + 4, 1, 1, '#ff8a3a'); F(ex, ey + 4, 1, 1, '#ffd27a'); F(ex + 2, ey + 4, 1, 1, '#ff8a3a'); F(ex, ey + 8, 1, 2, '#3a3442');
     for (let k = 0; k < 6; k++) { const u = (t * 0.22 + k / 6 + s * 0.4) % 1, x = ex + sin(t * 0.9 + k * 1.9 + u * 5) * (1 + u * 4), y = ey - u * 26, z = 1; if ((k + floor(t * 6)) % 3 || u < 0.5) { g.globalAlpha = (1 - u) * 0.5; F(x, y, z, z, '#6a6078'); } } g.globalAlpha = 1; }
   /* light through the rose, with dust turning in it; the sweeping beam of a new choice */
-  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { g.globalAlpha = clamp((0.02 + 0.05 * la(i) + 0.08 * bolt) * intro, 0, 1); lay(L.shaft[i], 0.8); }
+  g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { g.globalAlpha = step(clamp((0.03 + 0.15 * la(i) + 0.08 * bolt) * intro, 0, 1), 32); lay(L.shaft[i], 0.8); }
   for (let i = 0; i < 2; i++) for (let k = 0; k < 7; k++) { const u = (hash(k, i + 20) + t * 0.02 * (0.5 + hash(k, i + 30))) % 1, y = RY + 6 + u * (184 - RY), c0 = 240 + (HX[i] - 240) * u, x = c0 + (hash(k, i + 40) - 0.5) * (14 + 40 * u) + sin(t * 0.5 + k) * 3, a = (0.25 + 0.6 * lit[i]) * (0.5 + 0.5 * sin(t * 1.3 + k * 1.7)) * intro; if (a > 0.08) { g.globalAlpha = min(1, a); F(x + off(0.8), y + sky, 1, 1, i ? '#fff0c0' : '#ff9a7a'); } }
   for (let i = 0; i < 2; i++) { const s = t - SEL.selT[i]; if (s < 0 || s > 0.75 || tin < 0.2) continue; const u = ease(clamp(s / 0.3, 0, 1)), bx = SEL.beam0[i] + off(1) + (pos[i][0] - SEL.beam0[i] - off(1)) * u, a = s < 0.45 ? 1 : step(1 - (s - 0.45) / 0.3, 4), wx = 240 + off(0.35);
     for (let y = RY; y < pos[i][1] + 5; y++) { const q = (y - RY) / (pos[i][1] + 5 - RY), cx = wx + (bx - wx) * q, w = 3 + q * 22; g.globalAlpha = a * 0.34; g.fillStyle = `rgb(${CLS[i].col})`; g.fillRect(round(cx - w), y + sky, round(w * 2), 1); if (y % 3) { g.globalAlpha = a * 0.5; g.fillStyle = '#fff4d8'; g.fillRect(round(cx - w * 0.3), y + sky, max(1, round(w * 0.6)), 1); } } }
@@ -455,8 +455,8 @@ function drawSel() {
   /* the heroes: the one in shadow first, the chosen one over it */
   const ord = lit[0] <= lit[1] ? [0, 1] : [1, 0];
   for (const i of ord) { const l = lit[i], hx = pos[i][0], fy = pos[i][1];
-    g.globalCompositeOperation = 'lighter'; for (const [rx, ry, al] of [[25, 4, 0.1 + 0.16 * l], [17, 3, 0.1 + 0.2 * l], [9, 2, 0.14 * l]]) { g.globalAlpha = clamp(al * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1); g.fillStyle = i ? '#ffe9a8' : '#ff6a4a'; for (let dy = -ry; dy <= ry; dy++) { const w = round(rx * sqrt(1 - dy * dy / ((ry + 0.5) * (ry + 0.5)))); g.fillRect(hx - w, fy + dy, w * 2 + 1, 1); } } g.globalCompositeOperation = 'source-over';      // the hard pool of light on the dais
-    g.globalAlpha = 0.6; g.drawImage(L.shadow, hx - 18, fy - 2); g.globalAlpha = 0.4; for (let r = 0; r < 24; r++) F(hx - 7 - round(r * 0.3), fy + 3 + r, 14 + round(r * 0.6), 1, '#020104'); g.globalAlpha = 1;
+    g.globalCompositeOperation = 'lighter'; for (const [rx, ry, al] of [[25 * Z, 4 * Z, 0.1 + 0.16 * l], [17 * Z, 3 * Z, 0.1 + 0.2 * l], [9 * Z, 2 * Z, 0.14 * l]]) { g.globalAlpha = clamp(al * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1); g.fillStyle = i ? '#ffe9a8' : '#ff6a4a'; for (let dy = -ry; dy <= ry; dy++) { const w = round(rx * sqrt(1 - dy * dy / ((ry + 0.5) * (ry + 0.5)))); g.fillRect(hx - w, fy + dy, w * 2 + 1, 1); } } g.globalCompositeOperation = 'source-over';      // the hard pool of light on the dais
+    g.globalAlpha = 0.6; g.drawImage(L.shadow, 0, 0, 36, 5, hx - 18 * Z, fy - 2 * Z, 36 * Z, 5 * Z); g.globalAlpha = 0.4; for (let r = 0; r < 24; r++) F(hx - 7 * Z - round(r * 0.3), fy + 3 * Z + r, 14 * Z + round(r * 0.6), 1, '#020104'); g.globalAlpha = 1;
     try { selHero(i, dt, hx, fy, clamp(l, 0, 1), out >= 0 && !on(i) ? 0.5 * cf : 0); } catch (e) { SEL.err = e; } g = main; }
   selFx(dt, pos, out);
   /* embers and dripping blood on the warrior's side, descending motes on the paladin's */
@@ -489,7 +489,7 @@ function drawSel() {
     else if (a && b) selLine('S1 OCH S2', X + 43, ty, SEL.ready[0] && SEL.ready[1] ? gd : bn); else if (a || b) { const n = a ? 0 : 1; selLine('S' + (n + 1) + (SEL.ready[n] ? ' REDO' : ' VÄLJ'), X + 43, ty, SEL.ready[n] ? gd : bn); } }
   g.globalAlpha = pa; { const it = selHintItems(), key = it.join('|'); if (key !== L.hintK) { L.hintK = key; try { L.hint = L.mkHint(it); } catch (e) { L.hint = null; } } if (L.hint) g.drawImage(L.hint, -OX, 255 + BY); } g.globalAlpha = 1;
   /* who holds which hero */
-  if (out < 0) for (let i = 0; i < 2; i++) { const who = twoP ? [0, 1].filter(p => SEL.pick[p] === i) : SEL.pick[0] === i ? [-1] : [], y0 = pos[i][1] - 108 + round(sin(t * 3.2 + i) * 1.5);
+  if (out < 0) for (let i = 0; i < 2; i++) { const who = twoP ? [0, 1].filter(p => SEL.pick[p] === i) : SEL.pick[0] === i ? [-1] : [], y0 = pos[i][1] - (Z > 1 ? 132 : 108) + round(sin(t * 3.2 + i) * 1.5);
     who.forEach((p, n) => { const x = pos[i][0] + (who.length > 1 ? (n ? 8 : -8) : 0) - 4, rd = p >= 0 && SEL.ready[p]; g.globalAlpha = clamp(tin / 0.5, 0, 1);
       if (p < 0) { F(x - 1, y0 + 4, 11, 1, '#020104'); for (let k = 0; k < 5; k++) { F(x + k - 1, y0 + 5 + k, 11 - k * 2, 1, '#020104'); if (k < 4) F(x + k, y0 + 5 + k, 9 - k * 2, 1, k ? '#ffd27a' : '#fff0c0'); } return; }
       F(x - 1, y0 - 1, 11, 9, '#020104'); F(x, y0 + 8, 9, 2, '#020104'); F(x + 2, y0 + 10, 5, 1, '#020104'); F(x, y0, 9, 8, rd ? '#ffd27a' : '#2a2030'); F(x + 1, y0 + 8, 7, 1, rd ? '#e0a830' : '#2a2030'); F(x + 3, y0 + 9, 3, 1, rd ? '#e0a830' : '#2a2030'); F(x, y0, 9, 1, rd ? '#fff4c8' : '#8a7a90');

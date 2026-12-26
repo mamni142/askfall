@@ -44,7 +44,7 @@ const MON = { fx: [], fxDef: {}, errs: {}, rend: false, atkN: 0,
     bodel: { hp: 24, spd: 19, w: 17, h: 52, range: 52, dmg: 20, dmg2: 14, reach: 56, reach2: 42, xp: 45, eye: [3, -44],
       atk: { klyv: { wind: 0.8, st: 0.22, rec: 1.0 }, snurr: { wind: 0.9, st: 2.0, rec: 1.5 } } } },
   pal: { ol: '#07050a', h0: '#261a20', h1: '#4c383a', h2: '#735652', h3: '#a08070', b0: '#474236', b1: '#746d5a', b2: '#a0987f', tt: '#d8d0b8', g0: '#3a0810', g1: '#74101a', g2: '#b3202a',
-    s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', p0: '#14141c', p1: '#2a2b38', p2: '#454759', p3: '#6f728a', p4: '#a9acc4', r1: '#5a3020', r2: '#8a4a2a', au: '#8a6a2c',
+    s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', p0: '#1c1d28', p1: '#383a4c', p2: '#5a5d76', p3: '#8a8ea8', p4: '#c4c8dc', r1: '#5a3020', r2: '#8a4a2a', au: '#8a6a2c',
     c0: '#15101a', c1: '#261c2a', c2: '#3a2a3c', l0: '#5a534e', l1: '#8a8074', l2: '#b4aa98', w0: '#1a1210', w1: '#2e2018', w2: '#4a3424', w3: '#6a4c30', x0: '#a89c80', x1: '#d8d0b8', k0: '#0a0a10',
     v0: '#1c221f', v1: '#34423a', v2: '#566a56', v3: '#869878', bi0: '#9ac83c', bi1: '#d8f070', rp0: '#6a5a3a', rp1: '#9a8a5a', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650',
     t0: '#16171d', t1: '#2c2f3a', t2: '#4a4f5e', t3: '#767c8c', t4: '#a8aebc', m0: '#150f17', m1: '#2a1d2a', m2: '#4a3446', q0: '#2e2226', q1: '#4e3a3a', q2: '#6e5450', q3: '#8e7064', a0: '#1e140f', a1: '#3a281c', a2: '#5a3e2c', d0: '#141218', d1: '#24202a' } };
@@ -845,7 +845,7 @@ function monFront(cx) {
     for (const f of MON.fx) { const F = MON.fxDef[f.k]; if (F && F.draw) F.draw(f); }
     if (typeof enmReach === 'function') for (const e of ens) if (!e.dead && e._wl > 0 && e._rl > 0 && (e._st || e.st) === 'wind') { g.save(); g.translate(round(e.x), GY); g.scale(e.face, 1); enmReach(e._rl, e._wl); if (e._rb) { g.scale(-1, 1); enmReach(e._rl, e._wl); } g.restore(); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.font = '8px monospace'; g.textAlign = 'center';
-    for (const e of ens) if (MON.def[e.type] && !e.dead && e.elite && (e._st || e.st) !== 'spawn' && AFX[e.elite]) { const y = round(e.y - e.h - 12), n = AFX[e.elite].n, c = AFX[e.elite].p, f = round(28 * clamp(e.hp / e.max, 0, 1)); g.fillStyle = '#000'; g.fillText(n, round(e.x) + 1, y + 1); g.fillStyle = c; g.fillText(n, round(e.x), y);
+    for (const e of ens) if (MON.def[e.type] && !e.dead && e.elite && (e._st || e.st) !== 'spawn' && AFX[e.elite]) { const y = round(e.y - e.h - 12), n = AFX[e.elite].n, c = AFX[e.elite].p, f = round(28 * clamp(e.hp / e.max, 0, 1)); if (typeof hfText === 'function' && typeof HF3 !== 'undefined') { hfText(HF3, n, round(e.x) + 1, y - 5, '#050308', 1); hfText(HF3, n, round(e.x), y - 6, c, 1); } else { g.fillStyle = '#000'; g.fillText(n, round(e.x) + 1, y + 1); g.fillStyle = c; g.fillText(n, round(e.x), y); }
       R(e.x - 15, y + 1, 30, 5, '#050308'); R(e.x - 14, y + 2, 28, 3, '#1a0a10'); R(e.x - 14, y + 2, f, 3, c); R(e.x - 14, y + 2, f, 1, '#ffffff'); R(e.x - 16, y, 1, 7, '#c8963c'); R(e.x + 15, y, 1, 7, '#c8963c'); }
   } finally { g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 }
@@ -958,7 +958,8 @@ function monEncTick(dt) { const E = MON.enc; if (!E.on) return;
 /* a zone is won: a breath, a little life back, one line. E.cl is left for whoever wants to hang a story beat on it */
 function encClear(a, zi) { const P = encPlan(a, zi), E = MON.enc; E.cl = [a, zi, round(time * 10) / 10]; if (!P) return;
   for (const h of heroes) if (h.st !== 'dead') { h.hp = min(h.mhp || 100, h.hp + 12); star(h.x, h.y - 18, 26, 3); dmgNum(h.x, h.y - 46, '+12', '#9ad88a'); }
-  if (P.beat && !dlgQ.length) banner('', P.beat);
+  { let bt = P.beat; if (bt && /OTÄND/.test(bt) && typeof WF !== 'undefined' && WF && WF.beacon && WF.beacon.st > 0) bt = 'VÅRDKASEN BRINNER.';   // the line about the cold beacon is only true while it is cold
+    if (bt && !dlgQ.length) banner('', bt); }
   const z = ACTS[a] && ACTS[a].zones[zi]; encEmit('clear', { act: a, zone: zi, x: z ? z.x : (H0 ? H0.x : 0), y: GY, heroes: heroes.length }); }
 
 /* ---------- hooks ---------- */
@@ -986,7 +987,31 @@ if (typeof damage === 'function') { const d1 = damage; damage = function (e, d, 
    the first coffin broken in each planned zone holds one, and it rises with the same tell as everything else */
 if (typeof breakProp === 'function') { const b0 = breakProp; breakProp = function (p, dir) { const n0 = ens.length, r = b0.apply(this, arguments);
     try { if (ens.length > n0) ens.length = n0; const E = MON.enc; if (p && p.type === 'coffin' && lock && E.on && !E.cof) { E.cof = 1; const p0 = parts.length, e = spawn('husk', p.x); parts.length = min(parts.length, p0); e.t = -1.25; e.cd = e.cd0 = 0.8; } } catch (x) { monErr(x); } return r; }; }
-if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const was = e && !e.dead, r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy);
+/* DESIGNED DEATHS. A blade kill is a cut (js/game.js). A kill that is not a blade (the paladin's hammer; e.blunt when game.js
+   sets it) gets no cut halves: the body collapses in on itself (flesh), crumbles block by block (stone, bone and plate) or
+   tears upwards into nothing (the shade). The record in MON.fx is plain data; the picture of the body is kept beside it,
+   keyed by the record, and is simply made again from the record on a machine that does not have it. */
+const MON_DIE = typeof WeakMap === 'function' ? new WeakMap() : null;
+function monDie(e, dir) { const C = enmCut(e), f = { k: 'die', t: 0, life: C.kind === 'ecto' ? 1.0 : 2.4, x: round(e.x), y: round(e.y), vy: 0, face: e.face < 0 ? -1 : 1, type: e.type, ph: e.ph || 0, dir: dir || 1, kd: C.kind, h: e.h || 30, st: 'dead', atk: '' };
+  MON.fx.push(f); try { const b = enmCutBody(e); if (b && MON_DIE) MON_DIE.set(f, b); } catch (x) { monErr(x); } }
+MON.fxDef.die = {
+  upd(f, dt) { if (f.y < GY) { f.vy += 700 * dt; f.y = min(GY, f.y + f.vy * dt); if (f.y >= GY && !f.ld) { f.ld = 1; if (typeof dust === 'function') dust(f.x, 4); } } },
+  draw(f) { let b = MON_DIE && MON_DIE.get(f); if (!b) { b = enmCutBody({ type: f.type, x: f.x, y: f.y, face: f.face, ph: f.ph, st: 'hurt', t: 0.1, vx: 0, vy: 0, atk: '', hp: 0, max: 1, flash: 0, h: f.h, cd: 0, wd: 0, ang: 0, av: 0, ax: f.x, len: f.y }); if (!b) return; if (MON_DIE) MON_DIE.set(f, b); }
+    const X = round(f.x) - b.ox, Y = round(f.y), u = f.t, H = f.h + 10, top = b.oy - H, Wd = b.cv.width, hs = i => ((i * 7919 + round(f.ph * 97)) % 13) / 13;
+    g.save(); g.beginPath(); g.rect(X, Y - 160, Wd, 161); g.clip(); const sink = f.kd === 'ecto' ? 0 : round(max(0, u - (f.life + u - 0.5)) * 0) + round(max(0, 0.5 - f.life) * 30);
+    if (f.kd === 'flesh') { const N = 5, bh = Math.ceil(H / N);                                   // knees first: each slice of the body settles on the one below
+      for (let i = 0; i < N; i++) { const k = ease(clamp((u - 0.06 * (N - 1 - i)) / 0.4, 0, 1)), dy = round(k * (N - 1 - i) * bh * 0.6), dx = round(sin(i * 2.1 + f.ph) * 3 * k) + round(f.dir * k * (N - 1 - i) * 1.5);
+        g.drawImage(b.cv, 0, top + i * bh, Wd, bh, X + dx, Y - H + i * bh + dy + sink, Wd, bh); } g.drawImage(b.cv, 0, b.oy, Wd, 6, X, Y + sink, Wd, 6); }
+    else if (f.kd === 'ecto') { for (let r = 0; r < H; r += 2) { if (BAYER[(r >> 1) & 15] / 16 < u * 1.1) continue; g.drawImage(b.cv, 0, top + r, Wd, 2, X + round(sin(r * 1.7 + u * 9) * u * 7), Y - H + r - round(u * 12 * (1 + (r >> 1) % 3)), Wd, 2); } }
+    else { const S = 6, cols = Math.ceil(64 / S), rows = Math.ceil(H / S);                        // stone and bone: block by block from the top, each to its own place in the heap
+      for (let r = rows - 1; r >= 0; r--) for (let c = 0; c < cols; c++) { const i = r * cols + c, tt = u - r * 0.035 - hs(i) * 0.12, sx = b.ox - 32 + c * S, sy = top + r * S, rest = (rows - 1 - r) * S - round(hs(i + 3) * 5) - (rows - 1 - r > 2 ? round((rows - 1 - r) * 1.2) : 0);
+        const fall = tt > 0 ? min(max(0, (rows - 1 - r) * S - min(8, (rows - 1 - r) * 2) - round(hs(i + 3) * 3)), round(350 * tt * tt)) : 0, dx = tt > 0 ? round(f.dir * hs(i + 1) * 14 * min(tt, 0.4) + (hs(i + 2) - 0.5) * 16 * min(tt, 0.4)) : 0;
+        g.drawImage(b.cv, sx, sy, S, S, X + sx + dx, Y - H + r * S + fall + sink + (b.oy - top - H), S, S); } }
+    g.restore(); } };
+if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const was = e && !e.dead, n0 = typeof gibs !== 'undefined' ? gibs.length : 0, soft = was && MON.role[e.type] && e.type !== 'boss' && typeof enmCutBody === 'function' && (e.blunt !== undefined ? !!e.blunt : !!(H0 && H0.id === 1));
+    if (was && e.type === 'hund' && e.cutA == null) e.cutA = PI / 2 + (dir > 0 ? -0.3 : 0.3);   // the hound is cut across its length, front from hind, not into a top and a bottom
+    const r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy);
+      if (soft && e.dead) { for (let i = gibs.length - 1; i >= n0; i--) if (gibs[i] && gibs[i].cv) gibs.splice(i, 1); monDie(e, dir); }
       if (was && e.dead && MON.role[e.type]) { const info = { act, zone: zoneI, x: round(e.x), y: round(e.y), affix: e.elite || '' }; if (e.elite) { MON.enc.el = [e.type, info.x, info.y, round(time * 10) / 10, e.elite]; encEmit('elite', e, info); } else encEmit('kill', e, info); } } catch (x) { monErr(x); } return r; }; }
 if (typeof drawEnemy === 'function') { const d0 = drawEnemy; drawEnemy = function (e, raw) { if (e && MON.def[e.type]) { try { monDraw(e, raw); } catch (x) { monErr(x); } return; } return d0.apply(this, arguments); }; }
 /* render() looks every living enemy up in a fixed table of eye glows; while it runs, ours wear the one state it skips */

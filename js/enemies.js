@@ -367,10 +367,32 @@ function enmWraith(e, q) {
 
 // the butcher: a swollen, stitched mass with a sack-hooded stump of a head, a toothed maw splitting its belly, and a cleaver
 // chop: one-armed overhead arc. charge: paws the ground head down, then sprints with the cleaver streaming behind and skids. quake: both hands raise the cleaver straight up and plant it.
+/* the butcher's trunk is modelled once as a swollen form lit from the upper back, four tones of sick flesh with a dithered
+   turn between them, then dressed by hand: the autopsy seam and its staples, the fold under the chest, bruises, the apron */
+const BRU_P = { a: '#3a2428', b: '#6a4448', c: '#9a6c68', d: '#c89c8c', p: '#1c1410', q: '#3a2a22', r: '#5a4434', k: '#160c10', z: '#b4aa90', m: '#5a2a4a', s: '#3a2c1c', t: '#6a5436', u: '#9a8052', v: '#c8ac78' };
+const BRU = { hd: { p: BRU_P, g: ['stuv'], a: [0, 2], r: [
+  '...vu....',
+  '..vuut...',
+  '.vuuuts..',
+  'vuuukkts.',
+  'vuutkkts.',
+  'uuttttss.',
+  'utzkzkzs.',
+  '.ttssss..'] } };
+function enmBruBody() { if (BRU.t) return BRU; const G = [];
+  for (let y = 0; y < 33; y++) { const k = y / 32, w = 18 + round(12 * sin(k ** 1.3 * PI)), x0 = 16 - (w >> 1) + round(2 * sin(k * PI)), r = [];
+    for (let x = 0; x < 34; x++) { if (x < x0 || x >= x0 + w) { r.push('.'); continue; } const nx = (x - x0 - w / 2 + 0.5) / (w / 2), ny = (k - 0.5) * 1.7, nz = sqrt(max(0, 1 - nx * nx - ny * ny * 0.5)), l = -0.55 * nx - 0.55 * ny + 0.6 * nz + ((x + y) & 1 ? 0.04 : -0.04);
+      r.push(k > 0.8 ? (l > 0.45 ? 'r' : l > 0.05 ? 'q' : 'p') : l > 0.82 ? 'd' : l > 0.45 ? 'c' : l > 0.05 ? 'b' : 'a'); } G.push(r); }
+  const put = (x, y, c) => { if (G[y] && G[y][x] && G[y][x] !== '.') G[y][x] = c; };
+  for (let y = 2; y < 26; y++) { const x = 11 + round(y * 0.3); put(x, y, 'k'); if (y % 4 === 0) { put(x - 1, y, 'z'); put(x + 1, y, 'z'); } }          // the seam
+  for (let x = 16; x < 31; x++) put(x, 11 + round(sin((x - 16) / 14 * PI) * 2), 'a');                                                               // fold under the chest
+  for (const [x, y] of [[7, 8], [22, 6], [25, 17], [8, 19], [19, 22]]) { put(x, y, 'm'); put(x + 1, y, 'm'); put(x, y + 1, 'm'); put(x + 2, y + 1, 'm'); }
+  for (let x = 0; x < 34; x++) { put(x, 26, 'k'); if (x % 5 === 2) put(x, 27, 'z'); }
+  const R0 = G.map(r => r.join('')), g = ['abcd', 'pqr']; BRU.t = { p: BRU_P, g, a: [16, 0], r: R0.slice(0, 14) }; BRU.b = { p: BRU_P, g, a: [16, -14], r: R0.slice(14) }; return BRU; }
 function enmBrute(e, q) {
-  const { ol, b1, b2, f0, g0, g1, g2, s0, s1, s2, s3 } = ENM, { st, a, wl, wu, su, hu, ru, mov, vl } = q;
-  const wind = st === 'wind', strike = st === 'strike', ch = a === 'charge', qk = a === 'quake', run = ch && strike, s = run ? sin(time * 24) : q.s, c = run ? cos(time * 24) : q.c, step = run ? 8 : 5;
-  let lean = 2 - hu * 6, sqz = 0, aa = 0.95 + s * 0.2 + q.br * 0.04, mo = 1.6 + q.br * 0.6 + hu * 3, hd = 0, hook = 0, two = 0, paw = 0, plant = 0;
+  const { ol, b1, b2, f0, g0, g1, g2, s0, s1, s2, s3 } = ENM, { st, a, wl, wu, su, ru, mov, vl } = q, hu = q.hk || 0, stp = st === 'hurt';
+  const wind = st === 'wind', strike = st === 'strike', ch = a === 'charge', qk = a === 'quake', run = ch && strike, s = run ? sin(time * 24) : stp ? sin(e.x * 0.24) : q.s, c = run ? cos(time * 24) : stp ? cos(e.x * 0.24) : q.c, step = run ? 8 : 5;
+  let lean = 2, sqz = 0, aa = 0.95 + s * 0.2 + q.br * 0.04, mo = 1.6 + q.br * 0.6 + hu * 3, hd = 0, hook = 0, two = 0, paw = 0, plant = 0;
   if (st === 'spawn') { aa = -1.4 + 2.35 * ease(1 - q.sp); mo = 1.6 + q.sp * 4; }
   else if (wind && ch) { const k = ease(min(1, wl * 2)); lean = 2 + 8 * k; sqz = 3 * k; aa = 0.95 + 1.5 * k; mo = 2 + wu * 4 + sin(time * 40) * 0.5; hd = 3 * k; paw = k; }
   else if (wind && qk) { const k = ease(min(1, wl * 1.8)); lean = 2 - 4 * k; sqz = -3 * k; aa = 0.95 - 2.5 * k + sin(time * 40) * 0.04 * wu; mo = 2 + wu * 5; two = k; hd = -2 * k; }
@@ -381,9 +403,9 @@ function enmBrute(e, q) {
   else if (q.rec && ch) { const k1 = ease(min(1, ru / 0.3)), k2 = ease(clamp((ru - 0.3) / 0.7, 0, 1)); lean = 12 - 17 * k1 + 7 * k2; sqz = 4 * (1 - k2); aa = 3.2 - 2.9 * k1 + 0.65 * k2; mo = 5 - 3 * k2; paw = -1 + k2; }
   else if (q.rec && qk) { const k = ease(clamp((ru - 0.55) / 0.45, 0, 1)), tug = ru < 0.55 ? sin(time * 34) : 0; lean = 4 - 2 * k + tug; sqz = 6 - 6 * k; aa = 1.25 - 0.3 * k + tug * 0.03; mo = 4 - 2 * k; two = 1 - k; plant = 1 - k; hd = 3 * (1 - k); }
   else if (q.rec) { const k = ease(ru); lean = 3 + 3 * sin(min(1, ru * 3) * PI) * (1 - ru) - k; sqz = 3 * (1 - k); aa = 1.2 - 0.25 * k; mo = 4 - 2 * k; }
-  else if (hu > 0) { aa = 1.4 + hu * 0.4; hook = hu; }
+  else if (hu > 0) { lean = 2 + (q.hd || -1) * 7 * hu; sqz = 3 * hu; aa = 1.5 + hu * 0.3; hook = hu; hd = 3 * hu; }   // staggers a step: the shoulder drops, the cleaver sags
   const by = round(abs(s) * 2), L = round(lean), Y = by + round(sqz) + (mov || run ? 0 : round(q.br * 0.6)), jig = mov || run ? round(sin(q.ph * 2 - 0.9) * (run ? 2 : 1)) : round(q.br * 0.7 + hu * 2);
-  const F0 = '#33252a', F1 = '#4f3a3c', F2 = '#6e5356';
+  const F0 = BRU_P.a, F1 = BRU_P.b, F2 = BRU_P.c;
   const leg = (bx, sg, dark) => { const sc = wind && ch && sg < 0 ? sin(time * 13) * 5 * paw : 0, [kx, ky, fx, fy] = enmIK(bx, -18 + Y, bx + sg * s * step + sc - (paw < 0 ? paw * 5 : 0), -max(0, sg * c) * (run ? 6 : 3) - (sc > 2 ? 2 : 0), 10, 9.5, -1);
     enmSeg(bx, -18 + Y, kx, ky, 6, dark ? f0 : F0, dark ? 0 : F1); enmSeg(kx, ky, fx, fy - 3, 5, dark ? f0 : F0, dark ? 0 : F1); R(fx - 4, fy - 4, 10, 5, ol); R(fx - 3, fy - 3, 8, 3, dark ? '#1c1410' : '#2a1c18'); R(fx - 3, fy - 2, 8, 1, '#120c0a');
     if (sc < -2 && !WH) { R(fx - 8, -2, 3, 2, '#3a3038'); R(fx - 12, -4, 2, 2, '#2a2228'); } };
@@ -399,11 +421,7 @@ function enmBrute(e, q) {
   { const f = j => -(sin(time * 3 + e.ph) * j * 0.3 + s * j * 0.3 + vl * j * 0.5 + hu * j * 0.4), cx = -12 + L + round(f(7)); enmDangle(-12 + L, -45 + Y, 22, j => f(j / 3), s1, 1); for (let j = 0; j < 7; j += 2) R(-12 + L + round(f(j)), -45 + Y + j * 3, 1, 2, s3);
     enmLn(cx, -23 + Y, cx - 3, -20 + Y, s3, 1); R(cx - 3, -22 + Y, 1, 2, s3); R(cx - 2, -19 + Y, 2, 3, g1); R(cx - 2, -16 + Y, 1, 2, g0); }
   // body: bruised, bloated, stitched; a leather apron torn away around the maw. Drawn in two-pixel bands.
-  for (let i = 0; i < 33; i += 2) { const k = i / 32, y = -49 + Y + i, hh = i < 32 ? 2 : 1, ap = k > 0.82, w = 18 + round(12 * sin(k ** 1.3 * PI)) + (k > 0.3 && k < 0.9 ? jig : 0), x = round(-w / 2 + 2 * sin(k * PI) + lean * (1 - k)), w3 = round(w * 0.3);
-    R(x - 1, y, w + 2, hh, ol); R(x, y, w, hh, ap ? '#2a1c18' : F1); R(x, y, w3, hh, ap ? '#1c1410' : F0); R(x + w - 3, y, 3, hh, ap ? '#3a2a22' : F2); R(x, y, 1, hh, q.lx < 0 ? T.rim : ap ? '#120c0a' : F0);
-    if (!ap) { if (k > 0.55) R(x + w3, y + 1, w - w3 - 3, 1, '#473437'); if (i === 10) R(x + round(w * 0.45), y, round(w * 0.45), 1, F0); if (i % 6 === 0) R(x + 4 + i * 3 % 7, y, 5, 1, '#3e2a34'); if (i % 4 === 0) R(x + w - 5 - i % 3, y, 1, 2, '#5a2a3a');
-      const stx = x + 5 + round(i * 0.35); R(stx, y, 1, 2, '#160c10'); if (i % 4 === 0) { R(stx - 1, y, 1, 1, b1); R(stx + 1, y, 1, 1, b1); } if (i % 10 === 4) R(x + w - 6, y, 2, 1, g1); }
-    else R(x + 6 + i % 5, y + 1, 4, 1, g0); }
+  { const B = enmBruBody(); enmMap(B.b, round(lean * 0.25) + 2, -49 + Y, q.lx); enmMap(B.t, round(lean * 0.75) + 2, -49 + Y, q.lx); }
   for (let i = 0; i < 6; i++) R(-9 + i * 4 + round(lean * 0.1 - vl * (i & 1)), -16 + Y, 2, 2 + i * 5 % 4, i & 1 ? '#1c1410' : '#2a1c18');
   // belly maw
   { const o = mo, mx = 4 + round(lean * 0.5), my = -31 + Y, hotm = o > 2.5, fl = sin(time * 20) > 0;
@@ -415,11 +433,9 @@ function enmBrute(e, q) {
     for (let i = 0; i < 2; i++) { const d = (time * 18 + e.ph * 5 + i * 7) % 14; if (my + 11 + d < 0) R(mx - 1 + i * 3 - round(vl * d * 0.2), my + 9 + d, 1, 2, i ? g1 : g2); } }
   // head: a small stump sunk between the shoulders, sewn into a burlap sack with one torn eyehole
   { const hx2 = 3 + L - round(hu * 4) + round(q.tw) + round(hd * 0.7), hy2 = -56 + Y + round(hd) + (hu > 0.5 ? -1 : 0);
-    const HW = [3, 5, 7, 7, 7, 6, 6, 4], HO = [3, 2, 1, 0, 0, 0, 1, 2];
-    for (let i = 0; i < 8; i++) { const x = hx2 + HO[i] + (i < 3 ? -1 : 0), y = hy2 - 1 + i, w = HW[i]; R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 3 === 2 ? '#30281f' : '#3d3328'); R(x, y, 2, 1, '#251e18'); R(x + w - 1, y, 1, 1, '#574a38'); }
-    R(hx2 - 1 - round(vl * 0.5), hy2 - 3, 2, 2, ol); R(hx2 - round(vl * 0.5), hy2 - 3, 1, 2, '#3d3328'); R(hx2 + 4, hy2 + 1, 2, 2, '#040304'); if (wind || run || sin(time * 2.7 + e.ph) > -0.5) R(hx2 + 5, hy2 + 2, 1, 1, wind || run ? '#ffd27a' : '#c89038'); R(hx2 + 4, hy2 + 3, 1, 2, g0);
-    R(hx2 + 3, hy2 + 5, 4, 1, '#120808'); for (let i = 0; i < 3; i++) R(hx2 + 3 + i * 2 - (i & 1), hy2 + 4, 1, 3, '#6a6050'); R(hx2 + 4, hy2 + 6, 1, 3, g1); R(hx2 + 6, hy2 + 6, 1, 2, g0); R(hx2 - 2, hy2 + 7, 11, 1, ol); R(hx2 - 1, hy2 + 7, 9, 1, '#5a4630'); R(hx2 + 1 - round(vl * 0.6), hy2 + 8, 1, 4, '#4a3a26');
-    if ((wind || run) && !q.raw) q.GL.push([hx2 + 5, hy2 + 2, 6 + wu * 5, 'rgba(255,210,120,0.9)', 0.3 + 0.4 * wu]); }
+    R(hx2 - 2, hy2 + 5, 11, 2, '#2a1c0e'); R(hx2 - 1, hy2 + 5, 9, 1, '#8a6a40'); enmMap(BRU.hd, hx2 - 1, hy2, q.lx);
+    if (wind || run || sin(time * 2.7 + e.ph) > -0.5) R(hx2 + 4, hy2 + 1, 1, 1, wind || run ? '#ffe6ae' : '#ff9a3a'); R(hx2 + 3, hy2 + 5, 1, 2 + (sin(time * 3 + e.ph) > 0 ? 1 : 0), g1);
+    if ((wind || run) && !q.raw) q.GL.push([hx2 + 4, hy2 + 1, 6 + wu * 5, 'rgba(255,210,120,0.9)', 0.3 + 0.4 * wu]); }
   // rusted nails driven into the shoulder hump
   for (let i = 0; i < 4; i++) { R(-10 + i * 3 + L, -50 + Y - (i & 1) * 2, 1, 4, s2); R(-11 + i * 3 + L, -51 + Y - (i & 1) * 2, 3, 1, s3); }
   // cleaver arm and blade

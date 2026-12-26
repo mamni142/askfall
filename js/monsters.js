@@ -96,7 +96,7 @@ function monR(e, a, b) { e.rs = (Math.imul(e.rs | 0, 1664525) + 1013904223) | 0;
 /* ---------- shared sprite frame: shadow, spawn, elite fire, hit flash, crown, tell glint, eye glows ---------- */
 /* a thin cold rim on the lit side (up and forward) so the dark hides read against dark places */
 MON.rim = { hund: 'rgba(150,160,196,0.8)', riddare: 'rgba(150,158,190,0.7)', hangd: 'rgba(176,196,150,0.85)', pest: 'rgba(170,200,110,0.8)', garg: 'rgba(170,178,204,0.8)', bodel: 'rgba(196,150,130,0.75)' };
-function monRim(e, q, M) { return typeof enmLit === 'function' && enmLit(e, () => M.draw(e, q)); }
+function monRim(e, q, M) { return typeof enmLit === 'function' && enmLit(e, () => M.draw(e, q), null, typeof monPoise === 'function' && monPoise(e)); }
 function monDraw(e, raw) {
   const M = MON.def[e.type], st = MON.rend && e._st ? e._st : e.st, t = e.t, a = e.atk || '', A = M.atk[a], fast = monFast(e);
   const wd = (A ? A.wind : 0.5) / monWF(e), sd = A ? min(A.st, 0.6) : 0.2, rd = (A ? A.rec : 0.5) / fast;
@@ -226,64 +226,115 @@ function monHundAI(e, dt, h, X) {
 
 /* ================= GRAVRIDDARE: a dead knight behind a coffin lid, grave candles guttering on his helm =================
    the lid stops light blows from the front; a heavy blow breaks his guard, his back is open, and his own overhead leaves the sword stuck */
+/* GRAVRIDDARE, painted (install 13). Parts are maps lit from the upper back; enmMap turns the light when he faces left.
+   Steel abcde, coffin wood wxyz, grave linen lmn; brass u v and the leather belt r s are fixed. Family glint: the watch. */
+const RID_P = { a: '#14121c', b: '#383646', c: '#5e5c78', d: '#a8a6c2', e: '#e4e2f2', k: '#07050a', w: '#22140e', x: '#472c1a', y: '#70492a', z: '#a47a44', u: '#7a5a20', v: '#c8963c', l: '#5a5048', m: '#8a8474', n: '#d8d0b8', r: '#2a1a12', s: '#5a3a24' }, RID_G = ['abcde', 'wxyz', 'lmn'], RID_EYE = '#a8c0d2';
+/* cuirass: gorget, a breast that swells to the front, a waist, the belt, two lames of fauld */
+const RID_BODY = { p: RID_P, g: RID_G, a: [5, 14], r: [
+  '...cddcb....',
+  '..deddccb...',
+  '.deeedddcb..',
+  '.deedddddcba',
+  '.deeddddccba',
+  '.ddedddcccba',
+  '.dddddccccba',
+  '..ddddcccbba',
+  '..cdddccbbba',
+  '..cddccbbba.',
+  '...cccbbaa..',
+  '..rssssrrr..',
+  '..cdccbbbba.',
+  '.cddccbbbbaa',
+  '.cdcccbbbaaa'] };
+/* great helm: a flat-topped barrel, the sight cut right through to the front edge, one breathing slit under it */
+const RID_HELM = { p: RID_P, g: RID_G, a: [4, 11], r: [
+  '..ddddcc.',
+  '.eeeeddcb',
+  '.eddddccb',
+  '.edddcccb',
+  '.edckkkkk',
+  '.eddccbcb',
+  '.edccbkbb',
+  '.edccbkba',
+  '.eddcbbba',
+  '.edccbbba',
+  '..dccbba.',
+  '..abbbaa.'] };
+const RID_PAUL = { p: RID_P, g: RID_G, a: [3, 0], r: [
+  '..eedc..',
+  '.eeddccb',
+  'eedddccb',
+  'eddddcbb',
+  'dddccbba',
+  '.ccbbaa.'] };
+/* the coffin lid he carries for a shield: shouldered planks, narrow at the head, tapering to the foot */
+const RID_LID = { p: RID_P, g: RID_G, a: [6, 0], r: [6, 6, 8, 8, 10, 10, 12, 12, 12, 12, 10, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8, 6, 6, 6, 6, 6].map(w => { const y = Math.round((w - 2) * 0.45); return '.'.repeat((12 - w) / 2) + 'z' + 'y'.repeat(y) + 'x'.repeat(w - 2 - y) + 'w' + '.'.repeat((12 - w) / 2); }) };
+const RID_LW = RID_LID.r.map(s => { let a = 0, b = s.length - 1; while (s[a] === '.') a++; while (s[b] === '.') b--; return [a - 6, b - a + 1]; });
 function monRidd(e, q) {
-  const P = MON.pal, { ol, p0, p1, p2, p3, p4, r1, r2, au, c0, c1, c2, l0, l1, l2, w1, w2, w3, s2, s3, b1, b2, x0, x1, k0 } = P, { st, a, wl, wu, su, hu, ru, raw, mov, s, c } = q;
+  const P = RID_P, { st, a, wl, wu, su, ru, raw, mov, s, c, lx } = q, hk = q.hk || 0, fold = q.hd > 0, L = lx < 0;
   const hugg = a === 'hugg', wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', gb = e.gb > 0 && !wind && !strike && !rec ? min(1, e.gb * 3) : 0, tu = sin(clamp((e.turn || 0) / 0.5, 0, 1) * PI);
-  let lean = 1 + q.br * 0.4, crouch = 0, spread = 0, shx = 9, shy = -37, shw = 1, ax = -5, ay = 8, sa = -1.95, swF = 0, headB = 0;
-  if (wind && hugg) { const k1 = ease(min(1, wl * 2)); lean = 1 - 4 * wu; ax = -5 + 2 * k1; ay = 8 - 17 * k1; sa = -1.95 - 0.75 * k1 + sin(time * 40) * 0.03 * wu; shx = 9 - 2 * wu; shy = -37 + 4 * wu; crouch = wu; }
-  else if (strike && hugg) { const z = 1 - (1 - su) ** 3; lean = -3 + 9 * z; ax = -3 + 13 * z; ay = -9 + 21 * z; sa = -2.7 + 3.5 * z; crouch = 3 * z; shx = 7 - 2 * z; shy = -33 + 3 * z; swF = 1; spread = 3 * z; }
-  else if (rec && hugg) { const k = ease(clamp((ru - 0.55) / 0.45, 0, 1)); lean = 6 - 5 * k; ax = 10 - 15 * k; ay = 12 - 4 * k; sa = 0.8 - 2.75 * k + (ru < 0.5 ? sin(time * 30) * 0.04 : 0); crouch = 3 * (1 - k); shx = 5 + 4 * k; shy = -30 - 7 * k; swF = k < 0.6 ? 1 : 0; spread = 3 * (1 - k); }
-  else if (wind) { const k1 = ease(min(1, wl * 2.2)); lean = 1 - 3 * k1; shx = 9 - 6 * k1; shy = -36; crouch = 2 * k1; }
-  else if (strike) { const z = 1 - (1 - su) ** 3; lean = -2 + 8 * z; shx = 3 + 15 * z; shy = -36; crouch = 2; spread = 4 * z; }
-  else if (rec) { const k = ease(ru); lean = 6 - 5 * k; shx = 18 - 9 * k; shy = -34 - 3 * k; spread = 4 * (1 - k); crouch = 2 * (1 - k); }
-  else if (hu > 0) { lean = 1 - 6 * hu; headB = 2 * hu; shx = 9 + 3 * hu; shy = -37 - 4 * hu; ax = -6; ay = 9; sa = -1.95 - hu * 1.1; }
-  else if (gb > 0) { lean = 4 * gb + sin(time * 3 + e.ph) * 1.2; shx = 11; shy = -37 + 11 * gb; crouch = 2 * gb; sa = -1.95 - 1.85 * gb; ax = -6; ay = 10; headB = -gb; }
+  let lean = 1, crouch = 0, spread = 0, shx = 9, shy = -37, shw = 1, ax = -5, ay = 8, sa = -1.95, swF = 0, headB = 0, headD = q.br > 0.55 ? -1 : 0, eye = RID_EYE;
+  if (wind && hugg) { const k1 = ease(min(1, wl * 2));                               // the sword goes up and back over the helm, the lid sinks, he leans away from the blow he is about to give
+    lean = 1 - 5 * wu; ax = -5 + k1; ay = 8 - 21 * k1; sa = -1.95 - 0.5 * k1 + (wl > 0.5 ? sin(time * 40) * 0.03 : 0); shx = 9 - wu; shy = -37 + 5 * wu; crouch = 1.5 * wu; headB = wu; headD = 0; eye = wu > 0.6 ? '#ffffff' : eye; }
+  else if (strike && hugg) { const z = 1 - (1 - su) ** 3; lean = -4 + 11 * z; ax = -4 + 15 * z; ay = -13 + 25 * z; sa = -2.45 + 3.3 * z; crouch = 3 * z; shx = 8 - 3 * z; shy = -32 + 2 * z; swF = 1; spread = 3 * z; headD = round(z); }
+  else if (rec && hugg) { const k = ease(clamp((ru - 0.55) / 0.45, 0, 1)), tug = ru < 0.5 ? (sin(time * 30) > 0 ? 1 : 0) : 0;   // the blade is in the floor: two tugs, then he hauls it home
+    lean = 7 - 6 * k - tug; ax = 11 - 16 * k; ay = 12 - 4 * k; sa = 0.85 - 2.8 * k; crouch = 3 * (1 - k); shx = 5 + 4 * k; shy = -30 - 7 * k; swF = k < 0.6 ? 1 : 0; spread = 3 * (1 - k); headD = k < 0.5 ? 1 : 0; }
+  else if (wind) { const k1 = ease(min(1, wl * 2.2)); lean = 1 - 3 * k1; shx = 9 - 7 * k1; shy = -36; crouch = 2 * k1; sa = -1.95 - 0.5 * k1; headD = 0; eye = wu > 0.6 ? '#ffffff' : eye; }   // the lid is drawn back to the chest
+  else if (strike) { const z = 1 - (1 - su) ** 3; lean = -2 + 9 * z; shx = 2 + 17 * z; shy = -36; crouch = 2; spread = 4 * z; sa = -2.45 + 0.3 * z; }
+  else if (rec) { const k = ease(ru); lean = 7 - 6 * k; shx = 19 - 10 * k; shy = -34 - 3 * k; spread = 4 * (1 - k); crouch = 2 * (1 - k); }
+  else if (hk > 0 && fold) { lean = 1 + 5 * hk; headB = -hk; headD = round(2 * hk); shx = 10 + 2 * hk; shy = -37 + 7 * hk; crouch = 3 * hk; sa = -1.95 + 1.1 * hk; ay = 8 + 2 * hk; spread = 2 * hk; }   // struck from behind: folds over the lid
+  else if (hk > 0) { lean = 1 - 6 * hk; headB = 2 * hk; headD = 0; shx = 9 + 4 * hk; shy = -37 - 5 * hk; ax = -6; ay = 9; sa = -1.95 - 1.1 * hk; spread = 2 * hk; }                                 // thrown back, lid flung up
+  else if (gb > 0) { lean = 4 * gb + sin(time * 3 + e.ph) * 1.2; shx = 11; shy = -37 + 11 * gb; crouch = 2 * gb; sa = -1.95 - 1.85 * gb; ax = -6; ay = 10; headB = -gb; headD = round(gb); }
   else if (tu > 0) { shw = 1 - 0.6 * tu; shx = 9 - 6 * tu; lean = 1 - tu; }
   if (e.blk > 0) { shx -= 2; lean -= 1; }
-  const by = mov ? round(max(0, s) * 1.5) : 0, hipX = -1, hipY = -18 + by + round(crouch), SX = hipX + round(lean), SY = hipY - 14, st8 = clamp(abs(e.vx) / 60, 0, 1);
-  const leg = (bx, sg, fr) => { const fxT = bx + sg * (s * 4 + spread) + (fr ? 2 : -2), fyT = -max(0, sg * c) * (mov ? 2 : 0), [kx, ky, fx, fy] = monIK(bx, hipY, fxT, fyT, 9, 9.5, -1);
-    monSeg(bx, hipY, kx, ky, 3, fr ? p1 : p0, fr ? p2 : 0); monSeg(kx, ky, fx, fy - 2, 3, fr ? p2 : p1, fr ? p3 : 0); R(kx - 1, ky - 1, 3, 3, fr ? p3 : p2); R(kx, ky, 1, 1, fr ? p4 : p3);
-    R(fx - 2, fy - 2, 7, 3, ol); R(fx - 1, fy - 1, 5, 1, fr ? p2 : p1); R(fx + 3, fy - 1, 1, 1, p3); };
-  const sword = () => { const hx = SX - 2 + ax, hy = SY + 1 + ay, [ex, ey] = monIK(SX - 2, SY + 2, hx, hy, 7, 7, 1), cs = cos(sa), sn = sin(sa);
-    if (strike && hugg && !WH && !raw) for (let i = 0; i < 9; i++) { const an = sa - 0.12 - i * 0.14, w = 3 - (i / 3 | 0); R(hx + cos(an) * 24, hy + sin(an) * 24, w, w, i < 3 ? 'rgba(235,240,255,0.7)' : 'rgba(170,190,240,0.35)'); }
-    monSeg(SX - 2, SY + 2, ex, ey, 3, swF ? p1 : p0, swF ? p2 : 0); monSeg(ex, ey, hx, hy, 3, swF ? p2 : p1, swF ? p3 : 0);
-    monSeg(hx - cs * 4, hy - sn * 4, hx, hy, 1, '#3a2416'); R(hx - cs * 5 - 1, hy - sn * 5 - 1, 3, 3, ol); R(hx - cs * 5, hy - sn * 5, 1, 1, au);
-    monSeg(hx + cs * 2, hy + sn * 2, hx + cs * 25, hy + sn * 25, 2, s3, '#c8cce0'); monLn(hx + cs * 9, hy + sn * 9, hx + cs * 14, hy + sn * 14, r1, 1); R(hx + cs * 26, hy + sn * 26, 1, 1, '#ffffff');
-    monLn(hx + cs - sn * 3 - 1, hy + sn + cs * 3 - 1, hx + cs + sn * 3 - 1, hy + sn - cs * 3 - 1, ol, 3); monLn(hx + cs - sn * 3, hy + sn + cs * 3, hx + cs + sn * 3, hy + sn - cs * 3, au, 1);
-    R(hx - 1, hy - 1, 3, 3, ol); R(hx, hy, 2, 2, p3); if (hugg && wind) q.TG = [hx + cs * 24, hy + sn * 24, '#ffffff']; };
+  const by = mov ? round(max(0, s) * 1.5) : 0, hipX = -1, hipY = -18 + by + round(crouch), LN = round(lean), SX = hipX + LN, SY = hipY - 14, st8 = clamp(abs(e.vx) / 60, 0, 1);
+  const leg = (bx, sg, fr) => { const fxT = bx + sg * (s * 4 + spread) + (fr ? 2 : -2), fyT = -max(0, sg * c) * (mov ? 2 : 0), [kx, ky, fx, fy] = monIK(bx, hipY, fxT, fyT, 9, 9.5, -1), D = fr ? P.b : P.a, Mi = fr ? P.c : P.b, Li = fr ? P.d : P.c, X = round(fx), Y = round(fy);
+    enmLimb(bx, hipY, kx, ky, 4, D, Mi, Li, lx, fr && P.k); enmLimb(kx, ky, fx, fy - 3, 3, D, Mi, Li, lx, fr && P.k);
+    R(kx - 2, ky - 2, 4, 4, Mi); R(kx - 2, ky - 2, 4, 1, Li); R(kx + (L ? -2 : 1), ky - 1, 1, 2, Li); R(kx - 2, ky + 1, 4, 1, D); if (fr) R(kx + (L ? -2 : 1), ky - 2, 1, 1, P.e);          // knee cop
+    R(X - 2, Y - 3, 4, 1, Li); R(X - 2, Y - 2, 7, 2, Mi); R(X - 2, Y - 2, 5, 1, Li); R(X + 3, Y - 1, 2, 1, D); R(X - 2, Y - 1, 5, 1, D); if (fr) R(X + (L ? -2 : 4), Y - 2, 1, 1, P.e); };   // sabaton
+  const sword = () => { const hx = SX - 2 + ax, hy = SY + 1 + ay, [ex, ey] = monIK(SX - 2, SY + 2, hx, hy, 7, 7, 1), cs = cos(sa), sn = sin(sa), D = swF ? P.b : P.a, Mi = swF ? P.c : P.b, Li = swF ? P.d : P.c;
+    if (strike && hugg && !raw) for (let i = 17; i >= 0; i--) { const an = sa - 0.1 - i * 0.07, rr = 26 - (i >> 3); if (su > 0.08 && su < 0.75 && i < 18 - su * 16 && an > -2.6) R(hx + cos(an) * rr - 1, hy + sin(an) * rr - 1, i < 12 ? 3 : 2, i < 12 ? 3 : 2, i < 5 ? '#ffffff' : i < 11 ? P.e : P.d); }   // the cut: three hard tones, newest brightest
+    enmLimb(SX - 2, SY + 2, ex, ey, 3, D, Mi, Li, lx, swF && P.k); enmLimb(ex, ey, hx, hy, 3, D, Mi, Li, lx, swF && P.k); R(ex - 1, ey - 1, 3, 3, Mi); R(ex - 1, ey - 1, 2, 1, Li);
+    enmLn(hx - cs * 5, hy - sn * 5, hx - cs * 2, hy - sn * 2, P.s, 1); R(hx - cs * 6 - 1, hy - sn * 6 - 1, 2, 2, P.v); R(hx - cs * 6 - 1, hy - sn * 6 - 1, 1, 1, '#ffe6a0');                   // grip and pommel
+    { const bx0 = hx + cs * 2, by0 = hy + sn * 2, bx1 = hx + cs * 24, by1 = hy + sn * 24, up = abs(cs) < abs(sn);                                                                              // blade: lit edge, flat, dark fuller side
+      enmLn(bx0 - 1, by0 - 1, bx1 - 1, by1 - 1, P.c, 3); if (up) { enmLn(bx0 + (L ? -1 : 1), by0 - 1, bx1 + (L ? -1 : 1), by1 - 1, P.e, 1); enmLn(bx0, by0 - 1, bx1, by1 - 1, P.d, 1); } else { enmLn(bx0 - 1, by0 - 1, bx1 - 1, by1 - 1, P.e, 1); enmLn(bx0 - 1, by0, bx1 - 1, by1, P.d, 1); }
+      enmLn(bx1, by1, hx + cs * 27, hy + sn * 27, P.d, 2); R(hx + cs * 28, hy + sn * 28, 1, 1, '#ffffff'); enmLn(hx + cs * 8, hy + sn * 8, hx + cs * 12, hy + sn * 12, '#6a3a26', 1); }              // an old stain near the guard
+    enmLn(hx + cs - sn * 4 - 1, hy + sn + cs * 4 - 1, hx + cs + sn * 4 - 1, hy + sn - cs * 4 - 1, P.k, 3); enmLn(hx + cs - sn * 4, hy + sn + cs * 4, hx + cs + sn * 4, hy + sn - cs * 4, P.v, 1); R(hx + cs - sn * 4, hy + sn + cs * 4, 1, 1, P.u); // crossguard
+    R(hx - 1, hy - 1, 3, 3, Mi); R(hx - 1, hy - 1, 2, 1, Li); if (hugg && wind) q.TG = [hx + cs * 26, hy + sn * 26, '#ffffff']; };
   // burial cloak, then (at rest) the sword arm behind the body
-  monCloth(SX - 3, SY + 2, 7, 25, st8, c0, c1, c2, 1.3, e.ph, 3);
+  enmCloth(SX - 4, SY + 2, 8, 27, st8, '#17111c', '#2a1f30', '#40304a', 1.3, e.ph, 3, '#5a4666');
   if (!swF) sword();
   leg(hipX - 1, -1, 0);
   // a strip of winding sheet hangs from the belt
-  for (let i = 0; i < 3; i++) { const len = 9 - i * 2 + round(sin(time * 4 + e.ph + i) * 0.7), sw = round(sin(time * 3 + e.ph) * 0.6 - q.vl * 0.8); R(hipX + 1 + i + (i ? sw : 0), hipY + 1, 1, len, i === 1 ? l1 : l0); R(hipX + 1 + i + sw, hipY + len, 1, 1, l0); }
+  for (let i = 0; i < 3; i++) { const len = 9 - i * 2 + round(sin(time * 4 + e.ph + i) * 0.7), sw = round(sin(time * 3 + e.ph) * 0.6 - q.vl * 0.8); R(hipX + 1 + i + (i ? sw : 0), hipY + 1, 1, len, i === 1 ? P.n : P.m); R(hipX + 1 + i + sw, hipY + len, 1, 1, P.l); }
   leg(hipX + 2, 1, 1);
-  // cuirass: fauld, belt, chest; a sash of grave linen crosses the breastplate
-  for (let i = 0; i < 14; i++) { const kq = i / 13, y = hipY - i, w = i < 3 ? 9 : i < 6 ? 7 : 9, x0 = hipX + round(lean * kq) - (w >> 1);
-    R(x0 - 1, y, w + 2, 1, ol); R(x0, y, w, 1, p1); R(x0 + w - 3, y, 2, 1, p2); R(x0 + w - 1, y, 1, 1, i >= 6 ? p3 : p2); R(x0, y, 1, 1, p0);
-    if (i === 3) { R(x0, y, w, 1, r1); R(x0 + w - 2, y, 1, 1, au); } else if (i < 3) R(x0 + 4, y, 1, 1, p0); else if (i >= 6) { R(x0 + 13 - i, y, 2, 1, i & 1 ? l1 : l2); if (i > 7 && i < 11) R(x0 + 1, y, 1, 1, r1); }
-    if (i === 13) R(x0 - 1, y - 1, w + 2, 1, ol); }
-  // great helm with a breathing slit; two grave candles are stuck to the crown with their own wax
-  { const HX = SX + 1 - round(headB), HY = SY - 1, lit = !(e.gb > 0) && st !== 'hurt', fk = sin(time * 17 + e.ph) > 0 ? 1 : 0;
-    R(HX - 4, HY - 9, 9, 10, ol); R(HX - 3, HY - 8, 7, 8, p1); R(HX + 1, HY - 7, 3, 7, p2); R(HX + 3, HY - 7, 1, 6, p3); R(HX - 3, HY - 7, 1, 7, p0); R(HX - 3, HY - 8, 7, 1, p3); R(HX + 1, HY - 8, 3, 1, p4);
-    R(HX, HY - 5, 4, 1, k0); R(HX + 1, HY - 5, 3, 1, lit ? '#bfe0ff' : '#5a7088'); R(HX + 2, HY - 4, 1, 3, k0); R(HX - 1, HY - 3, 1, 1, p3); R(HX - 2, HY - 1, 5, 1, p0);
-    R(HX - 3, HY - 12, 4, 4, ol); R(HX - 2, HY - 11, 1, 3, x0); R(HX - 1, HY - 11, 1, 3, x1); R(HX - 2, HY - 8, 1, 2 + (e.ph * 3 & 1), x1); R(HX + 1, HY - 11, 3, 3, ol); R(HX + 2, HY - 10, 1, 2, x1); R(HX + 3, HY - 8, 1, 2, x0);
-    if (lit) { R(HX - 2 + fk, HY - 14, 1, 3, '#ffb04a'); R(HX - 1, HY - 13, 1, 1, '#ffe6ae'); R(HX + 2, HY - 12 - fk, 1, 2 + fk, '#ffb04a'); R(HX + 2, HY - 11, 1, 1, '#ffe6ae'); q.GL.push([HX, HY - 13, 10, 'rgba(255,170,80,0.9)', 0.45 + 0.1 * fk]); }
-    else if (!WH && !raw) R(HX - 1, HY - 14 - round((time * 6 + e.ph) % 4), 1, 2, 'rgba(160,150,150,0.5)');
-    q.GL.push([HX + 2, HY - 5, 6, 'rgba(150,205,255,0.9)', lit ? 0.5 + wu * 0.3 : 0.2]); }
+  // cuirass, with a sash of grave linen across the breast and three rivets down the lit side
+  enmMap(RID_BODY, hipX, hipY, lx, LN);
+  { const sh = d => hipX + round(LN * d / 14); for (let i = 0; i < 7; i++) { const d = 12 - i, x = sh(d) - 3 + i; R(x, hipY - d, 2, 1, i & 1 ? P.m : P.n); R(x + 2, hipY - d, 1, 1, P.l); }
+    R(sh(3) + 2, hipY - 3, 2, 2, P.v); R(sh(3) + 2, hipY - 3, 1, 1, '#ffe6a0'); }
+  // great helm; two grave candles are stuck to the crown with their own wax
+  { const HX = SX + 1 - round(headB), HY = SY - 1 + headD, lit = !(e.gb > 0) && st !== 'hurt' && !(hk > 0), fk = floor(time * 13 + e.ph * 7) % 3;
+    enmMap(RID_HELM, HX, HY, lx); R(HX + 2, HY - 7, 2, 1, eye); R(HX - 3, HY - 10, 8, 1, P.v); R(HX + (L ? 3 : -3), HY - 10, 2, 1, '#ffe6a0');                                  // sight glint; a riveted band round the collar
+    R(HX - 3, HY, 7, 1, P.a); R(HX - 2, HY - 14, 2, 3, P.n); R(HX - 2 + (L ? 0 : 1), HY - 14, 1, 3, P.m); R(HX - 3, HY - 11, 1, 2, P.n); R(HX + 2, HY - 12, 2, 1, P.n); R(HX + 2 + (L ? 0 : 1), HY - 12, 1, 1, P.m); R(HX + 4, HY - 11, 1, 2, P.n);
+    if (lit) { R(HX - 2 + (L ? 1 : 0), HY - 17 - (fk === 1 ? 1 : 0), 1, 3 + (fk === 1 ? 1 : 0), '#ff7a3a'); R(HX - 2 + (L ? 1 : 0), HY - 16, 1, 2, '#ffe6ae'); R(HX + 2 + (L ? 1 : 0), HY - 15 - (fk === 2 ? 1 : 0), 1, 3 + (fk === 2 ? 1 : 0), '#ff7a3a'); R(HX + 2 + (L ? 1 : 0), HY - 14, 1, 2, '#ffe6ae'); q.GL.push([HX, HY - 15, 10, 'rgba(255,170,80,0.9)', 0.45 + 0.1 * (fk & 1)]); }
+    else if (!raw) { const u = floor(time * 6 + e.ph) % 4; R(HX - 2 + (u & 1), HY - 16 - u, 1, 2, '#8a8474'); R(HX + 3 - (u & 1), HY - 14 - u, 1, 2, '#5a5048'); }
+    q.GL.push([HX + 3, HY - 7, 6, 'rgba(168,192,210,0.9)', lit ? 0.5 + wu * 0.3 : 0.2]); }
   // shield arm, the striking sword in front of the body, then the coffin lid over everything
-  monSeg(SX + 2, SY + 3, shx - 1, shy + 11, 3, p1, p2);
+  { const [ex, ey, hx, hy] = monIK(SX + 2, SY + 3, shx - 1, shy + 12, 6, 6, -1); enmLimb(SX + 2, SY + 3, ex, ey, 3, P.b, P.c, P.d, lx, P.k); enmLimb(ex, ey, hx, hy, 3, P.b, P.c, P.d, lx, P.k); }
   if (swF) sword();
-  { const cx = round(shx), top = round(min(shy, -26)), hwOf = r => max(1, round((r < 6 ? 2.4 + r * 0.45 : 5.1 - (r - 6) * 0.13) * shw));
-    R(cx - hwOf(0), top - 1, hwOf(0) * 2, 1, ol); for (let r = 0; r < 26; r += 2) { const hw = hwOf(r); R(cx - hw - 1, top + r, hw * 2 + 2, 2, ol); } R(cx - hwOf(24), top + 26, hwOf(24) * 2, 1, ol);
-    for (let r = 0; r < 26; r += 2) { const hw = hwOf(r), y = top + r; R(cx - hw, y, hw, 2, w1); R(cx, y, hw, 2, w2); R(cx + hw - 1, y, 1, 2, w3); if (r === 4 || r === 18) { R(cx - hw, y, hw * 2, 1, s2); R(cx + hw - 2, y, 1, 1, s3); R(cx - hw + 1, y, 1, 1, s3); } }
-    R(cx - 1, top + 1, 1, 24, '#241812'); R(cx, top + 7, 1, 11, b1); R(cx, top + 7, 1, 1, b2); if (shw > 0.7) { R(cx - 2, top + 10, 5, 1, b1); R(cx + 2, top + 10, 1, 1, b2); } R(cx + hwOf(14) - 1, top + 14, 1, 2, ol); R(cx - 2, top + 22, 1, 1, r2);
-    if (e.blk > 0 && !WH && !raw) { g.globalAlpha *= 0.55; for (let r = 0; r < 26; r += 2) { const hw = hwOf(r); R(cx - hw, top + r, hw * 2, 2, '#ffffff'); } g.globalAlpha /= 0.55; }
-    if (strike && !hugg && !WH && !raw) for (let i = 0; i < 4; i++) R(cx - 8 - round(su * 10) - i * 2, top + 4 + i * 6, 6 + round(su * 8), 1, i & 1 ? 'rgba(255,200,120,0.3)' : 'rgba(215,205,180,0.3)');
-    if (!(hugg && wind)) q.TG = [cx + 2, top + 10, '#ffb04a']; }
+  { const cx = round(shx), top = round(min(shy, -26)), bl = e.blk > 0 && !raw;
+    if (shw > 0.8) { for (let r = 0; r < 27; r++) R(cx + RID_LW[r][0] - 1, top + r, RID_LW[r][1] + 2, 1, P.k); R(cx - 3, top - 1, 6, 1, P.k); R(cx - 3, top + 27, 6, 1, P.k); enmMap(RID_LID, cx, top, lx);
+      R(cx - 2, top + 1, 1, 25, P.x); R(cx + 2, top + 1, 1, 25, P.w);
+      for (const r of [7, 21]) { const [x0, w] = RID_LW[r]; R(cx + x0, top + r, w, 1, P.b); R(cx + x0 + (L ? 0 : w - 3), top + r, 3, 1, P.c); R(cx + x0 + 1, top + r, 1, 1, P.e); R(cx + x0 + w - 2, top + r, 1, 1, P.d); }   // iron straps, riveted
+      R(cx - 1, top + 10, 2, 9, P.u); R(cx - 3, top + 12, 6, 2, P.u); R(cx + (L ? -1 : 0), top + 10, 1, 9, P.v); R(cx - 3, top + 12, 6, 1, P.v); R(cx + (L ? -1 : 0), top + 10, 1, 1, '#ffe6a0');                             // the brass cross
+      R(cx + (L ? -4 : 3), top + 2, 2, 1, P.w); R(cx + (L ? 3 : -4), top + 23, 1, 3, P.w); }                                                                                                                            // two splits in the planks
+    else for (let r = 0; r < 27; r++) { const hw = max(2, round(RID_LW[r][1] * shw / 2)); R(cx - hw - 1, top + r, hw * 2 + 2, 1, P.k); R(cx - hw, top + r, hw * 2, 1, r === 7 || r === 21 ? P.c : P.y); R(cx + (L ? -hw : hw - 1), top + r, 1, 1, r === 7 || r === 21 ? P.d : P.z); R(cx + (L ? hw - 1 : -hw), top + r, 1, 1, P.w); }
+    if (bl) for (let r = 0; r < 27; r += 2) { const [x0, w] = RID_LW[r]; R(cx + x0, top + r, w, 1, '#fff6d0'); }                                                   // a blow rings off it: hard bright bars, one frame language with the hit
+    if (strike && !hugg && !raw) for (let i = 0; i < 3; i++) R(cx - 9 - round(su * 9) - i * 3, top + 5 + i * 8, 7 + round(su * 6) - i * 2, 1, i & 1 ? P.z : P.n);
+    if (!(hugg && wind)) q.TG = [cx + 2, top + 10, '#ffe6a0']; }
   // pauldron on the shield shoulder
-  R(SX - 1, SY, 7, 5, ol); R(SX, SY + 1, 5, 3, p2); R(SX, SY + 1, 5, 1, p3); R(SX + 3, SY + 1, 2, 1, p4); R(SX + 2, SY - 1, 1, 1, p3); R(SX, SY + 3, 5, 1, p1);
-  if (gb > 0 && !WH && !raw) for (let i = 0; i < 3; i++) { const an = time * 5 + i * 2.1; R(SX + 1 + cos(an) * 7, SY - 16 + sin(an) * 2, 1, 1, i & 1 ? '#ffe6ae' : '#ffffff'); }
+  enmMap(RID_PAUL, SX + 1, SY - 1, lx); R(SX + (L ? 3 : 0), SY - 1, 1, 1, '#ffffff');
+  if (gb > 0 && !raw) for (let i = 0; i < 3; i++) { const an = time * 5 + i * 2.1; R(SX + 1 + cos(an) * 7, SY - 16 + sin(an) * 2, 1, 1, i & 1 ? '#ffe6ae' : '#ffffff'); }
 }
 function monRiddGuard(e, dir) { return !(e.gb > 0) && e.face === -dir && (e.st === 'mv' || e.st === 'wind' || (e.st === 'strike' && e.atk === 'stot')); }
 function monRiddAI(e, dt, h, X) {
@@ -1038,3 +1089,25 @@ try { encApply(); } catch (x) { monErr(x); }
 (function () { const up = c => { if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c)) return c; const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); if (max(v[0], v[1], v[2]) < 0x1c) return c;
     return '#' + v.map(x => min(255, round(x * 1.14 + 14)).toString(16).padStart(2, '0')).join(''); };
   try { for (const k in MON.pal) if (k !== 'ol') MON.pal[k] = up(MON.pal[k]); if (typeof ENM !== 'undefined') for (const k in ENM) if (k !== 'ol') ENM[k] = up(ENM[k]); } catch (x) { monErr(x); } })();
+
+/* POISE (lead's decision after QA B1). From the plague town on, the heavy kinds and every elite cannot be stopped by a LIGHT
+   hit once 60 per cent of a wind-up has run: the blow still hurts them, but the attack goes on. Heavy blows, chain finishers,
+   skills, ultimates and anything that staggers still interrupt. It is shown: while a wind-up cannot be stopped the creature's
+   lit edge turns hard and hot (MON.poiseRim, used by the shared finish), and the hit that fails leaves a dull grey chip
+   (MON.fx 'poise', plain data) instead of a stagger. e.pz is the time of the last such hit (a plain number). */
+MON.poise = { brute: 1, riddare: 1, bodel: 1, pest: 1, garg: 1 }; MON.poiseAt = 0.6; MON.poiseRim = '#ffd890';
+function monPoise(e) { try { if (!e || e.dead || (MON.rend && e._st ? e._st : e.st) !== 'wind' || act < 1 || !(MON.poise[e.type] || e.elite) || e.type === 'boss') return false;
+    const M = MON.def[e.type], a = e.atk || ''; let k;
+    if (M) { const A = M.atk[a]; if (!A) return false; k = e.t / (A.wind / monWF(e)); }
+    else { const D = EDEF[e.type], wo = e.wo || 0, wd = D.wind / monFast(e); k = (e.t + wo) / (wd + wo); }
+    return k >= MON.poiseAt; } catch (_) { return false; } }
+MON.fxDef.poise = { draw(f) { const x = round(f.x), y = round(f.y), d = f.d, u = f.t / 0.22, s = floor(f.t * 30);
+    if (s < 2) { R(x - 4, y - 2, 8, 4, '#07050a'); R(x - 3, y - 1, 6, 2, '#8a8474'); R(x - 3, y - 1, 6, 1, '#a89e88'); }                       // a flat dull slab where the blow stopped
+    for (let i = 0; i < 3; i++) { const cx = x - d * round(u * (9 + i * 5)), cy = y + round((i - 1) * 5 * u + u * u * 9); R(cx - 1, cy - 1, 3, 3, '#07050a'); R(cx, cy, 1, 1, i & 1 ? '#8a8474' : '#5a5048'); } } };
+if (typeof damage === 'function') { const dp = damage; damage = function (e, d, dir, heavy) {
+    let sv = null; try { const hm = typeof hitM !== 'undefined' ? hitM : null;
+      if (e && !e.dead && !(e.inv > 0) && !heavy && !(hm && (hm.stag || hm.fin || hm.kb >= 150)) && monPoise(e)) sv = { st: e.st, t: e.t, atk: e.atk, did: e.did, vx: e.vx, vy: e.vy, tk: e.tk, tc: e.tc, tg: e.tg, wo: e.wo, go: e.go, hp: e.hp }; } catch (x) { monErr(x); }
+    const r = dp.apply(this, arguments);
+    try { if (sv && !e.dead && e.hp > 0 && e.hp < sv.hp && e.st === 'hurt') { e.st = sv.st; e.t = sv.t; e.atk = sv.atk; e.did = sv.did; e.vx = sv.vx; e.vy = sv.vy; e.tk = sv.tk; e.tc = sv.tc; e.tg = sv.tg; e.wo = sv.wo; e.go = sv.go; e.pz = round(time * 100) / 100;
+        MON.fx.push({ k: 'poise', t: 0, life: 0.22, x: round(e.x - dir * (e.w || 10)), y: round(e.y - (e.h || 30) * 0.55), d: dir || 1 }); tone(150, 90, 0.07, 0.07, 'square'); } } catch (x) { monErr(x); }
+    return r; }; }

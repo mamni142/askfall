@@ -42,13 +42,13 @@ function enmCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn, hi) {
    S.a the anchor [x, y] inside the map, S.g the tone ramps (dark to light) the map uses. Maps are painted lit from the
    upper BACK (local -x), which is the upper left when the creature faces right; when it faces left the canvas is mirrored,
    so enmMap is asked for lx > 0 and swaps the tones inside every run of one ramp: the light stays in the upper left. */
-function enmMap(S, x, y, lx) {
+function enmMap(S, x, y, lx, sh) {
   const k = lx > 0 ? '_f' : '_n'; let L = S[k];
   if (!L) { L = S[k] = []; const rp = {}; (S.g || []).forEach((s, gi) => { for (const ch of s) rp[ch] = gi; });
     S.r.forEach((row, y0) => { const ch = row.split(''), n = ch.length;
       if (lx > 0) for (let i = 0; i < n;) { const r0 = rp[ch[i]]; if (r0 === undefined) { i++; continue; } let j = i; while (j < n && rp[ch[j]] === r0) j++; const sg = ch.slice(i, j).reverse(); for (let m = i; m < j; m++) ch[m] = sg[m - i]; i = j; }
       for (let i = 0; i < n;) { const c = ch[i]; let j = i + 1; while (j < n && ch[j] === c) j++; if (S.p[c]) L.push([i - S.a[0], y0 - S.a[1], j - i, S.p[c]]); i = j; } }); }
-  x = round(x); y = round(y); for (const r of L) R(x + r[0], y + r[1], r[2], 1, r[3]);
+  x = round(x); y = round(y); if (sh) { const n = max(1, S.a[1]); for (const r of L) R(x + r[0] + round(sh * -r[1] / n), y + r[1], r[2], 1, r[3]); } else for (const r of L) R(x + r[0], y + r[1], r[2], 1, r[3]);
 }
 /* a limb segment in three tones: lit on the side (or the top, when it lies flat) that faces the light; ol is the colour
    of a 1 px edge round it, given only when it crosses the body in front (the shared finish outlines the silhouette) */
@@ -71,12 +71,12 @@ const ENM_SL = { husk: 20, lancer: 20, brute: 26, riddare: 16, pest: 12, bodel: 
    other frame it is one drawImage. The pose therefore animates at 30 per second, the position at 60.
    The rim is a light, not a halo: only edges that face up, and only where the 3 px above them are open air, so the gaps
    between limbs and the undersides stay dark. */
-function enmLit(e, fn, rimCol) {
+function enmLit(e, fn, rimCol, hot) {
   const B = ENM_BUF; if (typeof mk !== 'function' || !B.m) return false; const old = g, f = e.face < 0 ? -1 : 1;
   try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; B.m.set(e, K); }
-    const fr = round(time * 60), hf = enmHitT(e); if (hf > (K.hf || 0) + 1e-6 || fr < K.hs) K.hs = fr; K.hf = hf; const imp = hf > 0 ? (fr - K.hs < 1 ? 2 : 1) : 0, key = e.st + (e.atk || '') + imp;
+    const fr = round(time * 60), hf = enmHitT(e); if (hf > (K.hf || 0) + 1e-6 || fr < K.hs) K.hs = fr; K.hf = hf; const imp = hf > 0 ? (fr - K.hs < 1 ? 2 : 1) : 0, key = e.st + (e.atk || '') + imp + (hot ? 'h' : '');
     if (K.f !== f || K.key !== key || fr - K.fr >= 2 || fr < K.fr || ((fr & 1) === K.k && fr !== K.fr)) {
-      enmBuild(K.cv, f, fn, rimCol, imp === 1); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; }
+      enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1, hot); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; }
     g.save(); g.scale(f, 1); if (hf > 0) { const px = -B.ox + f * enmHitD(e) * 2, cut = B.oy - (e.h >> 1); g.drawImage(K.cv, 0, 0, B.W, cut, px, -B.oy + 1, B.W, cut); g.drawImage(K.cv, 0, cut, B.W, B.H - cut, px, -B.oy + cut, B.W, B.H - cut); } else g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
   } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
 }
@@ -91,14 +91,14 @@ function enmTwoTone(cv) { const x = cv.getContext('2d'), I = x.getImageData(0, 0
   for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l > 24) { sum += l; n++; } }
   const th = n ? sum / n : 60; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const hi = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 > th; d[i] = hi ? 255 : 42; d[i + 1] = hi ? 244 : 8; d[i + 2] = hi ? 214 : 22; d[i + 3] = 255; }
   x.putImageData(I, 0, 0); }
-function enmBuild(out, f, fn, rimCol, struck) { const B = ENM_BUF, old = g; {
+function enmBuild(out, f, fn, rimCol, struck, hot) { const B = ENM_BUF, old = g; {
       const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = out.getContext('2d');
       ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
       g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0); if (struck) { ax.globalCompositeOperation = 'source-atop'; ax.fillStyle = 'rgba(255,236,208,0.3)'; ax.fillRect(0, 0, B.W, B.H); ax.globalCompositeOperation = 'source-over'; }
       bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
       cx.globalCompositeOperation = 'copy'; cx.drawImage(b, 0, -1); cx.globalCompositeOperation = 'destination-out'; cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 1); cx.drawImage(b, 0, 2); cx.drawImage(b, 0, 3);
       cx.globalCompositeOperation = 'source-in'; cx.fillStyle = rimCol || (typeof T !== 'undefined' && T && T.rim) || '#a8c0d2'; cx.fillRect(0, 0, B.W, B.H);
-      kx.globalCompositeOperation = 'copy'; kx.drawImage(b, 1, 0); kx.globalCompositeOperation = 'source-over'; kx.drawImage(b, 0, 1); kx.drawImage(b, -1, 0); kx.drawImage(b, 0, -1); kx.drawImage(a, 0, 0); kx.drawImage(c, 0, 0); } }
+      kx.globalCompositeOperation = 'copy'; kx.drawImage(b, 1, 0); kx.globalCompositeOperation = 'source-over'; kx.drawImage(b, 0, 1); kx.drawImage(b, -1, 0); kx.drawImage(b, 0, -1); if (hot) { kx.globalCompositeOperation = 'source-in'; kx.fillStyle = '#ffe6ae'; kx.fillRect(0, 0, B.W, B.H); kx.globalCompositeOperation = 'source-over'; } kx.drawImage(a, 0, 0); kx.drawImage(c, 0, 0); } }
 /* FOR THE BODY CUTS (js/game.js). enmCutBody(e) returns a NEW canvas each call with the creature's finished body in its
    hurt pose, outline and lit edge included, and nothing else: no slash arcs, trails, glows, spawn dirt, elite fire or reach
    marks. { cv, ox, oy, face }: the feet are at (ox, oy) in cv and it already faces the way the creature does (face is for
@@ -175,7 +175,7 @@ function drawEnemy(e, raw) {
   }
   WH = false;
   const body = () => { if (ty === 'husk') enmHusk(e, q); else if (ty === 'lancer') enmLancer(e, q); else if (ty === 'wraith') enmWraith(e, q); else if (ty === 'brute') enmBrute(e, q); else enmBoss(e, q); };
-  if (raw || WH || boss || !enmLit(e, body, ty === 'wraith' ? '#9a5ae0' : null)) body();   // the shade is lit by its own violet, not by the hall
+  if (raw || WH || boss || !enmLit(e, body, ty === 'wraith' ? '#9a5ae0' : null, typeof monPoise === 'function' && monPoise(e))) body();   // the shade is lit by its own violet, not by the hall
   if (!raw && !boss) { e._wl = st === 'wind' && !D.fly && (a === '' || a === 'charge') ? wl : 0; e._rl = a === 'charge' ? 150 : D.reach || 0; e._rb = 0; }   // read by the reach marks in the front layer ('_' fields are never sent)
   const fl = WH; WH = false;
   if (!raw) { if (e.elite && st !== 'spawn') enmEliteCrown(e); g.restore(); if (!fl && st !== 'spawn') for (const G of q.GL) glow(X + e.face * round(G[0]), round(e.y) + round(G[1]), G[2], G[3], G[4]); }

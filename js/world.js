@@ -569,6 +569,43 @@ function bProps(i) {
     S.cyl(7, 10, 12, 86, MSTONE); for (const x of [9, 12, 15]) S.r(x, 12, 1, 82, MSTONE + (x < 12 ? 1 : x < 15 ? 2 : 3)); for (const y of [40, 68]) { S.r(6, y, 14, 3, MSTONE + 3); S.r(6, y, 14, 1, MSTONE + 5); S.r(6, y + 2, 14, 1, MSTONE + 1); S.r(15, y + 1, 4, 1, MSTONE + 4); }
     S.r(5, 8, 16, 2, MSTONE + 3); S.r(3, 3, 20, 5, MSTONE + 3); S.r(3, 3, 20, 1, MSTONE + 5); S.r(17, 4, 6, 4, MSTONE + 4); S.r(3, 4, 3, 4, MSTONE + 2); S.r(2, 1, 22, 2, MSTONE + 4); S.r(2, 1, 22, 1, MSTONE + 5); S.r(10, 5, 6, 2, MSTONE); S.r(11, 5, 4, 1, MGOLDM + 3); S.e(4, 6, 1.5, 1.5, MSTONE + 1); S.e(21, 6, 1.5, 1.5, MSTONE + 2);
     base(S); base(D); for (let x = 7; x < 19; x++) { const hh = 5 + floor(hash(x, 9) * 14), q = (x - 7) / 11; D.r(x, 20 - hh, 1, hh, MSTONE + (q < 0.16 ? 1 : q < 0.42 ? 2 : q < 0.64 ? 3 : 4)); D.p(x, 20 - hh, MSTONE + 5); } P.pillar = { a: fin(S), d: fin(D) }; }
+  /* the loose things of each act: whole, struck, and what is left of them */
+  { const mkc = dm => { const S = WPB(22, 20); S.r(1, 2, 20, 17, MWOOD + 3); for (const x of [6, 11, 16]) S.r(x, 5, 1, 11, MWOOD + 1); S.r(1, 2, 20, 3, MWOOD + 4); S.r(1, 2, 20, 1, MWOOD + 5); S.r(1, 4, 20, 1, MWOOD + 2); S.r(1, 16, 20, 3, MWOOD + 3); S.r(1, 16, 20, 1, MWOOD + 4); S.r(1, 18, 20, 1, MWOOD + 1); S.r(1, 5, 1, 11, MWOOD + 4); S.r(20, 5, 1, 11, MWOOD + 2);
+      S.l(3, 6, 18, 14, MWOOD + 4, 2); S.l(3, 7, 18, 15, MWOOD + 2); for (const [x, y] of [[1, 2], [18, 2], [1, 16], [18, 16]]) { S.r(x, y, 3, 3, MIRON + (y < 9 ? 3 : 2)); S.p(x + 1, y + 1, MIRON + 5); }
+      if (dm) { S.r(12, 3, 9, 7, MWOOD); S.r(13, 4, 7, 5, MDRK + 1); S.p(12, 2, MWOOD + 5); S.l(11, 10, 14, 5, MWOOD + 4); S.l(15, 10, 17, 6, MWOOD + 3); S.p(19, 9, MWOOD + 4); S.l(5, 8, 8, 17, MWOOD); S.p(6, 9, MWOOD + 5); S.f(18, 1, 22, 3, () => -2); } return S; };
+    const D = WPB(26, 9); D.r(2, 6, 15, 2, MWOOD + 3); D.r(2, 6, 15, 1, MWOOD + 5); D.l(9, 6, 21, 2, MWOOD + 4, 2); D.l(10, 7, 22, 3, MWOOD + 2); D.r(16, 6, 8, 2, MWOOD + 2); D.r(16, 6, 8, 1, MWOOD + 4); D.r(4, 4, 3, 3, MIRON + 3); D.p(5, 5, MIRON + 5); D.l(6, 5, 3, 1, MWOOD + 4); D.p(13, 4, MWOOD + 5); D.p(23, 5, MWOOD + 3);
+    P.crate = { a: fin(mkc(0)), m: fin(mkc(1)), d: fin(D), mat: MWOOD }; }
+  { const mkb = dm => { const S = WPB(18, 24); for (let y = 0; y < 21; y++) { const bw = round(12 + 3 * sin((y + 0.5) / 21 * PI)), x0 = 9 - (bw >> 1), hoop = y === 3 || y === 4 || y === 16 || y === 17; for (let x = 0; x < bw; x++) { const q = x / (bw - 1), X = x0 + x; S.p(X, 2 + y, hoop ? MIRON + (q < 0.2 ? 4 : q < 0.6 ? 3 : 2) : MWOOD + ((X % 3 === 0) ? 1 : q < 0.18 ? 4 : q < 0.6 ? 3 : 2)); } }
+      S.r(4, 1, 10, 1, MWOOD + 5); S.r(4, 2, 10, 1, MWOOD + 2); S.p(6, 5, MIRON + 5); S.p(6, 18, MIRON + 5); S.r(8, 10, 2, 2, MWOOD); S.p(8, 10, MIRON + 4);
+      if (dm) { S.r(9, 5, 5, 10, MDRK + 1); S.l(9, 5, 11, 14, MWOOD); S.l(14, 4, 12, 9, MWOOD + 5); S.l(8, 15, 10, 11, MWOOD + 4); S.r(3, 5, 12, 1, MIRON + 1); S.l(2, 6, 15, 9, MIRON + 3); S.p(15, 9, MIRON + 5); } return S; };
+    const D = WPB(26, 10); for (let k = 0; k < 6; k++) { const x0 = 3 + k * 3; D.l(x0, 8, x0 + 2 + (k % 3), 4 - (k % 2) * 2, MWOOD + 2 + (k % 3)); } D.r(2, 8, 21, 1, MWOOD + 1); for (let a = 0; a < 6.3; a += 0.2) D.p(round(18 + cos(a) * 5), round(6 + sin(a) * 2.4), MIRON + (sin(a) < 0 ? 4 : 2)); D.r(6, 7, 6, 1, MWOOD + 4);
+    P.barrel = { a: fin(mkb(0)), m: fin(mkb(1)), d: fin(D), mat: MWOOD }; }
+  { const mkg = dm => { const S = WPB(18, 27); for (let y = 0; y < 24; y++) { const hw = y < 6 ? round(sqrt(max(0, 36 - (6 - y) * (6 - y)))) : 6; for (let x = -hw; x <= hw; x++) { const q = (x + hw) / (2 * hw + 0.01); S.p(9 + x, 2 + y, MSTONE + (q < 0.14 ? 4 : q < 0.6 ? 3 : q < 0.86 ? 2 : 1)); } } S.r(8, 6, 2, 12, MSTONE + 1); S.r(5, 9, 8, 2, MSTONE + 1); S.r(10, 7, 1, 11, MSTONE + 5); S.r(5, 11, 8, 1, MSTONE + 5); for (let x = 4; x < 14; x += 2) S.p(x, 20, MSTONE + 1); S.r(2, 23, 14, 3, MSTONE + 2); S.r(2, 23, 14, 1, MSTONE + 4);
+      for (let x = 3; x < 15; x++) if (hash(x, 61) < 0.5) S.r(x, 21 + (x % 2), 1, 2, MMOSS + 2 + (x % 2)); S.p(4, 4, MMOSS + 3); S.p(5, 3, MMOSS + 2);
+      if (dm) { S.f(9, 0, 18, 9, (x, y) => (x - 9) + (8 - y) * 1.2 > 6 + (hash(x, y) < 0.3 ? 1 : 0) ? -2 : -1); S.l(12, 8, 7, 14, MSTONE); S.l(7, 14, 9, 21, MSTONE); S.l(13, 9, 8, 15, MSTONE + 5); S.p(6, 16, MSTONE); } return S; };
+    const D = WPB(24, 11); D.r(5, 5, 13, 5, MSTONE + 3); D.f(5, 2, 18, 6, (x, y) => y - 2 > 3 - hash(x >> 1, 63) * 4 ? MSTONE + (x > 12 ? 2 : 3) : -1); D.r(5, 9, 13, 1, MSTONE + 1); D.r(5, 5, 1, 4, MSTONE + 4); D.r(1, 8, 4, 2, MSTONE + 3); D.p(1, 8, MSTONE + 5); D.r(19, 7, 4, 3, MSTONE + 2); D.r(19, 7, 3, 1, MSTONE + 4); D.p(9, 3, MSTONE + 5);
+    P.grave = { a: fin(mkg(0)), m: fin(mkg(1)), d: fin(D), mat: MSTONE }; }
+  { const mks = dm => { const S = WPB(16, 42); S.r(7, 12, 2, 26, MIRON + 3); S.r(7, 12, 1, 26, MIRON + 4); S.r(6, 22, 4, 2, MIRON + 2); S.p(6, 22, MIRON + 5); S.r(3, 38, 10, 2, MIRON + 3); S.r(3, 38, 10, 1, MIRON + 5); S.r(2, 40, 3, 1, MIRON + 2); S.r(11, 40, 3, 1, MIRON + 2); S.r(1, 11, 14, 1, MIRON + 4); S.r(1, 12, 14, 1, MIRON + 1);
+      for (const [cx, ch] of dm ? [[2, 4], [12, 6]] : [[2, 5], [7, 8], [12, 6]]) { S.r(cx, 11 - ch, 2, ch, MWAX + 4); S.r(cx, 11 - ch, 1, ch, MWAX + 5); S.p(cx + 1, 11 - ch + 2, MWAX + 2); S.p(cx, 10, MWAX + 3); }
+      if (dm) { S.l(7, 12, 9, 4, MIRON + 2); S.r(6, 9, 3, 2, MWAX + 3); S.p(10, 30, MIRON + 5); } return S; };
+    const D = WPB(26, 7); D.l(2, 5, 20, 3, MIRON + 3, 2); D.l(2, 4, 20, 2, MIRON + 5); D.r(19, 1, 2, 5, MIRON + 2); D.r(4, 5, 3, 1, MWAX + 4); D.r(12, 5, 4, 1, MWAX + 5); D.r(22, 5, 3, 1, MWAX + 3); D.p(9, 5, MWAX + 5);
+    P.cstand = { a: fin(mks(0)), m: fin(mks(1)), d: fin(D), mat: MIRON, fl: [[-5, -36], [0, -39], [5, -37]], flm: [[-5, -35], [5, -37]] }; }
+  { const mkn = (n, sd) => { const S = WPB(26, 15); for (let k = 0; k < n; k++) { const x0 = 2 + floor(hash(k, sd) * 14), y0 = 12 - floor(hash(k, sd + 1) * (n > 6 ? 7 : 3)); w_bone(S, x0, y0, x0 + 6 + (k % 3) * 2, y0 - 2 + (k % 3)); } if (n > 6) { w_skull(S, 8, 4, 6); w_skull(S, 15, 7, 5); w_skull(S, 3, 9, 5); } else if (n > 3) w_skull(S, 12, 9, 5); S.r(1, 13, 24, 1, MBONE + 1); return S; };
+    P.bones = { a: fin(mkn(12, 71)), m: fin(mkn(6, 73)), d: fin(mkn(3, 75)), mat: MBONE }; }
+  { const mkp = dm => { const S = WPB(34, 24); S.r(2, 13, 30, 3, MWOOD + 3); S.r(2, 13, 30, 1, MWOOD + 5); S.r(2, 15, 30, 1, MWOOD + 1); for (const x of [3, 15, 28]) { S.r(x, 16, 3, 7, MWOOD + 2); S.r(x, 16, 1, 7, MWOOD + 4); }
+      if (!dm) { S.r(2, 3, 30, 8, MWOOD + 2); S.r(2, 3, 30, 1, MWOOD + 4); for (let x = 6; x < 30; x += 6) S.r(x, 4, 1, 7, MWOOD + 1); S.r(2, 10, 30, 1, MWOOD + 1); } else { S.r(2, 3, 13, 8, MWOOD + 2); S.r(2, 3, 13, 1, MWOOD + 4); S.r(8, 4, 1, 7, MWOOD + 1); S.l(15, 3, 17, 10, MWOOD + 5); S.p(16, 2, MWOOD + 4); S.l(20, 12, 29, 7, MWOOD + 3, 2); S.p(30, 6, MWOOD + 5); }
+      S.r(1, 1, 3, 22, MWOOD + 3); S.r(1, 1, 1, 22, MWOOD + 5); S.r(3, 2, 1, 21, MWOOD + 1); S.r(0, 0, 5, 2, MWOOD + 4); S.p(2, 5, MGOLDM + 4); if (!dm) { S.r(30, 1, 3, 22, MWOOD + 2); S.r(30, 1, 1, 22, MWOOD + 4); S.r(29, 0, 5, 2, MWOOD + 3); } else S.r(30, 13, 3, 10, MWOOD + 2); return S; };
+    const D = WPB(34, 9); D.r(2, 6, 18, 2, MWOOD + 3); D.r(2, 6, 18, 1, MWOOD + 5); D.l(12, 6, 28, 2, MWOOD + 4, 2); D.l(13, 7, 29, 3, MWOOD + 1); D.r(22, 6, 10, 2, MWOOD + 2); D.r(1, 2, 3, 6, MWOOD + 3); D.r(1, 2, 1, 6, MWOOD + 5); D.p(8, 4, MWOOD + 4); D.p(19, 4, MWOOD + 5);
+    P.pew = { a: fin(mkp(0)), m: fin(mkp(1)), d: fin(D), mat: MWOOD }; }
+  { const mkf = dm => { const S = WPB(18, 48); S.r(8, 3, 2, 42, MWOOD + 3); S.r(8, 3, 1, 42, MWOOD + 5); S.r(5, 44, 8, 2, MSTONE + 3); S.r(5, 44, 8, 1, MSTONE + 5); S.r(4, 46, 10, 1, MSTONE + 2); S.r(2, 5, 14, 2, MWOOD + 4); S.r(2, 5, 14, 1, MWOOD + 5); S.e(9, 2, 1.6, 1.6, MGOLDM + 4);
+      const len = dm ? 12 : 24; for (let y = 0; y < len; y++) for (let x = 3; x < 15; x++) { const tail = y > len - 5 && abs(x - 8.5) < (y - (len - 5)) * 1.2 + (dm ? hash(x, 81) * 3 : 0); if (tail) continue; S.p(x, 7 + y, MBLO + (x === 3 ? 4 : x > 12 ? 1 : (x + (y >> 2)) % 5 === 0 ? 2 : 3)); } if (!dm) { S.r(8, 13, 2, 9, MGOLDM + 4); S.r(6, 15, 6, 2, MGOLDM + 4); S.p(8, 13, MGOLDM + 5); } else { S.p(5, 20, MBLO + 2); S.p(11, 21, MBLO + 3); S.l(8, 20, 9, 30, MWOOD + 1); } return S; };
+    const D = WPB(22, 9); D.r(9, 2, 2, 6, MWOOD + 3); D.r(9, 2, 1, 6, MWOOD + 5); D.p(10, 1, MWOOD + 4); D.r(6, 6, 10, 2, MSTONE + 3); D.r(6, 6, 10, 1, MSTONE + 5); D.f(1, 4, 10, 8, (x, y) => y - 4 > 2 - sin(x * 0.9) * 1.5 ? MBLO + (x < 3 ? 4 : (x % 3) ? 3 : 2) : -1); D.r(13, 7, 7, 1, MBLO + 2);
+    P.banner = { a: fin(mkf(0)), m: fin(mkf(1)), d: fin(D), mat: MWOOD }; }
+  { const mki = dm => { const S = WPB(18, 29); for (const [cx, hh, hw] of dm ? [[5, 12, 3], [10, 15, 4], [14, 9, 2]] : [[5, 17, 3], [10, 26, 4], [14, 12, 2]]) for (let y = 0; y < hh; y++) { const ww = max(1, round(hw * (0.25 + 0.75 * y / hh))), jag = dm && y < 2; for (let x = -ww; x <= ww; x++) { if (jag && hash(x + cx, y + 91) < 0.5) continue; S.p(cx + x, 27 - hh + y, MGL2 + (x === -ww ? 5 : x < 0 ? 4 : x === ww ? 2 : 3)); } if (y % 6 === 3) S.p(cx - 1, 27 - hh + y, MGL2 + 5); }
+      S.r(1, 26, 16, 2, MGL2 + 4); S.r(1, 26, 16, 1, MGL2 + 5); S.p(2, 25, MGL2 + 5); S.p(15, 25, MGL2 + 4); if (dm) { S.l(9, 14, 11, 24, MGL2 + 2); S.p(12, 18, MGL2 + 2); } return S; };
+    const D = WPB(24, 8); for (let k = 0; k < 7; k++) { const x0 = 2 + k * 3, hh = 2 + floor(hash(k, 93) * 4); D.r(x0, 7 - hh, 2 + (k % 2), hh, MGL2 + 3 + (k % 2)); D.p(x0, 7 - hh, MGL2 + 5); } D.r(1, 6, 22, 1, MGL2 + 4);
+    P.ice = { a: fin(mki(0)), m: fin(mki(1)), d: fin(D), mat: MGL2 }; }
+  P.urn.mat = P.statue.mat = P.pillar.mat = MSTONE; P.coffin.mat = MWOOD;
   return P;
 }
 function bPlat(q, i) {
@@ -631,7 +668,7 @@ function buildAct(ai) {
   fore = bFore(i);
 
   /* ---- breakable props ---- */
-  props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), type = r < 0.4 ? 'urn' : r < (i === 2 ? 0.72 : 0.62) ? 'coffin' : r < 0.87 ? 'statue' : 'pillar', P = PDEF[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
+  props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), KT = WPK[T.key] || WPK.moor; let type = 'pillar'; for (let q = 0; q < KT.length; q += 2) if (r < KT[q + 1]) { type = KT[q]; break; } const P = PDEF[type] || WPD[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
   F.pspr = bProps(i); for (const q of plats) F.ps.set(q, bPlat(q, i));
   fog = paint(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
 
@@ -652,7 +689,13 @@ function buildAct(ai) {
 }
 
 /* ---------- breakable props ---------- */
-function drawProp(p, cx) { const X = round(p.x - cx) + (p.sh > 0 ? round(rnd(-1.5, 1.5)) : 0); if (X < -30 || X > W + 30) return; const S = WF && WF.pspr && WF.pspr[p.type]; if (!S) return; const c = p.dead ? S.d : S.a; g.drawImage(c, X - (c.width >> 1), GY + 1 - c.height); if (p.dead) return;
+const WPD = { crate: { hp: 2, w: 9, h: 17 }, barrel: { hp: 2, w: 7, h: 21 }, grave: { hp: 3, w: 7, h: 23 }, cstand: { hp: 2, w: 5, h: 38 }, bones: { hp: 2, w: 10, h: 11 }, pew: { hp: 3, w: 14, h: 20 }, banner: { hp: 2, w: 5, h: 44 }, ice: { hp: 2, w: 6, h: 25 } };
+const WPK = { moor: ['urn', 0.18, 'grave', 0.48, 'crate', 0.6, 'coffin', 0.74, 'statue', 0.9], plague: ['barrel', 0.3, 'crate', 0.56, 'urn', 0.66, 'coffin', 0.8, 'statue', 0.9], fortress: ['ice', 0.26, 'barrel', 0.44, 'crate', 0.6, 'banner', 0.72, 'statue', 0.88],
+  cathedral: ['cstand', 0.22, 'pew', 0.44, 'urn', 0.56, 'banner', 0.66, 'coffin', 0.76, 'statue', 0.9], crypt: ['bones', 0.28, 'cstand', 0.45, 'urn', 0.58, 'coffin', 0.78, 'statue', 0.9] };
+function drawProp(p, cx) { const S0 = WF && WF.pspr && WF.pspr[p.type]; if (S0 && S0.m) { const X = round(p.x - cx) + (p.sh > 0 ? round(sin(time * 70) * 1.4) : 0); if (X < -40 || X > W + 40) return; const hurt = !p.dead && p.hp < p.max, c = p.dead ? S0.d : hurt ? S0.m : S0.a; g.drawImage(c, X - (c.width >> 1), GY + 1 - c.height);
+    const fl = p.dead ? null : hurt ? S0.flm : S0.fl; if (fl) { const q = WF.qs || 0; for (const [dx, dy] of fl) { const k = floor(time * 9 + dx + p.x) & 3, hh = 3 + (k === 1 ? 1 : 0) + (q > 0.1 ? 2 : 0), ox = k === 2 ? 1 : 0; R(X + dx, GY + dy - hh + 3, 2, hh, T.ac.f[1]); R(X + dx + ox, GY + dy - hh + 2, 1, 2, T.ac.f[2]); R(X + dx, GY + dy + 1, 2, 2, T.ac.f[2]); R(X + dx, GY + dy + 3, 2, 1, T.ac.f[0]); } } return; }
+  wDrawProp0(p, cx); }
+function wDrawProp0(p, cx) { const X = round(p.x - cx) + (p.sh > 0 ? round(rnd(-1.5, 1.5)) : 0); if (X < -30 || X > W + 30) return; const S = WF && WF.pspr && WF.pspr[p.type]; if (!S) return; const c = p.dead ? S.d : S.a; g.drawImage(c, X - (c.width >> 1), GY + 1 - c.height); if (p.dead) return;
   if (p.type === 'statue' && p.hp < p.max) { R(X - 1, GY - 45, 1, 1, T.ac.f[2]); R(X + 1, GY - 45, 1, 1, T.ac.f[2]); }
   if (p.hp < p.max) for (let i = 0; i < (p.max - p.hp) * 3; i++) { const dx = round((hash(i, p.x) - 0.5) * p.w * 1.3), dy = round(GY - 6 - hash(p.x, i) * (p.h - 10)); R(X + dx, dy, 1, 2 + (i % 3), WCT[MSTONE]); R(X + dx + 1, dy + 1, 1, 1, WCT[MSTONE + 5]); } }
 
@@ -1635,3 +1678,38 @@ function wOpenInit(A) { if (!WOPEN || !hall || hall.wOpened) return; hall.wOpene
 
 /* the cut openings are switched off: as plain holes they read as flat patches; real arcades belong in the hall painters */
 var WOPEN = false;
+
+/* ---------- the world answers a blow ----------
+   wHit(x, y, r, power, dir): a blow landed at world (x, y) with reach r; power is the damage to loose props (1 light, 3 heavy, 9 breaks anything), dir -1/1.
+   wQuake(x, power): something heavy hit the floor at world x; power 0.3 (heavy landing) .. 1 (ultimate, boss slam) .. 1.5.
+   Both only touch props (plain data, already in the net snapshot) and pictures; no damage to fighters, nothing blocks. The pictures use their own
+   number generator, so the game's random() sequence is the same whether or not anyone is looking. */
+let WRS = 9301; const wRn = () => (WRS = (WRS * 1664525 + 1013904223) >>> 0) / 4294967296;
+function wBrk() { const F = WF; if (!F) return null; if (!F.bk || F.bk.k !== T.key) { const chips = {}; for (const m of [MWOOD, MSTONE, MBONE, MIRON, MGL2]) chips[m] = [[3, 2], [4, 3], [2, 2], [m === MWOOD || m === MIRON || m === MBONE ? 7 : 4, 2], [3, 4]].map(([w, h]) => { const a = w_obj(w, h, S => { S.r(0, 0, w, h, m + 3); S.r(0, 0, w, 1, m + 5); S.r(0, h - 1, w, 1, m + 1); S.p(0, 0, m + 4); }).cv(), b = w_obj(h, w, S => { S.r(0, 0, h, w, m + 3); S.r(0, 0, 1, w, m + 5); S.r(h - 1, 0, 1, w, m + 1); S.r(0, w - 1, h, 1, m + 1); }).cv(); return [a, b]; });
+    const puff = [0, 1, 2, 3, 4].map(k => w_obj(40, 22, S => { for (let q = 0; q < 7; q++) { const a = q / 7 * 6.283 + 0.4, rr = 3 + k * 3.2, br = 4.6 - k * 0.8, cx = 20 + cos(a) * rr * 1.25, cy = 15 - abs(sin(a)) * rr * 0.75 - k; if (br > 0.8) { S.e(cx, cy, br, br * 0.8, MSTONE + 2); S.e(cx - 0.6, cy - 0.6, br * 0.6, br * 0.5, MSTONE + 3); if (br > 2.4) S.p(round(cx - 1), round(cy - 1), MSTONE + 4); } } }).cv());
+    const crack = [0, 1, 2].map(v => w_obj(56, 9, S => { let y = 3; for (let x = 0; x < 56; x++) { const d = abs(x - 28) / 28; if (hash(x, 130 + v) < 0.42) y = clamp(y + (hash(x, 140 + v) < 0.5 ? 1 : -1), 1, 5); const th = d < 0.25 ? 2 : 1; if (d > 0.9 && hash(x, 9 + v) < 0.5) continue; S.r(x, y, 1, th, MWALL); S.p(x, y + th, MWALL + 4); if (hash(x, 150 + v) < 0.07 && d < 0.8) { const up = hash(x, 151) < 0.5 ? -1 : 1; for (let q = 1; q < 4; q++) { S.p(x + q, y + up * q, MWALL); if (up > 0) S.p(x + q, y + q + 1, MWALL + 3); } } } }).cv());
+    F.bk = { k: T.key, chips, puff, crack, deb: [], crk: [], pf: [], st: new Map(), lq: -9, lx: 0 }; F.qs = 0; }
+  return F.bk; }
+function wChips(B, x, y0, y1, n, mat, dir, pw) { const set = B.chips[mat] || B.chips[MSTONE]; for (let k = 0; k < n; k++) { if (B.deb.length > 110) B.deb.shift(); B.deb.push({ x: x + (wRn() - 0.5) * 10, y: y1 + wRn() * (y0 - y1), vx: dir * (30 + wRn() * 120) * pw + (wRn() - 0.5) * 70, vy: -(60 + wRn() * 190) * pw, s: set[floor(wRn() * set.length)], t: 0, r: 0, b: 0, gy: GY + 1 + floor(wRn() * 4), ph: floor(wRn() * 8) }); } }
+function wHit(x, y, r, power, dir) { const B = wBrk(); if (!B || state === 'title') return 0; let n = 0; dir = dir || 1; for (const p of props) if (!p.dead && abs(p.x - x) < r + p.w && y > GY - p.h - r) { hitProp(p, power, dir, power >= 3); n++; }
+  for (const c of WF.cages || []) if (abs(c.x - x) < r + 20) c.kick = max(c.kick || 0, 0.2); return n; }
+function wQuake(x, power) { const B = wBrk(); if (!B || state === 'title' || !(power > 0)) return; if (time - B.lq < 0.1 && abs(x - B.lx) < 40) return; B.lq = time; B.lx = x; power = min(1.5, power); const F = WF; F.qs = max(F.qs || 0, power);
+  for (const c of F.cages || []) if (abs(c.x - x) < 300) c.kick = max(c.kick || 0, min(0.45, 0.12 + 0.3 * power));
+  if (power >= 0.5 && !(WX && WX.k === 'tower' && WX.s > 0)) { if (B.crk.length > 5) B.crk.shift(); B.crk.push({ x: round(x), v: floor(wRn() * 3), t: 0, w: min(1, 0.5 + power * 0.5), fl: wRn() < 0.5 }); }
+  for (const p of props) if (!p.dead && abs(p.x - x) < 26 + 34 * power) hitProp(p, power >= 1 ? 3 : 1, sign(p.x - x) || 1, true);
+  /* what was resting overhead comes down: mortar dust out of the vault indoors, snow off the ledges in the fortress, grit elsewhere */
+  const ind = T.wins.length > 0, snow = T.key === 'fortress', col = snow ? ['#e8f0ff', '#a8b8d0'] : [WCT[MSTONE + 4], WCT[MSTONE + 2]], n = round((ind || snow ? 16 : 6) * power);
+  for (let k = 0; k < n; k++) { const px = x + (wRn() - 0.5) * 260, col0 = floor(px / 14) * 14 + 5, top = ind ? -VY : snow ? (topEdge[clamp(round(col0), 0, L - 1)] || 0) : GY - 60 - wRn() * 40; if (top > GY - 20) continue; for (let q = 0; q < 3; q++) part(col0 + (wRn() - 0.5) * 3, top + q * 5 + wRn() * 6, (wRn() - 0.5) * 8, 20 + wRn() * 40, 0.9 + wRn() * 0.9, col[q % 2], { g: 170, s: q === 0 && snow ? 2 : 1 }); } }
+function wBrkUpd(dt) { const B = wBrk(); if (!B) return; const F = WF; if (F.qs > 0) F.qs = max(0, F.qs - dt * 1.6);
+  /* props that changed state since last look (here or on the host): throw the pieces */
+  for (const p of props) { const cur = p.dead ? 2 : p.hp < p.max ? 1 : 0, key = p.x, was = B.st.get(key); if (was === undefined) { B.st.set(key, cur); continue; } if (cur > was) { B.st.set(key, cur); const S = F.pspr && F.pspr[p.type], mat = S && S.mat !== undefined ? S.mat : MSTONE; let dir = 1, bd = 1e9; for (const h of heroes) if (abs(h.x - p.x) < bd) { bd = abs(h.x - p.x); dir = sign(p.x - h.x) || 1; }
+      wChips(B, p.x, GY - 2, GY - p.h, cur === 2 ? 8 + min(8, p.h >> 3) : 4, mat, dir, cur === 2 ? 1 : 0.7); if (cur === 2) { B.pf.push({ x: p.x, t: 0 }); if (S && S.fl) for (let q = 0; q < 6; q++) part(p.x + (wRn() - 0.5) * 12, GY - p.h + 4, (wRn() - 0.5) * 60, -30 - wRn() * 60, 0.5 + wRn() * 0.4, T.ac.f[1 + (q & 1)], { g: 200, add: 1 }); } } else if (cur < was) B.st.set(key, cur); }
+  for (const d of B.deb) { d.t += dt; if (d.r) continue; d.vy += 560 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.y >= d.gy) { d.y = d.gy; if (!d.b && d.vy > 150) { d.b = 1; d.vy *= -0.32; d.vx *= 0.45; } else { d.r = 1; d.t = 0; } } }
+  B.deb = B.deb.filter(d => !d.r || d.t < 9); for (const c of B.crk) c.t += dt; B.crk = B.crk.filter(c => c.t < 14); for (const q of B.pf) q.t += dt; B.pf = B.pf.filter(q => q.t < 0.45); }
+function wBrkDraw(cx) { const B = WF && WF.bk; if (!B || B.k !== T.key) return;
+  for (const c of B.crk) { const X = round(c.x - cx); if (X < -40 || X > W + 40) continue; const s = B.crack[c.v], k = min(1, c.t / 0.12) * c.w * (c.t > 13 ? 14 - c.t : 1), hw = max(1, round(28 * k)); g.drawImage(s, 28 - hw, 0, hw * 2, 9, X - hw, GY + 2, hw * 2, 9); }
+  for (const d of B.deb) { const X = round(d.x - cx); if (X < -10 || X > W + 10) continue; const s = d.s[d.r ? d.ph & 1 : floor(d.t * 14 + d.ph) & 1], sink = d.r && d.t > 8 ? round((d.t - 8) * s.height) : 0; if (sink >= s.height) continue; g.drawImage(s, 0, 0, s.width, s.height - sink, X - (s.width >> 1), round(d.y) - s.height + sink, s.width, s.height - sink); }
+  for (const q of B.pf) { const X = round(q.x - cx), s = B.puff[min(4, floor(q.t / 0.09))]; g.drawImage(s, X - 20, GY - 18); } }
+{ const m0 = wMech, b0 = wMechBack; wMech = function (dt) { m0(dt); wBrkUpd(dt); if (!wBrk.hk) { wBrk.hk = 1; const q0 = quakeAt; quakeAt = function (x, r) { const v = q0.apply(this, arguments); try { wQuake(x, min(1.5, (r || 120) / 150)); } catch (e) {} return v; };
+      if (typeof ultBeat === 'function') { const u0 = ultBeat; ultBeat = function (h) { const v = u0.apply(this, arguments); try { if (h) wQuake(h.x + (h.face || 1) * 70, 0.8); } catch (e) {} return v; }; } } };
+  wMechBack = function (cx) { b0(cx); wBrkDraw(cx); }; }

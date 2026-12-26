@@ -149,9 +149,9 @@ function mVol(v) { MUS.vol = v; try { localStorage.setItem(MUS.store, String(v))
       noise(0.26 + b * 0.14, 380, 0.3, 0.7, 0, 3000); noise(0.16 + b * 0.08, 1800, 0.13, 2.2, 0.05, 5200); noise(0.22, 150, 0.2, 0.8, 0, 420); tone(2400, 1700, 0.2, 0.018, 'triangle', 0.06); if (b) tone(90, 55, 0.3, 0.16, 'sine'); } };
   sfx.hit = () => { if (!AC || thr2('hit', 0.035)) return;
     if (cls()) { /* blunt, deep, with a short bell tone */
-      noise(0.16, 170, 0.75, 0.8, 0, 70); tone(105, 38, 0.2, 0.5, 'sine'); noise(0.05, 1500, 0.2, 1.2); for (const [f, v] of [[523, 0.07], [1318, 0.04], [2093, 0.025]]) tone(f, f * 0.985, 0.32, v, 'sine'); }
+      noise(0.16, 170, 1.1, 0.8, 0, 70); tone(105, 38, 0.2, 0.75, 'sine'); noise(0.05, 1500, 0.32, 1.2); for (const [f, v] of [[523, 0.07], [1318, 0.04], [2093, 0.025]]) tone(f, f * 0.985, 0.32, v, 'sine'); }
     else { /* hard steel bite: thud, crack, and a short harsh ring */
-      noise(0.13, 300, 0.7, 0.9, 0, 110); tone(150, 42, 0.16, 0.42, 'square'); tone(78, 34, 0.14, 0.4, 'sine'); noise(0.045, 3800, 0.3, 1.6); tone(1900, 520, 0.07, 0.07, 'sawtooth'); noise(0.12, 900, 0.16, 4, 0.03, 260); } };
+      noise(0.13, 300, 1.05, 0.9, 0, 110); tone(150, 42, 0.16, 0.62, 'square'); tone(78, 34, 0.14, 0.6, 'sine'); noise(0.045, 3800, 0.45, 1.6); tone(1900, 520, 0.07, 0.07, 'sawtooth'); noise(0.12, 900, 0.16, 4, 0.03, 260); } };
   sfx.heavy = () => { if (!AC || thr2('hvy', 0.05)) return;
     if (cls()) { /* the full weight of the hammer: ground-shaking boom and a long ring */
       noise(0.34, 120, 0.95, 0.7, 0, 45); tone(82, 26, 0.38, 0.6, 'sine'); tone(46, 24, 0.45, 0.4, 'triangle'); noise(0.07, 2200, 0.25, 1.2); for (const [f, v] of [[392, 0.09], [988, 0.055], [1568, 0.035], [2637, 0.02]]) { tone(f, f * 0.98, 0.9, v, 'sine'); tone(f * 1.006, f * 0.985, 0.7, v * 0.5, 'sine'); } }

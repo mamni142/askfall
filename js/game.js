@@ -21,7 +21,7 @@ function line(c, x0, y0, x1, y1, col, w = 1) { x0 = round(x0); y0 = round(y0); x
 /* ---------- sound ---------- */
 let AC = null, master, ambG = null, ambN = [], ambI = -1;
 function audio() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.5;
-  const cmp = AC.createDynamicsCompressor(); master.connect(cmp); cmp.connect(AC.destination);
+  const cmp = AC.createDynamicsCompressor(); { const C = window.CMPSET || [-14, 10, 5, 0.003, 0.14]; cmp.threshold.value = C[0]; cmp.knee.value = C[1]; cmp.ratio.value = C[2]; cmp.attack.value = C[3]; cmp.release.value = C[4]; } master.connect(cmp); cmp.connect(AC.destination); // a gentler squeeze than the default (-24 dB, 12:1), which flattened a light hit down to the level of the music
   const dl = AC.createDelay(0.5), fb = AC.createGain(), wet = AC.createGain(), lp = AC.createBiquadFilter(); dl.delayTime.value = 0.19; fb.gain.value = 0.34; wet.gain.value = 0.22; lp.frequency.value = 1600; master.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(AC.destination);
   amb(T ? act : 1); } catch (e) {} }
 /* a dark pad per act: detuned low voices through a slowly breathing filter, plus filtered wind */
@@ -148,7 +148,7 @@ function showDlg() { const d = $('dlg'); d.querySelector('b').textContent = dlgQ
 function advance() {
   if (state === 'title') { audio(); PROG = [mkProg(), mkProg()]; for (const id of ['title', 'sub', 'start', 'keys']) $(id).classList.add('hide'); card('ASKFALL', ACTS[0].card, () => startAct(0, true)); return; }
   if (state === 'card') { const c = $('card'), n = cardNext; cardNext = null; c.style.opacity = 0; clearTimeout(cardTm); cardTm = setTimeout(() => c.classList.add('hide'), 900); if (n) n(); return; }
-  if (dlgQ.length) { const full = dlgQ[0][1]; if (dlgT * 46 < full.length) { dlgT = 99; return; } dlgQ.shift(); if (dlgQ.length) showDlg(); else { $('dlg').classList.add('hide'); const f = dlgDone; dlgDone = null; if (f) f(); } return; }
+  if (dlgQ.length) { const full = dlgQ[0][1]; if (dlgT * 46 < full.length) { dlgT = 99; $('dlg').querySelector('span').textContent = full; return; } /* a skipped line is written out whole at once */ dlgQ.shift(); if (dlgQ.length) showDlg(); else { $('dlg').classList.add('hide'); const f = dlgDone; dlgDone = null; if (f) f(); } return; }
   if (state === 'play' && !alive().length && deadT > 1.2) startAct(act, true);
 }
 addEventListener('keydown', e => { if (['Space', 'ArrowUp', 'ArrowDown', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; audio();
@@ -266,7 +266,7 @@ function spawn(type, x) { const D = EDEF[type]; if (lock) x = clamp(x, lock[0] +
     slot: ens.length % 2 ? 1 : -1, sp: rnd(1.5, 4), inv: 0, phase: 1, upT: 0, flee: 0, rt: rnd(0, 1) }; ens.push(e);
   for (let i = 0; i < 12; i++) part(x + rnd(-8, 8), GY, rnd(-30, 30), -rnd(30, 120), rnd(0.4, 0.9), T.ramp[6], { g: 300, s: 2 }); shockRing(x, GY - 1, 22, type === 'wraith' ? 0 : 2, 0.5); return e; }
 function spawnWave() { const z = T.zones[zoneI], made = []; for (const [type, n] of z.w[waveI]) for (let i = 0; i < n; i++) { let x, tries = 0; do x = z.x + rnd(-210, 210); while (abs(x - H0.x) < 70 && ++tries < 40); const e = spawn(type, x); made.push(e); e.t = -i * 0.25;
-      if (type === 'boss') { e.x = z.x + 120; bossRef = e; bossLag = 1; e.t = -1.5; e.cd = 1; cineT = 2.6; zoom = 1.06; sfx.thunder(); sfx.roar(); lightning = 1; flash = max(flash, 0.5); shake = max(shake, 10); star(e.x, GY - 4, 160, 1); for (const k of [0.5, 0.8, 1.1]) shockRing(e.x, GY - 1, 220, 1, k); banner('GRAVVAKTEN', 'DEN SOM BAD OM LJUS'); } }
+      if (type === 'boss') { e.x = z.x + 120; bossRef = e; bossLag = 1; e.t = -1.5; e.cd = 1; cineT = 2.6; zoom = 1.06; sfx.thunder(); sfx.roar(); lightning = 1; flash = max(flash, 0.5); shake = max(shake, 10); star(e.x, GY - 4, 160, 1); for (const k of [0.5, 0.8, 1.1]) shockRing(e.x, GY - 1, 220, 1, k); banner(bossName(), T.boss && T.boss.sub || 'DEN SOM BAD OM LJUS'); } }
   if (!z.boss && waveI === z.w.length - 1 && (act > 0 || zoneI > 0)) { const e = made.find(m => m.type !== 'wraith') || made[0], k = ['eld', 'snabb', 'skold'][floor(random() * 3)]; e.elite = k; e.hp = e.max = e.max * 2.6; for (const m of made) if (m !== e && m.type === 'husk') m.pack = k; banner('', 'ELITFLOCK: ' + AFX[k].n); sfx.bell(); } }
 function bossRoar(e) { const ph = e.phase, c = ph > 2 ? 2 : 1; sfx.roar(); sfx.thunder(); shake = max(shake, 14); flash = max(flash, 0.5); chromaT = max(chromaT, 0.5); star(e.x, e.y - 40, 170, c); for (const k of [0.4, 0.6, 0.85]) shockRing(e.x, GY - 1, 240, c, k);
   for (const x of heroes) if (x.st !== 'dead') { x.vx = (sign(x.x - e.x) || 1) * 260; x.vy = -160; x.onG = false; x.drop = 0.4; }
@@ -564,7 +564,9 @@ function render() {
   if (T.rain) { g.fillStyle = T.rain; for (const r of rain) { r.y += r.v / 60; r.x -= r.v * 0.22 / 60; if (r.y > H) { r.y = -8; r.x = random() * (W + 60); } g.fillRect(round(r.x), round(r.y), 1, r.l); g.fillRect(round(r.x) - 1, round(r.y) + r.l, 1, 2); } }
   if (state === 'title') { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 46; i++) { const t = (time * (0.03 + hash(i, 1) * 0.05) + hash(i, 2)) % 1, x = (hash(i, 3) * W + sin(time * 0.7 + i) * 14 + t * 30) % W; g.fillStyle = i % 3 ? '#ff7a3a' : '#ffd27a'; g.globalAlpha = sin(t * PI) * 0.9; g.fillRect(round(x), round(H - t * H * 1.1), i % 5 ? 1 : 2, i % 5 ? 1 : 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   /* screen pass: bloom on the bright pixels, a colour grade per act, vignettes, flashes, colour split on big hits, cinema bars */
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; bloomPass();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (g === main) { if (sy > 0) g.drawImage(cv, 0, sy, W, 1, 0, 0, W, sy); else if (sy < 0) g.drawImage(cv, 0, H + sy - 1, W, 1, 0, H + sy, W, -sy); } // a shaken picture never shows an empty strip: the edge row is carried out to the border
+  bloomPass();
   g.globalCompositeOperation = 'overlay'; g.fillStyle = T && T.grade || GRADE[act] || GRADE[0]; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.drawImage(vig, 0, 0);
   if (heroes.some(x => x.hp < (x.mhp || 100) * 0.35 && x.st !== 'dead') && state === 'play') { g.globalAlpha = 0.4 + 0.2 * sin(time * 6); g.drawImage(vigR, 0, 0); }
   if (state === 'play' && heroes.some(x => x.wrath > 0 && x.st !== 'dead')) { const wl = min(1, max(...heroes.map(x => x.st !== 'dead' ? x.wrath : 0))); g.globalAlpha = wl * (0.3 + 0.16 * sin(time * 5.4)); g.drawImage(vigR, 0, 0); }

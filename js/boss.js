@@ -66,8 +66,6 @@ function gbChainLive(x0, y0, x1, y1, sag, big, sw) { const n = max(2, round(hypo
 /* a little candle flame, three hard tones */
 function gbFlame(x, y, s, ph, c0 = '#ff8a2a', c1 = '#ffd27a', c2 = '#fff6d8') { const t = GB.rt * 9 + ph, hh = s + round(sin(t) * 0.8 + sin(t * 1.7) * 0.6), lx = round(sin(t * 0.7) * 0.7); x = round(x); y = round(y);
   g.fillStyle = c0; g.fillRect(x - 1, y - hh, 3, hh); g.fillRect(x + lx, y - hh - 2, 1, 2); g.fillStyle = c1; g.fillRect(x, y - hh + 1, 1, hh - 1); g.fillStyle = c2; g.fillRect(x, y - 2, 1, 2); }
-/* a sprite drawn from one joint to another, stretched to fit and optionally mirrored across its length */
-function gbLimb(img, ax, ay, bx, by, flip, pad) { const dx = bx - ax, dy = by - ay, d = hypot(dx, dy) || 1, len = img.width - pad * 2; g.save(); g.translate(round(ax), round(ay)); g.rotate(Math.atan2(dy, dx)); g.scale(d / len, flip ? -1 : 1); g.drawImage(img, -pad, -img.height / 2); g.restore(); }
 
 /* ---------- wear: a damaged copy of a baked part. Everything is painted inside the part's own outline; bites take the outline with them ---------- */
 function gbWreck(img, fn) { const c = mk(img.width, img.height), X = c.getContext('2d'); X.drawImage(img, 0, 0); X.globalCompositeOperation = 'source-atop'; fn(X); X.globalCompositeOperation = 'source-over'; return c; }
@@ -118,22 +116,6 @@ function gbcRubble() { const w = 472, h = 18, c = mk(w, h), X = c.getContext('2d
   for (let x = 0; x < w; x++) { const sx = abs(x - 236), hg = round(3 + fbm(x * 0.07, 7) * 9 + (sx > 176 ? (sx - 176) * 0.22 : 0) + hash(floor(x / 5), 3) * 3);
     for (let y = h - hg; y < h; y++) { const bx = floor((x + (floor(y / 3) & 1) * 3) / 6), k = hash(bx, floor(y / 3)); gbPx(X, x, y, 1, 1, y === h - hg ? S[5 + (k > 0.6 ? 1 : 0)] : S[2 + floor(k * 3)]); } gbPx(X, x, h - hg - 1, 1, 1, S[0]); }
   for (let i = 0; i < 26; i++) { const x = 8 + floor(hash(i, 11) * (w - 20)), y = h - 5 - floor(hash(i, 12) * 3); gbPx(X, x - 1, y - 1, 5, 5, GBR[2][1]); gbPx(X, x, y, 3, 3, GBR[2][5]); gbPx(X, x, y, 3, 1, GBR[2][6]); gbPx(X, x, y + 1, 1, 1, GBR[2][0]); gbPx(X, x + 2, y + 1, 1, 1, GBR[2][0]); }
-  return c; }
-function gbcHand(pose, RR) { const R = RR || GBR; const S = gbScene(64, 58), A = (m, sd, o) => S.add(m, 0, 0, 64, 58, sd, o), dome = (x, y, r, zb) => A(0, gbCirc(x, y, r), { zf: (px, py) => zb + sqrt(max(0, 1 - (hypot(px - x, py - y) / (r + 1)) ** 2)) * 4 });
-  if (pose === 'fist') { A(0, gbBox(32, 29, 26, 21, 9), { bev: 6 }); A(1, gbBox(32, 14, 18, 5.5, 3), { bev: 2, zb: 6 });
-    for (let k = 0; k < 4; k++) { A(0, gbBox(11.5 + k * 13.7, 43, 6.2, 12, 4), { bev: 4, zb: 5 + (k === 1 || k === 2 ? 1 : 0) }); dome(11.5 + k * 13.7, 33, 6.6, 9); } A(0, gbCap(7, 30, 30, 27, 5.8, 4.6), { bev: 4, zb: 13 }); }
-  else if (pose === 'open' || pose === 'curl') { A(0, gbBox(32, 22, 26, 15, 8), { bev: 6 }); A(1, gbBox(32, 18, 17, 6, 3), { bev: 2, zb: 6 });
-    for (let k = 0; k < 4; k++) { const fx = 12 + k * 13.4, sp = (k - 1.5) * (pose === 'open' ? 0.9 : 0.2);
-      if (pose === 'open') { A(0, gbCap(fx, 36, fx + sp, 46, 5.8, 5.2), { bev: 4, zb: 4 + (k & 1) }); A(0, gbCap(fx + sp, 47, fx + sp * 1.6, 54, 5, 4), { bev: 3.5, zb: 3 + (k & 1) }); }
-      else { A(0, gbBox(fx, 47, 4.6, 4, 2), { bev: 2, zb: 1 }); A(0, gbCap(fx, 36, fx, 43, 5.9, 5.4), { bev: 4, zb: 5 + (k & 1) }); }
-      dome(fx, 35, 6.4, 8); }
-    if (pose === 'open') A(0, gbCap(7, 26, 3.5, 44, 5.2, 3.8), { bev: 3, zb: 2 }); else A(0, gbCap(7, 27, 12, 41, 5.2, 4.2), { bev: 3, zb: 9 }); }
-  else { A(0, gbBox(30, 32, 13, 25, 6), { bev: 6 }); for (let k = 0; k < 4; k++) { A(0, gbCap(30 - k, 9 + k * 6.5, 47 - k * 0.6, 12 + k * 7.5, 5.2, 4.2), { bev: 4, zb: 4 + k }); dome(29 - k, 9 + k * 6.6, 5.6, 8 + k); } A(0, gbCap(32, 42, 49, 45, 5.4, 4.4), { bev: 4, zb: 9 }); A(1, gbBox(22, 34, 3.5, 20, 2), { bev: 2, zb: 7 }); }
-  const c = gbShade(S, { k: 0.24, amb: 0.46, tf: 0.2, ul: (x, y) => y > 44 ? 0.6 : 0.15, ulc: GBC_WARM, ramps: R }), X = c.getContext('2d'), St = R[0], B = R[1], Bn = R[2];
-  if (pose === 'fist') { for (let k = 0; k < 4; k++) { gbPx(X, 7 + k * 13.7, 46, 9, 1, St[1]); gbPx(X, 7 + k * 13.7, 47, 9, 1, St[6]); } gbPx(X, 31, 11, 2, 7, B[1]); gbPx(X, 27, 13, 10, 2, B[1]); line(X, 14, 18, 20, 24, St[1]); line(X, 46, 22, 52, 18, St[1]); }
-  else if (pose === 'open') { for (let k = 0; k < 4; k++) { const fx = 12 + k * 13.4 + (k - 1.5) * 1.4; gbPx(X, fx - 3, 52, 6, 3, Bn[3]); gbPx(X, fx - 3, 52, 2, 2, Bn[5]); } gbPx(X, 31, 14, 2, 8, B[1]); gbPx(X, 27, 17, 10, 2, B[1]); line(X, 12, 12, 18, 20, St[1]); line(X, 50, 26, 56, 20, St[1]); }
-  else if (pose === 'curl') { gbPx(X, 31, 14, 2, 8, B[1]); gbPx(X, 27, 17, 10, 2, B[1]); for (let k = 0; k < 4; k++) gbPx(X, 9 + k * 13.4, 44, 7, 1, St[1]); }
-  else { for (let k = 0; k < 4; k++) { gbPx(X, 44 - k * 0.6, 9 + k * 7.5, 3, 5, Bn[3]); gbPx(X, 44 - k * 0.6, 9 + k * 7.5, 2, 2, Bn[5]); } gbPx(X, 21, 20, 1, 28, B[7]); }
   return c; }
 /* light through the broken roof once the grave is quiet */
 function gbcShafts() { const w = 472, h = 214, c = mk(w, h), X = c.getContext('2d'), im = X.createImageData(w, h), d = im.data;
@@ -198,9 +180,12 @@ function gbcCap(s) { const S = gbScene(112, 104), px = 56, A = (mt, sd, o) => S.
   gbPx(X, px - 2, 3, 4, 5, St[0]); gbBellPx(X, px, 3, 1); for (let y = 35; y < 62; y += 7) for (let x = px - 28 + ((y / 7) & 1) * 5; x < px + 28; x += 11) if (abs(x - px) > 7 && abs(abs(x - px) - 17) > 4) gbPx(X, x, y, 1, 4, St[1]);
   line(X, px - 22, 62, px - 30, 80, St[1]); line(X, px + 8, 70, px + 2, 86, St[1]); line(X, px - 30, 80, px - 20, 92, St[1]); GBC_CANDLES.cap.forEach(([x, y, hh]) => gbcCandle(X, x, y, hh)); gbcMoss(X, S, 4 + s, 0.4);
   return c; }
-function gbcCracks(c0, c1, n0) { const c = mk(320, 180), X = c.getContext('2d'); let sd = 7; const r = () => { sd = (sd * 16807 + 11) % 2147483647; return sd / 2147483647; };
-  const crawl = (x, y, a, n) => { for (let i = 0; i < n; i++) { const l = 4 + r() * 7, nx = x + cos(a) * l, ny = y + sin(a) * l; line(X, x, y, nx, ny, c0, i < n / 3 ? 2 : 1); if (c1) line(X, x, y, nx, ny, c1); x = nx; y = ny; a += (r() - 0.5) * 1.5; if (r() < 0.22 && n > 4) crawl(x, y, a + (r() < 0.5 ? 0.9 : -0.9), n >> 1); } };
-  for (const a of [-2.7, -2.2, -1.9, -1.25, -0.95, -0.45, 3.4, -0.1]) crawl(160 + cos(a) * 44, 136 + sin(a) * 50, a, n0); crawl(70, 70, 0.9, 7); crawl(250, 72, 2.3, 7); return c; }
+/* the tomb of his chest comes apart: cracks cut into the stone from the arch outward, then pieces gone from the piers */
+function gbcTorsoW(img, lv) { const D = '#05060e', L = '#6f7ea0'; return gbWreck(img, X => { const ang = lv > 1 ? [-2.75, -2.3, -1.95, -1.3, -0.95, -0.5, 3.45, -0.12] : [-2.3, -1.3, -0.5, 3.45];
+    ang.forEach((a, i) => { const r0 = 46, r1 = r0 + (lv > 1 ? 44 : 30) + (i % 3) * 9, a1 = a + (hash(i, 61) - 0.5) * 0.5; gbwCrack(X, 160 + cos(a) * r0, 136 + sin(a) * r0 * 1.1, 160 + cos(a1) * r1, 136 + sin(a1) * r1 * 1.1, 20 + i, D, L); });
+    gbwCrack(X, 70, 70, 86, 96, 31, D, L); gbwCrack(X, 250, 72, 236, 100, 32, D, L, 0);
+    if (lv > 1) { gbwCrack(X, 44, 96, 62, 138, 33, D, L); gbwCrack(X, 282, 100, 262, 150, 34, D, L); gbwBite(X, 34, 118, 8, 10, 35, D); gbwBite(X, 290, 140, 9, 12, 36, D); gbwBite(X, 104, 44, 7, 5, 37, D); gbwHole(X, 222, 122, 6, 5, 38, D, L);
+      for (const [x, y] of [[118, 112], [121, 116], [203, 108], [199, 113], [140, 92], [182, 90]]) { gbPx(X, x, y, 2, 2, '#a8300c'); gbPx(X, x, y, 1, 1, '#ff9a3a'); } } }); }
 const GBC_HW = y => y < 18 ? 14 : y < 30 ? 16 + 8 * sqrt(max(0, 1 - ((30 - y) / 12) ** 2)) : y < 74 ? 24 + 7 * (y - 30) / 44 : 31 + 15 * ((min(y, 92) - 74) / 18) ** 1.6;
 function gbcHead() {
   const S = gbScene(110, 112), cx = 55, hw = GBC_HW, A = (mt, sd, o) => S.add(mt, 0, 0, 110, 112, sd, o), cyl = (x, y) => sqrt(max(0, 1 - ((x - cx) / (hw(y) + 0.5)) ** 2)) * 15 + (y > 74 ? (y - 74) * 0.14 : 0) + (abs(y - 31) < 1.6 ? 1.3 : 0) + (y > 88 ? 1.5 : 0);
@@ -237,21 +222,9 @@ function gbcJaw() { const S = gbScene(100, 62), A = (mt, sd, o) => S.add(mt, 0, 
   const c = gbShade(S, { k: 0.26, amb: 0.36, ul: (x, y) => y < 36 ? 1 : 0.3, ulc: GBC_WARM, grad: (x, y) => -0.08 * gbSm((y - 30) / 24) }), X = c.getContext('2d');
   let tx = 14, i = 0; while (tx < 84) { const w = 4 + floor(hash(i, 41) * 3), far = abs(tx + w / 2 - 50), hh = round(5 + hash(i, 42) * 4 + (far > 18 && far < 28 ? 4 : 0)); if (i !== 3 && i !== 9) { gbPx(X, tx - 1, 29 - hh - 1, w + 2, hh + 2, Bn[0]); gbPx(X, tx, 29 - hh, w, hh, Bn[4]); gbPx(X, tx, 29 - hh + 1, max(1, w - 2), hh - 1, Bn[6]); gbPx(X, tx, 29 - hh + 1, 1, hh - 2, Bn[7]); if (hash(i, 43) < 0.3) gbPx(X, tx + w - 2, 29 - hh, 2, 2, Bn[0]); } tx += w + 1; i++; }
   gbPx(X, 12, 30, 76, 1, Bn[1]); line(X, 24, 36, 31, 46, Bn[1]); line(X, 76, 36, 69, 46, Bn[1]); gbPx(X, 49, 34, 2, 2, GBR[1][7]); gbPx(X, 49, 48, 2, 2, GBR[1][7]); return c; }
-/* limbs are stacked drums; they are baked in even light and get their lit and shaded edge drawn live, so the light keeps its direction as they turn */
-function gbcArm(fore) { const w = 192, h = fore ? 46 : 54, cy = h / 2, r0 = fore ? 17.5 : 22, r1 = fore ? 15 : 18.5, S = gbScene(w, h), rr = x => r0 + (r1 - r0) * clamp((x - 20) / 152, 0, 1), cyl = (x, y, r) => sqrt(max(0, 1 - ((y - cy) / (r + 2)) ** 2)) * 5, A = (mt, sd, o) => S.add(mt, 0, 0, w, h, sd, o), nd = 5, x1 = fore ? 160 : 172, dl = (x1 - 20) / nd, tone = [];
-  for (let i = 0; i < nd; i++) { const xa = 20 + i * dl, r = rr(xa + dl / 2) + (i & 1 ? -1.4 : 0.6); tone[S.k + 1] = (hash(i, fore ? 2 : 1) - 0.5) * 0.09; A(0, gbBox(xa + dl / 2, cy, dl / 2 + 0.6, r, 3), { zf: (x, y) => cyl(x, y, r) }); if (hash(i, 7 + fore) < 0.6) A(0, gbCirc(xa + dl * 0.5 + (hash(i, 3) - 0.5) * 12, cy + (hash(i, 4) < 0.5 ? -1 : 1) * (r - 1.5), 3.8), { zf: () => -1 }); }
-  if (fore) { for (const bx of [76, 132]) A(1, gbBox(bx, cy, 3.4, rr(bx) + 2, 1), { zf: (x, y) => cyl(x, y, rr(x) + 2) + 2.5 }); A(1, gbBox(104, cy, 9, 7, 2), { bev: 2, zb: 7 }); A(3, gbBox(163, cy, 6, rr(163) + 3, 2), { zf: (x, y) => cyl(x, y, rr(x) + 3) + 3 }); A(0, gbBox(171, cy, 4, rr(171) - 1, 2), { zf: (x, y) => cyl(x, y, 14) }); }
-  else for (const i of [1, 3]) { const bx = 20 + i * dl; A(3, gbBox(bx, cy, 2.6, rr(bx) + 1.8, 1), { zf: (x, y) => cyl(x, y, rr(x) + 2) + 2 }); }
-  const c = gbShade(S, { head: 1, k: 0.03, amb: 0.36, dit: 0.6, tex: 0.9, grad: (x, y) => tone[S.id[y * w + x]] || 0 }), X = c.getContext('2d'), St = GBR[0], B = GBR[1]; for (let i = 1; i < nd; i++) gbPx(X, round(20 + i * dl), cy - rr(20 + i * dl) + 2, 1, round(rr(20 + i * dl) * 2 - 4), St[1]);
-  if (fore) { for (const bx of [76, 132]) for (let y = cy - 12; y <= cy + 12; y += 8) { gbPx(X, bx - 1, y, 2, 2, B[7]); gbPx(X, bx, y + 1, 1, 1, B[2]); } gbPx(X, 103, cy - 5, 2, 10, B[1]); gbPx(X, 100, cy - 2, 8, 2, B[1]); gbPx(X, 161, cy - 3, 4, 6, GBR[3][0]); gbPx(X, 162, cy - 2, 2, 4, GBR[3][5]); line(X, 112, cy + 10, 122, cy + 1, St[1]); line(X, 86, cy - 13, 92, cy - 4, St[1]); line(X, 40, cy - 12, 52, cy - 2, St[1]); line(X, 52, cy - 2, 48, cy + 9, St[1]); }
-  else { gbChain(X, 60, cy - 19, 112, cy + 18, 0, false); gbChain(X, 64, cy + 19, 108, cy - 18, 0, false); line(X, 128, cy - 14, 138, cy - 3, St[1]); line(X, 138, cy - 3, 134, cy + 10, St[1]); line(X, 30, cy + 6, 40, cy + 15, St[1]); }
-  return c; }
-function gbcElbow() { const S = gbScene(50, 50), A = (mt, sd, o) => S.add(mt, 0, 0, 50, 50, sd, o); A(0, gbCirc(25, 25, 22), { zf: (x, y) => sqrt(max(0, 1 - (hypot(x - 25, y - 25) / 23) ** 2)) * 12 });
-  A(3, (x, y) => max(hypot(x - 25, y - 25) - 23, abs(y - 25) - 3), { zf: (x, y) => sqrt(max(0, 1 - (hypot(x - 25, y - 25) / 24) ** 2)) * 12 + 2 }); A(3, (x, y) => max(hypot(x - 25, y - 25) - 23, abs(x - 25) - 3), { zf: (x, y) => sqrt(max(0, 1 - (hypot(x - 25, y - 25) / 24) ** 2)) * 12 + 2, id: S.k }); A(1, gbCirc(25, 25, 5), { bev: 3, zb: 15 });
-  const c = gbShade(S, { k: 0.3, amb: 0.42 }), X = c.getContext('2d'); for (const [x, y] of [[25, 10], [25, 40], [10, 25], [40, 25]]) { gbPx(X, x - 1, y - 1, 2, 2, GBR[3][6]); gbPx(X, x, y, 1, 1, GBR[3][1]); } return c; }
-/* the clapper: an iron shaft and a heavy ball with the ember of his heart inside */
-function gbcCore() { const S = gbScene(28, 42), A = (mt, sd, o) => S.add(mt, 0, 0, 28, 42, sd, o); A(3, gbBox(14, 9, 2.4, 9, 1), { bev: 2, zb: 2 }); A(3, gbBox(14, 3, 5, 2.4, 1), { bev: 1.5, zb: 4 }); A(3, gbCap(14, 32, 14, 38, 3.6, 2.4), { bev: 2, zb: 1 });
-  A(3, (x, y) => min(gbCirc(14, 24, 10.5)(x, y), gbCap(14, 12, 14, 18, 3, 7)(x, y)), { zf: (x, y, d) => sqrt(max(0, 1 - (hypot(x - 14, y - 24) / 11.5) ** 2)) * 9 + min(d, 2) }); A(1, (x, y) => max(abs(y - 24) - 1.6, hypot(x - 14, y - 24) - 11.6), { bev: 1.5, zb: 9 });
+/* the clapper's ball with the ember of his heart inside; its shaft is drawn live so nothing is turned as a picture */
+function gbcCore() { const S = gbScene(28, 28), A = (mt, sd, o) => S.add(mt, 0, 0, 28, 28, sd, o);
+  A(3, gbCirc(14, 14, 10.5), { zf: (x, y, d) => sqrt(max(0, 1 - (hypot(x - 14, y - 14) / 11.5) ** 2)) * 9 + min(d, 2) }); A(1, (x, y) => max(abs(y - 14) - 1.6, hypot(x - 14, y - 14) - 11.6), { bev: 1.5, zb: 9 });
   return gbShade(S, { k: 0.32, amb: 0.46, tf: 0.2, ramps: [GBR[0], GBR[1], GBR[2], ['#06060a', '#14141e', '#262838', '#3c4056', '#5a607a', '#8088a0', '#b0b8cc'], GBR[4], GBR[5]] }); }
 
 /* Gravvakten coming apart: the bell cracks and loses a piece of its dome, the tombs on his shoulders lose roof and wall */
@@ -331,8 +304,6 @@ if (typeof drawFrontFx === 'function') { const f0 = drawFrontFx; drawFrontFx = f
 if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { gbReset(); } catch (x) { gbErr(x); } return a0.apply(this, arguments); }; }
 /* light sources for the game's darkness pass, replaced every frame */
 function gbLights(list) { ACC = ACC.filter(a => !a.gb); for (const p of plats) if (p.gb) list.push([p.x, p.y + 4, 46, 0.85]); for (const a of list) { a.gb = 1; ACC.push(a); } }
-/* shared marks: danger on the floor is always red with white, and a weak point always wears a gold bracket */
-function gbChev(x, y, dir, c) { g.fillStyle = c; for (let i = 0; i < 4; i++) g.fillRect(round(x - dir * i), round(y - i), 2, 1), g.fillRect(round(x - dir * i), round(y + i), 2, 1); }
 function gbWeak(X, Y, w, h) { const t = GB.rt, f = floor(t * 12); for (let i = 0; i < 7; i++) { const u = (t * 0.9 + i / 7) % 1, x = round(X + (hash(i, 5) - 0.5) * 2 * w + sin(t * 3 + i) * 2), y = round(Y - h * 0.2 - u * (h + 14)), s = u < 0.5 ? 2 : 1; g.fillStyle = '#3a1c04'; g.fillRect(x - 1, y - 1, s + 2, s + 2); g.fillStyle = (f + i) & 1 ? '#fff6c8' : '#ffd27a'; g.fillRect(x, y, s, s); } }
 
 /* ---------- online: the whole fight is GB.c (plain data) plus a few numbers; the helper entities are rebuilt from it every frame ----------
@@ -381,10 +352,10 @@ function gbBarrier(cx) { if (!lock || GB.stage === 'done' || GB.stage === 'off')
 
 /* ================= GRAVVAKTEN: the fight ================= */
 const GBC = { EYE: ['#ffd27a', '#ffa03a', '#ff5a2a'], EYE2: ['#fff6d8', '#ffe08a', '#ffd0a0'], DK: ['#b8480e', '#a8300c', '#8a140a'], DECK: [['slam', 'sweepLo', 'debris', 'slam', 'sweepLo', 'beam'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'debris', 'slam', 'sweepHi', 'sweepLo'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'slam', 'debris', 'sweepLo', 'sweepHi']],
-  GAP: [1.2, 0.9, 0.55], TK: [1, 0.85, 0.7], REST: [1.6, 1.4, 1.15], HY: 86 };
-GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'HAN SOM HÅLLER REPET', hp: 480, introT: 4.1, deathT: 6.8, talk: null, plats: [[-112, 44, 64], [112, 44, 64]], dust: ['#6f7ea0', '#c6d0e2', '#222b4c'],
+  LOCK: 0.5, GAP: [1.2, 0.9, 0.55], TK: [1, 0.85, 0.7], REST: [1.6, 1.4, 1.15], HY: 86 };
+GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'HAN SOM HÅLLER REPET', hp: 700, introT: 4.1, deathT: 6.8, talk: null, plats: [[-112, 44, 64], [112, 44, 64]], dust: ['#6f7ea0', '#c6d0e2', '#222b4c'],
   bake: [s => { s.vault = gbcVault(); }, s => { const t = gbcTorso(); s.torso = t.img; s.glow = t.glow; }, s => { s.head = gbcHead(); }, s => { s.jaw = gbcJaw(); s.core = gbcCore(); }, s => { s.capL = gbcCap(-1); }, s => { s.capR = gbcCap(1); }, s => { s.head1 = gbcHeadW(s.head, 1); s.head2 = gbcHeadW(s.head, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbcCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbcCapW(s[k], 2, k === 'capL' ? -1 : 1); } }, s => { s.p32 = gflPal(GCP); },
-    s => { s.hands = ghSkins(2);s.curl = gbcHand('curl'); }, s => { s.rubble = gbcRubble(); }, s => { s.cr2 = gbcCracks('#a8480e', '#ffd27a', 11); s.cr3 = gbcCracks('#a0281a', '#ffb04a', 13); }, s => { s.shafts = gbcShafts(); }],
+    s => { s.hands = ghSkins(2); }, s => { s.rubble = gbcRubble(); }, s => { s.torso1 = gbcTorsoW(s.torso, 1); s.torso2 = gbcTorsoW(s.torso, 2); }, s => { s.shafts = gbcShafts(); }],
   init() { const mkH = s => ({ s, x: s * 196, y: GY + 90, tx: s * 196, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 22, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 96, vx: 0, vy: 0, tx: 0, ty: 96, jaw: 0, tj: 0, tilt: 0, tv: 0, pn: gbPart('head', 34, 70, 2).gname, down: 0, landed: 0 }, core: { low: 0, restT: 0, ang: 0, av: 0, pn: gbPart('core', 15, 34, 1.6).gname, gone: 0 },
       sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 170, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, rocks: [], fire: 0, addCd: 6, lastH: 0, reveal: 0, sink: 0, shaft: 0, boomT: 0, tgtI: 0, last: '', decals: [], scorch: [], rings: [], toll: 0, out: null, smoke: 0, dustT: 1, trem: 0, seed: GB.seed0 != null ? GB.seed0 | 0 : floor(Math.random() * 2147483647) }; GB.seed0 = null; },
@@ -439,7 +410,7 @@ function gbcPick(C, ph) { const free = gbcFree(C); let name = C.next; C.next = '
   if (!name) { if (C.di >= C.deck.length) { C.deck = GBC.DECK[ph].slice(); C.di = 0; for (let i = 0; i + 1 < C.deck.length; i += 2) if (gbR() < 0.4) { const t = C.deck[i]; C.deck[i] = C.deck[i + 1]; C.deck[i + 1] = t; } } name = C.deck[C.di++]; }
   const hand = name === 'slam' || name === 'sweepLo' || name === 'sweepHi'; if (hand && !free.length) name = C.last === 'debris' ? 'beam' : 'debris'; if (name === C.last && (name === 'beam' || name === 'debris')) name = free.length ? 'slam' : name === 'beam' ? 'debris' : 'beam';
   C.last = name; const tk = GBC.TK[ph]; let h = free.find(x => C.hands.indexOf(x) !== C.lastH) || free[0];
-  if (name === 'slam') { const tg = gbcTarget(C); if (!tg) return; const rel = tg.x - GB.zx; h = free.slice().sort((a, b) => abs(a.s * 110 - rel) - abs(b.s * 110 - rel))[0]; C.atk = { type: 'slam', st: 'tele', t: 0, T: max(0.55, 0.9 * tk), hi: C.hands.indexOf(h), tgi: heroes.indexOf(tg), x: gbcReach(h, rel), n: [1, 2, 3][ph], hit: [] }; h.ctrl = true; h.pose = 'open'; h.fl = h.s < 0; tone(90, 60, 0.5, 0.25, 'sawtooth'); }
+  if (name === 'slam') { const tg = gbcTarget(C); if (!tg) return; const rel = tg.x - GB.zx; h = free.slice().sort((a, b) => abs(a.s * 110 - rel) - abs(b.s * 110 - rel))[0]; C.atk = { type: 'slam', st: 'tele', t: 0, T: GBC.LOCK + [0.4, 0.3, 0.2][ph], hi: C.hands.indexOf(h), tgi: heroes.indexOf(tg), x: gbcReach(h, rel), n: [1, 2, 3][ph], hit: [] }; h.ctrl = true; h.pose = 'open'; h.fl = h.s < 0; tone(90, 60, 0.5, 0.25, 'sawtooth'); }
   else if (name === 'sweepLo' || name === 'sweepHi') { C.atk = { type: 'sweep', hi: name === 'sweepHi', st: 'tele', t: 0, T: max(0.55, 0.95 * tk), hi: C.hands.indexOf(h), dir: -h.s, v: [400, 440, 500][ph], hit: [] }; h.ctrl = true; h.pose = 'open'; h.fl = h.s < 0; tone(70, 110, 0.6, 0.25, 'sawtooth'); }
   else if (name === 'beam') { const lv = alive(), avg = lv.reduce((a, x) => a + x.x, 0) / max(1, lv.length) - GB.zx; C.atk = { type: 'beam', st: 'tele', t: 0, T: max(0.7, 1.1 * tk), dir: avg > 0 ? 1 : -1, x: 0, v: [150, 175, 215][ph], pass: ph > 1 ? 2 : 1 }; C.atk.x = -C.atk.dir * 216; tone(200, 700, C.atk.T, 0.2, 'sawtooth'); }
   else { C.atk = { type: 'debris', st: 'tele', t: 0, T: 0.75, add: ph > 0 && C.addCd <= 0 && !ens.some(e => !e.giant && !e.dead) }; }
@@ -476,13 +447,13 @@ function gbcUpd(dt) { const C = GB.c, S = GB.S, ph = S.phase - 1, lv = alive(), 
           if ((h.x - x1) * a.dir >= 0) { h.x = x1; h.ctrl = false; h.tx = x1; h.ty = GY; h.k = 12; h.pose = 'open'; h.fl = h.s < 0; h.floor = true; h.open = true; h.restT = GBC.REST[ph]; gbcLandFx(GB.zx + x1, false); C.decals.push({ x: x1, t: 9 }); C.atk = null; C.gap = GBC.GAP[ph]; C.sv -= a.dir * 60;
             if (!a.hi && ph > 0 && (ph > 1 || gbR() < 0.55) && gbcFree(C).length) { C.next = 'sweepHi'; C.gap = 0.25; } } } }
       else if (a.type === 'slam') { const hy = GY - 118;
-        if (a.st === 'tele') { const u = a.t / a.T; if (u > 0.3) h.pose = 'fist'; if (u < 0.62 && atg && atg.st !== 'dead') a.x = gbcReach(h, atg.x + (atg.vx || 0) * 0.12 - GB.zx); h.x += (a.x - h.x) * min(1, dt * 9); h.y += (hy - h.y) * min(1, dt * 9); if (u > 0.62) h.y -= dt * 46; C.tsway = a.x * 0.1; C.head.tx = clamp(a.x * 0.1, -16, 16); C.head.tj = 3; if (u > 0.5) C.dv -= dt * 120;
+        if (a.st === 'tele') { const u = a.t / a.T; if (u > 0.3) h.pose = 'fist'; if (a.t < a.T - GBC.LOCK && atg && atg.st !== 'dead') a.x = gbcReach(h, atg.x + (atg.vx || 0) * 0.12 - GB.zx); h.x += (a.x - h.x) * min(1, dt * 9); h.y += (hy - h.y) * min(1, dt * 9); if (a.t >= a.T - GBC.LOCK) h.y -= dt * 40; C.tsway = a.x * 0.1; C.head.tx = clamp(a.x * 0.1, -16, 16); C.head.tj = 3; if (u > 0.5) C.dv -= dt * 120;
           if (a.t >= a.T) { a.st = 'drop'; a.t = 0; a.y0 = h.y; h.x = a.x; } }
-        else if (a.st === 'drop') { const u = min(1, a.t / 0.11); h.y = a.y0 + (GY - a.y0) * u * u; if (u >= 1) { const wx = GB.zx + a.x; h.y = GY; gbcLandFx(wx, true); C.decals.push({ x: a.x, t: 10 }); C.dv += 150; C.head.vy += 60; for (const s of [-1, 1]) shots.push({ x: wx + s * 22, y: GY - 6, vx: s * 170, vy: 0, life: 1.05, wave: 1 });
+        else if (a.st === 'drop') { const u = min(1, a.t / 0.11); h.y = a.y0 + (GY - a.y0) * u * u; if (u >= 1) { const wx = GB.zx + a.x; h.y = GY; gbcLandFx(wx, true); C.decals.push({ x: a.x, t: 10 }); C.dv += 150; C.head.vy += 60; for (const s of [-1, 1]) shots.push({ x: wx + s * 30, y: GY - 6, vx: s * 130, vy: 0, life: 1.25, wave: 1 });
             gbtHit(wx, GY, 33, 2); for (const x of lv) if (abs(x.x - wx) < 33 && x.y > GY - 130) gbHurt(x, 24, sign(x.x - wx) || 1, 'slam'); for (const p of props) if (!p.dead && abs(p.x - wx) < 40) { try { hitProp(p, 99, 1, true); } catch (e) { } }
             h.ctrl = false; h.tx = a.x; h.ty = GY; h.k = 20; h.floor = true; h.open = true; h.restT = GBC.REST[ph];
             if (--a.n > 0) { const fr = gbcFree(C), tg = gbcTarget(C); if (fr.length && tg) { a.st = 'wait'; a.t = 0; a.nhi = C.hands.indexOf(fr[0]); a.tgi = heroes.indexOf(tg); } else { C.atk = null; C.gap = GBC.GAP[ph]; } } else { C.atk = null; C.gap = GBC.GAP[ph]; } } }
-        else if (a.st === 'wait') { if (a.t > 0.3) { const nh2 = C.hands[a.nhi]; if (nh2.restT > 0 || nh2.ctrl) { C.atk = null; C.gap = GBC.GAP[ph]; } else { a.hi = a.nhi; nh2.ctrl = true; nh2.pose = 'open'; nh2.fl = nh2.s < 0; a.st = 'tele'; a.t = 0; a.T = max(0.55, a.T * 0.85); a.x = gbcReach(nh2, atg ? atg.x - GB.zx : a.x); } } } }
+        else if (a.st === 'wait') { if (a.t > 0.3) { const nh2 = C.hands[a.nhi]; if (nh2.restT > 0 || nh2.ctrl) { C.atk = null; C.gap = GBC.GAP[ph]; } else { a.hi = a.nhi; nh2.ctrl = true; nh2.pose = 'open'; nh2.fl = nh2.s < 0; a.st = 'tele'; a.t = 0; a.T = max(GBC.LOCK + 0.12, a.T * 0.9); a.x = gbcReach(nh2, atg ? atg.x - GB.zx : a.x); } } } }
       else if (a.type === 'beam') { const m = gbcMouth(C); C.tsway = -a.dir * 6;
         if (a.st === 'tele') { const u = a.t / a.T; C.head.tx = clamp(a.x * 0.05, -10, 10); C.head.ty = HY - 4 - u * 12; C.head.tj = 3 + u * 12; C.trem = max(C.trem, u * 0.6); if (random() < dt * (30 + u * 70)) { const an = rnd(0, PI), d = rnd(40, 90), sx = m[0] + cos(an) * d, sy = m[1] + sin(an) * d * 0.7 + 10, lf = rnd(0.25, 0.45); part(sx, sy, (m[0] - sx) / lf, (m[1] - sy) / lf, lf, random() < 0.5 ? GBC.EYE[ph] : '#ffffff', { add: 1, tr: 1 }); }
           if (a.t >= a.T) { a.st = 'go'; a.t = 0; sfx.bolt(); sfx.boom(); noise(1.2, 500, 0.5, 0.6, 0, 2400); C.head.vy -= 90; C.dv += 60; C.rings.push({ x: m[0] - GB.zx, y: m[1], t: 0, max: 0.3, r: 46, c: 1 }); shake = max(shake, 8); } }
@@ -518,26 +489,21 @@ function gbcDeath(t, dt) { const C = GB.c, zx = GB.zx; C.eye = max(0.06, 1 - max
 
 /* ================= GRAVVAKTEN: drawing ================= */
 function gbcAdd(f) { g.globalCompositeOperation = 'lighter'; f(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-/* live light on a turning limb: lit edge toward the upper left, shade on the far side */
-function gbcLit(ax, ay, bx, by, r0, r1, u0, u1, RR) { const dx = bx - ax, dy = by - ay, d = hypot(dx, dy) || 1; let nx = -dy / d, ny = dx / d; const k = nx * -0.6 + ny * -0.8; if (k < 0) { nx = -nx; ny = -ny; } const St = RR || GBR[0], P = (u, o) => [ax + dx * u + nx * o, ay + dy * u + ny * o], R = u => r0 + (r1 - r0) * u, L = (o0, o1, c, w) => { const a = P(u0, o0), b = P(u1, o1); line(g, a[0], a[1], b[0], b[1], c, w); };
-  L(-(R(u0) - 2), -(R(u1) - 2), St[0], 2); L(-(R(u0) - 5), -(R(u1) - 5), St[1], 2); if (abs(k) > 0.25) { L(R(u0) - 4, R(u1) - 4, St[5], 2); L(R(u0) - 2, R(u1) - 2, St[6], 1); } }
-function gbcRing(X, Y, r, c0, c1, n) { for (let i = 0; i < n; i++) { const a = i / n * PI * 2, x = round(X + cos(a) * r), y = round(Y + sin(a) * r * 0.8); if (y > GY) continue; g.fillStyle = c1; g.fillRect(x - 1, y - 1, 4, 4); g.fillStyle = c0; g.fillRect(x, y, 2, 2); } }
 function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt;
-  if (!C) { if (!sp.cr2) return; g.globalCompositeOperation = 'lighter'; g.globalAlpha = floor(t * 6) & 1 ? 0.5 : 0.3; g.drawImage(sp.cr2, round(zx - 160 - cx), 58); return; }
+  if (!C) return;
   const S = GB.S, ph = S.phase - 1, rv = GB.stage === 'intro' ? C.reveal : 1, St = GBR[0];
   gbExtClip(X0); gbExtDraw(sp, 'vault', X0, 0);
   if (rv >= 1) g.drawImage(sp.vault, X0, 0); else for (let c = 0; c < 59; c++) { const hh = round(214 * clamp((rv * 1.7 - abs(c * 8 + 4 - 236) / 236 * 0.55 - hash(c, 1) * 0.22) * 2.6, 0, 1)); if (hh > 0) g.drawImage(sp.vault, c * 8, 0, 8, hh, X0 + c * 8, 0, 8, hh); }
   if (rv < 0.4) return;
   /* the beam throws its light up the pillars nearest to where it lands */
-  { const a = GB.stage === 'fight' ? C.atk : null; if (a && a.type === 'beam' && a.st === 'go') { const sx = round(236 + a.x); gbcAdd(() => { for (const w of [150, 96, 44]) { const x0 = clamp(sx - w / 2, 0, 472 - w); g.globalAlpha = floor(t * 14) & 1 ? 0.2 : 0.14; g.drawImage(sp.vault, x0, 40, w, 174, X0 + x0, 40, w, 174); } }); } }
-  const hp = gbcHeadPos(C), cp = gbcCorePos(C), mt = gbcMount(C), tr = C.trem > 0.05 ? C.trem : 0, hx = round(hp[0] - cx + (tr ? sin(t * 61) * 1.2 * tr : 0)), hy = round(hp[1] + (tr ? sin(t * 47) * tr : 0)), tx = round(zx - 160 + C.sway - cx), ty = round(58 + C.rise + C.dip + gbcBreath(C, 0) * 1.5), lit = C.eye > 0.5, hot = GB.hitT > 0, col = GBC.EYE[ph], dead = GB.stage === 'death';
+  { const a = GB.stage === 'fight' ? C.atk : null; if (a && a.type === 'beam' && a.st === 'go') { const sx = round(236 + a.x); const E = sp.vaultX; gbcAdd(() => { for (const w of [150, 96, 44]) { const x0 = round(sx - w / 2), xa = max(0, x0), xb = min(472, x0 + w); g.globalAlpha = floor(t * 14) & 1 ? 0.2 : 0.14; if (xb > xa) g.drawImage(sp.vault, xa, 40, xb - xa, 174, X0 + xa, 40, xb - xa, 174); if (E && (x0 < 0 || x0 + w > 472)) g.drawImage(E.c, E.ex + x0, E.ey + 40, w, 174, X0 + x0, 40, w, 174); } }); } }
+  const hp = gbcHeadPos(C), cp = gbcCorePos(C), mt = gbcMount(C), tr = C.trem > 0.05 ? C.trem : 0, hx = round(hp[0] - cx + (tr ? sin(t * 61) * 1.2 * tr : 0) + C.head.tilt * 34), hy = round(hp[1] + (tr ? sin(t * 47) * tr : 0)), tx = round(zx - 160 + C.sway - cx), ty = round(58 + C.rise + C.dip + gbcBreath(C, 0) * 1.5), lit = C.eye > 0.5, hot = GB.hitT > 0, col = GBC.EYE[ph], dead = GB.stage === 'death';
   const a0 = GB.stage === 'fight' ? C.atk : null, beam = a0 && a0.type === 'beam' ? (a0.st === 'tele' ? a0.t / a0.T : 1) : 0, firing = beam >= 1 && a0.st === 'go', fl = floor(t * 14) & 1;
   /* the bell hangs from the roof on two chains */
   for (const s of [-1, 1]) gbChainLive(zx + s * 34 - cx, -4, hx + s * 21, hy - 30, 3, true, sin(t * 0.9 + s) * 2);
-  g.drawImage(sp.torso, tx, ty);
+  g.drawImage(gbWl('torso'), tx, ty);
   
   if (lit || dead) gbcAdd(() => { const pul = 0.5 + 0.5 * sin(t * (2.5 + ph * 1.5)); g.globalAlpha = firing ? (fl ? 1 : 0.8) : [0.45, 0.6, 0.75, 0.9][floor(pul * 3.99)]; g.drawImage(sp.glow, tx, ty); if (firing) g.drawImage(sp.glow, tx, ty); });
-  if (ph > 0 || dead) gbcAdd(() => { g.globalAlpha = dead ? 1 : [0.5, 0.7, 0.9][floor((0.5 + 0.5 * sin(t * (ph > 1 ? 7 : 4))) * 2.99)]; g.drawImage(ph > 1 || dead ? sp.cr3 : sp.cr2, tx, ty); });
   if (lit) GBC_CANDLES.torso.forEach(([x, y, hh], i) => gbFlame(tx + x + 1, ty + y - hh - 1, 3, i * 1.7));
   /* arms: shoulder to elbow behind the chapels, elbow to wrist in front of everything */
   const arms = C.hands.map(h => { const a = gfArm('c', gbcShoulder(C, h.s), ghWrist(sp.hands, h), ghUp(h), h.s); /* the elbow is kept to its own side, so a forearm never lies across the face */ if ((a[2] - zx) * h.s < 96) a[2] = zx + h.s * 96; a[0] -= cx; a[2] -= cx; a[4] -= cx; a.push(h); return a; });
@@ -547,21 +513,22 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
     else { g.fillStyle = 'rgba(6,6,14,0.8)'; g.fillRect(X + 52, Y + 38, 8, 22); g.fillRect(X + 37, Y + 41, 5, 14); g.fillRect(X + 71, Y + 41, 5, 14); g.fillRect(X + 53, Y + 21, 6, 6); } }
   /* the clapper swings on its yoke, the ember of his heart in the ball */
   if (!C.core.gone) { const X = round(cp[0] - cx), Y = round(cp[1]), pul = 0.5 + 0.5 * sin(t * (4 + ph * 2)), op = GB.pn.core.open, an = C.core.ang, sx = cp[0] - cx - sin(an) * 24, sy = cp[1] - cos(an) * 24;
-    gbChainLive(mt[0] - cx, mt[1], sx, sy, 0, true, 0); g.save(); g.translate(X, Y); g.rotate(-an); g.drawImage(sp.core, -14, -24);
-    if (GB.pn.core.flash > 0) gbcAdd(() => { g.drawImage(sp.core, -14, -24); g.drawImage(sp.core, -14, -24); });
+    gbChainLive(mt[0] - cx, mt[1], sx, sy, 0, true, 0); gflLimb('cCl', sx, sy, X, Y, 3, 3, 6, { sq: 1 }, sp.p32, GB.pn.core.flash > 0); { const nx = round(X + sin(an) * 13), ny = round(Y + cos(an) * 13); g.fillStyle = '#06060a'; g.fillRect(nx - 3, ny - 3, 6, 6); g.fillStyle = '#3c4056'; g.fillRect(nx - 2, ny - 2, 4, 4); g.fillStyle = '#8088a0'; g.fillRect(nx - 2, ny - 2, 2, 1); }
+    g.save(); g.translate(X, Y); g.drawImage(sp.core, -14, -14);
+    if (GB.pn.core.flash > 0) gbcAdd(() => { g.drawImage(sp.core, -14, -14); g.drawImage(sp.core, -14, -14); });
     if (lit) { const c1 = op ? '#fff6d8' : '#ffd27a', c0 = op ? col : GBC.DK[ph]; g.fillStyle = '#2a0a04'; g.fillRect(-5, -6, 10, 12); g.fillStyle = c0; g.fillRect(-4, -5, 8, 10); g.fillRect(-8, -1, 16, 2); g.fillStyle = col; g.fillRect(-3, -4, 6, 8); g.fillStyle = c1; g.fillRect(-1, -3 - round(pul * 2), 3, 6 + round(pul * 3)); g.fillRect(-5, -1, 10, 1);
       g.fillStyle = c0; for (const [fx, fy, fw, fh] of [[-8, -8, 1, 4], [-7, -5, 2, 1], [7, 4, 1, 5], [5, 3, 2, 1], [-6, 6, 1, 3], [6, -7, 2, 1]]) g.fillRect(fx, fy, fw, fh); }
     g.restore(); if (lit) glow(X, Y, 26 + pul * 6 + (op ? 14 : 0), op ? 'rgba(255,220,150,0.9)' : 'rgba(255,150,70,0.9)', 0.35 + (op ? 0.25 : 0)); }
   /* neck of bone when the head hangs or falls */
   { const nx = tx + 160, ny = ty + 22, d = hypot(hx - nx, hy + 20 - ny); if (d > 40) { const n = floor(d / 9); for (let i = 1; i < n; i++) { const u = i / n, x = round(nx + (hx - nx) * u), y = round(ny + (hy + 20 - ny) * u + sin(u * PI) * 6); g.fillStyle = GBR[2][0]; g.fillRect(x - 9, y - 5, 18, 10); g.fillStyle = GBR[2][3]; g.fillRect(x - 8, y - 4, 16, 8); g.fillStyle = GBR[2][5]; g.fillRect(x - 8, y - 4, 14, 2); g.fillStyle = GBR[2][1]; g.fillRect(x - 1, y - 4, 2, 8); g.fillRect(x - 8, y + 3, 16, 1); } } }
   /* head: jaw on its hinges behind the rim, the bell over it */
-  const jw = round(C.head.jaw), tl = abs(C.head.tilt) > 0.012 ? C.head.tilt : 0, mg = beam > 0 ? beam : jw > 8 ? 0.2 : 0;
-  g.save(); if (tl) { g.translate(hx, hy - 40); g.rotate(tl); g.translate(-hx, -(hy - 40)); }
+  const jw = round(C.head.jaw), jx = round(C.head.tilt * 12), mg = beam > 0 ? beam : 0;
+  g.save();
   g.fillStyle = '#07030a'; g.fillRect(hx - 37, hy + 42, 74, jw + 22);
   if (mg > 0 && lit) { const w = round(14 + mg * 50), hh = jw + 12; g.fillStyle = GBC.DK[ph]; g.fillRect(hx - w / 2 - 4, hy + 46, w + 8, hh); if (mg > 0.3) { g.fillStyle = col; g.fillRect(hx - w / 2, hy + 48, w, hh - 3); } if (mg > 0.45) { g.fillStyle = GBC.EYE2[ph]; g.fillRect(hx - round(w * 0.32), hy + 50, round(w * 0.64), hh - 6); } if (mg > 0.8) { g.fillStyle = '#ffffff'; g.fillRect(hx - round(w * 0.16) - (fl ? 2 : 0), hy + 51, round(w * 0.32) + (fl ? 4 : 0), hh - 8); } }
-  g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); g.drawImage(gbWl('head'), hx - 55, hy - 50);
-  if (mg > 0.3 && lit) gbcAdd(() => { g.globalAlpha = firing ? (fl ? 0.55 : 0.4) : mg * 0.35; g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); g.globalAlpha *= 0.5; g.drawImage(gbWl('head'), 0, 70, 110, 42, hx - 55, hy + 20, 110, 42); });
-  if (GB.pn.head.flash > 0 || (hot && S.flash > 0)) gbcAdd(() => { g.globalAlpha = 0.55; g.drawImage(gbWl('head'), hx - 55, hy - 50); g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); });
+  g.drawImage(sp.jaw, hx - 50 + jx, hy + 34 + jw); g.drawImage(gbWl('head'), hx - 55, hy - 50);
+  if (mg > 0.3 && lit) gbcAdd(() => { g.globalAlpha = firing ? (fl ? 0.55 : 0.4) : mg * 0.35; g.drawImage(sp.jaw, hx - 50 + jx, hy + 34 + jw); g.globalAlpha *= 0.5; g.drawImage(gbWl('head'), 0, 70, 110, 42, hx - 55, hy + 20, 110, 42); });
+  if (GB.pn.head.flash > 0 || (hot && S.flash > 0)) gbcAdd(() => { g.globalAlpha = 0.55; g.drawImage(gbWl('head'), hx - 55, hy - 50); g.drawImage(sp.jaw, hx - 50 + jx, hy + 34 + jw); });
   /* light in the great crack */
   if (lit && (ph > 0 || beam > 0.3)) { const c = firing || ph > 1 ? '#ffd27a' : col; for (let i = 1; i < GBC_CRACK.length; i++) if (hash(i, floor(t * 10)) > 0.25) line(g, hx - 55 + GBC_CRACK[i - 1][0], hy - 50 + GBC_CRACK[i - 1][1], hx - 55 + GBC_CRACK[i][0], hy - 50 + GBC_CRACK[i][1], c, 1); }
   /* the eyes burn far back in the sockets: they narrow before a blow and flare with it */
@@ -581,8 +548,6 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   g.drawImage(sp.rubble, X0, GY - 18);
 }
 function gbcRock(X, Y, r) { const S = GBR[0]; X = round(X); Y = round(Y); g.fillStyle = S[0]; g.fillRect(X - 8, Y - 12, 16, 13); g.fillRect(X - 6, Y - 14, 11, 2); g.fillStyle = S[3]; g.fillRect(X - 7, Y - 11, 14, 11); g.fillRect(X - 5, Y - 13, 9, 2); g.fillStyle = S[5]; g.fillRect(X - 7, Y - 11, 8, 4); g.fillRect(X - 5, Y - 13, 6, 2); g.fillStyle = S[7]; g.fillRect(X - 6, Y - 11, 4, 1); g.fillStyle = S[1]; g.fillRect(X + 2, Y - 5, 5, 5); g.fillRect(X - 2 + (r | 0) % 3, Y - 8, 1, 5); }
-function gbcBand(x0, x1, y, dir, c0, c1) { const t = GB.rt, on = floor(t * 12) & 1; g.fillStyle = '#1a0204'; g.fillRect(x0, y - 4, x1 - x0, 5); g.fillStyle = on ? c0 : c1; g.fillRect(x0, y - 3, x1 - x0, 3); g.fillStyle = on ? c1 : '#ffffff'; g.fillRect(x0, y - 2, x1 - x0, 1);
-  for (let x = x0 + ((t * 140 * dir) % 28 + 28) % 28; x < x1; x += 28) { gbChev(x + 1, y - 9, dir, '#1a0204'); gbChev(x, y - 9, dir, on ? '#ffd27a' : '#ff3a2a'); } }
 /* the beam: a white core in a body of fire that narrows toward the floor, its edge torn and crackling */
 function gbcBeam(m, e, cx, ph, k) { const t = GB.rt, f = floor(t * 30), col = GBC.EYE[ph], n = 9, mx = m[0] - cx, my = m[1] + 4, ex = e[0] - cx, ey = e[1], P = u => [mx + (ex - mx) * u, my + (ey - my) * u];
   for (const [c, w0, w1, j] of [[GBC.DK[ph], 17, 9, 3], [col, 11, 6, 2], [GBC.EYE2[ph], 7, 3, 1], ['#ffffff', 4, 2, 0]]) for (let i = 0; i < n; i++) { const a = P(i / n), b = P((i + 1) / n), w = max(1, round((w0 + (w1 - w0) * (i + 0.5) / n + (hash(i + j * 7, f) - 0.5) * j * 2) * k)); line(g, a[0], a[1], b[0], b[1], c, w); }
@@ -595,7 +560,7 @@ function gbcFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C) return; 
     if (r - l > 8) { if (a.hi) { gbtWind(l, r, GY - 100, GY - 44, a.dir, u, rem, 2, 5); for (const p of gbPL()) if (p.gb) gbtEmber(round(p.x - p.w / 2 - cx), p.y, p.w, 2); } else gbtRake(l, r, GY, a.dir, u, rem, 2, 5); } }
   if (a && a.type === 'slam' && (a.st === 'tele' || a.st === 'drop')) { const X = round(zx + a.x - cx), dr = a.st === 'drop'; gbtMark(X, GY, 33, dr ? 1 : a.t / a.T, dr ? 0 : a.T - a.t, 2, 9, { sh: 1 }); if (!dr) gbtGrit(X, C.hands[a.hi].y, GY, 26, 9, GBR[0][6]); }
   if (a && a.type === 'beam') { const B = gbcBeamEnd(C, a.x), m = B[0], e = B[1];
-    if (a.st === 'tele') { const u = a.t / a.T, rem = a.T - a.t, w = u < 0.4 ? 1 : u < 0.8 ? 2 : 3; gbtRake(X0, X0 + 472, GY, a.dir, u, rem, 2, 11); if (u > 0.12 && (u > 0.8 || on)) { line(g, m[0] - cx, m[1], e[0] - cx, e[1], GBT.P[2][0], w + 2); line(g, m[0] - cx, m[1], e[0] - cx, e[1], rem < GBT.NOW ? '#ffffff' : GBT.P[2][w], w); } gbtMark(round(e[0] - cx), e[1], 9, u, rem, 2, 12); }
+    if (a.st === 'tele') { const u = a.t / a.T, rem = a.T - a.t, w = u < 0.4 ? 1 : u < 0.8 ? 2 : 3; gbtRake(X0 + 20, X0 + 452, GY, a.dir, u, rem, 2, 11); if (u > 0.12 && (u > 0.8 || on)) { line(g, m[0] - cx, m[1], e[0] - cx, e[1], GBT.P[2][0], w + 2); line(g, m[0] - cx, m[1], e[0] - cx, e[1], rem < GBT.NOW ? '#ffffff' : GBT.P[2][w], w); } gbtMark(round(e[0] - cx), e[1], 9, u, rem, 2, 12); }
     else { gbcBeam(m, e, cx, ph, 1); const ex = round(e[0] - cx), ey = e[1], f = floor(t * 30);
       /* where it lands: molten floor, a churning burst, light thrown along the stone */
       g.fillStyle = 'rgba(255,150,60,0.22)'; g.fillRect(ex - 64, ey - 1, 128, 2); g.fillStyle = 'rgba(255,190,110,0.3)'; g.fillRect(ex - 34, ey - 2, 68, 3);
@@ -617,8 +582,6 @@ function gbcFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C) return; 
 /* Gravvakten's arms: coursed grave stone. Blocks with mortar between the courses, the upright joints staggered, a gold band at the wrist */
 const GCP = [null, '#05060e', '#161c36', '#344064', '#6f7ea0', '#c6d0e2', '#1c0e04', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff'];
 const gbcMason = (al, s, r, len, t) => { if (al > len - 13 && al < len - 5) return gfQ(6, al > len - 7 ? 1 : al < len - 11 ? 3 : t === 1 ? 1 : 2); const k = floor(al / 15), q = al - k * 15; if (q < 1.2) return gfQ(1, 0); if (q < 2.4 && t > 1) return gfQ(1, min(4, t + 1)); const j = s - ((k & 1) ? r * 0.3 : -r * 0.25); if (j > 0 && j < 1.2) return gfQ(1, 0); if (j >= 1.2 && j < 2.2 && t === 2) return gfQ(1, 3); return (k * 7 + floor(s / 5)) % 9 === 0 && t === 2 && q > 5 && q < 9 ? gfQ(1, 1) : -1; };
-/* the elbow: a round boss of stone the two arms turn on, with a carved ring */
-function gbcKnee(S, ax, ay) { gfBone(S, ax, ay, ax, ay, 19, 19, 1, { soft: 1 }); for (let a = 0; a < 6.3; a += 0.06) { gfTone(S, ax + cos(a) * 11, ay + sin(a) * 11, 1); gfTone(S, ax + cos(a) * 12, ay + sin(a) * 12, sin(a + 0.9) < 0 ? 4 : 2); } gfBone(S, ax, ay, ax, ay, 5, 5, 6, { soft: 1 }); }
 
 /* ================= HEDENS BÖDEL: the hangman of the moor. A hooded colossus grown together with the hanging oak;
    a gallows beam lies across his shoulders and the great blade swings from the tree on its chain ================= */
@@ -1357,6 +1320,7 @@ function ghNew(w, h, mx, fy) { return { w, h, mx, fy, ix: new Uint8Array(w * h) 
 function ghP(S, x, y) { y += 6; return [S.mx ? S.w - x : x, S.fy ? S.h - y : y]; }
 /* o.soft: where it lies on the hand its rim is a crease, not an outline; o.dk: a part further from the eye, one tone down; o.rope: bound with cord */
 function ghBone(S, a, b, ra, rb, base, o) { o = o || {}; const A = ghP(S, a[0], a[1]), B = ghP(S, b[0], b[1]), ax = A[0], ay = A[1], dx = B[0] - ax, dy = B[1] - ay, l2 = dx * dx + dy * dy || 1, len = sqrt(l2), R = max(ra, rb) + 1, x0 = max(0, floor(min(ax, B[0]) - R)), x1 = min(S.w - 1, Math.ceil(max(ax, B[0]) + R)), y0 = max(0, floor(min(ay, B[1]) - R)), y1 = min(S.h - 1, Math.ceil(max(ay, B[1]) + R));
+  if (o.sq) { const lap = o.lap ?? 1.5, mxl = -(dy * 0.62 - dx * 0.78) / len; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5 - ax, py = y + 0.5 - ay, al = (px * dx + py * dy) / len, s = (px * dy - py * dx) / len; if (al < -lap || al > len + lap) continue; const r = ra + (rb - ra) * clamp(al / len, 0, 1), e = min(r - abs(s), al + lap, len + lap - al); if (e < 0) continue; const i = y * S.w + x, lit = (s > 0 ? mxl : -mxl) > 0; let t = e < 1 ? 0 : r - abs(s) < o.sq ? (lit ? 3 : 1) : al > len + lap - 2.2 ? 1 : 2; if (t === 3 && r - abs(s) < 2) t = 4; if (!t && o.soft && S.ix[i]) { if (lit) continue; t = 1; } if (o.dk && t) t = max(1, t - o.dk); S.ix[i] = base + t; } return; }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5 - ax, py = y + 0.5 - ay, u = clamp((px * dx + py * dy) / l2, 0, 1), vx = px - dx * u, vy = py - dy * u, d = hypot(vx, vy), r = ra + (rb - ra) * u; if (d > r) continue; const i = y * S.w + x; let t;
     if (d > r - 1) { if (o.soft && S.ix[i]) { if (-(vx * 0.62 + vy * 0.78) > 0) continue; t = 1; } else t = 0; }
     else { const l = -(vx * 0.62 + vy * 0.78) / r; t = l > 0.6 && d < r - 1.7 ? 4 : l > 0.12 ? 3 : l > -0.45 ? 2 : 1; if (o.dk) t = max(1, t - o.dk); }
@@ -1366,9 +1330,9 @@ function ghSet(S, x, y, v, only) { const p = ghP(S, x, y), X = floor(p[0]), Y = 
 function ghLine(S, a, b, v) { const n = Math.ceil(max(abs(b[0] - a[0]), abs(b[1] - a[1]))) || 1; for (let i = 0; i <= n; i++) ghSet(S, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, v, 1); }
 /* a finger: k knuckle, ang degrees (0 right, -90 up), L three lengths, r0 radius at the root, bend degrees added at each joint. Returns its joints */
 function ghFinger(S, k, ang, L, r0, bend, base, o) { o = o || {}; const J = [k]; let a = ang * PI / 180, p = k, r = r0; const tp = o.taper || 0.86;
-  for (let i = 0; i < L.length; i++) { const q = [p[0] + cos(a) * L[i], p[1] + sin(a) * L[i]], r1 = r * tp; ghBone(S, p, q, r, i === L.length - 1 ? r1 * 0.92 : r1, base, { soft: i > 0 || o.soft, dk: o.dk, rope: o.rope && i < 2 ? o.rope : 0 }); J.push(q); p = q; r = r1; a += (Array.isArray(bend) ? bend[i] || 0 : bend) * PI / 180; }
+  for (let i = 0; i < L.length; i++) { const q = [p[0] + cos(a) * L[i], p[1] + sin(a) * L[i]], r1 = r * tp; ghBone(S, p, q, r, i === L.length - 1 ? r1 * 0.92 : r1, base, { soft: i > 0 || o.soft, dk: o.dk, rope: o.rope && i < 2 ? o.rope : 0, sq: o.sq, lap: i === L.length - 1 ? 0.5 : 1.5 }); J.push(q); p = q; r = r1; a += (Array.isArray(bend) ? bend[i] || 0 : bend) * PI / 180; }
   /* knuckles catch the light; a seam runs down the shaded side */
-  if (!o.dk) for (let i = 0; i < J.length - 1; i++) { ghSet(S, J[i][0] - 1.5, J[i][1] - 1.5, base + 4, 1); ghSet(S, J[i][0] - 0.5, J[i][1] - 1.5, base + 3, 1); }
+  if (!o.dk && !o.sq) for (let i = 0; i < J.length - 1; i++) { ghSet(S, J[i][0] - 1.5, J[i][1] - 1.5, base + 4, 1); ghSet(S, J[i][0] - 0.5, J[i][1] - 1.5, base + 3, 1); }
   if (o.seam) for (let i = 1; i < J.length; i++) { const dx = J[i][0] - J[i - 1][0], dy = J[i][1] - J[i - 1][1], d = hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, s = (nx * 0.62 + ny * 0.78) > 0 ? 1 : -1, off = r0 * 0.38 * s; ghLine(S, [J[i - 1][0] + nx * off + dx / d * 2, J[i - 1][1] + ny * off + dy / d * 2], [J[i][0] + nx * off - dx / d, J[i][1] + ny * off - dy / d], base + 1); }
   return J; }
 function ghCanvas(S, pal) { const c = mk(S.w, S.h), X = c.getContext('2d'), im = X.createImageData(S.w, S.h), d = im.data; for (let i = 0; i < S.ix.length; i++) { const v = S.ix[i]; if (!v) continue; const q = hex(pal[v]); d[i * 4] = q[0]; d[i * 4 + 1] = q[1]; d[i * 4 + 2] = q[2]; d[i * 4 + 3] = 255; } X.putImageData(im, 0, 0); return c; }
@@ -1377,12 +1341,12 @@ const GH_F = { /* knuckle, angle, lengths, root radius, bend per joint: index, m
   open: [[[19, 34], -109, [11, 8, 7], 4.9, [10, 14]], [[28, 29], -95, [13, 9, 8], 5.1, [4, 8]], [[38, 29], -80, [12, 9, 7], 4.9, [-5, -9]], [[47, 34], -61, [9, 7, 5], 4.2, [-10, -14]]],
   curl: [[[19, 34], -106, [9, 7, 6], 4.9, [118, 34]], [[28, 29], -94, [10, 8, 6], 5.1, [126, 30]], [[38, 29], -82, [10, 7, 6], 4.9, [-128, -30]], [[47, 34], -64, [8, 6, 5], 4.2, [-120, -34]]],
   fist: [[[19, 33], -100, [5, 9, 4], 5.2, [168, 20]], [[28, 30], -93, [6, 10, 4], 5.4, [172, 10]], [[38, 30], -86, [6, 10, 4], 5.2, [-172, -10]], [[47, 33], -78, [5, 8, 3], 4.5, [-166, -20]]] };
-function ghHand(pose, mx, sk) { const fy = pose === 'hang', P0 = fy ? 'open' : pose, S = ghNew(64, 72, mx, fy), B = 1, C = 6, o = { seam: sk.seam, rope: sk.rope };
+function ghHand(pose, mx, sk) { const fy = pose === 'hang', P0 = fy ? 'open' : pose, S = ghNew(64, 72, mx, fy), B = 1, C = 6, o = { seam: sk.seam, rope: sk.rope, sq: sk.sq };
   if (pose === 'rest') { /* on the ground: heel of the palm and fingertips down, the palm arched, the knuckles the highest point */
     const W = [15, 37], K = [[39, 31], [41, 33], [43, 35], [41, 38]], An = [14, 20, 26, 33], Ln = [[9, 8, 7], [11, 9, 8], [12, 10, 8], [11, 9, 8]];
     ghBone(S, [20, 45], [38, 41], 4.5, 4, B, { dk: 2 });
     for (let i = 0; i < 4; i++) { ghBone(S, [W[0] + 3, W[1] + 1 + i], K[i], 6.4, 5.4, B, { soft: i > 0, dk: i < 2 ? 1 : 0 }); }
-    for (let i = 0; i < 4; i++) ghFinger(S, K[i], An[i], Ln[i], 5 - (i === 0 ? 0.7 : 0), [44, 34], B, { dk: i < 1 ? 1 : 0, seam: o.seam && i > 1, rope: o.rope, soft: i < 1 });
+    for (let i = 0; i < 4; i++) ghFinger(S, K[i], An[i], Ln[i], 5 - (i === 0 ? 0.7 : 0), [44, 34], B, { dk: i < 1 ? 1 : 0, seam: o.seam && i > 1, rope: o.rope, soft: i < 1, sq: o.sq });
     ghBone(S, [15, 39], [15, 56], 6.6, 6, B, { soft: 1 }); ghFinger(S, [19, 48], 34, [10, 9], 5.2, [38], B, o);
     ghBone(S, [4, 30], [22, 26], 5.6, 5.6, C); ghBone(S, [5, 35], [23, 31], 3, 3, C, { soft: 1 }); for (const x of [8, 13, 19]) ghSet(S, x, 33 - (x - 5) * 0.22, C + 4, 1);
     for (const [x, y] of [[24, 33], [29, 31], [34, 30]]) ghSet(S, x, y, B + 1, 1);
@@ -1411,7 +1375,7 @@ function ghPlace(H, hy) { return [-32, H.p === 'rest' ? hy - H.bot : H.p === 'ha
 /* skins: 0 the doctor's waxed glove, 1 the hangman's rope-bound sinew, 2 Gravvakten's grave stone */
 function ghSkins(k) { const D = '#0a0612';
   if (k === 1) return ghSet5({ rope: 6 }, [null, '#1a0806', '#3a2a2c', '#6a5446', '#9a8064', '#c8b48c', '#1a0806', '#4a3a22', '#7a6438', '#a89058', '#d8c890', '#050308', '#383646', '#5e5c78', '#a8a6c2', '#ffffff', D], '#1a0806', '#9ccfa8');
-  if (k === 2) return ghSet5({}, [null, '#05060e', '#161c36', '#344064', '#6f7ea0', '#c6d0e2', '#05060e', '#26222e', '#6a6068', '#b8ae9c', '#f4eeda', '#05060e', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff', D], '#05060e', '#50aaff');
+  if (k === 2) return ghSet5({ sq: 2 }, [null, '#05060e', '#161c36', '#344064', '#6f7ea0', '#c6d0e2', '#05060e', '#26222e', '#6a6068', '#b8ae9c', '#f4eeda', '#05060e', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff', D], '#05060e', '#50aaff');
   return ghSet5({ seam: 1 }, [null, '#12041a', '#3a2f40', '#7a725e', '#b4ae90', '#e4e0bc', '#1a0806', '#3a2418', '#5e4028', '#8a6a40', '#b89a5c', '#1a0806', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff', D], '#12041a', '#8a9458'); }
 const ghUp = h => !h.floor && h.y < GY - 50, ghFlex = h => h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(GB.rt * 0.9 + h.s) > 0.9);
 function ghWrist(set, h) { const H = ghPick(set, h, ghUp(h), ghFlex(h)), pl = ghPlace(H, round(h.y)); return [GB.zx + h.x + pl[0] + H.wx, pl[1] + H.wy]; }

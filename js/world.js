@@ -222,69 +222,73 @@ function w_deadTree(B, x, yb, h, sd, m = MWOOD, wd0 = 5, o = {}) {
 }
 
 /* ---------- parallax layers: flat tone bands, hazier and lighter the farther away ---------- */
-function bSky(i) {
-  if (T.sky === 'none') return null; if (WSKB && WSKB.k === T.key) return WSKB.B.cv(); if (i > 2) return WLV[i].sky(); const B = WPB(W, H, VY), EX = 318, EY = 78, ER = 30;
-  if (i === 0) B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - 340, y - 64), cl = fbm(x * 0.011 + 3, y * 0.045), c2 = fbm(x * 0.03 + 9, y * 0.11);
+function bSky(i) { return wRunG(bSkyG(i)); }
+function* bSkyG(i) {
+  if (wPreT(0)) yield 0; if (T.sky === 'none') return null; if (WSKB && WSKB.k === T.key) return WSKB.B.cv(); if (i > 2) return yield* WLV[i].skyG(); const B = WPB(W, H, VY), EX = 318, EY = 78, ER = 30;
+  if (wPreT(1)) yield 0; if (i === 0) yield* wFS(B, 0, -VY, W, HW, (x, y) => { const d = hypot(x - 340, y - 64), cl = fbm(x * 0.011 + 3, y * 0.045), c2 = fbm(x * 0.03 + 9, y * 0.11);
     if (d < 0 && cl + c2 * 0.3 < 0.74) return MSKYM + (hypot(x - 336, y - 60) < 2.6 || hypot(x - 345, y - 69) < 2 || hypot(x - 334, y - 69) < 1.5 || hypot(x - 344, y - 58) < 1.2 ? 9 : (x - 340) - (y - 64) > -5 ? 11 : 10);
     return MSKYM + clamp(floor((0.2 + 0.52 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 0.85 + (c2 - 0.5) * 0.16 + (d < 24 ? 0.2 : d < 40 ? 0.12 : d < 62 ? 0.06 : 0) + (y > 196 ? 0.08 : 0)) * 10), 0, 9); });
-  else B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - EX, y - EY), a = Math.atan2(y - EY, x - EX); if (d < ER - 1) return MSKYM; if (d < ER + 1.5) return MSKYM + 11; if (d < ER + 3.5 + sin(a * 9 + sin(a * 3) * 2) * 1.5) return MSKYM + 10;
+  else yield* wFS(B, 0, -VY, W, HW, (x, y) => { const d = hypot(x - EX, y - EY), a = Math.atan2(y - EY, x - EX); if (d < ER - 1) return MSKYM; if (d < ER + 1.5) return MSKYM + 11; if (d < ER + 3.5 + sin(a * 9 + sin(a * 3) * 2) * 1.5) return MSKYM + 10;
     if (y < 150 && d > ER + 30 && hash(x * 1.3, y * 0.7) > 0.9975) return MSKYM + 9;
     return MSKYM + clamp(floor((0.04 + 0.42 * (y / 215) ** 2 + (fbm(x * 0.012 + 3, y * 0.06) - 0.5) * 0.36 * (0.4 + y / 200) + exp(-(d - ER) / 26) * 0.55 * (0.75 + 0.25 * sin(a * 9 + sin(a * 3) * 2)) + exp(-(d - ER) / 80) * 0.25) * 10), 0, 9); });
-  WSKB = { k: T.key, B }; return B.cv();
+  if (wPreT(2)) yield 0; WSKB = { k: T.key, B }; return B.cv();
 }
-function bFar(i) {
-  if (i > 2) return WLV[i].far();
-  const w = 560, B = WPB(w, H, VY), h1 = new Float32Array(w).fill(HW), h2 = new Float32Array(w).fill(HW), lit = [];
-  const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; }, per = (x, f, s) => sin(x / w * 6.283 * f + s);
-  for (let k = 0; k < (i === 0 ? 5 : 12); k++) { const cx = hash(k, 21 + i) * w, tw = 9 + hash(k, 22) * 16, th = (i === 0 ? 50 : 80) + hash(k, 23 + i) * 80, roof = 24 + hash(k, 24) * 40;
+function bFar(i) { return wRunG(bFarG(i)); }
+function* bFarG(i) {
+  if (wPreT(3)) yield 0; if (i > 2) return yield* WLV[i].farG();
+  if (wPreT(4)) yield 0; const w = 560, B = WPB(w, H, VY), h1 = new Float32Array(w).fill(HW), h2 = new Float32Array(w).fill(HW), lit = [];
+  if (wPreT(5)) yield 0; const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; }, per = (x, f, s) => sin(x / w * 6.283 * f + s);
+  if (wPreT(6)) yield 0; for (let k = 0; k < (i === 0 ? 5 : 12); k++) { const cx = hash(k, 21 + i) * w, tw = 9 + hash(k, 22) * 16, th = (i === 0 ? 50 : 80) + hash(k, 23 + i) * 80, roof = 24 + hash(k, 24) * 40;
     for (let x = floor(cx - tw); x <= cx + tw; x++) { const q = abs(x - cx) / tw; put(h1, x, 204 - th - max(0, 1 - q / 0.4) * roof - (q > 0.78 ? 9 - (q - 0.78) * 30 : 0)); }
     put(h1, cx, 204 - th - roof - 7); if (i > 0) for (let b = 1; b < 26; b++) { put(h1, cx + tw + b, 204 - th * 0.55 + b * 1.6); put(h1, cx - tw - b, 204 - th * 0.55 + b * 1.6); } }
-  if (i === 0) { for (const s of [-1, 1]) { const cx = 300 + s * 17; for (let x = cx - 8; x <= cx + 8; x++) { const q = abs(x - cx) / 8; put(h1, x, 96 - max(0, 1 - q / 0.5) * 26 - (q > 0.7 ? 6 : 0)); } put(h1, cx, 62); } for (let x = 291; x < 310; x++) put(h1, x, 118 - max(0, 8 - abs(x - 300)) * 2.4); for (let b = 1; b < 40; b++) { put(h1, 325 + b, 126 + (b % 12 < 3 ? -7 : 0)); put(h1, 275 - b, 136 + (b % 10 < 3 ? -6 : 0)); } } // the cathedral of Askfall, far ahead
-  for (let x = 0; x < w; x++) h1[x] = floor(min(h1[x], 178 + per(x, 2, 1) * 9 + per(x, 5, 3) * 5));
-  for (let k = 0; k < 26; k++) { const cx = hash(k, 1 + i) * w, tw = 5 + hash(k, 2) * 14, th = (i === 0 ? 22 : 36) + hash(k, 3 + i) * (i === 0 ? 60 : 84), roof = 10 + hash(k, 4) * 26;
+  if (wPreT(7)) yield 0; if (i === 0) { for (const s of [-1, 1]) { const cx = 300 + s * 17; for (let x = cx - 8; x <= cx + 8; x++) { const q = abs(x - cx) / 8; put(h1, x, 96 - max(0, 1 - q / 0.5) * 26 - (q > 0.7 ? 6 : 0)); } put(h1, cx, 62); } for (let x = 291; x < 310; x++) put(h1, x, 118 - max(0, 8 - abs(x - 300)) * 2.4); for (let b = 1; b < 40; b++) { put(h1, 325 + b, 126 + (b % 12 < 3 ? -7 : 0)); put(h1, 275 - b, 136 + (b % 10 < 3 ? -6 : 0)); } } // the cathedral of Askfall, far ahead
+  if (wPreT(8)) yield 0; for (let x = 0; x < w; x++) h1[x] = floor(min(h1[x], 178 + per(x, 2, 1) * 9 + per(x, 5, 3) * 5));
+  if (wPreT(9)) yield 0; for (let k = 0; k < 26; k++) { const cx = hash(k, 1 + i) * w, tw = 5 + hash(k, 2) * 14, th = (i === 0 ? 22 : 36) + hash(k, 3 + i) * (i === 0 ? 60 : 84), roof = 10 + hash(k, 4) * 26;
     for (let x = floor(cx - tw); x <= cx + tw; x++) { const q = abs(x - cx) / tw; put(h2, x, 208 - th - (1 - q) * roof * (q < 0.25 ? 1.8 : 1) - (q > 0.8 && k % 3 === 0 ? 6 : 0)); }
     if (k % 4 === 0) { put(h2, cx, 208 - th - roof * 1.8 - 6); put(h2, cx - 1, 208 - th - roof * 1.8 - 3); put(h2, cx + 1, 208 - th - roof * 1.8 - 3); }
     if (hash(k, 5) < 0.75) lit.push([floor(cx), 208 - th + 8 + floor(hash(k, 6) * 30), k]); }
-  for (let x = 0; x < w; x++) h2[x] = floor(min(h2[x], 190 + per(x, 3, 2) * 7 + per(x, 8, 5) * 3));
-  B.f(0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w; if (y >= h2[x]) return MFARM + (y < h2[xr] || y - h2[x] < 1 ? 3 : y > 214 ? 1 : 2); if (y >= h1[x]) return MFARM + (y < h1[xr] ? 5 - 1 : 4) - (y - h1[x] > 40 ? 0 : 0); return -1; });
-  for (const [lx, ly, k] of lit) if (ly > h2[lx] + 2) { B.r(lx, ly, 1, 2, k % 3 === 0 ? MFIRE + 3 : MFARM + 5); if (k % 5 === 0) B.r(lx + 2, ly, 1, 2, MFARM + 5); }
-  if (i === 0) { B.r(299, 84, 3, 4, MFARM + 5); B.r(283, 100, 1, 3, MFARM + 5); B.r(317, 100, 1, 3, MFARM + 5); }
-  return B.cv();
+  if (wPreT(10)) yield 0; for (let x = 0; x < w; x++) h2[x] = floor(min(h2[x], 190 + per(x, 3, 2) * 7 + per(x, 8, 5) * 3));
+  if (wPreT(11)) yield 0; yield* wFS(B, 0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w; if (y >= h2[x]) return MFARM + (y < h2[xr] || y - h2[x] < 1 ? 3 : y > 214 ? 1 : 2); if (y >= h1[x]) return MFARM + (y < h1[xr] ? 5 - 1 : 4) - (y - h1[x] > 40 ? 0 : 0); return -1; });
+  if (wPreT(12)) yield 0; for (const [lx, ly, k] of lit) if (ly > h2[lx] + 2) { B.r(lx, ly, 1, 2, k % 3 === 0 ? MFIRE + 3 : MFARM + 5); if (k % 5 === 0) B.r(lx + 2, ly, 1, 2, MFARM + 5); }
+  if (wPreT(13)) yield 0; if (i === 0) { B.r(299, 84, 3, 4, MFARM + 5); B.r(283, 100, 1, 3, MFARM + 5); B.r(317, 100, 1, 3, MFARM + 5); }
+  if (wPreT(14)) yield 0; return B.cv();
 }
-function bMid(i) {
-  if (i > 2) return WLV[i].mid();
-  const w = 720, B = WPB(w, H, VY), m = MMIDM, gy = x => 207 + round(sin(x / w * 6.283 * 3) * 2 + sin(x / w * 6.283 * 7 + 1) * 1.5);
-  const arcade = (x0, n, top, span, pw, brk) => { const x1 = x0 + n * span + pw, yd = top - 12; B.r(x0, yd, x1 - x0, 216 - yd, m + 3); B.r(x0 - 2, yd - 3, x1 - x0 + 4, 3, m + 3);
+function bMid(i) { return wRunG(bMidG(i)); }
+function* bMidG(i) {
+  if (wPreT(15)) yield 0; if (i > 2) return yield* WLV[i].midG();
+  if (wPreT(16)) yield 0; const w = 720, B = WPB(w, H, VY), m = MMIDM, gy = x => 207 + round(sin(x / w * 6.283 * 3) * 2 + sin(x / w * 6.283 * 7 + 1) * 1.5);
+  if (wPreT(17)) yield 0; const arcade = (x0, n, top, span, pw, brk) => { const x1 = x0 + n * span + pw, yd = top - 12; B.r(x0, yd, x1 - x0, 216 - yd, m + 3); B.r(x0 - 2, yd - 3, x1 - x0 + 4, 3, m + 3);
     for (let k = 0; k < n; k++) { const cx = x0 + pw + k * span + (span - pw) / 2, r = (span - pw) / 2; B.f(floor(cx - r), top - 8, round(cx + r), 216, (x, y) => y > top + r * 0.9 || ((x - cx) / r) ** 2 + ((y - top - r * 0.9) / (r * 0.9 + 4)) ** 2 < 1 ? -2 : -1); }
     if (brk) B.f(x0, 0, x1 + 4, 216, (x, y) => (x - x0) > brk - (y - yd) * 0.35 + (hash(floor(y / 5), x0) - 0.5) * 14 + (y > top + 30 ? 14 : 0) && !(x > x0 + brk + 30 && y > top + 70 - (hash(floor(x / 4), 7) * 14)) ? -2 : -1); };
-  if (i < 2) { arcade(34, 3, 104, 62, 13, i === 0 ? 150 : 0); arcade(492, 1, 128, 54, 11, 0); B.f(480, 100, 570, 150, (x, y) => y < 122 + (hash(floor(x / 6), 3) - 0.5) * 16 ? -2 : -1); }
-  if (i === 0) { // gallows with two hanged, a chapel with one lit window, grave crosses
+  if (wPreT(18)) yield 0; if (i < 2) { arcade(34, 3, 104, 62, 13, i === 0 ? 150 : 0); arcade(492, 1, 128, 54, 11, 0); B.f(480, 100, 570, 150, (x, y) => y < 122 + (hash(floor(x / 6), 3) - 0.5) * 16 ? -2 : -1); }
+  if (wPreT(19)) yield 0; if (i === 0) { // gallows with two hanged, a chapel with one lit window, grave crosses
     B.r(330, 118, 4, 98, m + 3); B.r(322, 116, 50, 4, m + 3); for (let t = 0; t < 14; t++) B.r(334 + t, 134 - t, 2, 1, m + 3); B.r(324, 204, 16, 3, m + 3);
     for (const [hx, ln] of [[352, 14], [366, 20]]) { B.r(hx, 120, 1, ln, m + 2); B.e(hx, 122 + ln, 1.6, 1.8, m + 3); B.r(hx - 2, 124 + ln, 4, 10, m + 3); B.r(hx - 1, 134 + ln, 3, 5, m + 3); B.r(hx - 1, 139 + ln, 1, 3, m + 3); B.r(hx + 1, 139 + ln, 1, 2, m + 3); }
     B.r(628, 170, 22, 46, m + 3); for (let t = 0; t < 14; t++) B.r(625 + t, 170 - t, 28 - t * 2, 1, m + 3); B.r(637, 144, 4, 14, m + 3); B.r(634, 148, 10, 3, m + 3);
     for (let k = 0; k < 9; k++) { const cx = 24 + floor(hash(k, 44) * 670), hh = 9 + floor(hash(k, 45) * 13), ln = round((hash(k, 46) - 0.5) * 4); B.l(cx + ln, gy(cx) - hh, cx, gy(cx) + 3, m + 3, 2); B.r(cx + round(ln * 0.6) - 3, gy(cx) - hh + 4, 8, 2, m + 3); } }
   else if (i === 1) for (const hx of [300, 420, 640]) { B.r(hx - 4, 96, 8, 120, m + 3); B.r(hx - 7, 92, 14, 5, m + 3); B.r(hx - 3, 72, 6, 20, m + 3); B.e(hx, 68, 3, 3.5, m + 3); B.r(hx - 6, 78, 12, 3, m + 3); } // saints on their columns
-  for (let x = 0; x < w; x++) B.r(x, gy(x), 1, 24, m + 2);
-  B.lit(); B.f(0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c === m + 3 && y % 8 === 3 && B.g(x, y - 1) === m + 3 ? m + 2 : -1; }); // courses of masonry
-  for (let k = 0; k < (i === 0 ? 5 : 2); k++) { const tx = [270, 430, 590, 16, 700][k] + (i ? 90 : 0); w_deadTree(B, tx, gy(tx) + 2, 96 + hash(k, 33 + i) * 70, k * 7 + i, m, 4 + (k % 3), { lean: (hash(k, 32) - 0.5) * 0.3, oc: m + 1 }); }
-  if (i === 0) { B.r(636, 184, 5, 9, MFIRE + 3); B.r(637, 183, 3, 1, MFIRE + 3); B.r(638, 184, 1, 9, m); B.r(636, 188, 5, 1, m); B.p(637, 186, MFIRE + 5); }
-  return B.cv();
+  if (wPreT(20)) yield 0; for (let x = 0; x < w; x++) B.r(x, gy(x), 1, 24, m + 2);
+  if (wPreT(21)) yield 0; B.lit(); if (wPreT(WPLN)) yield 0; yield* wFS(B, 0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c === m + 3 && y % 8 === 3 && B.g(x, y - 1) === m + 3 ? m + 2 : -1; }); // courses of masonry
+  if (wPreT(22)) yield 0; for (let k = 0; k < (i === 0 ? 5 : 2); k++) { if (wPreT(WPLN)) yield 0; const tx = [270, 430, 590, 16, 700][k] + (i ? 90 : 0); w_deadTree(B, tx, gy(tx) + 2, 96 + hash(k, 33 + i) * 70, k * 7 + i, m, 4 + (k % 3), { lean: (hash(k, 32) - 0.5) * 0.3, oc: m + 1 }); }
+  if (wPreT(23)) yield 0; if (i === 0) { B.r(636, 184, 5, 9, MFIRE + 3); B.r(637, 183, 3, 1, MFIRE + 3); B.r(638, 184, 1, 9, m); B.r(636, 188, 5, 1, m); B.p(637, 186, MFIRE + 5); }
+  if (wPreT(24)) yield 0; return B.cv();
 }
-function bFore(i) {
-  if (i > 2) return WLV[i].fore();
-  const w = 1400, B = WPB(w, H, VY), m = MDRK;
+function bFore(i) { return wRunG(bForeG(i)); }
+function* bForeG(i) {
+  if (wPreT(25)) yield 0; if (i > 2) return WLV[i].fore();
+  if (wPreT(26)) yield 0; const w = 1400, B = WPB(w, H, VY), m = MDRK;
   /* moor (round 31): the near trees have no trunk in the picture (wForeClear takes anything that stands in the fight out whole, which left their boughs floating with a sawn edge):
      their boughs now reach in from above the top edge of the frame, so each one is held by something the eye accepts, and nothing of them comes near the fighters */
-  if (i < 1) for (const [tx, dr] of [[70, 1], [700, -1], [1150, 1]]) { const br = (px, py, s0, len, wd, d) => { const an = dr > 0 ? s0 : PI - s0; let ex = px + cos(an) * len, ey = py + sin(an) * len; if (ey > 104) { if (py > 96) return; const q = (104 - py) / (ey - py); ex = px + (ex - px) * q; ey = 104; len *= q; } B.l(px, py, ex, ey, m + 2, max(1, round(wd)));
+  if (wPreT(27)) yield 0; if (i < 1) for (const [tx, dr] of [[70, 1], [700, -1], [1150, 1]]) { const br = (px, py, s0, len, wd, d) => { const an = dr > 0 ? s0 : PI - s0; let ex = px + cos(an) * len, ey = py + sin(an) * len; if (ey > 104) { if (py > 96) return; const q = (104 - py) / (ey - py); ex = px + (ex - px) * q; ey = 104; len *= q; } B.l(px, py, ex, ey, m + 2, max(1, round(wd)));
       if (len > 9) { const nl = len * 0.74, lim = nl > 16 ? 0.8 : 1.35; br(ex, ey, clamp(s0 - 0.2 - hash(px + d, py) * 0.6, -lim, lim), nl, max(1, wd - 1.2), d + 1); br(ex, ey, clamp(s0 + 0.25 + hash(py, px + d) * 0.6, -lim, lim), len * 0.7, max(1, wd - 1.5), d + 1); } };
     br(tx - dr * 30, -VY - 22, 0.5, 74, 8, 0); br(tx + dr * 40, -VY - 14, 0.72, 40, 5, 1); }
-  for (const [tx, lean] of i < 1 ? [] : [[70, 0.25], [700, -0.2], [1250, 0.2]]) { for (let y = -VY; y < HW; y++) { const ww = i >= 1 ? 11 + (y < 30 - VY ? (30 - VY - y) * 0.4 : y > HW - 34 ? (y - HW + 34) * 0.5 : 0) : 22 + (y / HW) * 14 + sin(y * 0.11) * 3, ox = i >= 1 ? tx : tx + sin(y * 0.03) * 8 + (270 - y) * lean * 0.3; B.row(ox - ww / 2, ox + ww / 2, y, m + 2); }
+  if (wPreT(28)) yield 0; for (const [tx, lean] of i < 1 ? [] : [[70, 0.25], [700, -0.2], [1250, 0.2]]) { for (let y = -VY; y < HW; y++) { const ww = i >= 1 ? 11 + (y < 30 - VY ? (30 - VY - y) * 0.4 : y > HW - 34 ? (y - HW + 34) * 0.5 : 0) : 22 + (y / HW) * 14 + sin(y * 0.11) * 3, ox = i >= 1 ? tx : tx + sin(y * 0.03) * 8 + (270 - y) * lean * 0.3; B.row(ox - ww / 2, ox + ww / 2, y, m + 2); }
     if (i < 1) for (const [bx, by, a, ln, wd] of [[tx + 16, 80, -0.5, 46, 6], [tx - 12, 50, -2.3, 40, 5], [tx + 12, 20, -0.2, 52, 5]]) { const br = (px, py, an, len, wdd, d) => { const ex = px + cos(an) * len, ey = py + sin(an) * len; B.l(px, py, ex, ey, m + 2, max(1, round(wdd))); if (len > 6) { br(ex, ey, an - 0.2 - hash(px + d, py) * 0.6, len * 0.74, max(1, wdd - 1), d + 1); br(ex, ey, an + 0.25 + hash(py, px + d) * 0.6, len * 0.7, max(1, wdd - 1), d + 1); } }; br(bx, by, a, ln, wd, 0); } }
-  for (let k = 0; k < 12; k++) { const fx = floor(hash(k, 110 + i) * w), len = 14 + floor(hash(k, 111) * 46); if (i === 2) for (let y = 0; y < len; y++) { const wd = Math.ceil((len - y) / len * 5); B.r(fx - wd, y - VY, wd * 2, 1, m + 2); } else { for (let y = 0; y < len; y++) B.p(fx + ((y >> 1) & 1), y - VY, m + 2); B.r(fx - 2, len - VY, 1, 5, m + 2); B.r(fx + 3, len - VY, 1, 5, m + 2); B.r(fx - 1, len + 5 - VY, 4, 1, m + 2); B.r(fx - 1, len - 1 - VY, 4, 1, m + 2); } } // stalactites, or nooses left on the bough
-  for (let fx = 0; fx < w; fx += 7) if ((fx > 250 && fx < 560) || (fx > 860 && fx < 1120)) { const hh = 26 + (fx % 21 === 0 ? 8 : 0); B.r(fx, HW - hh, 2, hh, m + 2); B.r(fx - 1, HW - hh - 2, 4, 2, m + 2); B.r(fx, HW - hh - 5, 2, 3, m + 2); }
-  for (const [a, b] of [[250, 560], [860, 1120]]) { B.r(a, HW - 20, b - a, 2, m + 2); B.r(a, HW - 8, b - a, 3, m + 2); }
-  for (let fx = 0; fx < w; fx++) B.r(fx, HW - 5 - round(sin(fx / w * 6.283 * 9) * 2 + sin(fx / w * 6.283 * 23) * 1.5 + 2), 1, 14, m + 2);
-  B.lit(); { const o = B.d.slice(), og = (x, y) => x >= 0 && x < w && y + VY >= 0 && y + VY < H ? o[(y + VY) * w + x] : -1, ed = c => c === m + 3 || c === m + 4;
+  if (wPreT(29)) yield 0; for (let k = 0; k < 12; k++) { const fx = floor(hash(k, 110 + i) * w), len = 14 + floor(hash(k, 111) * 46); if (i === 2) for (let y = 0; y < len; y++) { const wd = Math.ceil((len - y) / len * 5); B.r(fx - wd, y - VY, wd * 2, 1, m + 2); } else { for (let y = 0; y < len; y++) B.p(fx + ((y >> 1) & 1), y - VY, m + 2); B.r(fx - 2, len - VY, 1, 5, m + 2); B.r(fx + 3, len - VY, 1, 5, m + 2); B.r(fx - 1, len + 5 - VY, 4, 1, m + 2); B.r(fx - 1, len - 1 - VY, 4, 1, m + 2); } } // stalactites, or nooses left on the bough
+  if (wPreT(30)) yield 0; for (let fx = 0; fx < w; fx += 7) if ((fx > 250 && fx < 560) || (fx > 860 && fx < 1120)) { const hh = 26 + (fx % 21 === 0 ? 8 : 0); B.r(fx, HW - hh, 2, hh, m + 2); B.r(fx - 1, HW - hh - 2, 4, 2, m + 2); B.r(fx, HW - hh - 5, 2, 3, m + 2); }
+  if (wPreT(31)) yield 0; for (const [a, b] of [[250, 560], [860, 1120]]) { B.r(a, HW - 20, b - a, 2, m + 2); B.r(a, HW - 8, b - a, 3, m + 2); }
+  if (wPreT(32)) yield 0; for (let fx = 0; fx < w; fx++) B.r(fx, HW - 5 - round(sin(fx / w * 6.283 * 9) * 2 + sin(fx / w * 6.283 * 23) * 1.5 + 2), 1, 14, m + 2);
+  if (wPreT(33)) yield 0; B.lit(); { const o = B.d.slice(), og = (x, y) => x >= 0 && x < w && y + VY >= 0 && y + VY < H ? o[(y + VY) * w + x] : -1, ed = c => c === m + 3 || c === m + 4;
     B.f(0, -VY, w, HW, (x, y) => { const c = og(x, y); const th = og(x - 1, y) >= 0 && og(x, y + 1) >= 0 && og(x - 1, y + 1) >= 0; return c === m + 4 ? (th ? MMIDM + 5 : m + 1) : c === m + 3 ? (th ? m + 5 : m + 1) : c === m + 1 ? m : c === m + 2 ? (ed(og(x + 1, y)) || ed(og(x, y - 1)) || ed(og(x + 1, y - 1)) || ed(og(x + 2, y)) || ed(og(x, y - 2)) ? m + 3 : m + 1) : -1; }); } return B.cv();
 }
 
@@ -355,20 +359,21 @@ function wSec(key) {
 }
 
 /* ---------- the playfield wall and the ground, as clean courses of stone lit block by block ---------- */
-function bWall(C) {
-  const { i, HB, wall, PILS, slots, HOLES, ROSE } = C, hasW = T.wins.length > 0, BW = i === 2 ? 34 : 28, BH = i === 2 ? 16 : 12;
-  const wdxA = new Int16Array(L).fill(999), wiA = new Int8Array(L).fill(-1), pilA = new Int8Array(L).fill(99), nwA = new Int16Array(L).fill(999), hoA = new Int8Array(L).fill(99);
-  T.wins.forEach((wx, k) => { const hw = ROSE[k] ? 42 : 33; for (let x = max(0, wx - hw); x <= min(L - 1, wx + hw); x++) { wdxA[x] = x - wx; wiA[x] = k; } });
-  for (const px of PILS) for (let x = max(0, px - 16); x <= min(L - 1, px + 16); x++) pilA[x] = x - px;
-  for (const hx of HOLES) for (let x = max(0, hx - 14); x <= min(L - 1, hx + 14); x++) hoA[x] = x - hx;
-  for (let x = 0; x < L; x++) for (const cx of T.wins) if (abs(x - cx) < abs(nwA[x])) nwA[x] = x - cx;
+function bWall(C) { return wRunG(bWallG(C)); }
+function* bWallG(C) {
+  if (wPreT(34)) yield 0; const { i, HB, wall, PILS, slots, HOLES, ROSE } = C, hasW = T.wins.length > 0, BW = i === 2 ? 34 : 28, BH = i === 2 ? 16 : 12;
+  if (wPreT(35)) yield 0; const wdxA = new Int16Array(L).fill(999), wiA = new Int8Array(L).fill(-1), pilA = new Int8Array(L).fill(99), nwA = new Int16Array(L).fill(999), hoA = new Int8Array(L).fill(99);
+  if (wPreT(36)) yield 0; T.wins.forEach((wx, k) => { const hw = ROSE[k] ? 42 : 33; for (let x = max(0, wx - hw); x <= min(L - 1, wx + hw); x++) { wdxA[x] = x - wx; wiA[x] = k; } });
+  if (wPreT(37)) yield 0; for (const px of PILS) for (let x = max(0, px - 16); x <= min(L - 1, px + 16); x++) pilA[x] = x - px;
+  if (wPreT(38)) yield 0; for (const hx of HOLES) for (let x = max(0, hx - 14); x <= min(L - 1, hx + 14); x++) hoA[x] = x - hx;
+  if (wPreT(39)) yield 0; for (let x = 0; x < L; x++) for (const cx of T.wins) if (abs(x - cx) < abs(nwA[x])) nwA[x] = x - cx;
   /* light in three flat steps */
-  const lum = (x, y) => { let l = 0; for (const cx of T.wins) { const dx = max(0, abs(x - cx) - 23); if (dx < 150) l += exp(-hypot(dx, y < 40 ? 40 - y : y > BASE ? (y - BASE) * 0.55 : 0) / 30) * 0.8; } for (const [lx, ly, r, s] of T.lights) if (abs(x - lx) < 200) l += exp(-hypot(x - lx, (y - ly) * 1.2) / r) * s; for (const [lx, ly, r, s] of ACC) if (abs(x - lx) < 130) l += exp(-hypot(x - lx, y - ly) / r) * s; return l; };
-  const lv = C.lv = (x, y) => { const l = lum(x, y); return l > 0.62 ? 2 : l > 0.22 ? 1 : 0; };
-  const flv = new Int8Array(L); for (let x = 0; x < L; x++) flv[x] = lv(floor(x / 8) * 8 + 4, GY - 4);
-  const bt = new Map(), brk = T.wins.map((wx, k) => i === 1 && hash(k, 77) < 0.45);
-  const arch = (dx, y, hw, spr, base) => { const a = abs(dx); if (y > base || a > hw) return false; if (y >= spr) return true; return (a + hw) ** 2 + (spr - y) ** 2 <= (2 * hw) ** 2; };
-  const SEC = wSec(T.key), ground = (x, yy) => { const l = flv[x];
+  if (wPreT(40)) yield 0; const lum = (x, y) => { let l = 0; for (const cx of T.wins) { const dx = max(0, abs(x - cx) - 23); if (dx < 150) l += exp(-hypot(dx, y < 40 ? 40 - y : y > BASE ? (y - BASE) * 0.55 : 0) / 30) * 0.8; } for (const [lx, ly, r, s] of T.lights) if (abs(x - lx) < 200) l += exp(-hypot(x - lx, (y - ly) * 1.2) / r) * s; for (const [lx, ly, r, s] of ACC) if (abs(x - lx) < 130) l += exp(-hypot(x - lx, y - ly) / r) * s; return l; };
+  if (wPreT(41)) yield 0; const lv = C.lv = (x, y) => { const l = lum(x, y); return l > 0.62 ? 2 : l > 0.22 ? 1 : 0; };
+  if (wPreT(42)) yield 0; const flv = new Int8Array(L); for (let x = 0; x < L; x++) flv[x] = lv(floor(x / 8) * 8 + 4, GY - 4);
+  if (wPreT(43)) yield 0; const bt = new Map(), brk = T.wins.map((wx, k) => i === 1 && hash(k, 77) < 0.45);
+  if (wPreT(44)) yield 0; const arch = (dx, y, hw, spr, base) => { const a = abs(dx); if (y > base || a > hw) return false; if (y >= spr) return true; return (a + hw) ** 2 + (spr - y) ** 2 <= (2 * hw) ** 2; };
+  if (wPreT(45)) yield 0; const SEC = wSec(T.key), ground = (x, yy) => { const l = flv[x];
     /* indoors the top three rows step up two tones (crypt: into the pale stone ramp), so the fighters stand on a lit edge */
     if (i > 0 && yy < 3) return yy === 0 ? (i === 2 ? MSTONE + 5 : MWALL + 5) : yy === 1 ? (i === 2 ? MSTONE + 4 : MWALL + (l ? 5 : 4)) : i === 2 ? MSTONE + 3 : MWALL + 4;
     if (yy < 6) { const jt = hash(floor(x / 3), 91 + i) < 0.1 && x % 3 === 0; return yy === 0 ? MWALL + (l ? 5 : 4) : yy === 1 ? MWALL + (l > 1 ? 4 : 3) : yy === 5 ? MWALL + 1 : jt ? MWALL + 1 : MWALL + (l > 1 ? 3 : 2) + (yy === 2 && jt ? 0 : 0); }
@@ -381,7 +386,7 @@ function bWall(C) {
     if (fy < 18) return fy === 16 ? MWALL + 3 : MWALL;
     const row = floor(yy / 9), ox = (row % 2) * 11, lx2 = (x + ox) % 22, ly2 = yy % 9; return lx2 === 0 || ly2 === 0 ? MWALL : MWALL + (yy > 48 ? 1 : ly2 === 1 ? 2 : hash(row, floor((x + ox) / 22)) < 0.3 ? 2 : 1); };
   /* the top of the hall: over the blind arcade a clerestory in every bay, and the wall arch of the vault springing from capital to capital */
-  const clr = (x, y) => { const dx = ((nwA[x] + 105) % 210 + 210) % 210 - 105, a = abs(dx), ln = -VY + 4 + (a / 105) ** 2 * 40, v = y - ln;
+  if (wPreT(46)) yield 0; const clr = (x, y) => { const dx = ((nwA[x] + 105) % 210 + 210) % 210 - 105, a = abs(dx), ln = -VY + 4 + (a / 105) ** 2 * 40, v = y - ln;
     if (a >= 92 && y >= -37 && y < -31) return y === -37 ? MSTONE + 5 : y === -32 ? MSTONE + 1 : (y === -35 && a % 3 === 0) ? MSTONE + 1 : MSTONE + (a > 102 ? 3 : dx > 0 ? 4 : 2);
     if (pilA[x] === 99 && a > 92 && y >= -31 && y < -22 && a >= 92 + (y + 31) * 1.4) return a - (92 + (y + 31) * 1.4) < 1 ? MSTONE : MSTONE + (a > 102 ? 3 : dx > 0 ? 4 : 2);
     if (v < 0) { const s2 = y - (-32 - (105 - a) * 1.7), s3 = y - (-32 - (105 - a) * 0.8); if (a > 58 && abs(s2) < 1.6) return MSTONE + (s2 < -0.5 ? 1 : dx > 0 ? 3 : 2); if (a > 30 && abs(s3) < 1.3 && v < -4) return MSTONE + (s3 < 0 ? 1 : 2);
@@ -396,7 +401,7 @@ function bWall(C) {
     if (arch(dx, y, 12, -36, -7)) return glass(dx, y, 1); if (arch(dx, y, 15, -36, -7)) return MSTONE + (arch(dx, y, 13, -36, -7) ? 1 : dx < 0 || y < -48 ? 4 : 3); if (arch(dx, y, 16, -36, -7)) return MWALL;
     const d2 = a - 34; if (arch(d2, y, 5, -26, -7)) return glass(d2, y, 0); if (arch(d2, y, 7, -26, -7)) return MSTONE + (arch(d2, y, 6, -26, -7) ? 1 : (dx < 0 ? -d2 : d2) < 0 || y < -32 ? 4 : 3);
     return -9; };
-  HB.f(0, -VY, L, HW, (x, y) => {
+  if (wPreT(47)) yield 0; yield* wFS(HB, 0, -VY, L, HW, (x, y) => {
     if (y >= GY) return SEC(x, y - GY);
     const te = topEdge[x]; if (y < te) return -1;
     if (hoA[x] !== 99) { const dx = hoA[x]; if (arch(dx, y, 8, 86, 128)) return abs(dx) < 1 && y > 104 + hash(x, 3) * 9 || (y > 122 && abs(dx) > 5) ? MSTONE + 2 : -1; if (arch(dx, y, 11, 86, 131)) return MSTONE + (y > 128 ? 5 : dx > 0 ? 4 : arch(dx, y, 10, 86, 130) ? 2 : 3); if (y > 131 && y < 135 && abs(dx) < 14) return MSTONE + (y === 132 ? 5 : 2); }
@@ -473,37 +478,38 @@ function mkHang(kind, len, sd, o = {}) {
 }
 
 /* ---------- everything that stands on, hangs from or is carved into the wall and the ground ---------- */
-function bDecor(C) {
-  const { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES } = C, goldC = i !== 1, cv = goldC ? 2 : 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6'][i], lightAt = x => T.lights.some(l => abs(l[0] - x) < 26);
-  const res = x => C.RES.some(r => x > r[0] && x < r[1]);
-  const drip = (x, y, col, lo, hi) => F.drips.push({ x, y, c: col, lo, hi, t: rnd(0, hi), ye: landY(x, y) });
-  const obj = (w, h, fn) => { const S = WPB(w, h); fn(S); return S; };
-  const cand = (x, yb, h) => { const S = WPB(8, h + 6), p = w_candle(S, 3, h + 4, h); HB.put(S.edge(), x - 3, yb - h - 4); F.cand.push({ x: x + p[0] - 3, y: yb - h - 4 + p[1] + 1, k: goldC ? 1 : 0, p: hash(x, yb) * 6 }); };
-  const glow = (x, y, r, a) => { F.gl.push({ x, y, r, a, k: goldC ? 1 : 0 }); spots.push([x, y, r * 0.9, cv]); ACC.push([x, y, r * 0.8, min(0.8, a * 1.6)]); };
-  const streak = (x, y, len, w2) => { if (!wall(x, y) || !wall(x, y + len)) return; HB.r(x, y, 1, len, MBLO + 2); HB.r(x, y, 1, min(3, len), MBLO + 3); HB.p(x, y + len, MBLO + 3); if (w2) { HB.r(x + 1, y, 1, len >> 1, MBLO + 1); HB.r(x - 1, y, 3, 1, MBLO + 3); } };
-  const pool = (x, w) => { HB.r(x - (w >> 1), GY, w, 1, MBLO + 3); HB.r(x - (w >> 1) + 1, GY + 1, w - 2, 1, MBLO + 2); HB.r(x - (w >> 2), GY, 2, 1, MBLO + 5); for (let k = 0; k < w / 5; k++) { const px = x - (w >> 1) + 1 + floor(hash(x, k) * (w - 2)), ln = 1 + floor(hash(k, x) * 3); HB.r(px, GY + 1, 1, ln, MBLO + 2); HB.p(px, GY + ln, MBLO + 1); } };
-  const hang = (kind, x, y0, len, sd, o) => { if (y0 <= 0) { y0 -= VY; len += VY; } const h = mkHang(kind, len, sd, o), c = { x, y0, len, kind, s: h.s, px: h.px, fl: h.fl, ph: hash(x, 9) * 6, sp: 1 + hash(x, 10) * 0.6, amp: kind === 'chand' ? 0.025 : 0.04 + hash(x, 11) * 0.04, kick: 0 }; F.cages.push(c); return c; };
-  const bonePile = (x, sd) => { const S = WPB(30, 14); w_bone(S, 3, 11, 15, 9); w_bone(S, 9, 12, 24, 11, 2); if (sd & 1) w_bone(S, 17, 6, 22, 11); for (let k = 0; k < 4; k++) if (sd & 2) { S.r(4 + k * 3, 6, 1, 5, MBONE + 3); S.p(5 + k * 3, 5, MBONE + 4); S.p(6 + k * 3, 6, MBONE + 2); } w_skull(S, sd & 2 ? 17 : 6, 4, sd & 4 ? 6 : 7, sd & 1); if (sd & 8) w_skull(S, 1, 6, 6, 1, 1); S.f(0, 13, 30, 14, () => -2); HB.put(S.edge(), x - 15, GY - 13); };
+function bDecor(C) { return wRunG(bDecorG(C)); }
+function* bDecorG(C) {
+  if (wPreT(48)) yield 0; const { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES } = C, goldC = i !== 1, cv = goldC ? 2 : 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6'][i], lightAt = x => T.lights.some(l => abs(l[0] - x) < 26);
+  if (wPreT(49)) yield 0; const res = x => C.RES.some(r => x > r[0] && x < r[1]);
+  if (wPreT(50)) yield 0; const drip = (x, y, col, lo, hi) => F.drips.push({ x, y, c: col, lo, hi, t: rnd(0, hi), ye: landY(x, y) });
+  if (wPreT(51)) yield 0; const obj = (w, h, fn) => { const S = WPB(w, h); fn(S); return S; };
+  if (wPreT(52)) yield 0; const cand = (x, yb, h) => { const S = WPB(8, h + 6), p = w_candle(S, 3, h + 4, h); HB.put(S.edge(), x - 3, yb - h - 4); F.cand.push({ x: x + p[0] - 3, y: yb - h - 4 + p[1] + 1, k: goldC ? 1 : 0, p: hash(x, yb) * 6 }); };
+  if (wPreT(53)) yield 0; const glow = (x, y, r, a) => { F.gl.push({ x, y, r, a, k: goldC ? 1 : 0 }); spots.push([x, y, r * 0.9, cv]); ACC.push([x, y, r * 0.8, min(0.8, a * 1.6)]); };
+  if (wPreT(54)) yield 0; const streak = (x, y, len, w2) => { if (!wall(x, y) || !wall(x, y + len)) return; HB.r(x, y, 1, len, MBLO + 2); HB.r(x, y, 1, min(3, len), MBLO + 3); HB.p(x, y + len, MBLO + 3); if (w2) { HB.r(x + 1, y, 1, len >> 1, MBLO + 1); HB.r(x - 1, y, 3, 1, MBLO + 3); } };
+  if (wPreT(55)) yield 0; const pool = (x, w) => { HB.r(x - (w >> 1), GY, w, 1, MBLO + 3); HB.r(x - (w >> 1) + 1, GY + 1, w - 2, 1, MBLO + 2); HB.r(x - (w >> 2), GY, 2, 1, MBLO + 5); for (let k = 0; k < w / 5; k++) { const px = x - (w >> 1) + 1 + floor(hash(x, k) * (w - 2)), ln = 1 + floor(hash(k, x) * 3); HB.r(px, GY + 1, 1, ln, MBLO + 2); HB.p(px, GY + ln, MBLO + 1); } };
+  if (wPreT(56)) yield 0; const hang = (kind, x, y0, len, sd, o) => { if (y0 <= 0) { y0 -= VY; len += VY; } const h = mkHang(kind, len, sd, o), c = { x, y0, len, kind, s: h.s, px: h.px, fl: h.fl, ph: hash(x, 9) * 6, sp: 1 + hash(x, 10) * 0.6, amp: kind === 'chand' ? 0.025 : 0.04 + hash(x, 11) * 0.04, kick: 0 }; F.cages.push(c); return c; };
+  if (wPreT(57)) yield 0; const bonePile = (x, sd) => { const S = WPB(30, 14); w_bone(S, 3, 11, 15, 9); w_bone(S, 9, 12, 24, 11, 2); if (sd & 1) w_bone(S, 17, 6, 22, 11); for (let k = 0; k < 4; k++) if (sd & 2) { S.r(4 + k * 3, 6, 1, 5, MBONE + 3); S.p(5 + k * 3, 5, MBONE + 4); S.p(6 + k * 3, 6, MBONE + 2); } w_skull(S, sd & 2 ? 17 : 6, 4, sd & 4 ? 6 : 7, sd & 1); if (sd & 8) w_skull(S, 1, 6, 6, 1, 1); S.f(0, 13, 30, 14, () => -2); HB.put(S.edge(), x - 15, GY - 13); };
 
   /* ----- blood: dried runs down the wall faces, and over the front edge of the ground along the whole level ----- */
-  for (let k = 0; k < L / 34; k++) { const x = 20 + floor(hash(k, 140 + i) * (L - 40)), te = max(0, topEdge[x]), y = i === 0 ? te + 2 : 32 + floor(hash(k, 141) * 110); if (te < 170 && hash(k, 142) < (i === 1 ? 0.9 : 0.55)) streak(x, y, 6 + floor(hash(k, 143) * 30), hash(k, 144) < 0.3); }
-  if (i === 1) for (const wx of T.wins) for (let k = 0; k < 4; k++) { const x = wx - 26 + floor(hash(wx, k) * 52), len = 4 + floor(hash(k, wx) * 20); HB.r(x, BASE + 11, 1, len, MBLO + 2); HB.r(x, BASE + 11, 1, 3, MBLO + 3); HB.p(x, BASE + 11 + len, MBLO + 4); }
-  for (let x = 6; x < L - 6; x += (i === 1 ? 9 : 14) + floor(hash(x, 150) * (i === 1 ? 24 : 40))) { const h = hash(x, 151), ln = 1 + floor(h * h * 3), w2 = h > 0.7 ? 2 : 1; HB.r(x - 1, GY, w2 + 2, 1, MBLO + 3); HB.r(x, GY + 1, w2, ln, MBLO + 2); HB.p(x, GY + ln, MBLO + 1); if (h > 0.85) { HB.r(x - 3, GY, 9, 1, MBLO + 2); HB.p(x + 1, GY, MBLO + 5); HB.r(x - 2, GY + 1, 6, 1, MBLO + 2); } }
+  if (wPreT(58)) yield 0; for (let k = 0; k < L / 34; k++) { const x = 20 + floor(hash(k, 140 + i) * (L - 40)), te = max(0, topEdge[x]), y = i === 0 ? te + 2 : 32 + floor(hash(k, 141) * 110); if (te < 170 && hash(k, 142) < (i === 1 ? 0.9 : 0.55)) streak(x, y, 6 + floor(hash(k, 143) * 30), hash(k, 144) < 0.3); }
+  if (wPreT(59)) yield 0; if (i === 1) for (const wx of T.wins) for (let k = 0; k < 4; k++) { const x = wx - 26 + floor(hash(wx, k) * 52), len = 4 + floor(hash(k, wx) * 20); HB.r(x, BASE + 11, 1, len, MBLO + 2); HB.r(x, BASE + 11, 1, 3, MBLO + 3); HB.p(x, BASE + 11 + len, MBLO + 4); }
+  if (wPreT(60)) yield 0; for (let x = 6; x < L - 6; x += (i === 1 ? 9 : 14) + floor(hash(x, 150) * (i === 1 ? 24 : 40))) { const h = hash(x, 151), ln = 1 + floor(h * h * 3), w2 = h > 0.7 ? 2 : 1; HB.r(x - 1, GY, w2 + 2, 1, MBLO + 3); HB.r(x, GY + 1, w2, ln, MBLO + 2); HB.p(x, GY + ln, MBLO + 1); if (h > 0.85) { HB.r(x - 3, GY, 9, 1, MBLO + 2); HB.p(x + 1, GY, MBLO + 5); HB.r(x - 2, GY + 1, 6, 1, MBLO + 2); } }
 
   /* ----- pillars: gargoyles with dripping maws, cobwebs under the capitals ----- */
-  const web = (ox, oy, s, r) => { for (const [dx, dy] of [[1, 0], [0.83, 0.45], [0.45, 0.83], [0.05, 1]]) HB.l(ox, oy, ox + s * dx * r, oy + dy * r, MIRON + 4); for (const q of [0.45, 0.75, 1]) { let px = ox + s * r * q, py = oy; for (const [dx, dy] of [[0.83, 0.45], [0.45, 0.83], [0.05, 1]]) { const nx = ox + s * dx * r * q * 0.92, ny = oy + dy * r * q * 0.92; HB.l(px, py, nx, ny, MIRON + 3); px = nx; py = ny; } } };
-  PILS.forEach((px, n) => { if (px < 30 || px > L - 60 || (i === 0 && topEdge[px] > 40)) return; const G = obj(21, 14, S => { S.s(WGARG, 1, 1, MSTONE, { e: MFIRE + 3 }); S.edge(); });
+  if (wPreT(61)) yield 0; const web = (ox, oy, s, r) => { for (const [dx, dy] of [[1, 0], [0.83, 0.45], [0.45, 0.83], [0.05, 1]]) HB.l(ox, oy, ox + s * dx * r, oy + dy * r, MIRON + 4); for (const q of [0.45, 0.75, 1]) { let px = ox + s * r * q, py = oy; for (const [dx, dy] of [[0.83, 0.45], [0.45, 0.83], [0.05, 1]]) { const nx = ox + s * dx * r * q * 0.92, ny = oy + dy * r * q * 0.92; HB.l(px, py, nx, ny, MIRON + 3); px = nx; py = ny; } } };
+  if (wPreT(62)) yield 0; PILS.forEach((px, n) => { if (px < 30 || px > L - 60 || (i === 0 && topEdge[px] > 40)) return; const G = obj(21, 14, S => { S.s(WGARG, 1, 1, MSTONE, { e: MFIRE + 3 }); S.edge(); });
     if (wall(px + 22, 40) && n % 2 === 0) { HB.put(G, px + 9, 40); drip(px + 29, 53, DC, 1.2, 4); if (i > 0) streak(px + 28, 54, 14 + (n % 3) * 6); }
     if (wall(px - 22, 40) && n % 3 !== 1) { HB.put(G, px - 30, 40, true); if (n % 2) drip(px - 29, 53, DC, 2, 6); }
     for (const s of [-1, 1]) if (wall(px + s * 26, 60) && hash(px, s + 3) < 0.7) web(px + s * 11, 59, s, 19); });
 
   /* ----- growth: moss and ivy on the moor ruins, roots through the crypt vault ----- */
-  if (i === 0) { for (let x = 2; x < L - 2; x++) { const te = topEdge[x]; if (te > 0 && te < GY - 2 && hash(x, 99) < 0.4) { HB.p(x, te, MMOSS + 3); if (hash(x, 98) < 0.5) HB.p(x, te - 1, MMOSS + 4); if (hash(x, 97) < 0.3) HB.r(x, te + 1, 1, 1 + floor(hash(x, 96) * 3), MMOSS + 2); } }
+  if (wPreT(63)) yield 0; if (i === 0) { for (let x = 2; x < L - 2; x++) { const te = topEdge[x]; if (te > 0 && te < GY - 2 && hash(x, 99) < 0.4) { HB.p(x, te, MMOSS + 3); if (hash(x, 98) < 0.5) HB.p(x, te - 1, MMOSS + 4); if (hash(x, 97) < 0.3) HB.r(x, te + 1, 1, 1 + floor(hash(x, 96) * 3), MMOSS + 2); } }
     for (let k = 0; k < L / 30; k++) { const x = 4 + floor(hash(k, 100) * (L - 8)), te = topEdge[x]; if (te < 12 || te > 180) continue; const len = 8 + floor(hash(k, 101) * 34); for (let t = 0; t < len && te + t < GY - 2; t++) { const px = x + round(sin(t * 0.45 + k) * 1.6); HB.p(px, te + t, MMOSS + 2); if (t % 3 === 1) { const s = (t / 3 | 0) & 1 ? 1 : -1; HB.p(px + s, te + t, MMOSS + 4); HB.p(px + s, te + t + 1, MMOSS + 3); } } } }
-  if (i === 2) for (let k = 0; k < L / 30; k++) { const x = 6 + floor(hash(k, 100) * (L - 12)); if (abs(C.nw(x)) < 40) continue; const len = 12 + floor(hash(k, 101) * 40); for (let t = 0; t < len; t++) { const px = x + round(sin(t * 0.3 + k) * 2.2); HB.r(px, t, t < len * 0.4 ? 2 : 1, 1, MMOSS + 2); if (t < len * 0.4) HB.p(px + 1, t, MMOSS + 4); HB.p(px - 1, t, MWALL); if (t === floor(len * 0.6) && k % 2) for (let q = 1; q < 9; q++) HB.p(px + (k % 4 ? q : -q), t + q, MMOSS + (q & 1 ? 2 : 3)); } if (k % 3 === 0) drip(x, len, DC, 2, 7); }
+  if (wPreT(64)) yield 0; if (i === 2) for (let k = 0; k < L / 30; k++) { const x = 6 + floor(hash(k, 100) * (L - 12)); if (abs(C.nw(x)) < 40) continue; const len = 12 + floor(hash(k, 101) * 40); for (let t = 0; t < len; t++) { const px = x + round(sin(t * 0.3 + k) * 2.2); HB.r(px, t, t < len * 0.4 ? 2 : 1, 1, MMOSS + 2); if (t < len * 0.4) HB.p(px + 1, t, MMOSS + 4); HB.p(px - 1, t, MWALL); if (t === floor(len * 0.6) && k % 2) for (let q = 1; q < 9; q++) HB.p(px + (k % 4 ? q : -q), t + q, MMOSS + (q & 1 ? 2 : 3)); } if (k % 3 === 0) drip(x, len, DC, 2, 7); }
 
   /* ----- signature pieces ----- */
-  if (i === 0) {
+  if (wPreT(65)) yield 0; if (i === 0) {
     { // the hanging tree: a giant dead oak, its limbs heavy with the hanged
       const TX = 432, S = WPB(280, 222), cxy = y => 140 + sin(y * 0.021) * 6, limbs = [[70, 150, 64, 12, 30, 8], [52, 134, 44, 262, 22, 7], [112, 146, 104, 214, 84, 5], [30, 140, 26, 96, 4, 5]], br = (px, py, a, len, wd, d) => { const ex = px + cos(a) * len, ey = py + sin(a) * len; S.l(px, py, ex, ey, MWOOD + 2, max(1, round(wd))); if (len > 7 && d < 5) { br(ex, ey, a - 0.3 - hash(px + d, py) * 0.5, len * 0.7, wd - 1, d + 1); if (hash(py, px + d) < 0.7) br(ex, ey, a + 0.35 + hash(py, px) * 0.5, len * 0.6, wd - 1.4, d + 1); } };
       for (const [y0, x0, ya, xb, yb, wd] of limbs) { S.l(x0 - wd / 2, y0, (x0 + xb) / 2, ya - 6, MWOOD + 2, wd); S.l((x0 + xb) / 2, ya - 6 + (wd >> 1), xb, yb, MWOOD + 2, wd - 2); br(xb, yb, Math.atan2(yb - ya, xb - x0), 22, 3, 1); br((x0 + xb) / 2, ya - 6, -PI / 2 + (xb > x0 ? 0.5 : -0.5), 26, 3, 2); }
@@ -545,7 +551,7 @@ function bDecor(C) {
       HB.put(S.edge(), X - 20, GY - 92); perch.push([X + 10, GY - 86]); pool(X, 11);
     }
   }
-  if (i === 1) { // the great bell of Askfall, fallen and split, its yoke under it
+  if (wPreT(66)) yield 0; if (i === 1) { // the great bell of Askfall, fallen and split, its yoke under it
     const X = 716, S = WPB(60, 58), cx = 30, hwf = y => y < 6 ? 8 + y * 1.3 : y < 34 ? 16 + (y - 6) * 0.16 : 20.5 + (y - 34) ** 1.5 * 0.2;
     for (let y = 0; y < 46; y++) { const hw = hwf(y), x0 = round(cx - hw), x1 = round(cx + hw), band = y === 8 || y === 31 || y === 41; for (let x = x0; x <= x1; x++) { const q = (x - x0) / (x1 - x0); S.p(x, 10 + y, MGOLDM + (band ? 1 : (y === 9 || y === 32 || y === 42) && q > 0.3 ? 4 : q < 0.12 ? 1 : q < 0.44 ? 2 : q < 0.7 ? 3 : q < 0.78 ? (y % 2 ? 5 : 4) : q < 0.93 ? 3 : 2)); } }
     S.r(cx - 25, 54, 51, 2, MGOLDM + 1); S.r(cx - 6, 55, 12, 1, MGOLDM); S.r(cx + 4, 54, 18, 1, MGOLDM + 3); // the lip
@@ -557,7 +563,7 @@ function bDecor(C) {
     HB.put(obj(10, 9, R => { R.ball(5, 5, 3.4, 3.4, MIRON); R.r(1, 2, 3, 2, MIRON + 3); R.f(0, 8, 10, 9, () => -2); R.edge(); }), X + 26, GY - 8); // and the clapper
     T.wins.forEach((wx, k) => { if (k % 3 === 0 && topEdge[wx] <= 0) { const c = hang('chand', wx + 46, 0, 26 + (k % 2) * 10, k); spots.push([wx + 46, c.y0 + c.len + 8, 20, 1]); } });
   }
-  if (i === 2) for (const px of [465, 885]) { // two hooded bell-wardens of stone carry the vault
+  if (wPreT(67)) yield 0; if (i === 2) for (const px of [465, 885]) { // two hooded bell-wardens of stone carry the vault
     const S = WPB(34, 118), fold = (x, y) => (x + round(sin(y * 0.06 + x * 0.3) * 1.5)) % 5;
     for (let y = 16; y < 106; y++) { const hw = y < 26 ? 8 + (y - 16) * 0.5 : 12 + (y > 80 ? (y - 80) * 0.12 : 0), x0 = round(17 - hw), x1 = round(17 + hw); for (let x = x0; x <= x1; x++) { const q = (x - x0) / (x1 - x0), f = fold(x, y); S.p(x, y, MSTONE + clamp((q < 0.14 ? 1 : q < 0.42 ? 2 : q < 0.64 ? 3 : q < 0.92 ? 4 : 3) + (y > 34 ? (f === 0 ? -1 : f === 1 ? 1 : 0) : 0), 1, 5)); } }
     S.ball(17, 11, 8, 10, MSTONE); S.e(17, 13, 4, 6, MSTONE); S.r(15, 16, 5, 3, MSTONE + 2); S.r(16, 16, 3, 1, MSTONE + 3); S.p(17, 18, MSTONE);
@@ -568,7 +574,7 @@ function bDecor(C) {
   }
 
   /* ----- the slots between windows and pillars ----- */
-  for (const s of slots) { const x = s.x, k = s.kind; if (i === 0 && abs(x - 200) < 30) continue; /* the milestone stands here (wMoorInit) */
+  if (wPreT(68)) yield 0; for (const s of slots) { const x = s.x, k = s.kind; if (i === 0 && abs(x - 200) < 30) continue; /* the milestone stands here (wMoorInit) */
     if (k === 'sconce') { const y = 150; HB.put(obj(15, 20, S => { S.r(6, 5, 3, 11, MIRON + 2); S.r(7, 4, 1, 13, MIRON + 3); S.r(4, 10, 7, 2, MIRON + 3); S.r(2, 6, 11, 1, MIRON + 4); S.p(12, 6, MIRON + 5); S.r(3, 7, 9, 1, MIRON + 3); S.r(4, 8, 7, 1, MIRON + 2); S.r(2, 3, 1, 3, MIRON + 3); S.r(12, 3, 1, 3, MIRON + 4); S.r(7, 17, 1, 2, MIRON + 3); S.r(5, 6, 5, 1, MFIRE + 2); S.edge(); }), x - 7, y - 6); F.sc.push({ x, y }); }
     else if (k === 'niche') { const yb = 168, v = s.n % 3;
       for (let yy = 0; yy < 38; yy++) { const hw = yy < 11 ? round(sqrt(1 - ((11 - yy) / 11) ** 2) * 11) : 11, y = yb - 38 + yy; if (hw < 1) { HB.r(x - 2, y, 4, 1, MSTONE + 4); continue; } HB.r(x - hw, y, hw * 2, 1, MWALL); HB.p(x - hw, y, MWALL + 2); if (yy > 10) HB.p(x - hw + 1, y, MWALL + 1); HB.p(x - hw - 1, y, MSTONE + 2); HB.p(x - hw - 2, y, MSTONE + 3); HB.p(x + hw, y, MSTONE + 4); HB.p(x + hw + 1, y, MSTONE + 3); if (yy < 11) { HB.p(x - hw - 1, y - 1, MSTONE + 3); HB.p(x + hw, y - 1, MSTONE + 4); } }
@@ -600,22 +606,22 @@ function bDecor(C) {
     else if (k === 'web') { web(x - 14, 136, 1, 22); web(x + 14, 136, -1, 18); HB.r(x - 3, 149, 2, 2, MIRON); HB.p(x - 4, 148, MIRON + 1); HB.p(x - 1, 148, MIRON + 1); } }
 
   /* ----- ground dressing: growth, flowers, bones, graves, candles ----- */
-  for (let k = 0; k < L / (i === 0 ? 5 : 16); k++) { const x = floor(hash(k, 60 + i) * L), h = 2 + floor(hash(k, 61) * (i === 0 ? 8 : 4)), l = C.lv(x, GY - 2); for (let q = 0; q < 3; q++) HB.l(x + q, GY - 1, x + q + (q - 1) * 2, GY - h + abs(q - 1), MMOSS + (q === 2 ? 3 + min(1, l) : q ? 2 : 1 + min(1, l))); }
-  for (let k = 0; k < L / 24; k++) { const x = floor(hash(k, 70 + i) * L), y = GY - 3 - floor(hash(k, 71) * 4); HB.r(x, y + 1, 1, GY - y - 1, MMOSS + 2); HB.r(x - 1, y, 3, 1, MBLO + 4); HB.r(x, y - 1, 1, 3, MBLO + 4); HB.p(x, y, MGOLDM + 5); HB.p(x + 1, y - 1, MBLO + 5); }
-  for (let k = 0; k < L / 100; k++) { const x = 60 + floor(hash(k, 80 + i) * (L - 120)); if (!lightAt(x) && !res(x)) bonePile(x, floor(hash(x, 1) * 16)); }
+  if (wPreT(69)) yield 0; for (let k = 0; k < L / (i === 0 ? 5 : 16); k++) { const x = floor(hash(k, 60 + i) * L), h = 2 + floor(hash(k, 61) * (i === 0 ? 8 : 4)), l = C.lv(x, GY - 2); for (let q = 0; q < 3; q++) HB.l(x + q, GY - 1, x + q + (q - 1) * 2, GY - h + abs(q - 1), MMOSS + (q === 2 ? 3 + min(1, l) : q ? 2 : 1 + min(1, l))); }
+  if (wPreT(70)) yield 0; for (let k = 0; k < L / 24; k++) { const x = floor(hash(k, 70 + i) * L), y = GY - 3 - floor(hash(k, 71) * 4); HB.r(x, y + 1, 1, GY - y - 1, MMOSS + 2); HB.r(x - 1, y, 3, 1, MBLO + 4); HB.r(x, y - 1, 1, 3, MBLO + 4); HB.p(x, y, MGOLDM + 5); HB.p(x + 1, y - 1, MBLO + 5); }
+  if (wPreT(71)) yield 0; for (let k = 0; k < L / 100; k++) { const x = 60 + floor(hash(k, 80 + i) * (L - 120)); if (!lightAt(x) && !res(x)) bonePile(x, floor(hash(x, 1) * 16)); }
   /* (round 31: the loose skulls under the indoor floors are gone; the section painter wSec packs its own bone) */
-  if (i === 0) { const st = (x, y) => { const c = HB.g(x, y); return c >= MSTONE && c < MSTONE + WNT; }; /* what lies under the heath: roots let down from the turf (they stop at a stone), and a few bones and skulls half out of the soil, inked like every other thing */
+  if (wPreT(72)) yield 0; if (i === 0) { const st = (x, y) => { const c = HB.g(x, y); return c >= MSTONE && c < MSTONE + WNT; }; /* what lies under the heath: roots let down from the turf (they stop at a stone), and a few bones and skulls half out of the soil, inked like every other thing */
     for (let k = 0; k < L / 64; k++) { const x = 16 + floor(hash(k, 83) * (L - 32)), len = 9 + floor(hash(k, 84) * 20); let px = x; for (let t = 0; t < len; t++) { const y = GY + 3 + t, wd = t < len * 0.55 ? 2 : 1; if (t % 3 === 2) px += hash(k, t + 85) < 0.5 ? -1 : 1; if (t > 2 && (st(px, y) || st(px + wd - 1, y))) break; HB.r(px, y, wd, 1, MWOOD + (t < len * 0.7 ? 5 : 4)); if (wd === 2) HB.p(px + 1, y, MWOOD + 3); else if (!st(px + 1, y)) HB.p(px + 1, y, MWOOD + 1); if (t === floor(len * 0.45) && len > 14) for (let q = 1; q < 7; q++) { const bx = px + (k & 1 ? q + wd - 1 : -q), by = y + (q >> 1) + 1; if (st(bx, by)) break; HB.p(bx, by, MWOOD + 4); } } }
     for (let k = 0; k < L / 150; k++) { const x = 30 + floor(hash(k, 86) * (L - 70)), y = GY + 13 + floor(hash(k, 87) * 22), sk = hash(k, 88) < 0.4; let hit = 0; for (let q = 0; q < 16; q += 3) for (let r = 0; r < 9; r += 2) if (st(x + q, y + r)) hit = 1; if (hit) continue;
       if (sk) HB.put(obj(9, 10, S => { w_skull(S, 1, 1, 7, k & 1); S.f(0, 6, 9, 10, (px, py) => py > 7 || (py === 7 ? hash(px, k + 89) < 0.6 : hash(px, k + 90) < 0.25) ? -2 : -1); }), x, y);
       else HB.put(obj(18, 8, S => { w_bone(S, 2, 4 + (k & 1), 15, 3 - (k & 1), 3); const cut = 10 + (k % 4); S.f(cut, 0, 18, 8, (px, py) => px > cut + (py & 1) ? -2 : -1); S.edge(); }), x, y); } }
-  for (let k = 0; k < L / 130; k++) { const x = 70 + floor(hash(k, 85 + i) * (L - 180)), w = 9 + floor(hash(k, 86) * 14), m = i === 1 ? MBLO : i === 0 ? MSTONE : MGLS; HB.r(x, GY, w, 1, m + 3); HB.r(x + 2, GY + 1, w - 4, 1, m + 2); HB.r(x + 1, GY, 2, 1, m + 5); HB.p(x + w - 3, GY, m + 4); }
-  for (let k = 0; k < L / (i === 0 ? 95 : 150); k++) { const x = 80 + floor(hash(k, 90 + i) * (L - 200)), w = 9 + floor(hash(k, 91) * 6), h = 14 + floor(hash(k, 92) * (i === 0 ? 20 : 11)), kind = floor(hash(k, 94 + i) * 5), ln = (hash(k, 93) - 0.5) * 0.3; if (lightAt(x) || res(x)) continue;
+  if (wPreT(73)) yield 0; for (let k = 0; k < L / 130; k++) { const x = 70 + floor(hash(k, 85 + i) * (L - 180)), w = 9 + floor(hash(k, 86) * 14), m = i === 1 ? MBLO : i === 0 ? MSTONE : MGLS; HB.r(x, GY, w, 1, m + 3); HB.r(x + 2, GY + 1, w - 4, 1, m + 2); HB.r(x + 1, GY, 2, 1, m + 5); HB.p(x + w - 3, GY, m + 4); }
+  if (wPreT(74)) yield 0; for (let k = 0; k < L / (i === 0 ? 95 : 150); k++) { const x = 80 + floor(hash(k, 90 + i) * (L - 200)), w = 9 + floor(hash(k, 91) * 6), h = 14 + floor(hash(k, 92) * (i === 0 ? 20 : 11)), kind = floor(hash(k, 94 + i) * 5), ln = (hash(k, 93) - 0.5) * 0.3; if (lightAt(x) || res(x)) continue;
     const S = w_grave(kind, kind === 1 || kind === 2 ? w + 4 : w, kind === 4 ? h * 0.8 | 0 : h, k * 13 + i); HB.put(S, x - (S.w >> 1), GY - S.h + 2, false, ln); perch.push([x + round(ln * h) + 1, GY - S.h + 3]); if (hash(k, 95) < 0.4) { HB.r(x - 8, GY - 1, 5, 1, MEARTH + 3); HB.r(x - 7, GY - 2, 3, 1, MEARTH + 4); } }
-  for (let x = 150; x < L - 130; x += 120 + floor(hash(x, 14) * 90)) { if (lightAt(x) || res(x) || slots.some(s => abs(s.x - x) < 26 && (s.kind === 'impale' || s.kind === 'sarc' || s.kind === 'cairn'))) continue; const n = 3 + floor(hash(x, 15) * 3); HB.r(x - 6, GY - 1, 6 + n * 4, 1, MWAX + 2); HB.r(x - 4, GY - 1, 3, 1, MWAX + 3); for (let q = 0; q < n; q++) cand(x - 4 + q * 4 + (q % 2), GY, 2 + floor(hash(x, q) * 6)); glow(x + n, GY - 6, 24, 0.4); }
+  if (wPreT(75)) yield 0; for (let x = 150; x < L - 130; x += 120 + floor(hash(x, 14) * 90)) { if (lightAt(x) || res(x) || slots.some(s => abs(s.x - x) < 26 && (s.kind === 'impale' || s.kind === 'sarc' || s.kind === 'cairn'))) continue; const n = 3 + floor(hash(x, 15) * 3); HB.r(x - 6, GY - 1, 6 + n * 4, 1, MWAX + 2); HB.r(x - 4, GY - 1, 3, 1, MWAX + 3); for (let q = 0; q < n; q++) cand(x - 4 + q * 4 + (q % 2), GY, 2 + floor(hash(x, q) * 6)); glow(x + n, GY - 6, 24, 0.4); }
   /* braziers under the fires, and the gate out */
-  wGateFires(HB, F);
-  if (i === 2) for (const wx of T.wins) for (const sg of [-1, 1]) for (let r = 0; r < 3; r++) { const x = wx + sg * 62, y = 61 + r * 20, h = hash(wx + sg, r); if (x < 30 || x > L - 30) continue; // what lies in the burial slots
+  if (wPreT(76)) yield 0; wGateFires(HB, F);
+  if (wPreT(77)) yield 0; if (i === 2) for (const wx of T.wins) for (const sg of [-1, 1]) for (let r = 0; r < 3; r++) { const x = wx + sg * 62, y = 61 + r * 20, h = hash(wx + sg, r); if (x < 30 || x > L - 30) continue; // what lies in the burial slots
     if (h < 0.36) HB.put(obj(40, 12, S => { w_skull(S, 1, 2, 6, 1); S.r(8, 8, 26, 1, MBONE + 2); for (let q = 0; q < 5; q++) { S.r(10 + q * 2, 5, 1, 3, MBONE + 3); S.p(10 + q * 2, 4, MBONE + 4); } w_bone(S, 22, 7, 36, 8, 2); w_bone(S, 21, 9, 34, 9, 2); S.r(19, 6, 3, 2, MBONE + 3); S.f(0, 10, 40, 12, () => -2); S.edge(MWALL); }), x - 19, y + 3);
     else if (h < 0.58) { w_skull(HB, x - 12, y + 5, 7, 0, 1); w_skull(HB, x - 5, y + 5, 7, 1); w_skull(HB, x - 9, y - 1, 6, 0, 1); w_skull(HB, x + 3, y + 5, 7, 0, 1); cand(x + 13, y + 13, 4); glow(x + 13, y + 6, 14, 0.25); }
     else if (h < 0.74) HB.put(obj(34, 11, S => { S.r(1, 3, 32, 7, MWOOD + 2); S.r(1, 3, 32, 1, MWOOD + 4); S.r(1, 9, 32, 1, MWOOD + 1); for (const q of [6, 16, 26]) { S.r(q, 3, 2, 7, MIRON + 2); S.p(q, 4, MIRON + 5); } S.r(29, 5, 3, 3, MGOLDM + 3); S.edge(MWALL); }), x - 17, y + 3);
@@ -633,61 +639,62 @@ function wGateFires(HB, F) { const obj = (w, h, fn) => { const S = WPB(w, h); fn
 }
 
 /* ---------- breakable props and platform slabs, baked as sprites ---------- */
-function bProps(i) {
-  const fin = S => { S.edge(); S.f(0, S.h - 1, S.w, S.h, () => -2); return S.cv(); }, rub = (S, x0, x1, yb, m, sd) => { for (let x = x0; x < x1; x++) { const hh = 2 + floor(hash(x, sd) * 7); S.r(x, yb - hh, 1, hh, m + (x > (x0 + x1) / 2 + 2 ? 4 : hash(x, sd + 1) < 0.4 ? 2 : 3)); } };
-  const P = {};
-  { const S = WPB(16, 19); S.ball(8, 10, 5, 5.5, MSTONE); S.r(6, 3, 5, 2, MSTONE + 3); S.r(9, 3, 2, 2, MSTONE + 4); S.r(5, 2, 7, 1, MSTONE + 4); S.p(11, 2, MSTONE + 5); S.r(6, 16, 5, 1, MSTONE + 2); S.r(5, 17, 7, 1, MSTONE + 3); S.p(11, 17, MSTONE + 4); S.r(3, 9, 11, 1, MGOLDM + 3); S.r(9, 9, 3, 1, MGOLDM + 5); S.r(4, 10, 9, 1, MSTONE + 1); S.r(2, 6, 1, 4, MSTONE + 2); S.p(3, 5, MSTONE + 2); S.r(14, 6, 1, 4, MSTONE + 4); S.p(13, 5, MSTONE + 4); for (let k = 5; k < 12; k += 2) S.p(k, 12, MSTONE + 1);
+function bProps(i) { return wRunG(bPropsG(i)); }
+function* bPropsG(i) {
+  if (wPreT(123)) yield 0; const fin = S => { S.edge(); S.f(0, S.h - 1, S.w, S.h, () => -2); return S.cv(); }, rub = (S, x0, x1, yb, m, sd) => { for (let x = x0; x < x1; x++) { const hh = 2 + floor(hash(x, sd) * 7); S.r(x, yb - hh, 1, hh, m + (x > (x0 + x1) / 2 + 2 ? 4 : hash(x, sd + 1) < 0.4 ? 2 : 3)); } };
+  if (wPreT(124)) yield 0; const P = {};
+  if (wPreT(125)) yield 0; { const S = WPB(16, 19); S.ball(8, 10, 5, 5.5, MSTONE); S.r(6, 3, 5, 2, MSTONE + 3); S.r(9, 3, 2, 2, MSTONE + 4); S.r(5, 2, 7, 1, MSTONE + 4); S.p(11, 2, MSTONE + 5); S.r(6, 16, 5, 1, MSTONE + 2); S.r(5, 17, 7, 1, MSTONE + 3); S.p(11, 17, MSTONE + 4); S.r(3, 9, 11, 1, MGOLDM + 3); S.r(9, 9, 3, 1, MGOLDM + 5); S.r(4, 10, 9, 1, MSTONE + 1); S.r(2, 6, 1, 4, MSTONE + 2); S.p(3, 5, MSTONE + 2); S.r(14, 6, 1, 4, MSTONE + 4); S.p(13, 5, MSTONE + 4); for (let k = 5; k < 12; k += 2) S.p(k, 12, MSTONE + 1);
     const D = WPB(16, 8); D.r(2, 5, 11, 1, MSTONE + 2); D.r(3, 3, 3, 3, MSTONE + 3); D.p(4, 2, MSTONE + 4); D.r(8, 2, 4, 4, MSTONE + 3); D.p(11, 1, MSTONE + 5); D.r(9, 3, 2, 1, MSTONE + 1); D.p(13, 5, MGOLDM + 5); D.p(6, 5, MGOLDM + 4); P.urn = { a: fin(S), d: fin(D) }; }
-  { const S = WPB(20, 40), D = WPB(20, 14); for (let y = 0; y < 37; y++) { const w = round(y < 9 ? 8 + y * 0.7 : 14 - (y - 9) * 0.15), x0 = 9 - (w >> 1), band = y === 6 || y === 22 || y === 32; for (let x = 0; x < w; x++) { const q = x / (w - 1); S.p(x0 + x, 1 + y, band ? MIRON + (q > 0.6 ? 4 : 2) : MWOOD + (x0 + x === 7 || x0 + x === 11 ? 1 : q < 0.2 ? 2 : q < 0.7 ? 3 : 4)); } if (band) { S.p(x0 + 1, 1 + y, MIRON + 5); S.p(x0 + w - 2, 1 + y, MIRON + 5); } }
+  if (wPreT(126)) yield 0; { const S = WPB(20, 40), D = WPB(20, 14); for (let y = 0; y < 37; y++) { const w = round(y < 9 ? 8 + y * 0.7 : 14 - (y - 9) * 0.15), x0 = 9 - (w >> 1), band = y === 6 || y === 22 || y === 32; for (let x = 0; x < w; x++) { const q = x / (w - 1); S.p(x0 + x, 1 + y, band ? MIRON + (q > 0.6 ? 4 : 2) : MWOOD + (x0 + x === 7 || x0 + x === 11 ? 1 : q < 0.2 ? 2 : q < 0.7 ? 3 : 4)); } if (band) { S.p(x0 + 1, 1 + y, MIRON + 5); S.p(x0 + w - 2, 1 + y, MIRON + 5); } }
     S.r(4, 1, 9, 1, MWOOD + 5); S.r(8, 10, 2, 13, MGOLDM + 3); S.r(9, 10, 1, 13, MGOLDM + 5); S.r(5, 14, 8, 2, MGOLDM + 3); S.r(5, 14, 8, 1, MGOLDM + 5); S.r(7, 28, 4, 4, MWOOD); S.r(8, 29, 2, 2, MGOLDM + 4); S.r(15, 12, 1, 18, MWOOD); S.r(16, 19, 2, 1, MBONE + 4); S.r(17, 20, 1, 3, MBONE + 3); S.p(18, 22, MBONE + 4); S.p(16, 21, MBONE + 2);
     rub(D, 2, 17, 12, MWOOD, 5); D.r(1, 11, 17, 1, MWOOD + 2); w_bone(D, 5, 10, 13, 9); w_skull(D, 11, 5, 6); D.p(3, 11, MGOLDM + 5); P.coffin = { a: fin(S), d: fin(D) }; }
-  { const S = WPB(30, 56), D = WPB(30, 22), base = B => { const o = B.h - 11; B.r(4, o, 22, 9, MSTONE + 3); B.r(4, o, 22, 1, MSTONE + 5); B.r(4, o + 1, 2, 8, MSTONE + 2); B.r(22, o + 1, 4, 8, MSTONE + 4); B.r(3, o + 7, 24, 2, MSTONE + 2); B.r(3, o + 7, 24, 1, MSTONE + 4); B.r(10, o + 2, 10, 4, MSTONE); B.r(11, o + 3, 8, 1, MGOLDM + 3); B.p(18, o + 3, MGOLDM + 5); };
+  if (wPreT(127)) yield 0; { const S = WPB(30, 56), D = WPB(30, 22), base = B => { const o = B.h - 11; B.r(4, o, 22, 9, MSTONE + 3); B.r(4, o, 22, 1, MSTONE + 5); B.r(4, o + 1, 2, 8, MSTONE + 2); B.r(22, o + 1, 4, 8, MSTONE + 4); B.r(3, o + 7, 24, 2, MSTONE + 2); B.r(3, o + 7, 24, 1, MSTONE + 4); B.r(10, o + 2, 10, 4, MSTONE); B.r(11, o + 3, 8, 1, MGOLDM + 3); B.p(18, o + 3, MGOLDM + 5); };
     for (const s of [-1, 1]) for (let y = 0; y < 24; y++) { const ww = max(1, round(8 - abs(y - 7) * 0.45)), x0 = s < 0 ? 11 - ww : 19; for (let x = 0; x < ww; x++) S.p(x0 + x, 6 + y, MSTONE + (y % 4 === 3 ? 1 : s > 0 ? (x === ww - 1 ? 5 : 4) : (x === 0 ? 3 : 2))); } // wings, feather by feather
     for (let y = 0; y < 32; y++) { const w = round(y < 5 ? 7 + y * 0.6 : 10 + y * 0.12), x0 = 15 - (w >> 1); for (let x = 0; x < w; x++) { const q = x / (w - 1); S.p(x0 + x, 13 + y, MSTONE + (q < 0.2 ? 2 : q < 0.66 ? 3 : 4) - (y > 8 && (x === 2 || x === w - 3) ? 1 : 0)); } }
     S.s(WSAINT, 12, 6, MSTONE); S.l(9, 17, 13, 22, MSTONE + 2); S.l(21, 17, 17, 22, MSTONE + 5); S.r(13, 21, 5, 3, MSTONE + 5); S.r(13, 24, 5, 1, MSTONE + 1); S.r(11, 25, 9, 1, MSTONE + 5); S.r(15, 24, 1, 21, MSTONE + 5); S.r(16, 26, 1, 19, MSTONE + 2); base(S); base(D); rub(D, 9, 21, 11, MSTONE, 7); D.r(5, 9, 4, 2, MSTONE + 3); D.p(8, 8, MSTONE + 5);
     P.statue = { a: fin(S), d: fin(D) }; }
-  { const S = WPB(26, 104), D = WPB(26, 30), base = B => { const o = B.h - 10; B.r(3, o + 2, 20, 6, MSTONE + 3); B.r(3, o + 2, 20, 1, MSTONE + 5); B.r(3, o + 3, 2, 5, MSTONE + 2); B.r(19, o + 3, 4, 5, MSTONE + 4); B.r(5, o, 16, 2, MSTONE + 3); B.r(5, o, 16, 1, MSTONE + 4); B.r(2, o + 7, 22, 1, MSTONE + 2); };
+  if (wPreT(128)) yield 0; { const S = WPB(26, 104), D = WPB(26, 30), base = B => { const o = B.h - 10; B.r(3, o + 2, 20, 6, MSTONE + 3); B.r(3, o + 2, 20, 1, MSTONE + 5); B.r(3, o + 3, 2, 5, MSTONE + 2); B.r(19, o + 3, 4, 5, MSTONE + 4); B.r(5, o, 16, 2, MSTONE + 3); B.r(5, o, 16, 1, MSTONE + 4); B.r(2, o + 7, 22, 1, MSTONE + 2); };
     S.cyl(7, 10, 12, 86, MSTONE); for (const x of [9, 12, 15]) S.r(x, 12, 1, 82, MSTONE + (x < 12 ? 1 : x < 15 ? 2 : 3)); for (const y of [40, 68]) { S.r(6, y, 14, 3, MSTONE + 3); S.r(6, y, 14, 1, MSTONE + 5); S.r(6, y + 2, 14, 1, MSTONE + 1); S.r(15, y + 1, 4, 1, MSTONE + 4); }
     S.r(5, 8, 16, 2, MSTONE + 3); S.r(3, 3, 20, 5, MSTONE + 3); S.r(3, 3, 20, 1, MSTONE + 5); S.r(17, 4, 6, 4, MSTONE + 4); S.r(3, 4, 3, 4, MSTONE + 2); S.r(2, 1, 22, 2, MSTONE + 4); S.r(2, 1, 22, 1, MSTONE + 5); S.r(10, 5, 6, 2, MSTONE); S.r(11, 5, 4, 1, MGOLDM + 3); S.e(4, 6, 1.5, 1.5, MSTONE + 1); S.e(21, 6, 1.5, 1.5, MSTONE + 2);
     base(S); base(D); for (let x = 7; x < 19; x++) { const hh = 5 + floor(hash(x, 9) * 14), q = (x - 7) / 11; D.r(x, 20 - hh, 1, hh, MSTONE + (q < 0.16 ? 1 : q < 0.42 ? 2 : q < 0.64 ? 3 : 4)); D.p(x, 20 - hh, MSTONE + 5); } P.pillar = { a: fin(S), d: fin(D) }; }
   /* the loose things of each act: whole, struck, and what is left of them */
-  { const mkc = dm => { const S = WPB(22, 20); S.r(1, 2, 20, 17, MWOOD + 3); for (const x of [6, 11, 16]) S.r(x, 5, 1, 11, MWOOD + 1); S.r(1, 2, 20, 3, MWOOD + 4); S.r(1, 2, 20, 1, MWOOD + 5); S.r(1, 4, 20, 1, MWOOD + 2); S.r(1, 16, 20, 3, MWOOD + 3); S.r(1, 16, 20, 1, MWOOD + 4); S.r(1, 18, 20, 1, MWOOD + 1); S.r(1, 5, 1, 11, MWOOD + 4); S.r(20, 5, 1, 11, MWOOD + 2);
+  if (wPreT(129)) yield 0; { const mkc = dm => { const S = WPB(22, 20); S.r(1, 2, 20, 17, MWOOD + 3); for (const x of [6, 11, 16]) S.r(x, 5, 1, 11, MWOOD + 1); S.r(1, 2, 20, 3, MWOOD + 4); S.r(1, 2, 20, 1, MWOOD + 5); S.r(1, 4, 20, 1, MWOOD + 2); S.r(1, 16, 20, 3, MWOOD + 3); S.r(1, 16, 20, 1, MWOOD + 4); S.r(1, 18, 20, 1, MWOOD + 1); S.r(1, 5, 1, 11, MWOOD + 4); S.r(20, 5, 1, 11, MWOOD + 2);
       S.l(3, 6, 18, 14, MWOOD + 4, 2); S.l(3, 7, 18, 15, MWOOD + 2); for (const [x, y] of [[1, 2], [18, 2], [1, 16], [18, 16]]) { S.r(x, y, 3, 3, MIRON + (y < 9 ? 3 : 2)); S.p(x + 1, y + 1, MIRON + 5); }
       if (dm) { S.r(12, 3, 9, 7, MWOOD); S.r(13, 4, 7, 5, MDRK + 1); S.p(12, 2, MWOOD + 5); S.l(11, 10, 14, 5, MWOOD + 4); S.l(15, 10, 17, 6, MWOOD + 3); S.p(19, 9, MWOOD + 4); S.l(5, 8, 8, 17, MWOOD); S.p(6, 9, MWOOD + 5); S.f(18, 1, 22, 3, () => -2); } return S; };
     const D = WPB(26, 9); D.r(2, 6, 15, 2, MWOOD + 3); D.r(2, 6, 15, 1, MWOOD + 5); D.l(9, 6, 21, 2, MWOOD + 4, 2); D.l(10, 7, 22, 3, MWOOD + 2); D.r(16, 6, 8, 2, MWOOD + 2); D.r(16, 6, 8, 1, MWOOD + 4); D.r(4, 4, 3, 3, MIRON + 3); D.p(5, 5, MIRON + 5); D.l(6, 5, 3, 1, MWOOD + 4); D.p(13, 4, MWOOD + 5); D.p(23, 5, MWOOD + 3);
     P.crate = { a: fin(mkc(0)), m: fin(mkc(1)), d: fin(D), mat: MWOOD }; }
-  { const mkb = dm => { const S = WPB(18, 24); for (let y = 0; y < 21; y++) { const bw = round(12 + 3 * sin((y + 0.5) / 21 * PI)), x0 = 9 - (bw >> 1), hoop = y === 3 || y === 4 || y === 16 || y === 17; for (let x = 0; x < bw; x++) { const q = x / (bw - 1), X = x0 + x; S.p(X, 2 + y, hoop ? MIRON + (q < 0.2 ? 4 : q < 0.6 ? 3 : 2) : MWOOD + ((X % 3 === 0) ? 1 : q < 0.18 ? 4 : q < 0.6 ? 3 : 2)); } }
+  if (wPreT(130)) yield 0; { const mkb = dm => { const S = WPB(18, 24); for (let y = 0; y < 21; y++) { const bw = round(12 + 3 * sin((y + 0.5) / 21 * PI)), x0 = 9 - (bw >> 1), hoop = y === 3 || y === 4 || y === 16 || y === 17; for (let x = 0; x < bw; x++) { const q = x / (bw - 1), X = x0 + x; S.p(X, 2 + y, hoop ? MIRON + (q < 0.2 ? 4 : q < 0.6 ? 3 : 2) : MWOOD + ((X % 3 === 0) ? 1 : q < 0.18 ? 4 : q < 0.6 ? 3 : 2)); } }
       S.r(4, 1, 10, 1, MWOOD + 5); S.r(4, 2, 10, 1, MWOOD + 2); S.p(6, 5, MIRON + 5); S.p(6, 18, MIRON + 5); S.r(8, 10, 2, 2, MWOOD); S.p(8, 10, MIRON + 4);
       if (dm) { S.r(9, 5, 5, 10, MDRK + 1); S.l(9, 5, 11, 14, MWOOD); S.l(14, 4, 12, 9, MWOOD + 5); S.l(8, 15, 10, 11, MWOOD + 4); S.r(3, 5, 12, 1, MIRON + 1); S.l(2, 6, 15, 9, MIRON + 3); S.p(15, 9, MIRON + 5); } return S; };
     const D = WPB(26, 10); for (let k = 0; k < 6; k++) { const x0 = 3 + k * 3; D.l(x0, 8, x0 + 2 + (k % 3), 4 - (k % 2) * 2, MWOOD + 2 + (k % 3)); } D.r(2, 8, 21, 1, MWOOD + 1); for (let a = 0; a < 6.3; a += 0.2) D.p(round(18 + cos(a) * 5), round(6 + sin(a) * 2.4), MIRON + (sin(a) < 0 ? 4 : 2)); D.r(6, 7, 6, 1, MWOOD + 4);
     P.barrel = { a: fin(mkb(0)), m: fin(mkb(1)), d: fin(D), mat: MWOOD }; }
-  { const mkg = dm => { const S = WPB(18, 27); for (let y = 0; y < 24; y++) { const hw = y < 6 ? round(sqrt(max(0, 36 - (6 - y) * (6 - y)))) : 6; for (let x = -hw; x <= hw; x++) { const q = (x + hw) / (2 * hw + 0.01); S.p(9 + x, 2 + y, MSTONE + (q < 0.14 ? 4 : q < 0.6 ? 3 : q < 0.86 ? 2 : 1)); } } S.r(8, 6, 2, 12, MSTONE + 1); S.r(5, 9, 8, 2, MSTONE + 1); S.r(10, 7, 1, 11, MSTONE + 5); S.r(5, 11, 8, 1, MSTONE + 5); for (let x = 4; x < 14; x += 2) S.p(x, 20, MSTONE + 1); S.r(2, 23, 14, 3, MSTONE + 2); S.r(2, 23, 14, 1, MSTONE + 4);
+  if (wPreT(131)) yield 0; { const mkg = dm => { const S = WPB(18, 27); for (let y = 0; y < 24; y++) { const hw = y < 6 ? round(sqrt(max(0, 36 - (6 - y) * (6 - y)))) : 6; for (let x = -hw; x <= hw; x++) { const q = (x + hw) / (2 * hw + 0.01); S.p(9 + x, 2 + y, MSTONE + (q < 0.14 ? 4 : q < 0.6 ? 3 : q < 0.86 ? 2 : 1)); } } S.r(8, 6, 2, 12, MSTONE + 1); S.r(5, 9, 8, 2, MSTONE + 1); S.r(10, 7, 1, 11, MSTONE + 5); S.r(5, 11, 8, 1, MSTONE + 5); for (let x = 4; x < 14; x += 2) S.p(x, 20, MSTONE + 1); S.r(2, 23, 14, 3, MSTONE + 2); S.r(2, 23, 14, 1, MSTONE + 4);
       for (let x = 3; x < 15; x++) if (hash(x, 61) < 0.5) S.r(x, 21 + (x % 2), 1, 2, MMOSS + 2 + (x % 2)); S.p(4, 4, MMOSS + 3); S.p(5, 3, MMOSS + 2);
       if (dm) { S.f(7, 0, 18, 13, (x, y) => (x - 9) + (8 - y) * 1.1 > 1.5 + (hash(x, y) < 0.35 ? 1 : 0) ? -2 : -1); S.r(8, 10, 3, 1, MSTONE + 5); S.p(11, 11, MSTONE + 5); S.l(12, 8, 7, 14, MSTONE); S.l(7, 14, 9, 21, MSTONE); S.l(13, 9, 8, 15, MSTONE + 5); S.p(6, 16, MSTONE); } return S; };
     const D = WPB(24, 11); D.r(5, 5, 13, 5, MSTONE + 3); D.f(5, 2, 18, 6, (x, y) => y - 2 > 3 - hash(x >> 1, 63) * 4 ? MSTONE + (x > 12 ? 2 : 3) : -1); D.r(5, 9, 13, 1, MSTONE + 1); D.r(5, 5, 1, 4, MSTONE + 4); D.r(1, 8, 4, 2, MSTONE + 3); D.p(1, 8, MSTONE + 5); D.r(19, 7, 4, 3, MSTONE + 2); D.r(19, 7, 3, 1, MSTONE + 4); D.p(9, 3, MSTONE + 5);
     P.grave = { a: fin(mkg(0)), m: fin(mkg(1)), d: fin(D), mat: MSTONE }; }
-  { const mks = dm => { const S = WPB(16, 42); S.r(7, 12, 2, 26, MIRON + 3); S.r(7, 12, 1, 26, MIRON + 4); S.r(6, 22, 4, 2, MIRON + 2); S.p(6, 22, MIRON + 5); S.r(3, 38, 10, 2, MIRON + 3); S.r(3, 38, 10, 1, MIRON + 5); S.r(2, 40, 3, 1, MIRON + 2); S.r(11, 40, 3, 1, MIRON + 2); S.r(1, 11, 14, 1, MIRON + 4); S.r(1, 12, 14, 1, MIRON + 1);
+  if (wPreT(132)) yield 0; { const mks = dm => { const S = WPB(16, 42); S.r(7, 12, 2, 26, MIRON + 3); S.r(7, 12, 1, 26, MIRON + 4); S.r(6, 22, 4, 2, MIRON + 2); S.p(6, 22, MIRON + 5); S.r(3, 38, 10, 2, MIRON + 3); S.r(3, 38, 10, 1, MIRON + 5); S.r(2, 40, 3, 1, MIRON + 2); S.r(11, 40, 3, 1, MIRON + 2); S.r(1, 11, 14, 1, MIRON + 4); S.r(1, 12, 14, 1, MIRON + 1);
       for (const [cx, ch] of dm ? [[2, 4], [12, 6]] : [[2, 5], [7, 8], [12, 6]]) { S.r(cx, 11 - ch, 2, ch, MWAX + 4); S.r(cx, 11 - ch, 1, ch, MWAX + 5); S.p(cx + 1, 11 - ch + 2, MWAX + 2); S.p(cx, 10, MWAX + 3); }
       if (dm) { S.l(7, 12, 9, 4, MIRON + 2); S.r(6, 9, 3, 2, MWAX + 3); S.p(10, 30, MIRON + 5); } return S; };
     const D = WPB(26, 7); D.l(2, 5, 20, 3, MIRON + 3, 2); D.l(2, 4, 20, 2, MIRON + 5); D.r(19, 1, 2, 5, MIRON + 2); D.r(4, 5, 3, 1, MWAX + 4); D.r(12, 5, 4, 1, MWAX + 5); D.r(22, 5, 3, 1, MWAX + 3); D.p(9, 5, MWAX + 5);
     P.cstand = { a: fin(mks(0)), m: fin(mks(1)), d: fin(D), mat: MIRON, fl: [[-5, -36], [0, -39], [5, -37]], flm: [[-5, -35], [5, -37]] }; }
-  { const mkn = (n, sd) => { const S = WPB(26, 15); for (let k = 0; k < n; k++) { const x0 = 2 + floor(hash(k, sd) * 14), y0 = 12 - floor(hash(k, sd + 1) * (n > 6 ? 7 : 3)); w_bone(S, x0, y0, x0 + 6 + (k % 3) * 2, y0 - 2 + (k % 3)); } if (n > 6) { w_skull(S, 8, 4, 6); w_skull(S, 15, 7, 5); w_skull(S, 3, 9, 5); } else if (n > 3) w_skull(S, 12, 9, 5); S.r(1, 13, 24, 1, MBONE + 1); return S; };
+  if (wPreT(133)) yield 0; { const mkn = (n, sd) => { const S = WPB(26, 15); for (let k = 0; k < n; k++) { const x0 = 2 + floor(hash(k, sd) * 14), y0 = 12 - floor(hash(k, sd + 1) * (n > 6 ? 7 : 3)); w_bone(S, x0, y0, x0 + 6 + (k % 3) * 2, y0 - 2 + (k % 3)); } if (n > 6) { w_skull(S, 8, 4, 6); w_skull(S, 15, 7, 5); w_skull(S, 3, 9, 5); } else if (n > 3) w_skull(S, 12, 9, 5); S.r(1, 13, 24, 1, MBONE + 1); return S; };
     P.bones = { a: fin(mkn(12, 71)), m: fin(mkn(6, 73)), d: fin(mkn(3, 75)), mat: MBONE }; }
-  { const mkp = dm => { const S = WPB(34, 24); S.r(2, 13, 30, 3, MWOOD + 3); S.r(2, 13, 30, 1, MWOOD + 5); S.r(2, 15, 30, 1, MWOOD + 1); for (const x of [3, 15, 28]) { S.r(x, 16, 3, 7, MWOOD + 2); S.r(x, 16, 1, 7, MWOOD + 4); }
+  if (wPreT(134)) yield 0; { const mkp = dm => { const S = WPB(34, 24); S.r(2, 13, 30, 3, MWOOD + 3); S.r(2, 13, 30, 1, MWOOD + 5); S.r(2, 15, 30, 1, MWOOD + 1); for (const x of [3, 15, 28]) { S.r(x, 16, 3, 7, MWOOD + 2); S.r(x, 16, 1, 7, MWOOD + 4); }
       if (!dm) { S.r(2, 3, 30, 8, MWOOD + 2); S.r(2, 3, 30, 1, MWOOD + 4); for (let x = 6; x < 30; x += 6) S.r(x, 4, 1, 7, MWOOD + 1); S.r(2, 10, 30, 1, MWOOD + 1); } else { S.r(2, 3, 13, 8, MWOOD + 2); S.r(2, 3, 13, 1, MWOOD + 4); S.r(8, 4, 1, 7, MWOOD + 1); S.l(15, 3, 17, 10, MWOOD + 5); S.p(16, 2, MWOOD + 4); S.l(20, 12, 29, 7, MWOOD + 3, 2); S.p(30, 6, MWOOD + 5); }
       S.r(1, 1, 3, 22, MWOOD + 3); S.r(1, 1, 1, 22, MWOOD + 5); S.r(3, 2, 1, 21, MWOOD + 1); S.r(0, 0, 5, 2, MWOOD + 4); S.p(2, 5, MGOLDM + 4); if (!dm) { S.r(30, 1, 3, 22, MWOOD + 2); S.r(30, 1, 1, 22, MWOOD + 4); S.r(29, 0, 5, 2, MWOOD + 3); } else S.r(30, 13, 3, 10, MWOOD + 2); return S; };
     const D = WPB(34, 9); D.r(2, 6, 18, 2, MWOOD + 3); D.r(2, 6, 18, 1, MWOOD + 5); D.l(12, 6, 28, 2, MWOOD + 4, 2); D.l(13, 7, 29, 3, MWOOD + 1); D.r(22, 6, 10, 2, MWOOD + 2); D.r(1, 2, 3, 6, MWOOD + 3); D.r(1, 2, 1, 6, MWOOD + 5); D.p(8, 4, MWOOD + 4); D.p(19, 4, MWOOD + 5);
     P.pew = { a: fin(mkp(0)), m: fin(mkp(1)), d: fin(D), mat: MWOOD }; }
-  { const mkf = dm => { const S = WPB(18, 48); S.r(8, 3, 2, 42, MWOOD + 3); S.r(8, 3, 1, 42, MWOOD + 5); S.r(5, 44, 8, 2, MSTONE + 3); S.r(5, 44, 8, 1, MSTONE + 5); S.r(4, 46, 10, 1, MSTONE + 2); S.r(2, 5, 14, 2, MWOOD + 4); S.r(2, 5, 14, 1, MWOOD + 5); S.e(9, 2, 1.6, 1.6, MGOLDM + 4);
+  if (wPreT(135)) yield 0; { const mkf = dm => { const S = WPB(18, 48); S.r(8, 3, 2, 42, MWOOD + 3); S.r(8, 3, 1, 42, MWOOD + 5); S.r(5, 44, 8, 2, MSTONE + 3); S.r(5, 44, 8, 1, MSTONE + 5); S.r(4, 46, 10, 1, MSTONE + 2); S.r(2, 5, 14, 2, MWOOD + 4); S.r(2, 5, 14, 1, MWOOD + 5); S.e(9, 2, 1.6, 1.6, MGOLDM + 4);
       const len = dm ? 12 : 24; for (let y = 0; y < len; y++) for (let x = 3; x < 15; x++) { const tail = y > len - 5 && abs(x - 8.5) < (y - (len - 5)) * 1.2 + (dm ? hash(x, 81) * 3 : 0); if (tail) continue; S.p(x, 7 + y, MBLO + (x === 3 ? 4 : x > 12 ? 1 : (x + (y >> 2)) % 5 === 0 ? 2 : 3)); } if (!dm) { S.r(8, 13, 2, 9, MGOLDM + 4); S.r(6, 15, 6, 2, MGOLDM + 4); S.p(8, 13, MGOLDM + 5); } else { S.p(5, 20, MBLO + 2); S.p(11, 21, MBLO + 3); S.l(8, 20, 9, 30, MWOOD + 1); } return S; };
     const D = WPB(22, 9); D.r(9, 2, 2, 6, MWOOD + 3); D.r(9, 2, 1, 6, MWOOD + 5); D.p(10, 1, MWOOD + 4); D.r(6, 6, 10, 2, MSTONE + 3); D.r(6, 6, 10, 1, MSTONE + 5); D.f(1, 4, 10, 8, (x, y) => y - 4 > 2 - sin(x * 0.9) * 1.5 ? MBLO + (x < 3 ? 4 : (x % 3) ? 3 : 2) : -1); D.r(13, 7, 7, 1, MBLO + 2);
     P.banner = { a: fin(mkf(0)), m: fin(mkf(1)), d: fin(D), mat: MWOOD }; }
-  { const mki = dm => { const S = WPB(18, 29); for (const [cx, hh, hw] of dm ? [[5, 12, 3], [10, 15, 4], [14, 9, 2]] : [[5, 17, 3], [10, 26, 4], [14, 12, 2]]) for (let y = 0; y < hh; y++) { const ww = max(1, round(hw * (0.25 + 0.75 * y / hh))), jag = dm && y < 2; for (let x = -ww; x <= ww; x++) { if (jag && hash(x + cx, y + 91) < 0.5) continue; S.p(cx + x, 27 - hh + y, MGL2 + (x === -ww ? 5 : x < 0 ? 4 : x === ww ? 2 : 3)); } if (y % 6 === 3) S.p(cx - 1, 27 - hh + y, MGL2 + 5); }
+  if (wPreT(136)) yield 0; { const mki = dm => { const S = WPB(18, 29); for (const [cx, hh, hw] of dm ? [[5, 12, 3], [10, 15, 4], [14, 9, 2]] : [[5, 17, 3], [10, 26, 4], [14, 12, 2]]) for (let y = 0; y < hh; y++) { const ww = max(1, round(hw * (0.25 + 0.75 * y / hh))), jag = dm && y < 2; for (let x = -ww; x <= ww; x++) { if (jag && hash(x + cx, y + 91) < 0.5) continue; S.p(cx + x, 27 - hh + y, MGL2 + (x === -ww ? 5 : x < 0 ? 4 : x === ww ? 2 : 3)); } if (y % 6 === 3) S.p(cx - 1, 27 - hh + y, MGL2 + 5); }
       S.r(1, 26, 16, 2, MGL2 + 4); S.r(1, 26, 16, 1, MGL2 + 5); S.p(2, 25, MGL2 + 5); S.p(15, 25, MGL2 + 4); if (dm) { S.l(9, 14, 11, 24, MGL2 + 2); S.p(12, 18, MGL2 + 2); } return S; };
     const D = WPB(24, 8); for (let k = 0; k < 7; k++) { const x0 = 2 + k * 3, hh = 2 + floor(hash(k, 93) * 4); D.r(x0, 7 - hh, 2 + (k % 2), hh, MGL2 + 3 + (k % 2)); D.p(x0, 7 - hh, MGL2 + 5); } D.r(1, 6, 22, 1, MGL2 + 4);
     P.ice = { a: fin(mki(0)), m: fin(mki(1)), d: fin(D), mat: MGL2 }; }
-  P.urn.mat = P.statue.mat = P.pillar.mat = MSTONE; P.coffin.mat = MWOOD;
-  return P;
+  if (wPreT(137)) yield 0; P.urn.mat = P.statue.mat = P.pillar.mat = MSTONE; P.coffin.mat = MWOOD;
+  if (wPreT(138)) yield 0; return P;
 }
 function bPlat(q, i) {
   const w = q.w, S = WPB(w + 2, 22);
@@ -702,75 +709,75 @@ function bPlat(q, i) {
 }
 
 function* wBuildG(ai) {
-  act = ai; T = ACTS[ai]; L = T.len; ACC = []; const i = WS = T.sty, V = WLV[i] || null; buildPal(i); WX = null;
-  const hasW = T.wins.length > 0, goldC = i !== 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6', '#8a9a3a', '#cfe6f4'][i];
-  const F = { cand: [], gl: [], sc: [], cages: [], crows: [], rats: [], eyes: [], drips: [], drops: [], wisps: [], mist: [], ratT: 3, lp: 0, bolt: null, wisp: null, ps: new Map(), spr: {} };
+  if (wPreT(202)) yield 0; act = ai; T = ACTS[ai]; L = T.len; ACC = []; const i = WS = T.sty, V = WLV[i] || null; buildPal(i); WX = null;
+  if (wPreT(203)) yield 0; const hasW = T.wins.length > 0, goldC = i !== 1, DC = ['#9cc8c0', '#c8141e', '#96d0e6', '#8a9a3a', '#cfe6f4'][i];
+  if (wPreT(204)) yield 0; const F = { cand: [], gl: [], sc: [], cages: [], crows: [], rats: [], eyes: [], drips: [], drops: [], wisps: [], mist: [], ratT: 3, lp: 0, bolt: null, wisp: null, ps: new Map(), spr: {} };
 
   /* ---- layout first: platforms in hop-able groups, traps, so the decoration can react to them ---- */
-  soak = new Float32Array(L); mists = []; beams = []; plats = []; traps = []; rocks = []; rockT = 5;
-  if (V && V.layout) V.layout(); else { let x = 290; const add = (px, hi, w) => { if (px < L - 175) plats.push({ x: round(px), y: hi ? GY - 86 : GY - 44, w }); };
+  if (wPreT(205)) yield 0; soak = new Float32Array(L); mists = []; beams = []; plats = []; traps = []; rocks = []; rockT = 5;
+  if (wPreT(206)) yield 0; if (V && V.layout) V.layout(); else { let x = 290; const add = (px, hi, w) => { if (px < L - 175) plats.push({ x: round(px), y: hi ? GY - 86 : GY - 44, w }); };
     while (x < L - 220) { const r = random(), w0 = 44 + floor(random() * 22);
       if (r < 0.28) { add(x, 0, w0 + 8); x += rnd(150, 200); }
       else if (r < 0.6) { add(x, 0, w0); add(x + rnd(56, 72), 1, 40); x += rnd(190, 240); }
       else if (r < 0.84) { const s = rnd(58, 68); add(x, 0, w0); add(x + s, 1, 44); add(x + s * 2, 0, w0); x += s * 2 + rnd(130, 170); }
       else { const s = rnd(56, 66), s2 = rnd(70, 82); add(x, 0, w0); add(x + s, 1, 38); add(x + s + s2, 1, 38); add(x + s * 2 + s2, 0, w0); x += s * 2 + s2 + rnd(130, 170); } } }
   /* (ground traps were removed from the game) */
-  if (T.tower) { const a = T.tower.x - 250; plats = plats.filter(q => q.x + q.w / 2 < a - 20); }
-  const landY = (x, y0) => { let ye = GY; for (const q of plats) if (abs(x - q.x) < q.w / 2 && q.y > y0 && q.y < ye) ye = q.y; return ye; };
+  if (wPreT(207)) yield 0; if (T.tower) { const a = T.tower.x - 250; plats = plats.filter(q => q.x + q.w / 2 < a - 20); }
+  if (wPreT(208)) yield 0; const landY = (x, y0) => { let ye = GY; for (const q of plats) if (abs(x - q.x) < q.w / 2 && q.y > y0 && q.y < ye) ye = q.y; return ye; };
 
-  yield 0;
+  if (wPreT(209)) yield 0; yield 0;
   /* ---- the layers behind ---- */
-  sky = bSky(i); yield 0; if (sky) { far = bFar(i); mid = bMid(i); } else far = mid = mk(2, 2); yield 0;
+  if (wPreT(210)) yield 0; sky = yield* bSkyG(i); yield 0; if (sky) { far = yield* bFarG(i); yield 0; mid = yield* bMidG(i); } else far = mid = mk(2, 2); yield 0;
 
   /* ---- playfield wall: where it stands, its pillars, its windows, and the free slots between them ---- */
-  topEdge = new Float32Array(L);
-  if (!V) for (let x = 0; x < L; x++) { let k = T.ruin ? min(1, 1 - clamp((fbm(x * 0.007, 5) - 0.42) * 5, 0, 1) * 0.86 + (T.key === 'moor' ? 0.4 * clamp((760 - x) / 260, 0, 1) + (abs(x - 400) < 150 ? 1 : 0) : 0)) : T.ruinFrom ? clamp((x - T.ruinFrom) / 330, 0, 1) ** 1.3 * 0.72 : 0; topEdge[x] = k <= 0 ? -VY - 5 : min(GY, floor((k * 208 + (fbm(x * 0.05, 2) - 0.5) * 50 * k) / 12) * 12 + (hash(floor(x / 9), 5) < 0.5 ? 0 : 6)); }
-  if (T.tower) for (let x = T.tower.x - 262; x < L; x++) topEdge[x] = -VY - 5; // the bell tower stands whole at the east end
-  const wall = (x, y) => x >= 2 && x < L - 2 && topEdge[floor(x)] <= y && topEdge[floor(x) - 2] <= y && topEdge[floor(x) + 2] <= y;
-  const PILS = []; if (hasW) { PILS.push(T.wins[0] - 105); for (const wx of T.wins) PILS.push(wx + 105); } else for (let x = 35; x < L; x += 210) PILS.push(x + floor(hash(x, 8) * 60));
-  const RES = i === 0 ? [[392, 472], [706, 846], [1040, 1196], [1370, 1414]] : i === 1 ? [[640, 770]] : [];
-  if (i === 0) for (const [a, b] of [RES[1], RES[2]]) for (let x = a + 4; x < b - 4; x++) topEdge[x] = GY; // the fallen head and the aqueduct stand free of the wall
-  const HOLES = [], ROSE = i === 1 ? { 2: 1, 5: 1 } : {}, nw = x => { let b = 999; for (const cx of T.wins) if (abs(x - cx) < abs(b)) b = x - cx; return b; };
-  if (i === 0) for (let x = 60; x < L - 90; x += 12) { let ok = !PILS.some(p => abs(p - x) < 30) && !HOLES.some(h => abs(h - x) < 90); for (let d = -18; d <= 18 && ok; d += 3) if (topEdge[x + d] > 44) ok = false; if (ok) HOLES.push(x); }
-  const slots = [], KIND = [['sconce', 'impale', 'niche', 'sconce', 'cage', 'niche', 'sconce', 'web'], ['sconce', 'cage', 'niche', 'impale', 'sconce', 'chain', 'niche', 'sconce'], ['sconce', 'sarc', 'niche', 'sconce', 'chain', 'sarc', 'niche', 'cage']][i];
-  if (!V) { const xs = []; if (hasW) for (const wx of T.wins) xs.push(wx - 61, wx + 61); else for (let x = 96; x < L - 120; x += 84 + floor(hash(x, 3) * 40)) if (!PILS.some(p => abs(p - x) < 30)) xs.push(x);
+  if (wPreT(211)) yield 0; topEdge = new Float32Array(L);
+  if (wPreT(212)) yield 0; if (!V) for (let x = 0; x < L; x++) { let k = T.ruin ? min(1, 1 - clamp((fbm(x * 0.007, 5) - 0.42) * 5, 0, 1) * 0.86 + (T.key === 'moor' ? 0.4 * clamp((760 - x) / 260, 0, 1) + (abs(x - 400) < 150 ? 1 : 0) : 0)) : T.ruinFrom ? clamp((x - T.ruinFrom) / 330, 0, 1) ** 1.3 * 0.72 : 0; topEdge[x] = k <= 0 ? -VY - 5 : min(GY, floor((k * 208 + (fbm(x * 0.05, 2) - 0.5) * 50 * k) / 12) * 12 + (hash(floor(x / 9), 5) < 0.5 ? 0 : 6)); }
+  if (wPreT(213)) yield 0; if (T.tower) for (let x = T.tower.x - 262; x < L; x++) topEdge[x] = -VY - 5; // the bell tower stands whole at the east end
+  if (wPreT(214)) yield 0; const wall = (x, y) => x >= 2 && x < L - 2 && topEdge[floor(x)] <= y && topEdge[floor(x) - 2] <= y && topEdge[floor(x) + 2] <= y;
+  if (wPreT(215)) yield 0; const PILS = []; if (hasW) { PILS.push(T.wins[0] - 105); for (const wx of T.wins) PILS.push(wx + 105); } else for (let x = 35; x < L; x += 210) PILS.push(x + floor(hash(x, 8) * 60));
+  if (wPreT(216)) yield 0; const RES = i === 0 ? [[392, 472], [706, 846], [1040, 1196], [1370, 1414]] : i === 1 ? [[640, 770]] : [];
+  if (wPreT(217)) yield 0; if (i === 0) for (const [a, b] of [RES[1], RES[2]]) for (let x = a + 4; x < b - 4; x++) topEdge[x] = GY; // the fallen head and the aqueduct stand free of the wall
+  if (wPreT(218)) yield 0; const HOLES = [], ROSE = i === 1 ? { 2: 1, 5: 1 } : {}, nw = x => { let b = 999; for (const cx of T.wins) if (abs(x - cx) < abs(b)) b = x - cx; return b; };
+  if (wPreT(219)) yield 0; if (i === 0) for (let x = 60; x < L - 90; x += 12) { let ok = !PILS.some(p => abs(p - x) < 30) && !HOLES.some(h => abs(h - x) < 90); for (let d = -18; d <= 18 && ok; d += 3) if (topEdge[x + d] > 44) ok = false; if (ok) HOLES.push(x); }
+  if (wPreT(220)) yield 0; const slots = [], KIND = [['sconce', 'impale', 'niche', 'sconce', 'cage', 'niche', 'sconce', 'web'], ['sconce', 'cage', 'niche', 'impale', 'sconce', 'chain', 'niche', 'sconce'], ['sconce', 'sarc', 'niche', 'sconce', 'chain', 'sarc', 'niche', 'cage']][i];
+  if (wPreT(221)) yield 0; if (!V) { const xs = []; if (hasW) for (const wx of T.wins) xs.push(wx - 61, wx + 61); else for (let x = 96; x < L - 120; x += 84 + floor(hash(x, 3) * 40)) if (!PILS.some(p => abs(p - x) < 30)) xs.push(x);
     xs.forEach((x, n) => { if (x < 40 || x > L - 112 || (T.tower && x > T.tower.x - 290) || HOLES.some(h => abs(h - x) < 28)) return; let kind = KIND[n % 8]; const nearL = d => T.lights.some(l => abs(l[0] - x) < d);
       if (RES.some(r => x > r[0] - 18 && x < r[1] + 18)) return;
       if (kind === 'sconce' && nearL(40)) kind = 'niche'; if (kind === 'sconce' && !wall(x, 126)) kind = i === 0 ? 'post' : 'niche'; if (kind === 'niche' && !wall(x, 116)) kind = i === 0 ? 'cairn' : 'impale'; if ((kind === 'cage' || kind === 'chain') && !wall(x, 44)) kind = i === 0 ? 'gibbet' : 'impale'; if (kind === 'web' && !wall(x, 150)) kind = i === 0 ? 'cairn' : 'impale'; if (kind !== 'sconce' && kind !== 'niche' && kind !== 'web' && kind !== 'cage' && kind !== 'chain' && nearL(30)) return;
       slots.push({ x, kind, n }); if (kind === 'sconce') ACC.push([x, 146, 30, 0.75]); if (kind === 'post') ACC.push([x + 10, GY - 50, 34, 0.8]); }); }
-  const HB = WPB(L, H, VY), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES }; F.whd = { slots, RES, PILS, HOLES };
-  if (V) V.hall(C); else { bWall(C); if (C.i > 0) wBayVar(C); yield 0; bDecor(C); if (T.key === 'cathedral') wSootPews(C); if (T.tower) wTowerBase(C); } yield 0;
+  if (wPreT(222)) yield 0; const HB = WPB(L, H, VY), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES }; F.whd = { slots, RES, PILS, HOLES };
+  if (wPreT(223)) yield 0; if (V) { if (V.hallG) yield* V.hallG(C); else V.hall(C); } else { yield* bWallG(C); if (C.i > 0) yield* wBayVarG(C); yield 0; yield* bDecorG(C); if (T.key === 'cathedral') wSootPews(C); if (T.tower) yield* wTowerBaseG(C); } yield 0;
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
-  { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(GY + VY + 2, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
+  if (wPreT(224)) yield 0; { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(GY + VY + 2, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
     for (const [ax, ay, r] of ACC) st(ax, ay, min(14, r * 0.4), 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); hc.translate(0, VY); }
-  WPBK = 1; try { fore = bFore(i); } finally { WPBK = 0; } fore = wForeClear(fore);
-  yield 0;
-  fog = paint(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
-  F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
-  F.wisp2 = paint(220, 44, (x, y) => { const dx = (x - 110) / 110, dy = (y - 22) / 22, v = fbm(x * 0.04 + i * 5, y * 0.12 + 3) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
-  if (T.tower && !(WTWA && WTWA.k === T.key)) { WTWA = wTowerArt(); yield 0; }
-  if (T.key === 'moor') { WMOP = { sky, A: wMoorPre() }; yield 0; }
-  F.pspr = bProps(i); yield 0; for (const q of plats) F.ps.set(q, bPlat(q, i)); yield 0;
-  if (T.key === 'fortress') { WAPR = { k: T.key, D: null, bk: null }; { const A = { k: T.key }; wDepthInit(A); WAPR.D = A; } yield 0; if (T.beacon) { const o = {}; wBeaconArt(o); WAPR.bk = o; yield 0; } } else if (T.key === 'crypt') { WAPR = { k: T.key, pit: null }; const w0 = WF; WF = {}; try { WAPR.pit = wCryptPitArt(); } finally { WF = w0; } yield 0; } else WAPR = null;
-  yield 1; /* everything above can be made ahead of time (wPreStart); what follows belongs to the moment the act starts */
+  if (wPreT(225)) yield 0; WPBK = 1; try { fore = bFore(i); } finally { WPBK = 0; } fore = wForeClear(fore);
+  if (wPreT(226)) yield 0; yield 0;
+  if (wPreT(227)) yield 0; fog = yield* wPaintG(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
+  if (wPreT(228)) yield 0; F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
+  if (wPreT(229)) yield 0; F.wisp2 = paint(220, 44, (x, y) => { const dx = (x - 110) / 110, dy = (y - 22) / 22, v = fbm(x * 0.04 + i * 5, y * 0.12 + 3) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
+  if (wPreT(230)) yield 0; if (T.tower && !(WTWA && WTWA.k === T.key)) { WTWA = yield* wTowerArtG(); yield 0; }
+  if (wPreT(231)) yield 0; if (T.key === 'moor') { WMOP = { sky, A: yield* wMoorPreG() }; yield 0; }
+  if (wPreT(232)) yield 0; F.pspr = yield* bPropsG(i); yield 0; for (const q of plats) F.ps.set(q, bPlat(q, i)); yield 0;
+  if (wPreT(233)) yield 0; if (T.key === 'fortress') { WAPR = { k: T.key, D: null, bk: null }; { const A = { k: T.key }; wDepthInit(A); WAPR.D = A; } yield 0; if (T.beacon) { const o = {}; wBeaconArt(o); WAPR.bk = o; yield 0; } } else if (T.key === 'crypt') { WAPR = { k: T.key, pit: null }; const w0 = WF; WF = {}; try { WAPR.pit = wCryptPitArt(); } finally { WF = w0; } yield 0; } else WAPR = null;
+  if (wPreT(234)) yield 0; yield 1; /* everything above can be made ahead of time (wPreStart); what follows belongs to the moment the act starts */
 
   /* ---- breakable props ---- */
-  props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), KT = WPK[T.key] || WPK.moor; let type = 'pillar'; for (let q = 0; q < KT.length; q += 2) if (r < KT[q + 1]) { type = KT[q]; break; } const P = PDEF[type] || WPD[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
+  if (wPreT(235)) yield 0; props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), KT = WPK[T.key] || WPK.moor; let type = 'pillar'; for (let q = 0; q < KT.length; q += 2) if (r < KT[q + 1]) { type = KT[q]; break; } const P = PDEF[type] || WPD[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
 
   /* ---- living things ---- */
-  { const lg = { e: MFIRE + 3, b: MBONE + 2, B: MBONE + 3, f: MBONE + 1 }, two = (rows, m) => [0, 1].map(fl => { const S = WPB(rows[0].length, rows.length); S.s(rows, 0, 0, m, lg, fl); return S.cv(); });
+  if (wPreT(236)) yield 0; { const lg = { e: MFIRE + 3, b: MBONE + 2, B: MBONE + 3, f: MBONE + 1 }, two = (rows, m) => [0, 1].map(fl => { const S = WPB(rows[0].length, rows.length); S.s(rows, 0, 0, m, lg, fl); return S.cv(); });
     for (const k in WCROW) F.spr[k] = two(WCROW[k], MIRON); F.spr.rat = WRAT.map(r => two(r, MRAG)); }
-  for (let k = 0; k < 7; k++) F.mist.push({ x: rnd(-100, W + 100), y: GY - 6 - rnd(0, 46), v: rnd(5, 16) * (k % 2 ? 1 : -1), a: rnd(0.16, 0.34), s: k % 3 === 0 ? 2 : 1 });
-  if (i !== 2) { for (let x = 210; x < L - 150; x += 46) { const te = topEdge[floor(x)]; if (te > 96 && te < 186 && abs(topEdge[floor(x) + 4] - te) < 1 && hash(x, 31) < 0.5) perch.push([x + 2, te]); } for (const q of plats) if (hash(q.x, 32) < 0.4) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.6), q.y]); }
+  if (wPreT(237)) yield 0; for (let k = 0; k < 7; k++) F.mist.push({ x: rnd(-100, W + 100), y: GY - 6 - rnd(0, 46), v: rnd(5, 16) * (k % 2 ? 1 : -1), a: rnd(0.16, 0.34), s: k % 3 === 0 ? 2 : 1 });
+  if (wPreT(238)) yield 0; if (i !== 2) { for (let x = 210; x < L - 150; x += 46) { const te = topEdge[floor(x)]; if (te > 96 && te < 186 && abs(topEdge[floor(x) + 4] - te) < 1 && hash(x, 31) < 0.5) perch.push([x + 2, te]); } for (const q of plats) if (hash(q.x, 32) < 0.4) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.6), q.y]); }
   else { perch.length = 0; for (const q of plats) if (hash(q.x, 32) < 0.7) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.5), q.y + 7]); }
-  perch.sort((a, b) => hash(a[0], 38) - hash(b[0], 38));
-  for (const [px, py] of perch) if (px > 190 && F.crows.length < 16 && !F.crows.some(c => abs(c.hx - px) < 14)) F.crows.push({ x: px, y: py, hx: px, hy: py, st: 0, t: 0, vx: 0, vy: 0, f: hash(px, 34) < 0.5 ? 1 : -1, p: hash(px, 35) * 6, bat: i === 2, ht: rnd(1, 6), hp: 0, hd: 1 });
-  for (const q of plats) if (hash(q.x, 36) < 0.55) { const dx = q.x + round((hash(q.x, 37) - 0.5) * (q.w - 10)); F.drips.push({ x: dx, y: q.y + 7, c: DC, lo: 1.5, hi: 6, t: rnd(0, 5), ye: landY(dx, q.y + 8) }); }
-  for (let k = 0, n = i === 2 ? 8 : 4; k < n; k++) F.wisps.push({ x: 160 + (L - 320) * (k + 0.5) / n + rnd(-40, 40), y: i === 0 || i === 3 ? GY - rnd(14, 40) : rnd(70, 160), p: rnd(0, 6), s: rnd(0.35, 0.7) });
-  if (V && V.live) V.live(F, C);
-  WF = F; if (T.tower) wTowerInit(); if (T.flood) wFloodInit();
+  if (wPreT(239)) yield 0; perch.sort((a, b) => hash(a[0], 38) - hash(b[0], 38));
+  if (wPreT(240)) yield 0; for (const [px, py] of perch) if (px > 190 && F.crows.length < 16 && !F.crows.some(c => abs(c.hx - px) < 14)) F.crows.push({ x: px, y: py, hx: px, hy: py, st: 0, t: 0, vx: 0, vy: 0, f: hash(px, 34) < 0.5 ? 1 : -1, p: hash(px, 35) * 6, bat: i === 2, ht: rnd(1, 6), hp: 0, hd: 1 });
+  if (wPreT(241)) yield 0; for (const q of plats) if (hash(q.x, 36) < 0.55) { const dx = q.x + round((hash(q.x, 37) - 0.5) * (q.w - 10)); F.drips.push({ x: dx, y: q.y + 7, c: DC, lo: 1.5, hi: 6, t: rnd(0, 5), ye: landY(dx, q.y + 8) }); }
+  if (wPreT(242)) yield 0; for (let k = 0, n = i === 2 ? 8 : 4; k < n; k++) F.wisps.push({ x: 160 + (L - 320) * (k + 0.5) / n + rnd(-40, 40), y: i === 0 || i === 3 ? GY - rnd(14, 40) : rnd(70, 160), p: rnd(0, 6), s: rnd(0.35, 0.7) });
+  if (wPreT(243)) yield 0; if (V && V.live) V.live(F, C);
+  if (wPreT(244)) yield 0; WF = F; if (T.tower) wTowerInit(); if (T.flood) wFloodInit();
 }
 
 /* An act is built in pieces. wPreStart(ai) starts the build behind the act card (and behind the death screen, for the retry): one piece per timer
@@ -780,9 +787,22 @@ let WPRE = null, WSKB = null, WAPR = null;
 const wGl = () => [act, T, L, ACC, WS, WX, WCT, WCU, soak, mists, beams, plats, traps, rocks, rockT, sky, far, mid, topEdge, hall, hc, fore, fog, WF, WSKB, WBFAR, WBTOW, WTWA, WAPR];
 const wGs = a => { [act, T, L, ACC, WS, WX, WCT, WCU, soak, mists, beams, plats, traps, rocks, rockT, sky, far, mid, topEdge, hall, hc, fore, fog, WF, WSKB, WBFAR, WBTOW, WTWA, WAPR] = a; };
 function wPreStep(P) { const keep = wGl(); let r = null; wGs(P.st); try { r = P.g.next(); } catch (e) { P.bad = 1; } P.st = wGl(); wGs(keep); if (P.bad || r.done || r.value === 1) P.ready = 1; }
-function wPreDrop() { if (WPRE && WPRE.tm) clearTimeout(WPRE.tm); WPRE = null; }
+/* the prebuild in slices: wPreT() is true once the running slice has used its time (only the timer-driven prebuild sets a deadline, so every
+   other caller runs straight through); wFS = a fill done in strips of rows; wRunG runs a builder to its end; WHD_READY() = the act on the card is built
+   (or nothing is being built, or it has taken over 5 s): game.js may hold Enter on the card until it is true; the card's ENTER line is hidden meanwhile */
+let WPDL = Infinity, WPLN = -1; const wPreT = n => { WPLN = n; return performance.now() > WPDL; };
+function wRunG(G) { let r; while (!(r = G.next()).done); return r.value; }
+/* game.js paint(), the same pixels in the same order, eight rows at a time */
+function* wPaintG(w, h, fn, ramp) { const c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, R = ramp.map(hex), n = R.length - 1;
+  for (let py = 0; py < h; py++) { for (let px = 0; px < w; px++) { const v = fn(px, py); if (v < 0) continue; const q = R[clamp(floor(v * n + (BAYER[(px & 3) + (py & 3) * 4] / 16 - 0.5) * 0.95 + 0.5), 0, n)], i = (py * w + px) * 4; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; } if ((py & 7) === 7 && wPreT(WPLN)) yield 0; }
+  x.putImageData(im, 0, 0); return c; }
+function* wFS(B, x0, y0, x1, y1, fn) { for (let y = y0; y < y1; y += 6) { B.f(x0, y, x1, Math.min(y1, y + 6), fn); if (wPreT(WPLN)) yield 0; } }
+function wPreShow(on) { try { const sm = document.getElementById('card').querySelector('small'); if (sm) sm.style.visibility = on ? '' : 'hidden'; } catch (e) { } }
+function WHD_READY() { const P = WPRE; return !P || !!P.ready || !!P.bad || performance.now() - P.t0 > 5000; }
+function wPreDrop() { if (WPRE && WPRE.tm) clearTimeout(WPRE.tm); if (WPRE && WPRE.hid) wPreShow(1); WPRE = null; }
 function wPreStart(ai) { if (WPRE && WPRE.ai === ai && WPRE.two === twoP && !WPRE.bad) return; wPreDrop(); if (!ACTS[ai]) return;
-  const P = WPRE = { ai, two: twoP, g: wBuildG(ai), st: wGl(), ready: 0, bad: 0, tm: 0 }, tick = () => { P.tm = 0; if (WPRE !== P || P.ready) return; wPreStep(P); if (!P.ready) P.tm = setTimeout(tick, 34); }; P.tm = setTimeout(tick, 50); }
+  const P = WPRE = { ai, two: twoP, g: wBuildG(ai), st: wGl(), ready: 0, bad: 0, tm: 0 }, tick = () => { P.tm = 0; if (WPRE !== P || P.ready) return; WPDL = performance.now() + WPSL; try { do wPreStep(P); while (!P.ready && performance.now() < WPDL); } finally { WPDL = Infinity; } if (!P.ready) P.tm = setTimeout(tick, 5); else if (P.hid) { P.hid = 0; wPreShow(1); } }; P.t0 = performance.now(); P.hid = typeof state !== 'undefined' && state === 'card' ? 1 : 0; if (P.hid) wPreShow(0); P.tm = setTimeout(tick, 50); }
+let WPSL = 9;
 function buildAct(ai) {
   /* boot.js builds "act 1" behind the title and means the cathedral; the acts are found by key now */
   if (ai === 1 && typeof state !== 'undefined' && state === 'title') ai = WACT('cathedral');
@@ -898,39 +918,43 @@ const w_shroud = (S, x, y, sd) => { S.r(x + 2, y + 2, 19, 4, MRAG + 3); S.r(x + 
 const WLV = {
   /* ================= the drowned town ================= */
   3: {
-    sky() { const B = WPB(W, H, VY);
-      B.f(0, -VY, W, HW, (x, y) => { const mx = round(W * 0.72), my = 14, d = hypot(x - mx, y - my), cl = fbm(x * 0.009 + 5, y * 0.05), c2 = fbm(x * 0.028 + 2, y * 0.12), bar = cl + c2 * 0.3;
+    sky() { return wRunG(this.skyG()); },
+    *skyG() { const B = WPB(W, H, VY);
+      if (wPreT(139)) yield 0; yield* wFS(B, 0, -VY, W, HW, (x, y) => { const mx = round(W * 0.72), my = 14, d = hypot(x - mx, y - my), cl = fbm(x * 0.009 + 5, y * 0.05), c2 = fbm(x * 0.028 + 2, y * 0.12), bar = cl + c2 * 0.3;
         /* a whole sick moon high over the roofs, a bank of cloud across its lower third */
         if (d < 13.5) return y - my > 4 + round(sin(x * 0.5) * 1.5) && y - my < 8 ? MSKYM + 7 : MSKYM + (d > 12.3 ? 9 : hypot(x - mx + 3, y - my + 4) < 2.6 || hypot(x - mx - 5, y - my - 1) < 2 ? 9 : hypot(x - mx + 3, y - my + 3) < 11 ? 11 : 10);
         return MSKYM + clamp(floor((0.14 + 0.58 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 0.8 + (c2 - 0.5) * 0.14 + (d < 30 ? 0.16 : d < 52 ? 0.09 : d < 80 ? 0.04 : 0)) * 10), 0, 9); });
-      WSKB = { k: T.key, B }; return B.cv(); },
-    far() { const w = 560, B = WPB(w, H, VY), h1 = new Float32Array(w).fill(HW), h2 = new Float32Array(w).fill(HW), lit = [];
-      const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; };
-      for (let k = 0; k < 15; k++) { const cx = hash(k, 301) * w, hw = 8 + hash(k, 302) * 13, base = 150 + hash(k, 303) * 24, sp = k % 5 === 0; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h1, x, base - (1 - q) * hw * (sp ? 3.4 : 1.25)); } if (sp) { put(h1, cx, base - hw * 3.4 - 9); for (let x = cx - 3; x <= cx + 3; x++) put(h1, x, base - hw * 3.4 - 4); } }
-      for (let k = 0; k < 20; k++) { const cx = hash(k, 311) * w, hw = 9 + hash(k, 312) * 13, base = 170 + hash(k, 313) * 16; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h2, x, base - (1 - q) * hw * 1.15); } if (k % 2) for (let x = 0; x < 4; x++) put(h2, cx + hw * 0.45 + x, base - hw * 0.95 - 6); if (hash(k, 314) < 0.6) lit.push([floor(cx + (hash(k, 315) - 0.5) * hw), floor(base + 4 + hash(k, 316) * 8), k]); }
-      for (let x = 0; x < w; x++) { h1[x] = floor(min(h1[x], 184)); h2[x] = floor(min(h2[x], 197)); }
-      B.f(0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w;
+      if (wPreT(140)) yield 0; WSKB = { k: T.key, B }; return B.cv(); },
+    far() { return wRunG(this.farG()); },
+    *farG() { const w = 560, B = WPB(w, H, VY), h1 = new Float32Array(w).fill(HW), h2 = new Float32Array(w).fill(HW), lit = [];
+      if (wPreT(141)) yield 0; const put = (ht, x, y) => { const xi = ((floor(x) % w) + w) % w; if (y < ht[xi]) ht[xi] = y; };
+      if (wPreT(142)) yield 0; for (let k = 0; k < 15; k++) { const cx = hash(k, 301) * w, hw = 8 + hash(k, 302) * 13, base = 150 + hash(k, 303) * 24, sp = k % 5 === 0; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h1, x, base - (1 - q) * hw * (sp ? 3.4 : 1.25)); } if (sp) { put(h1, cx, base - hw * 3.4 - 9); for (let x = cx - 3; x <= cx + 3; x++) put(h1, x, base - hw * 3.4 - 4); } }
+      if (wPreT(143)) yield 0; for (let k = 0; k < 20; k++) { const cx = hash(k, 311) * w, hw = 9 + hash(k, 312) * 13, base = 170 + hash(k, 313) * 16; for (let x = floor(cx - hw); x <= cx + hw; x++) { const q = abs(x - cx) / hw; put(h2, x, base - (1 - q) * hw * 1.15); } if (k % 2) for (let x = 0; x < 4; x++) put(h2, cx + hw * 0.45 + x, base - hw * 0.95 - 6); if (hash(k, 314) < 0.6) lit.push([floor(cx + (hash(k, 315) - 0.5) * hw), floor(base + 4 + hash(k, 316) * 8), k]); }
+      if (wPreT(144)) yield 0; for (let x = 0; x < w; x++) { h1[x] = floor(min(h1[x], 184)); h2[x] = floor(min(h2[x], 197)); }
+      if (wPreT(145)) yield 0; yield* wFS(B, 0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w;
         if (y >= 200) { const rf = y - 200 < (200 - h2[x]) * 0.5; return MGL2 + (hash(floor(x / 9) + y * 7, y) < 0.22 && y % 2 === 0 ? 5 : rf ? 2 : 3); }
         if (y >= h2[x]) return MFARM + (y < h2[xr] || y - h2[x] < 1 ? 3 : y > 190 ? 0 : 1); if (y >= h1[x]) return MFARM + (y < h1[xr] ? 4 : 3) + (y - h1[x] > 30 ? -1 : 0) + 1 - 1; return -1; });
-      for (const [lx, ly, k] of lit) if (ly > h2[((lx % w) + w) % w] + 3 && ly < 196) { B.r(lx, ly, 1, 2, MFARM + 5); if (k % 4 === 0) B.r(lx, 201 + (ly - 190), 1, 1, MFARM + 5); }
-      return B.cv(); },
-    mid() { const w = 720, B = WPB(w, H, VY), m = MMIDM, wy = 207;
+      if (wPreT(146)) yield 0; for (const [lx, ly, k] of lit) if (ly > h2[((lx % w) + w) % w] + 3 && ly < 196) { B.r(lx, ly, 1, 2, MFARM + 5); if (k % 4 === 0) B.r(lx, 201 + (ly - 190), 1, 1, MFARM + 5); }
+      if (wPreT(147)) yield 0; return B.cv(); },
+    mid() { return wRunG(this.midG()); },
+    *midG() { const w = 720, B = WPB(w, H, VY), m = MMIDM, wy = 207;
       /* a humpback bridge of three arches, houses on the far quay, a hoist with a net of the dead, mooring posts */
-      for (let x = 40; x < 300; x++) { const q = (x - 170) / 130, top = 168 - round((1 - q * q) * 16); B.r(x, top, 1, 216 - top, m + 3); if (x % 14 === 4) B.r(x, top - 9, 2, 9, m + 3); } B.f(40, 150, 300, 164, (x, y) => { const q = (x - 170) / 130, top = 168 - round((1 - q * q) * 16); return y === top - 9 || y === top - 8 ? m + 3 : -1; });
-      for (const [cx, r] of [[92, 30], [170, 36], [248, 30]]) B.f(cx - r, 160, cx + r, 216, (x, y) => ((x - cx) / r) ** 2 + ((y - 214) / (r * 0.9)) ** 2 < 1 ? -2 : -1);
-      for (let k = 0; k < 5; k++) { const x0 = 350 + k * 70 + floor(hash(k, 321) * 12), hw = 22 + floor(hash(k, 322) * 12), top = 120 + floor(hash(k, 323) * 34), ln = (hash(k, 324) - 0.5) * 0.12; for (let y = top - hw; y < 216; y++) { const o = round((216 - y) * ln), half = y < top ? max(0, hw - (top - y)) : hw; B.r(x0 + o - half, y, half * 2, 1, m + 3); } B.r(x0 + round((216 - top) * ln) + hw - 8, top - hw * 0.55 - 9, 4, 12, m + 3);
+      if (wPreT(148)) yield 0; for (let x = 40; x < 300; x++) { const q = (x - 170) / 130, top = 168 - round((1 - q * q) * 16); B.r(x, top, 1, 216 - top, m + 3); if (x % 14 === 4) B.r(x, top - 9, 2, 9, m + 3); } B.f(40, 150, 300, 164, (x, y) => { const q = (x - 170) / 130, top = 168 - round((1 - q * q) * 16); return y === top - 9 || y === top - 8 ? m + 3 : -1; });
+      if (wPreT(149)) yield 0; for (const [cx, r] of [[92, 30], [170, 36], [248, 30]]) B.f(cx - r, 160, cx + r, 216, (x, y) => ((x - cx) / r) ** 2 + ((y - 214) / (r * 0.9)) ** 2 < 1 ? -2 : -1);
+      if (wPreT(150)) yield 0; for (let k = 0; k < 5; k++) { const x0 = 350 + k * 70 + floor(hash(k, 321) * 12), hw = 22 + floor(hash(k, 322) * 12), top = 120 + floor(hash(k, 323) * 34), ln = (hash(k, 324) - 0.5) * 0.12; for (let y = top - hw; y < 216; y++) { const o = round((216 - y) * ln), half = y < top ? max(0, hw - (top - y)) : hw; B.r(x0 + o - half, y, half * 2, 1, m + 3); } B.r(x0 + round((216 - top) * ln) + hw - 8, top - hw * 0.55 - 9, 4, 12, m + 3);
         for (let q = 0; q < 3; q++) if (hash(k, 325 + q) < 0.5) B.r(x0 - hw + 6 + q * ((hw * 2 - 14) >> 1), top + 12 + floor(hash(k, q) * 20), 3, 4, hash(k, 330 + q) < 0.4 ? MGLS + 3 : m + 1); }
-      B.r(316, 96, 4, 120, m + 3); B.l(318, 98, 352, 110, m + 3, 3); B.l(318, 126, 340, 104, m + 3, 2); B.r(350, 110, 1, 22, m + 2); B.e(350, 140, 7, 9, m + 3); for (const q of [-4, 0, 4]) B.r(350 + q, 148, 1, 5, m + 3);
-      for (let x = 0; x < w; x++) B.r(x, wy + round(sin(x / w * 6.283 * 5) * 0.6), 1, 24, m + 2);
-      for (let k = 0; k < 9; k++) { const px = 20 + floor(hash(k, 340) * 680); B.r(px, wy - 10 - (k % 3) * 3, 3, 14, m + 3); B.r(px - 1, wy - 8 - (k % 3) * 3, 5, 1, m + 3); }
-      B.lit(); B.f(0, wy + 2, w, 216, (x, y) => hash(floor(x / 11) + y * 3, y) < 0.3 && y % 2 === 1 ? MGL2 + 4 : MGL2 + 2);
-      return B.cv(); },
-    fore() { const w = 1400, B = WPB(w, H, VY), m = MDRK;
-      for (const tx of [90, 640, 1180]) { for (let y = 60; y < HW; y++) B.row(tx - 7 - (y > HW - 20 ? 3 : 0), tx + 7 + (y > HW - 20 ? 3 : 0), y, m + 2); B.r(tx - 10, 56, 20, 5, m + 2); B.r(tx - 4, 30, 2, 26, m + 2); B.r(tx - 9, 16, 12, 15, m + 2); B.r(tx - 6, 12, 6, 4, m + 2); for (let k = 0; k < 30; k++) B.p(tx + 8 + k, 80 + round(k * k * 0.03), m + 2); }
+      if (wPreT(151)) yield 0; B.r(316, 96, 4, 120, m + 3); B.l(318, 98, 352, 110, m + 3, 3); B.l(318, 126, 340, 104, m + 3, 2); B.r(350, 110, 1, 22, m + 2); B.e(350, 140, 7, 9, m + 3); for (const q of [-4, 0, 4]) B.r(350 + q, 148, 1, 5, m + 3);
+      if (wPreT(152)) yield 0; for (let x = 0; x < w; x++) B.r(x, wy + round(sin(x / w * 6.283 * 5) * 0.6), 1, 24, m + 2);
+      if (wPreT(153)) yield 0; for (let k = 0; k < 9; k++) { const px = 20 + floor(hash(k, 340) * 680); B.r(px, wy - 10 - (k % 3) * 3, 3, 14, m + 3); B.r(px - 1, wy - 8 - (k % 3) * 3, 5, 1, m + 3); }
+      if (wPreT(154)) yield 0; B.lit(); B.f(0, wy + 2, w, 216, (x, y) => hash(floor(x / 11) + y * 3, y) < 0.3 && y % 2 === 1 ? MGL2 + 4 : MGL2 + 2);
+      if (wPreT(155)) yield 0; return B.cv(); },
+    fore() { return wRunG(this.foreG()); },
+    *foreG() { const w = 1400, B = WPB(w, H, VY), m = MDRK;
+      if (wPreT(156)) yield 0; for (const tx of [90, 640, 1180]) { for (let y = 60; y < HW; y++) B.row(tx - 7 - (y > HW - 20 ? 3 : 0), tx + 7 + (y > HW - 20 ? 3 : 0), y, m + 2); B.r(tx - 10, 56, 20, 5, m + 2); B.r(tx - 4, 30, 2, 26, m + 2); B.r(tx - 9, 16, 12, 15, m + 2); B.r(tx - 6, 12, 6, 4, m + 2); for (let k = 0; k < 30; k++) B.p(tx + 8 + k, 80 + round(k * k * 0.03), m + 2); }
       /* (the lines of square shrouds that hung across the top are gone: in front of the sky they read as a crenellated bar) */
-      for (let fx = 0; fx < w; fx += 5) { const hh = 10 + floor(hash(fx, 351) * 22); if (hash(fx, 352) < 0.55) { B.l(fx, HW, fx + round((hash(fx, 353) - 0.5) * 8), HW - hh, m + 2); if (hh > 22) B.r(fx + round((hash(fx, 353) - 0.5) * 8) - 1, HW - hh - 4, 2, 6, m + 2); } }
-      for (let fx = 0; fx < w; fx++) B.r(fx, HW - 4 - round(sin(fx / w * 6.283 * 11) * 1.5 + 1), 1, 8, m + 2);
-      return w_foreFin(B, m); },
+      if (wPreT(157)) yield 0; for (let fx = 0; fx < w; fx += 5) { const hh = 10 + floor(hash(fx, 351) * 22); if (hash(fx, 352) < 0.55) { B.l(fx, HW, fx + round((hash(fx, 353) - 0.5) * 8), HW - hh, m + 2); if (hh > 22) B.r(fx + round((hash(fx, 353) - 0.5) * 8) - 1, HW - hh - 4, 2, 6, m + 2); } }
+      if (wPreT(158)) yield 0; for (let fx = 0; fx < w; fx++) B.r(fx, HW - 4 - round(sin(fx / w * 6.283 * 11) * 1.5 + 1), 1, 8, m + 2);
+      if (wPreT(159)) yield 0; return w_foreFin(B, m); },
     /* one leaning timber house, drawn upright in a buffer of its own */
     house(w, st, n) { const roofH = 18 + floor(hash(n, 510) * 16), wt = GY - 44 - (st - 1) * 36, S = WPB(w + 14, GY), X0 = 7, gable = hash(n, 511) < 0.55, lit = [];
       /* the ground storey of stone */
@@ -962,34 +986,35 @@ const WLV = {
       /* the high-water mark: algae up the stone, ragged at the top, weed below the sills */
       for (let x = X0; x < X0 + w; x++) { const hh = 7 + floor(fbm(x * 0.09 + n, 3) * 12); for (let y = 0; y < hh; y++) { const c = S.g(x, GY - 1 - y); if (c >= MSTONE && c < MSTONE + 6) S.p(x, GY - 1 - y, MMOSS + (y === hh - 1 ? 4 : hash(x, y + n) < 0.3 ? 3 : 2)); } }
       S.lw = lit; S.wt = wt; return S; },
-    hall(C) { const { HB, F, spots } = C, me = WLV[3], put = (S, x, y) => HB.put(S.edge ? S : S, x, y);
+    hall(C) { return wRunG(this.hallG(C)); },
+    *hallG(C) { const { HB, F, spots } = C, me = WLV[3], put = (S, x, y) => HB.put(S.edge ? S : S, x, y);
       /* the quay: a kerb, then cobbles in offset courses, darker toward the front */
-      { const SEC = wSec('plague'); HB.f(0, GY, L, HW, (x, y) => SEC(x, y - GY)); }
+      if (wPreT(160)) yield 0; { const SEC = wSec('plague'); yield* wFS(HB, 0, GY, L, HW, (x, y) => SEC(x, y - GY)); }
       /* the street front: leaning houses, and between some of them an alley down to the water behind a low parapet */
-      let x = -30, n = 0; const gaps = [], fronts = [];
-      while (x < L) { const w = 84 + floor(hash(n, 501) * 58), st = 2 + floor(hash(n, 502) * 2.6), gap = n > 0 && hash(n, 503) < 0.45 ? 30 + floor(hash(n, 504) * 22) : 0, ln = (hash(n, 505) - 0.5) * 0.075, S = me.house(w, st, n); HB.put(S, x - 7, 0, false, ln); fronts.push([x, w, st, S.wt, ln]); { const tx = (lx, ly) => x - 7 + lx + round(ln * (GY - ly)); (F.chim || (F.chim = [])).push([tx(S.ch[0], S.ch[1]), S.ch[1]]); for (const [wx, wy] of S.sw || []) (F.shut || (F.shut = [])).push([tx(wx, wy), wy]); if (n % 2 === 0 && w > 96) (F.signs || (F.signs = [])).push([tx(w - 12, GY - 42), GY - 43, n]); }
+      if (wPreT(161)) yield 0; let x = -30, n = 0; const gaps = [], fronts = [];
+      while (x < L) { if (wPreT(WPLN)) yield 0; const w = 84 + floor(hash(n, 501) * 58), st = 2 + floor(hash(n, 502) * 2.6), gap = n > 0 && hash(n, 503) < 0.45 ? 30 + floor(hash(n, 504) * 22) : 0, ln = (hash(n, 505) - 0.5) * 0.075, S = me.house(w, st, n); HB.put(S, x - 7, 0, false, ln); fronts.push([x, w, st, S.wt, ln]); { const tx = (lx, ly) => x - 7 + lx + round(ln * (GY - ly)); (F.chim || (F.chim = [])).push([tx(S.ch[0], S.ch[1]), S.ch[1]]); for (const [wx, wy] of S.sw || []) (F.shut || (F.shut = [])).push([tx(wx, wy), wy]); if (n % 2 === 0 && w > 96) (F.signs || (F.signs = [])).push([tx(w - 12, GY - 42), GY - 43, n]); }
         for (const [lx, ly] of S.lw) { const gx = x - 7 + lx + round(ln * (GY - ly)); F.gl.push({ x: gx, y: ly, r: 15, a: 0.3, k: 0 }); spots.push([gx, ly, 12, 1]); ACC.push([gx, ly, 12, 0.5]); }
         x += w; if (gap) { gaps.push([x, gap, n]); for (let px = x - 2; px < x + gap + 2; px++) { const yy = 184 + (hash(px >> 4, 6) < 0.3 ? 1 : 0); HB.r(px, yy, 1, GY - yy, MSTONE + ((px >> 3) % 2 ? 3 : 2)); HB.p(px, yy, MSTONE + 5); HB.p(px, yy + 1, MSTONE + 4); HB.p(px, yy + 8, MSTONE + 1); if (px % 8 === 0) HB.r(px, yy + 2, 1, 6, MSTONE + 1); if (hash(px, 507) < 0.3) HB.r(px, GY - 1 - floor(hash(px, 508) * 9), 1, 9, MMOSS + 2 + (px % 2)); } x += gap; } n++; }
-      F.gaps = gaps;
+      if (wPreT(162)) yield 0; F.gaps = gaps;
       /* in the alleys: a beam with a hanged body, or a line of shrouds strung across */
-      for (const [gx, gw, k] of gaps) { if (gx < 120 || gx > L - 120) continue; const cx = gx + (gw >> 1);
+      if (wPreT(163)) yield 0; for (const [gx, gw, k] of gaps) { if (gx < 120 || gx > L - 120) continue; const cx = gx + (gw >> 1);
         if (k % 2) { HB.r(gx - 4, 74, gw + 8, 3, MWOOD + 3); HB.r(gx - 4, 74, gw + 8, 1, MWOOD + 5); HB.r(gx - 4, 77, gw + 8, 1, MWOOD + 1); const len = 34 + floor(hash(k, 520) * 26), h = mkHang(k % 4 === 1 ? 'hanged' : 'skel', len, k * 7 + 3, {}); F.cages.push({ x: cx, y0: 77, len, kind: 'hanged', s: h.s, px: h.px, fl: h.fl, ph: hash(cx, 9) * 6, sp: 1 + hash(cx, 10) * 0.6, amp: 0.05 + hash(cx, 11) * 0.04, kick: 0 }); }
         else { for (let px = gx - 3; px < gx + gw + 3; px++) { const q = (px - gx + 3) / (gw + 6), y = 96 + round(sin(q * PI) * 6); HB.p(px, y, MWOOD + 4); } for (let q = 0; q < 2; q++) { const sx = gx + 4 + q * ((gw - 8) >> 1), sw = 9 + (k % 3) * 2, sh = 22 + floor(hash(k, 521 + q) * 14), y0 = 99 + round(sin((sx - gx + 3 + sw / 2) / (gw + 6) * PI) * 6); for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++) if (!(yy > sh - 5 && hash(xx + k, yy) < 0.45)) HB.p(sx + xx, y0 + yy, MRAG + (xx === 0 ? 2 : xx > sw - 3 ? 4 : hash(xx >> 1, k + q) < 0.3 ? 2 : 3)); HB.r(sx + 2, y0 + 8, sw - 4, 3, MBLO + 2); HB.r(sx + 3, y0 + 11, 1, 5, MBLO + 2); } }
         HB.r(cx - 3, 190, 6, 1, MIRON + 2); HB.r(cx - 2, 191, 1, 4, MIRON + 3); HB.r(cx + 1, 191, 1, 4, MIRON + 4); HB.r(cx - 1, 195, 2, 1, MIRON + 3); }
       /* lanterns on brackets along the fronts, burning sulphur against the miasma */
-      for (let lx = 150; lx < L - 120; lx += 168 + floor(hash(lx, 530) * 40)) { if (T.lights.some(l => abs(l[0] - lx) < 60) || gaps.some(g => lx > g[0] - 12 && lx < g[0] + g[1] + 12)) continue; HB.r(lx - 9, 138, 10, 1, MIRON + 3); HB.l(lx - 9, 146, lx - 2, 139, MIRON + 2); F.sc.push({ x: lx, y: 149, lan: 1, px: 4, py: 138, spr: w_obj(9, 14, S => { S.r(4, 0, 1, 4, MIRON + 2); S.r(1, 4, 7, 1, MIRON + 4); S.r(1, 5, 1, 7, MIRON + 2); S.r(7, 5, 1, 7, MIRON + 4); S.r(1, 12, 7, 1, MIRON + 2); S.r(2, 5, 5, 7, MGLS + 1); }).cv() }); ACC.push([lx, 146, 30, 0.75]); }
+      if (wPreT(164)) yield 0; for (let lx = 150; lx < L - 120; lx += 168 + floor(hash(lx, 530) * 40)) { if (T.lights.some(l => abs(l[0] - lx) < 60) || gaps.some(g => lx > g[0] - 12 && lx < g[0] + g[1] + 12)) continue; HB.r(lx - 9, 138, 10, 1, MIRON + 3); HB.l(lx - 9, 146, lx - 2, 139, MIRON + 2); F.sc.push({ x: lx, y: 149, lan: 1, px: 4, py: 138, spr: w_obj(9, 14, S => { S.r(4, 0, 1, 4, MIRON + 2); S.r(1, 4, 7, 1, MIRON + 4); S.r(1, 5, 1, 7, MIRON + 2); S.r(7, 5, 1, 7, MIRON + 4); S.r(1, 12, 7, 1, MIRON + 2); S.r(2, 5, 5, 7, MGLS + 1); }).cv() }); ACC.push([lx, 146, 30, 0.75]); }
       /* --- signature pieces --- */
       /* the dead-cart: tipped on a broken wheel, its load of shrouded bodies sliding off */
-      HB.put(w_obj(62, 36, S => { for (let a = 0; a < 6.3; a += 0.05) { S.p(16 + cos(a) * 9, 25 + sin(a) * 9, MWOOD + (sin(a) < 0 ? 4 : 2)); S.p(16 + cos(a) * 8, 25 + sin(a) * 8, MWOOD + 2); } for (let a = 0; a < 3.1; a += 0.52) S.l(16 - cos(a) * 8, 25 - sin(a) * 8, 16 + cos(a) * 8, 25 + sin(a) * 8, MWOOD + 3); S.e(16, 25, 2, 2, MIRON + 4);
+      if (wPreT(165)) yield 0; HB.put(w_obj(62, 36, S => { for (let a = 0; a < 6.3; a += 0.05) { S.p(16 + cos(a) * 9, 25 + sin(a) * 9, MWOOD + (sin(a) < 0 ? 4 : 2)); S.p(16 + cos(a) * 8, 25 + sin(a) * 8, MWOOD + 2); } for (let a = 0; a < 3.1; a += 0.52) S.l(16 - cos(a) * 8, 25 - sin(a) * 8, 16 + cos(a) * 8, 25 + sin(a) * 8, MWOOD + 3); S.e(16, 25, 2, 2, MIRON + 4);
         for (let q = 0; q < 44; q++) { const y = 20 - round(q * 0.16); S.r(8 + q, y, 1, 4, MWOOD + (q % 9 === 0 ? 1 : 3)); S.p(8 + q, y, MWOOD + 5); } S.l(8, 12, 8, 20, MWOOD + 3, 2); S.l(50, 6, 50, 14, MWOOD + 4, 2); S.l(8, 13, 50, 7, MWOOD + 2); S.l(50, 14, 61, 33, MWOOD + 3, 2); S.l(40, 17, 46, 34, MWOOD + 2, 2);
         w_shroud(S, 12, 12, 1); w_shroud(S, 24, 8, 2); w_shroud(S, 16, 5, 3); S.r(36, 14, 2, 7, MFLESH + 3); S.r(36, 21, 3, 2, MFLESH + 4); S.r(30, 28, 22, 6, -1); w_shroud(S, 30, 29, 4); S.lit(); S.edge(); }), 398, GY - 35);
       /* the plague bell on its frame: they rang it until the rope rotted */
-      HB.put(w_obj(50, 64, S => { for (const px of [6, 40]) { S.cyl(px, 8, 4, 56, MWOOD); S.l(px + 2, 40, px + (px < 20 ? 12 : -10), 62, MWOOD + 2, 2); } S.r(2, 4, 46, 5, MWOOD + 3); S.r(2, 4, 46, 1, MWOOD + 5); S.r(2, 8, 46, 1, MWOOD + 1); S.r(1, 2, 48, 2, MRAG + 3); S.r(22, 9, 6, 3, MIRON + 3);
+      if (wPreT(166)) yield 0; HB.put(w_obj(50, 64, S => { for (const px of [6, 40]) { S.cyl(px, 8, 4, 56, MWOOD); S.l(px + 2, 40, px + (px < 20 ? 12 : -10), 62, MWOOD + 2, 2); } S.r(2, 4, 46, 5, MWOOD + 3); S.r(2, 4, 46, 1, MWOOD + 5); S.r(2, 8, 46, 1, MWOOD + 1); S.r(1, 2, 48, 2, MRAG + 3); S.r(22, 9, 6, 3, MIRON + 3);
         for (let y = 0; y < 17; y++) { const hw = y < 3 ? 4 + y : y < 13 ? 7 + (y - 3) * 0.25 : 9.5 + (y - 13) * 1.2; for (let xx = round(25 - hw); xx < round(25 + hw); xx++) S.p(xx, 12 + y, MGOLDM + (xx - 25 > hw * 0.3 ? 4 : xx - 25 < -hw * 0.5 ? 1 : y === 13 ? 2 : 3)); } S.r(29, 15, 1, 8, MGOLDM + 5); S.r(13, 28, 24, 1, MGOLDM + 2); S.r(24, 29, 3, 4, MIRON + 3); S.p(25, 33, MIRON + 5); w_rope(S, 25, 34, 41); S.p(24, 41, MWOOD + 3); S.p(26, 42, MWOOD + 2);
         for (let a = 0; a < 6.3; a += 0.2) S.p(30 + cos(a) * 6, 60 + sin(a) * 2, MWOOD + (sin(a) < 0 ? 4 : 2)); S.l(34, 60, 44, 62, MWOOD + 3); S.lit(8, 0, 40, 30); S.edge(); }), 975, GY - 63);
       /* the sluice: a stone arch, the great gate of oak and iron, the wheel that nobody turned */
       /* the sluice house (round 20): two buttress piers, a jettied timber loft with the windlass drum in its open bay, a steep roof: the tallest thing in the lower town */
-      HB.put(w_obj(116, 172, S => { const tim = (x, y, w, h) => { S.r(x, y, w, h, MWOOD + 2); if (w > h) { S.r(x, y, w, 1, MWOOD + 4); S.r(x, y + h - 1, w, 1, MWOOD); } else { S.r(x, y, 1, h, MWOOD + 4); S.r(x + w - 1, y, 1, h, MWOOD); } };
+      if (wPreT(167)) yield 0; HB.put(w_obj(116, 172, S => { const tim = (x, y, w, h) => { S.r(x, y, w, h, MWOOD + 2); if (w > h) { S.r(x, y, w, 1, MWOOD + 4); S.r(x, y + h - 1, w, 1, MWOOD); } else { S.r(x, y, 1, h, MWOOD + 4); S.r(x + w - 1, y, 1, h, MWOOD); } };
           for (const px of [0, 100]) { S.f(px, 50, px + 16, 172, (x, y) => { const rw = floor(y / 9), q = x - px, jx = (q + (rw % 2) * 5) % 10; return y % 9 === 8 || jx === 0 ? MSTONE + 1 : MSTONE + (q < 3 ? 4 : q > 12 ? 2 : 3); }); S.r(px - 0, 46, 16, 4, MSTONE + 4); S.r(px, 46, 16, 1, MSTONE + 5); S.r(px, 49, 16, 1, MSTONE + 1); S.r(px + 2, 42, 12, 4, MSTONE + 3); S.r(px + 2, 42, 12, 1, MSTONE + 5); for (let y = 70; y < 170; y += 36) { S.r(px, y, 16, 2, MSTONE + 4); S.r(px, y + 2, 16, 1, MSTONE + 1); } }
           /* the loft: plaster between oak posts, a rail, braces; the middle bay stands open on the dark */
           S.f(10, 26, 106, 64, (x, y) => MBONE + ((x * 7 + y * 3) % 11 === 0 ? 2 : hash(x >> 2, (y >> 2) + 70) < 0.3 ? 2 : 3)); S.f(40, 30, 76, 62, (x, y) => MDRK + (y > 56 ? 1 : 0));
@@ -1002,7 +1027,7 @@ const WLV = {
           tim(6, 64, 104, 5); for (let x = 10; x < 108; x += 9) { S.r(x, 66, 3, 3, MWOOD + 1); S.p(x, 66, MWOOD + 3); }
           for (let y = 0; y < 24; y++) { const hw = round(14 + y * 2); for (let x = 58 - hw; x < 58 + hw; x++) S.p(x, 2 + y, y === 0 ? MWOOD + 5 : y % 4 === 3 ? MWOOD : MWOOD + ((x + (y >> 2) * 3) % 6 === 0 ? 1 : x < 58 - hw + 4 ? 4 : x > 58 + hw - 6 ? 1 : (y >> 2) % 2 ? 3 : 2)); } S.r(4, 25, 108, 2, MWOOD + 1); S.r(4, 25, 108, 1, MWOOD + 4);
           S.r(57, 0, 2, 3, MIRON + 4); S.lit(0, 0, 116, 60); S.edge(); }), 1280, GY - 171);
-      { const sx = 1296; HB.put(w_obj(84, 104, S => { S.f(0, 0, 84, 104, (x, y) => { const a = abs(x - 42), arch = y < 30 ? hypot(a, (30 - y) * 1.1) < 40 : a < 40; if (!arch) return -1; const inn = y < 34 ? hypot(a, (34 - y) * 1.1) < 28 : a < 28; if (!inn) { const rw = floor(y / 9), jx = (x + (rw % 2) * 7) % 14; return y % 9 === 8 || jx === 0 ? MSTONE + 1 : MSTONE + 2 + (hash(floor((x + (rw % 2) * 7) / 14), rw + 60) < 0.35 ? 1 : 0); }
+      if (wPreT(168)) yield 0; { const sx = 1296; HB.put(w_obj(84, 104, S => { S.f(0, 0, 84, 104, (x, y) => { const a = abs(x - 42), arch = y < 30 ? hypot(a, (30 - y) * 1.1) < 40 : a < 40; if (!arch) return -1; const inn = y < 34 ? hypot(a, (34 - y) * 1.1) < 28 : a < 28; if (!inn) { const rw = floor(y / 9), jx = (x + (rw % 2) * 7) % 14; return y % 9 === 8 || jx === 0 ? MSTONE + 1 : MSTONE + 2 + (hash(floor((x + (rw % 2) * 7) / 14), rw + 60) < 0.35 ? 1 : 0); }
             const pl = (x - 14) % 8; return y > 96 - (hash(x >> 2, 61) < 0.4 ? 3 : 0) ? MMOSS + 2 : pl === 0 ? MWOOD : MWOOD + 2 + (hash((x - 14) >> 3, 62) < 0.4 ? 1 : 0); });
           for (const y of [26, 52, 78]) { S.r(15, y, 54, 3, MIRON + 3); S.r(15, y, 54, 1, MIRON + 5); S.r(15, y + 3, 54, 1, MIRON + 1); for (let q = 18; q < 68; q += 8) S.p(q, y + 1, MIRON + 5); }
           for (let a = 0; a < 6.3; a += 0.04) { S.p(42 + cos(a) * 11, 44 + sin(a) * 11, MIRON + (sin(a) - cos(a) < 0 ? 5 : 2)); S.p(42 + cos(a) * 10, 44 + sin(a) * 10, MIRON + 3); } for (let a = 0; a < 3.1; a += 0.785) S.l(42 - cos(a) * 10, 44 - sin(a) * 10, 42 + cos(a) * 10, 44 + sin(a) * 10, MIRON + 3); S.e(42, 44, 2.5, 2.5, MIRON + 5); w_chain(S, 54, 46, 96);
@@ -1010,14 +1035,14 @@ const WLV = {
           for (const q of [20, 31, 47, 60]) { const ln = 20 + floor(hash(q, 63) * 40); S.r(q, 100 - ln, 1, ln, MGL2 + 4); S.r(q + 1, 100 - ln + 2, 1, ln - 4, MGL2 + 5); S.r(q - 1, 97, 4, 2, MGL2 + 5); } S.lit(0, 0, 84, 30); S.edge(); }), sx, GY - 103);
         for (const q of [20, 31, 47, 60]) F.drips.push({ x: sx + q, y: GY - 6, c: WCT[MGL2 + 5], lo: 0.2, hi: 0.7, t: rnd(0, 1), ye: GY }); }
       /* coffins stacked for a burial that never came, and a pit of lime */
-      HB.put(w_obj(60, 34, S => { const cof = (x, y, t) => { S.r(x, y, 26, 7, MWOOD + t); S.r(x, y, 26, 1, MWOOD + 5); S.r(x, y + 6, 26, 1, MWOOD + 1); S.r(x + 22, y + 1, 4, 5, MWOOD + t + 1); S.r(x + 6, y + 1, 1, 5, MWOOD + 1); S.r(x + 10, y + 2, 1, 4, MBLO + 3); S.r(x + 8, y + 3, 5, 1, MBLO + 3); }; cof(2, 26, 2); cof(30, 26, 3); cof(16, 19, 3); cof(8, 12, 2); S.l(34, 12, 56, 25, MWOOD + 3, 3); S.r(40, 10, 9, 3, MRAG + 3); S.r(38, 13, 3, 6, MFLESH + 3); S.lit(); S.edge(); }), 1546, GY - 33);
-      for (let px = 1620; px < 1670; px++) { const d = abs(px - 1645) / 25, hh = round((1 - d * d) * 3); HB.r(px, GY - hh, 1, hh + 2, MBONE + (px > 1650 ? 4 : 3)); if (hash(px, 70) < 0.2) HB.p(px, GY - hh, MBONE + 5); } w_skull(HB, 1636, GY - 8, 7); HB.r(1650, GY - 5, 6, 2, MFLESH + 3);
+      if (wPreT(169)) yield 0; HB.put(w_obj(60, 34, S => { const cof = (x, y, t) => { S.r(x, y, 26, 7, MWOOD + t); S.r(x, y, 26, 1, MWOOD + 5); S.r(x, y + 6, 26, 1, MWOOD + 1); S.r(x + 22, y + 1, 4, 5, MWOOD + t + 1); S.r(x + 6, y + 1, 1, 5, MWOOD + 1); S.r(x + 10, y + 2, 1, 4, MBLO + 3); S.r(x + 8, y + 3, 5, 1, MBLO + 3); }; cof(2, 26, 2); cof(30, 26, 3); cof(16, 19, 3); cof(8, 12, 2); S.l(34, 12, 56, 25, MWOOD + 3, 3); S.r(40, 10, 9, 3, MRAG + 3); S.r(38, 13, 3, 6, MFLESH + 3); S.lit(); S.edge(); }), 1546, GY - 33);
+      if (wPreT(170)) yield 0; for (let px = 1620; px < 1670; px++) { const d = abs(px - 1645) / 25, hh = round((1 - d * d) * 3); HB.r(px, GY - hh, 1, hh + 2, MBONE + (px > 1650 ? 4 : 3)); if (hash(px, 70) < 0.2) HB.p(px, GY - hh, MBONE + 5); } w_skull(HB, 1636, GY - 8, 7); HB.r(1650, GY - 5, 6, 2, MFLESH + 3);
       /* the dead laid out along the fronts, puddles, weed, a few skulls washed up against the kerb */
-      for (let k = 0; k < L / 150; k++) { const px = 90 + floor(hash(k, 540) * (L - 220)); if (abs(px - 420) < 60 || abs(px - 1000) < 50 || abs(px - 1338) < 70 || abs(px - 1590) < 90 || T.lights.some(l => abs(l[0] - px) < 30) || px > L - 120) continue; HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k); S.edge(); }), px, GY - 7); if (k % 3 === 0) HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k + 50); S.edge(); }), px + 6, GY - 12); }
+      if (wPreT(171)) yield 0; for (let k = 0; k < L / 150; k++) { const px = 90 + floor(hash(k, 540) * (L - 220)); if (abs(px - 420) < 60 || abs(px - 1000) < 50 || abs(px - 1338) < 70 || abs(px - 1590) < 90 || T.lights.some(l => abs(l[0] - px) < 30) || px > L - 120) continue; HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k); S.edge(); }), px, GY - 7); if (k % 3 === 0) HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k + 50); S.edge(); }), px + 6, GY - 12); }
       /* (round 31: the pale lenses that floated in the band under the street are gone) */
-      for (let k = 0; k < L / 90; k++) { const px = 40 + floor(hash(k, 560) * (L - 90)); if (k % 2 === 0) for (let q = 0; q < 4; q++) HB.l(px + q * 2, GY + 1, px + q * 2 + round((hash(k, q) - 0.5) * 6), GY - 3 - floor(hash(q, k) * 6), MMOSS + 2 + (q % 2)); }
-      w_pool(HB); wGateFires(HB, F); w_top(HB);
-      for (const [fx, fw, st, wt] of fronts) if (st === 2 && fx > 200 && fx < L - 200) C.perch.push([fx + (fw >> 1) + 9, 188]); },
+      if (wPreT(172)) yield 0; for (let k = 0; k < L / 90; k++) { const px = 40 + floor(hash(k, 560) * (L - 90)); if (k % 2 === 0) for (let q = 0; q < 4; q++) HB.l(px + q * 2, GY + 1, px + q * 2 + round((hash(k, q) - 0.5) * 6), GY - 3 - floor(hash(q, k) * 6), MMOSS + 2 + (q % 2)); }
+      if (wPreT(173)) yield 0; w_pool(HB); wGateFires(HB, F); w_top(HB);
+      if (wPreT(174)) yield 0; for (const [fx, fw, st, wt] of fronts) if (st === 2 && fx > 200 && fx < L - 200) C.perch.push([fx + (fw >> 1) + 9, 188]); },
     live(F) { F.wisps.length = 2; },
     motes(cx, n) { const AC = T.ac; for (let k = 0; k < n + 6; k++) { const sp = 5 + hash(k, 3) * 12, ph = hash(k, 4) * 6.28, x = round((((hash(k, 1) * 997 - cx * 0.9 + sin(time * 0.7 + ph) * 18) % (W + 40)) + W + 40) % (W + 40) - 20), y = round(H - ((hash(k, 2) * (H + 30) + time * sp) % (H + 30)) + sin(time * 1.3 + ph) * 5) - VY;
         if (k % 3 === 0) { if (sin(time * 2.2 + ph) > 0.1) R(x, y, 1, 1, AC.f[1]); } else R(x, y, 1, 1, k % 3 === 1 ? '#6c7228' : '#aaa846'); }
@@ -1027,42 +1052,47 @@ const WLV = {
   },
   /* ================= the frozen fortress (first pass) ================= */
   4: {
-    sky() { const B = WPB(W, H, VY);
-      B.f(0, -VY, W, HW, (x, y) => { const mx = round(W * 0.66), my = 18, d = hypot(x - mx, y - my), cl = fbm(x * 0.008 + 11 + y * 0.004, y * 0.04), c2 = fbm(x * 0.03 + 4, y * 0.1), bar = cl + c2 * 0.35;
+    sky() { return wRunG(this.skyG()); },
+    *skyG() { const B = WPB(W, H, VY);
+      if (wPreT(175)) yield 0; yield* wFS(B, 0, -VY, W, HW, (x, y) => { const mx = round(W * 0.66), my = 18, d = hypot(x - mx, y - my), cl = fbm(x * 0.008 + 11 + y * 0.004, y * 0.04), c2 = fbm(x * 0.03 + 4, y * 0.1), bar = cl + c2 * 0.35;
         /* the moon: a whole round disc, lit from the upper right, with its seas; kept clear of the hero bars in the top corners */
         if (d < 13.5) return MSKYM + (d > 12.2 ? 9 : hypot(x - mx + 4, y - my + 3) < 3.2 || hypot(x - mx - 4, y - my - 5) < 2.4 || hypot(x - mx + 6, y - my - 6) < 1.8 || hypot(x - mx - 6, y - my + 5) < 1.4 ? 9 : hypot(x - mx - 4, y - my + 4) < 11.5 ? 11 : 10); if (y < 120 && bar < 0.5 && hash(x * 1.7, y * 0.9) > 0.9965) return MSKYM + (hash(x, y) < 0.3 ? 10 : 8);
         const up = fbm(x * 0.006 + 40, y * 0.05 + 7), v = 0.2 + 0.42 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 1.15 + (c2 - 0.5) * 0.2 + (y < 40 ? (up - 0.5) * 0.5 * min(1, (40 - y) / 50) : 0) + (d < 26 ? 0.2 : d < 48 ? 0.1 : d < 84 ? 0.04 : 0);
         return MSKYM + clamp(floor(v * 10), 0, 9); });
-      WSKB = { k: T.key, B }; return B.cv(); },
-    far() { const w = 560, B = WPB(w, H, VY), r1 = new Float32Array(w), r2 = new Float32Array(w), per = (x, f, s) => sin(x / w * 6.283 * f + s);
-      for (let x = 0; x < w; x++) { r1[x] = floor(116 + per(x, 1, 0.5) * 26 + per(x, 3, 2) * 16 + abs(per(x, 7, 1)) * 12 + abs(per(x, 17, 3)) * 5); r2[x] = floor(160 + per(x, 2, 4) * 16 + abs(per(x, 5, 0)) * 14 + abs(per(x, 13, 2)) * 5); }
-      B.f(0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w, xl = (x + w - 1) % w;
+      if (wPreT(176)) yield 0; WSKB = { k: T.key, B }; return B.cv(); },
+    far() { return wRunG(this.farG()); },
+    *farG() { const w = 560, B = WPB(w, H, VY), r1 = new Float32Array(w), r2 = new Float32Array(w), per = (x, f, s) => sin(x / w * 6.283 * f + s);
+      if (wPreT(177)) yield 0; for (let x = 0; x < w; x++) { r1[x] = floor(116 + per(x, 1, 0.5) * 26 + per(x, 3, 2) * 16 + abs(per(x, 7, 1)) * 12 + abs(per(x, 17, 3)) * 5); r2[x] = floor(160 + per(x, 2, 4) * 16 + abs(per(x, 5, 0)) * 14 + abs(per(x, 13, 2)) * 5); }
+      if (wPreT(178)) yield 0; yield* wFS(B, 0, -VY, w, HW, (x, y) => { const xr = (x + 1) % w, xl = (x + w - 1) % w;
         if (y >= r2[x]) { const dd = y - r2[x], sun = r2[xr] > r2[x] || (r2[xr] === r2[x] && r2[xl] > r2[x]); return dd < 5 + (hash(x >> 1, 400) * 5) ? MFARM + (sun ? 4 : 3) : MFARM + (sun && dd < 16 ? 2 : 1); }
         if (y >= r1[x]) { const dd = y - r1[x], sun = r1[xr] > r1[x]; return dd < 7 + hash(x >> 1, 401) * 7 ? (sun ? MSKYM + 9 : MFARM + 4) : MFARM + (sun ? 3 : 2); } return -1; });
-      WBFAR = [0, 1, 2].map(k => { let bx = 0, m = 999; for (let x = k * 186 + 20; x < k * 186 + 166; x++) if (r1[x] < m) { m = r1[x]; bx = x; } return [bx, m]; }); WBTOW = []; for (const tx of [130, 410]) { const by = r2[tx]; WBTOW.push([tx, by - 22]); B.r(tx - 4, by - 16, 8, 18, MFARM + 1); B.r(tx - 5, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 18, 2, 3, MFARM + 1); B.r(tx + 3, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 22, 2, 3, MFARM + 5); B.p(tx, by - 23, MFARM + 5); } // watch towers with their beacons lit
-      return B.cv(); },
-    mid() { const w = 720, B = WPB(w, H, VY), m = MMIDM;
-      for (let x = 0; x < w; x++) { const top = 176 + (floor(x / 9) % 2 ? 0 : 7); B.r(x, top, 1, 40, m + 3); }
-      for (const [tx, tw, th, cone] of [[110, 40, 92, 1], [330, 54, 120, 0], [560, 36, 80, 1], [660, 30, 60, 0]]) { const top = 216 - th; B.r(tx, top, tw, th, m + 3); B.r(tx - 3, top - 6, tw + 6, 7, m + 3); if (cone) for (let y = 0; y < tw * 0.9; y++) B.row(tx - 4 + y * 0.56, tx + tw + 4 - y * 0.56, top - 7 - y, m + 3); else for (let q = tx - 3; q < tx + tw + 3; q += 8) B.r(q, top - 12, 5, 6, m + 3);
+      if (wPreT(179)) yield 0; WBFAR = [0, 1, 2].map(k => { let bx = 0, m = 999; for (let x = k * 186 + 20; x < k * 186 + 166; x++) if (r1[x] < m) { m = r1[x]; bx = x; } return [bx, m]; }); WBTOW = []; for (const tx of [130, 410]) { const by = r2[tx]; WBTOW.push([tx, by - 22]); B.r(tx - 4, by - 16, 8, 18, MFARM + 1); B.r(tx - 5, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 18, 2, 3, MFARM + 1); B.r(tx + 3, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 22, 2, 3, MFARM + 5); B.p(tx, by - 23, MFARM + 5); } // watch towers with their beacons lit
+      if (wPreT(180)) yield 0; return B.cv(); },
+    mid() { return wRunG(this.midG()); },
+    *midG() { const w = 720, B = WPB(w, H, VY), m = MMIDM;
+      if (wPreT(181)) yield 0; for (let x = 0; x < w; x++) { const top = 176 + (floor(x / 9) % 2 ? 0 : 7); B.r(x, top, 1, 40, m + 3); }
+      if (wPreT(182)) yield 0; for (const [tx, tw, th, cone] of [[110, 40, 92, 1], [330, 54, 120, 0], [560, 36, 80, 1], [660, 30, 60, 0]]) { const top = 216 - th; B.r(tx, top, tw, th, m + 3); B.r(tx - 3, top - 6, tw + 6, 7, m + 3); if (cone) for (let y = 0; y < tw * 0.9; y++) B.row(tx - 4 + y * 0.56, tx + tw + 4 - y * 0.56, top - 7 - y, m + 3); else for (let q = tx - 3; q < tx + tw + 3; q += 8) B.r(q, top - 12, 5, 6, m + 3);
         B.r(tx + (tw >> 1) - 1, top + 16, 2, 9, m + 1); B.r(tx + (tw >> 1) - 1, top + 50, 2, 9, m + 1); if (!cone) { B.r(tx + (tw >> 1), top - 40, 1, 30, m + 3); for (let y = 0; y < 14; y++) B.r(tx + (tw >> 1) + 1, top - 39 + y, 12 - (y >> 1) + (y % 3 === 0 ? 2 : 0), 1, m + 3); } }
-      B.l(214, 180, 262, 118, m + 3, 3); B.l(226, 180, 240, 146, m + 3, 2); B.l(252, 180, 240, 146, m + 3, 2); B.r(259, 118, 1, 22, m + 2); B.r(255, 140, 9, 7, m + 3); // a trebuchet, its arm frozen at the top of the throw
-      B.lit(); B.f(0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c === m + 3 && y % 9 === 4 && B.g(x, y - 1) === m + 3 ? m + 2 : -1; });
-      B.f(0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c >= 0 && B.g(x, y - 1) < 0 && hash(x >> 1, 410) < 0.8 ? MGL2 + 2 : -1; }); // snow on every ledge
-      return B.cv(); },
-    fore() { const w = 1400, B = WPB(w, H, VY), m = MDRK;
-      for (let x = 0; x < w; x++) { const up = floor(x / 34) % 2 === 0; B.r(x, HW - (up ? 34 : 12), 1, 40, m + 2); }
-      for (const tx of [150, 760, 1210]) { B.r(tx, 20, 3, HW, m + 2); for (let y = 0; y < 44; y++) B.row(tx + 3, tx + 3 + 30 - (y >> 1) + (y % 5 === 0 ? 3 : 0), 24 + y, m + 2); B.r(tx - 2, 14, 7, 6, m + 2); }
-      for (let k = 0; k < 16; k++) { const fx = floor(hash(k, 420) * w), len = 10 + floor(hash(k, 421) * 34); for (let y = 0; y < len; y++) { const wd = Math.ceil((len - y) / len * 3); B.r(fx - wd, y - VY, wd * 2, 1, m + 2); } }
-      return w_foreFin(B, m); },
-    hall(C) { const { HB, F } = C, TW = [150, 760, 1380], inT = x => TW.some(t => x >= t && x < t + 150);
+      if (wPreT(183)) yield 0; B.l(214, 180, 262, 118, m + 3, 3); B.l(226, 180, 240, 146, m + 3, 2); B.l(252, 180, 240, 146, m + 3, 2); B.r(259, 118, 1, 22, m + 2); B.r(255, 140, 9, 7, m + 3); // a trebuchet, its arm frozen at the top of the throw
+      if (wPreT(184)) yield 0; B.lit(); B.f(0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c === m + 3 && y % 9 === 4 && B.g(x, y - 1) === m + 3 ? m + 2 : -1; });
+      if (wPreT(185)) yield 0; yield* wFS(B, 0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c >= 0 && B.g(x, y - 1) < 0 && hash(x >> 1, 410) < 0.8 ? MGL2 + 2 : -1; }); // snow on every ledge
+      if (wPreT(186)) yield 0; return B.cv(); },
+    fore() { return wRunG(this.foreG()); },
+    *foreG() { const w = 1400, B = WPB(w, H, VY), m = MDRK;
+      if (wPreT(187)) yield 0; for (let x = 0; x < w; x++) { const up = floor(x / 34) % 2 === 0; B.r(x, HW - (up ? 34 : 12), 1, 40, m + 2); }
+      if (wPreT(188)) yield 0; for (const tx of [150, 760, 1210]) { B.r(tx, 20, 3, HW, m + 2); for (let y = 0; y < 44; y++) B.row(tx + 3, tx + 3 + 30 - (y >> 1) + (y % 5 === 0 ? 3 : 0), 24 + y, m + 2); B.r(tx - 2, 14, 7, 6, m + 2); }
+      if (wPreT(189)) yield 0; for (let k = 0; k < 16; k++) { const fx = floor(hash(k, 420) * w), len = 10 + floor(hash(k, 421) * 34); for (let y = 0; y < len; y++) { const wd = Math.ceil((len - y) / len * 3); B.r(fx - wd, y - VY, wd * 2, 1, m + 2); } }
+      if (wPreT(190)) yield 0; return w_foreFin(B, m); },
+    hall(C) { return wRunG(this.hallG(C)); },
+    *hallG(C) { const { HB, F } = C, TW = [150, 760, 1380], inT = x => TW.some(t => x >= t && x < t + 150);
       /* the wall-walk: flagstones under trodden snow */
-      { const SEC = wSec('fortress'); HB.f(0, GY, L, HW, (x, y) => SEC(x, y - GY)); }
+      if (wPreT(191)) yield 0; { const SEC = wSec('fortress'); yield* wFS(HB, 0, GY, L, HW, (x, y) => SEC(x, y - GY)); }
       /* the parapet with its merlons; between the towers the storm and the mountains show over it */
-      const blk = (x, y, bw, bh, m, sd) => { const rw = floor(y / bh), jx = (x + (rw % 2) * (bw >> 1)) % bw; if (y % bh === bh - 1 || jx === 0) return m + 1; return m + 2 + (hash(floor((x + (rw % 2) * (bw >> 1)) / bw) + sd, rw) < 0.34 ? 1 : 0) + (y % bh === 0 && jx > 1 ? 1 : 0); };
-      HB.f(0, 140, L, GY, (x, y) => { if (inT(x)) return -1; const mer = (x % 30) < 16, top = mer ? 148 : 172; if (y < top) return -1; if (y === 190) return MSTONE + 1; return blk(x, y, 16, 8, MSTONE, 0); });
+      if (wPreT(192)) yield 0; const blk = (x, y, bw, bh, m, sd) => { const rw = floor(y / bh), jx = (x + (rw % 2) * (bw >> 1)) % bw; if (y % bh === bh - 1 || jx === 0) return m + 1; return m + 2 + (hash(floor((x + (rw % 2) * (bw >> 1)) / bw) + sd, rw) < 0.34 ? 1 : 0) + (y % bh === 0 && jx > 1 ? 1 : 0); };
+      if (wPreT(193)) yield 0; yield* wFS(HB, 0, 140, L, GY, (x, y) => { if (inT(x)) return -1; const mer = (x % 30) < 16, top = mer ? 148 : 172; if (y < top) return -1; if (y === 190) return MSTONE + 1; return blk(x, y, 16, 8, MSTONE, 0); });
       /* the breach (x 980..1200): the parapet torn down in block steps to two courses, rubble at its foot, a hoarding beam hanging by one end, a drift blown in.
          Through it the pass shows (wDepthActs, the 'pass' layer): the far cliff, the frozen fall, the road */
-      { const G0 = 980, G1 = 1200, brk = x => { const u = min(x - G0, G1 - x), st = floor(u / 9) + (hash(floor(x / 8), 977) < 0.35 ? 1 : 0); return min(GY - 16 + (hash(floor(x / 16), 978) < 0.4 ? 8 : 0), 148 + st * 8); };
+      if (wPreT(194)) yield 0; { const G0 = 980, G1 = 1200, brk = x => { const u = min(x - G0, G1 - x), st = floor(u / 9) + (hash(floor(x / 8), 977) < 0.35 ? 1 : 0); return min(GY - 16 + (hash(floor(x / 16), 978) < 0.4 ? 8 : 0), 148 + st * 8); };
         HB.f(G0, 140, G1, GY, (x, y) => y < brk(x) ? -2 : -1);
         for (let k = 0; k < 9; k++) { const bx = G0 + 14 + k * 23 + (hash(k, 979) * 10 | 0), bw = 7 + (hash(k, 980) * 6 | 0), bh = 4 + (hash(k, 981) * 3 | 0); HB.r(bx, GY - bh, bw, bh, MSTONE + 2); HB.r(bx, GY - bh, bw, 1, MSTONE + 4); HB.r(bx + bw - 1, GY - bh + 1, 1, bh - 1, MSTONE + 1); if (k % 3 === 0) HB.r(bx + bw + 1, GY - 2, 3, 2, MSTONE + 3); }
         /* the beam: one end still pinned to the west stub, the other down in the breach */
@@ -1070,24 +1100,24 @@ const WLV = {
         /* the drift */
         for (let x = 0; x < 86; x++) { const u = x / 86 * 2 - 1, hh = round(9 * (1 - u * u) ** 0.7 + sin(x * 0.4)); if (hh > 0) { HB.r(G0 + 104 + x, GY - 14 - hh, 1, hh + 14, MGL2 + 4); HB.r(G0 + 104 + x, GY - 14 - hh, 1, 1, MGL2 + 5); if (u > 0.35) HB.r(G0 + 104 + x, GY - 12 - hh + 2, 1, hh + 10, MGL2 + 3); } } }
       /* the towers: big blocks, arrow slits, a dark doorway, corbels under the crown, a banner stiff with ice */
-      for (const tx of TW) { HB.f(tx, 0, tx + 150, GY, (x, y) => { const c = blk(x - tx, y, 22, 11, MWALL, tx); return y > 56 && y < 64 ? ((x - tx) % 15 < 9 ? MSTONE + (y < 59 ? 3 : 2) : MWALL + 1) : y === 64 ? MWALL + 1 : c; });
+      if (wPreT(195)) yield 0; for (const tx of TW) { HB.f(tx, 0, tx + 150, GY, (x, y) => { const c = blk(x - tx, y, 22, 11, MWALL, tx); return y > 56 && y < 64 ? ((x - tx) % 15 < 9 ? MSTONE + (y < 59 ? 3 : 2) : MWALL + 1) : y === 64 ? MWALL + 1 : c; });
         for (const sx of [34, 112]) for (const sy of [84, 138]) { HB.r(tx + sx - 2, sy - 1, 7, 26, MSTONE + 2); HB.r(tx + sx, sy + 1, 3, 22, MDRK); HB.r(tx + sx - 2, sy - 1, 7, 1, MSTONE + 4); HB.r(tx + sx + 1, sy + 14, 1, 9, MGLS + 3); }
         for (let y = 0; y < 62; y++) { const hw = y < 18 ? round(sqrt(max(0, 324 - (18 - y) ** 2)) * 0.95) : 17, yy = GY - 62 + y; HB.r(tx + 75 - hw - 4, yy, hw * 2 + 8, 1, MSTONE + (y % 9 === 0 ? 1 : 3)); HB.r(tx + 75 - hw, yy, hw * 2, 1, MDRK); HB.p(tx + 75 + hw + 3, yy, MSTONE + 5); if (y > 20 && (hw * 2) > 8) { HB.p(tx + 75 - hw, yy, MDRK + 2); } }
         HB.r(tx + 22, 66, 2, 70, MWOOD + 3); /* the cloth is live (wFrostBack): only the pole is baked */ if (!F.bnS) F.bnS = w_obj(20, 58, S => { for (let y = 0; y < 58; y++) { const ww = 20 - (y > 48 ? (y - 48) : 0); for (let x = 0; x < ww; x++) S.p(x, y, x > ww - 3 || y < 2 ? MGL2 + 3 : MBLO + (x % 7 === 3 ? 1 : x > 12 ? 3 : 2)); } S.r(6, 16, 8, 8, MGOLDM + 3); S.r(9, 12, 2, 16, MGOLDM + 4); S.r(6, 16, 8, 1, MGOLDM + 5); S.r(6, 23, 8, 1, MGOLDM + 1); }).cv(); (F.bn || (F.bn = [])).push({ x: tx + 24, y: 68 });
         for (const [sx, k] of [[56, 0], [94, 1]]) { HB.r(tx + sx - 1, 142, 3, 9, MIRON + 3); HB.r(tx + sx - 3, 140, 7, 2, MIRON + 4); F.sc.push({ x: tx + sx, y: 139 }); ACC.push([tx + sx, 136, 30, 0.75]); } }
-      HB.lit(0, 0, L, GY);
+      if (wPreT(196)) yield 0; HB.lit(0, 0, L, GY);
       /* snow lying on every ledge, icicles under the sills and the corbels */
-      for (let x = 0; x < L; x++) for (let y = 1 - VY; y < GY; y++) { const c = HB.d[(y + VY) * L + x]; if (c < 0 || HB.d[(y + VY - 1) * L + x] >= 0) continue; const m = c - c % WNT; if (m !== MSTONE && m !== MWALL) continue; const hh = 1 + (fbm(x * 0.15, y) > 0.5 ? 1 : 0); HB.r(x, y - hh + 1, 1, hh, MGL2 + (hash(x >> 2, y) < 0.5 ? 5 : 4)); HB.p(x, y + 1, MGL2 + 2); }
-      for (let x = 4; x < L - 4; x += 3 + floor(hash(x, 430) * 9)) { const y = inT(x) ? 65 : (x % 30) < 16 || (x > 976 && x < 1204) ? -1 : 191; if (y < 0) continue; const ln = 3 + floor(hash(x, 431) ** 2 * 12); if (ln >= 6) { (F.ici || (F.ici = [])).push({ x, y, ln, st: 0 }); continue; } HB.r(x, y, 1, ln, MGLS + 4); HB.p(x, y + ln, MGLS + 5); }
+      if (wPreT(197)) yield 0; for (let x = 0; x < L; x++) for (let y = 1 - VY; y < GY; y++) { const c = HB.d[(y + VY) * L + x]; if (c < 0 || HB.d[(y + VY - 1) * L + x] >= 0) continue; const m = c - c % WNT; if (m !== MSTONE && m !== MWALL) continue; const hh = 1 + (fbm(x * 0.15, y) > 0.5 ? 1 : 0); HB.r(x, y - hh + 1, 1, hh, MGL2 + (hash(x >> 2, y) < 0.5 ? 5 : 4)); HB.p(x, y + 1, MGL2 + 2); }
+      if (wPreT(198)) yield 0; for (let x = 4; x < L - 4; x += 3 + floor(hash(x, 430) * 9)) { const y = inT(x) ? 65 : (x % 30) < 16 || (x > 976 && x < 1204) ? -1 : 191; if (y < 0) continue; const ln = 3 + floor(hash(x, 431) ** 2 * 12); if (ln >= 6) { (F.ici || (F.ici = [])).push({ x, y, ln, st: 0 }); continue; } HB.r(x, y, 1, ln, MGLS + 4); HB.p(x, y + ln, MGLS + 5); }
       /* the watch, frozen where it stood: spears grounded, heads bowed, hoarfrost on helm and shoulder */
-      for (let k = 0, px = 240; px < L - 140; px += 96 + floor(hash(k, 440) * 70), k++) { if (inT(px) || (px > 960 && px < 1204) || T.lights.some(l => abs(l[0] - px) < 34)) continue; const kn = k % 4 === 3, fl = k % 2 === 0;
+      if (wPreT(199)) yield 0; for (let k = 0, px = 240; px < L - 140; px += 96 + floor(hash(k, 440) * 70), k++) { if (inT(px) || (px > 960 && px < 1204) || T.lights.some(l => abs(l[0] - px) < 34)) continue; const kn = k % 4 === 3, fl = k % 2 === 0;
         HB.put(w_obj(22, 46, S => { const by = kn ? 12 : 0; S.r(15, 0, 1, 46, MWOOD + 3); S.r(14, 0, 3, 5, MIRON + 4); S.p(15, 0, MIRON + 5); S.ball(8, 9 + by, 3.4, 3.6, MIRON, 2, 5); S.r(5, 11 + by, 7, 2, MIRON + 1); S.r(6, 12 + by, 4, 1, MFLESH + 2); S.r(4, 14 + by, 10, kn ? 12 : 16, MIRON + 3); S.r(3, 14 + by, 12, 3, MIRON + 4); S.r(11, 16 + by, 3, 10, MIRON + 2); S.r(13, 18 + by, 3, 2, MIRON + 4); S.r(4, kn ? 38 : 30, 10, kn ? 4 : 10, MRAG + 2); S.r(4, kn ? 38 : 30, 3, kn ? 4 : 10, MRAG + 1);
           if (kn) { S.r(3, 42, 12, 4, MIRON + 2); S.r(12, 40, 6, 3, MIRON + 3); } else { S.r(5, 40, 3, 6, MIRON + 2); S.r(10, 40, 3, 6, MIRON + 3); S.r(4, 45, 5, 1, MIRON + 2); S.r(10, 45, 5, 1, MIRON + 3); }
           S.r(5, 5 + by, 6, 1, MGL2 + 5); S.r(3, 13 + by, 5, 1, MGL2 + 5); S.r(10, 13 + by, 5, 1, MGL2 + 4); S.p(7, 6 + by, MGL2 + 4); for (const q of [5, 9, 12]) S.r(q, 26 + by, 1, 3 + (q % 3), MGLS + 4); S.lit(); S.edge(); }), px, GY - 45, fl);
         F.eyes.push({ x: px + (fl ? 14 : 8), y: GY - 34 + (kn ? 12 : 0), p: px * 0.21 }); }
       /* the dead of the last night's watch under the snow, broken spears, a shield */
-      for (let k = 0; k < L / 110; k++) { const px = 60 + floor(hash(k, 450) * (L - 160)), pw = 22 + floor(hash(k, 451) * 18); for (let xx = 0; xx < pw; xx++) { const q = abs(xx - pw / 2) / (pw / 2), hh = round((1 - q * q) * (3 + (k % 3))); HB.r(px + xx, GY - hh, 1, hh + 1, MGL2 + (xx > pw * 0.6 ? 5 : 4)); if (hh > 0) HB.p(px + xx, GY - hh, MGL2 + 5); } if (k % 2) { HB.r(px + 6, GY - 3, 5, 2, MIRON + 3); HB.r(px + pw - 6, GY - 5, 2, 4, MFLESH + 2); } else HB.l(px + 4, GY - 2, px + pw + 6, GY - 12, MWOOD + 3); }
-      w_pool(HB); wGateFires(HB, F); w_top(HB); },
+      if (wPreT(200)) yield 0; for (let k = 0; k < L / 110; k++) { const px = 60 + floor(hash(k, 450) * (L - 160)), pw = 22 + floor(hash(k, 451) * 18); for (let xx = 0; xx < pw; xx++) { const q = abs(xx - pw / 2) / (pw / 2), hh = round((1 - q * q) * (3 + (k % 3))); HB.r(px + xx, GY - hh, 1, hh + 1, MGL2 + (xx > pw * 0.6 ? 5 : 4)); if (hh > 0) HB.p(px + xx, GY - hh, MGL2 + 5); } if (k % 2) { HB.r(px + 6, GY - 3, 5, 2, MIRON + 3); HB.r(px + pw - 6, GY - 5, 2, 4, MFLESH + 2); } else HB.l(px + 4, GY - 2, px + pw + 6, GY - 12, MWOOD + 3); }
+      if (wPreT(201)) yield 0; w_pool(HB); wGateFires(HB, F); w_top(HB); },
     live(F) { F.wisps.length = 0; for (const m of F.mist) m.v *= 3; },
     motes(cx, n) { for (let k = 0; k < n; k++) { const sp = 46 + hash(k, 3) * 60, x = round((((hash(k, 1) * 997 - cx * 0.9 - time * sp * 1.7) % 520) + 520) % 520 - 20), y = round((hash(k, 2) * 300 + time * sp + sin(time * 2 + k) * 6) % 300 - 15); R(x, y, k % 5 === 0 ? 2 : 1, 1, k % 3 ? '#f6fbff' : '#a8c0d2'); } }
   }
@@ -1166,19 +1196,21 @@ function wSootPews(C) { const { HB } = C, W0 = T.wins; for (let k = 0; k + 1 < W
     pew(px - 31, 0); pew(px + 2, k % 4 === 0 ? 0.18 : 0); } }
 /* no two bays alike: the wall between each window and its pillar gets one of three marks (or none), chosen by hash so every machine builds the same.
    A crack with blocks fallen out of it, a damp stain, or an old niche bricked up. Only wall pixels are touched; decor is drawn over afterwards */
-function wBayVar(C) { const { HB, i } = C, isW = c => c >= MWALL && c < MWALL + WNT, W0 = T.wins;
-  W0.forEach((wx, k) => { for (const sd of [-1, 1]) { const px = wx + sd * 62, ty = floor(hash(k * 2 + (sd > 0 ? 1 : 0), 1901 + i) * 4); if (px < 40 || px > L - 40 || ty === 3 || (T.tower && px > T.tower.x - 300) || (i === 1 && sd > 0 && k % 2 === 1)) continue;
+function wBayVar(C) { return wRunG(wBayVarG(C)); }
+function* wBayVarG(C) { const { HB, i } = C, isW = c => c >= MWALL && c < MWALL + WNT, W0 = T.wins;
+  if (wPreT(109)) yield 0; W0.forEach((wx, k) => { for (const sd of [-1, 1]) { const px = wx + sd * 62, ty = floor(hash(k * 2 + (sd > 0 ? 1 : 0), 1901 + i) * 4); if (px < 40 || px > L - 40 || ty === 3 || (T.tower && px > T.tower.x - 300) || (i === 1 && sd > 0 && k % 2 === 1)) continue;
       if (ty === 0) { let x = px + round((hash(k, 1902) - 0.5) * 10); for (let y = 26 + (hash(k, 1903) * 20 | 0); y < 152; y++) { if ((y & 3) === 0) x += hash(y, k + 1904) < 0.4 ? -1 : hash(y, k + 1905) < 0.4 ? 1 : 0; if (isW(HB.g(x, y))) { HB.p(x, y, MWALL); if (isW(HB.g(x + 1, y)) && y % 5) HB.p(x + 1, y, MWALL + 4); } if (y % 37 === 20) for (let b = 0; b < 2; b++) { const bx = x + (b ? 2 : -13), by = y + b * 9 - 4; for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 12; xx++) if (isW(HB.g(bx + xx, by + yy))) HB.p(bx + xx, by + yy, yy === 0 || xx === 0 ? MWALL : yy === 7 ? MWALL + 3 : MWALL + 1); } } }
       else if (ty === 1) HB.f(px - 22, 20, px + 22, 150, (x, y) => { const c = HB.g(x, y); if (!isW(c)) return -1; const v = fbm(x * 0.07 + k, y * 0.035 + sd) - abs(x - px) / 30 - max(0, 60 - y) / 60; if (v < 0.12) return -1; if (v < 0.2 && ((x + y) & 1)) return -1; return MWALL + max(c - MWALL ? 1 : 0, c - MWALL - (v > 0.34 ? 2 : 1)); });
       else { const cy = 104, ar = (x, y, r) => abs(x - px) <= r && y <= 140 && (y >= cy || (x - px) ** 2 + (y - cy) ** 2 <= r * r); HB.f(px - 14, cy - 14, px + 15, 141, (x, y) => { if (!isW(HB.g(x, y)) || !ar(x, y, 12)) return -1; if (!ar(x, y, 10)) return x - px > 3 || (y < cy && x >= px) ? MWALL + 4 : MWALL; const bx = (x + ((y >> 2) & 1) * 3) % 7, by = y % 4; return by === 0 || bx === 0 ? MWALL + 1 : MWALL + (hash(floor((x + ((y >> 2) & 1) * 3) / 7), y >> 2) < 0.3 ? 2 : 3); }); HB.r(px - 13, 141, 27, 2, MWALL + 4); HB.r(px - 13, 143, 27, 1, MWALL); } } }); }
-function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
-  for (const px of [XT - 260, XT + 234]) HB.f(px, 0, px + 26, GY, (x, y) => wPier(x - px, y));
+function wTowerBase(C) { return wRunG(wTowerBaseG(C)); }
+function* wTowerBaseG(C) { const { HB } = C, XT = T.tower.x;
+  if (wPreT(110)) yield 0; for (const px of [XT - 260, XT + 234]) HB.f(px, 0, px + 26, GY, (x, y) => wPier(x - px, y));
   /* the tower base opens upward into the shaft. THE bell hangs in the belfry at the top of the climb; down here is only its empty lower frame:
      a timber cradle with iron straps, two bare hangers, counterweights on chains, and the two ropes running up into the dark. Either side a doorway to the stair */
-  HB.f(XT - 68, -VY, XT + 68, 86, (x, y) => { const a = abs(x - XT); if (y > 76) return y === 77 ? MSTONE + 5 : y > 83 ? MSTONE + 1 : (x - XT + 68) % 17 === 0 ? MSTONE + 1 : MSTONE + 3; if (a >= 60) return a >= 67 ? MSTONE + 1 : MSTONE + (y % 19 === 0 ? 1 : x < XT ? 4 : 2);
+  if (wPreT(111)) yield 0; yield* wFS(HB, XT - 68, -VY, XT + 68, 86, (x, y) => { const a = abs(x - XT); if (y > 76) return y === 77 ? MSTONE + 5 : y > 83 ? MSTONE + 1 : (x - XT + 68) % 17 === 0 ? MSTONE + 1 : MSTONE + 3; if (a >= 60) return a >= 67 ? MSTONE + 1 : MSTONE + (y % 19 === 0 ? 1 : x < XT ? 4 : 2);
     const d = 60 - a, yy = y + 200, rw = floor(yy / 12); if (d < 9) return yy % 12 === 0 ? MWALL : MWALL + (x < XT ? 1 : 2); return yy % 12 === 0 || (x + (rw % 2) * 10) % 20 === 0 ? MDRK : MDRK + (hash(floor((x + (rw % 2) * 10) / 20), rw + 1400) < 0.3 ? 2 : 1); });
-  for (let k = 0; k < 7; k++) { const bx = XT - 54 + k * 18; HB.r(bx, 70, 4, 7, MWOOD + 2); HB.r(bx, 70, 1, 7, MWOOD + 4); } HB.r(XT - 60, 67, 120, 3, MWOOD + 2); HB.r(XT - 60, 67, 120, 1, MWOOD + 4);
-  { const wd = (x, y, w, h) => { HB.r(x, y, w, h, MWOOD + 3); HB.r(x, y, w, 1, MWOOD + 5); HB.r(x, y + 1, w, 1, MWOOD + 4); HB.r(x, y + h - 1, w, 1, MWOOD + 1); for (let q = x + 9; q < x + w - 4; q += 23) HB.r(q, y + 3, 5, 1, MWOOD + 2); },
+  if (wPreT(112)) yield 0; for (let k = 0; k < 7; k++) { const bx = XT - 54 + k * 18; HB.r(bx, 70, 4, 7, MWOOD + 2); HB.r(bx, 70, 1, 7, MWOOD + 4); } HB.r(XT - 60, 67, 120, 3, MWOOD + 2); HB.r(XT - 60, 67, 120, 1, MWOOD + 4);
+  if (wPreT(113)) yield 0; { const wd = (x, y, w, h) => { HB.r(x, y, w, h, MWOOD + 3); HB.r(x, y, w, 1, MWOOD + 5); HB.r(x, y + 1, w, 1, MWOOD + 4); HB.r(x, y + h - 1, w, 1, MWOOD + 1); for (let q = x + 9; q < x + w - 4; q += 23) HB.r(q, y + 3, 5, 1, MWOOD + 2); },
       post = (x, y0, y1) => { HB.r(x, y0, 6, y1 - y0, MWOOD + 2); HB.r(x, y0, 1, y1 - y0, MWOOD + 4); HB.r(x + 5, y0, 1, y1 - y0, MWOOD + 1); for (let y = y0 + 5; y < y1; y += 11) HB.p(x + 2, y, MWOOD + 1); },
       strap = (x, y, h) => { HB.r(x, y, 8, h, MIRON + 2); HB.r(x, y, 8, 1, MIRON + 4); HB.r(x, y, 1, h, MIRON + 3); HB.p(x + 2, y + 2, MIRON + 5); HB.p(x + 5, y + h - 3, MIRON + 5); },
       cw = (cx, yc) => { w_chain(HB, cx, 10, yc); HB.r(cx - 1, yc, 3, 3, MIRON + 3); HB.p(cx - 1, yc, MIRON + 5); HB.r(cx - 3, yc + 3, 7, 1, MIRON + 3); HB.r(cx - 5, yc + 4, 11, 1, MIRON + 3); HB.r(cx - 6, yc + 5, 13, 15, MIRON + 2); HB.r(cx - 6, yc + 5, 2, 15, MIRON + 4); HB.r(cx - 5, yc + 5, 11, 1, MIRON + 5); HB.r(cx + 5, yc + 5, 2, 15, MIRON + 1); HB.r(cx - 6, yc + 19, 13, 1, MIRON + 1); HB.r(cx - 6, yc + 11, 13, 1, MIRON + 1); HB.r(cx - 4, yc + 12, 9, 1, MIRON + 3); HB.p(cx - 3, yc + 8, MIRON + 5); HB.p(cx + 2, yc + 15, MIRON + 3); };
@@ -1189,10 +1221,10 @@ function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
     /* the hangers the yoke was pinned to: bare, the pin holes empty */
     HB.r(XT - 5, 10, 3, 11, MIRON + 3); HB.r(XT - 5, 10, 1, 11, MIRON + 5); HB.p(XT - 4, 18, MDRK); HB.r(XT + 3, 10, 3, 11, MIRON + 2); HB.r(XT + 3, 10, 1, 11, MIRON + 4); HB.p(XT + 4, 18, MDRK);
     cw(XT - 27, 30); cw(XT + 24, 43); }
-  for (const dx of [-172, 172]) { const ax = XT + dx; HB.f(ax - 36, GY - 122, ax + 36, GY, (x, y) => { const a = abs(x - ax), yy = y - (GY - 122), out = yy < 40 ? hypot(a, (40 - yy) * 0.9) < 35 : a < 35, inn = yy < 42 ? hypot(a, (42 - yy) * 0.9) < 29 : a < 29; if (!out) return -1; if (!inn) return MSTONE + (yy % 13 === 0 ? 1 : x < ax ? 4 : 2);
+  if (wPreT(114)) yield 0; for (const dx of [-172, 172]) { const ax = XT + dx; HB.f(ax - 36, GY - 122, ax + 36, GY, (x, y) => { const a = abs(x - ax), yy = y - (GY - 122), out = yy < 40 ? hypot(a, (40 - yy) * 0.9) < 35 : a < 35, inn = yy < 42 ? hypot(a, (42 - yy) * 0.9) < 29 : a < 29; if (!out) return -1; if (!inn) return MSTONE + (yy % 13 === 0 ? 1 : x < ax ? 4 : 2);
       /* the stair inside: treads climbing round a newel, lit from the nave side */
       if (a < 3) return MSTONE + (x < ax ? 3 : 1); const st = floor((GY - y) / 9), sx = dx < 0 ? x - ax : ax - x, edge = -26 + ((st * 11) % 52), on = (GY - y) % 9; if (st < 12 && sx > edge && sx < edge + 22 && on > 5) return MSTONE + (on === 8 ? 4 : 2); return MDRK + (yy < 30 ? 0 : (x + y) % 23 === 0 ? 2 : 1); }); HB.r(ax - 36, GY - 3, 72, 3, MSTONE + 3); HB.r(ax - 36, GY - 3, 72, 1, MSTONE + 5); }
-  for (const [rx, ry] of [[XT - 10, 168], [XT + 10, 150]]) { w_rope(HB, rx, -VY, ry); w_rope(HB, rx + 1, 1 - VY, ry); HB.r(rx - 1, ry, 4, 5, MWOOD + 3); HB.r(rx - 1, ry, 4, 1, MWOOD + 5); /* an iron eye on the cradle where each rope passes */ HB.r(rx - 1, 4, 4, 1, MIRON + 5); HB.r(rx - 1, 5, 1, 3, MIRON + 3); HB.r(rx + 2, 5, 1, 3, MIRON + 2); HB.r(rx - 1, 8, 4, 1, MIRON + 2); } }
+  if (wPreT(115)) yield 0; for (const [rx, ry] of [[XT - 10, 168], [XT + 10, 150]]) { w_rope(HB, rx, -VY, ry); w_rope(HB, rx + 1, 1 - VY, ry); HB.r(rx - 1, ry, 4, 5, MWOOD + 3); HB.r(rx - 1, ry, 4, 1, MWOOD + 5); /* an iron eye on the cradle where each rope passes */ HB.r(rx - 1, 4, 4, 1, MIRON + 5); HB.r(rx - 1, 5, 1, 3, MIRON + 3); HB.r(rx + 2, 5, 1, 3, MIRON + 2); HB.r(rx - 1, 8, 4, 1, MIRON + 2); } }
 
 /* ---------- fire ----------
    wFlames(w, h, n, cols, sd, dens) bakes a row of fire w wide as n frames that loop. The row is a crowd of tongues, each
@@ -1259,48 +1291,49 @@ function wLedgeSpr(w, v) { const S = WPB(w + 2, 24), em = MGL2;
   S.edge(); return S.cv(); }
 /* the tower's own pictures (the climbing strip, the walls either side, the smoke puffs) depend on nothing but the act: they are made once, ahead of time when the act is prebuilt */
 let WTWA = null;
-function wTowerArt() { const RS = T.tower.rise, B = WPB(520, RS + VY, VY);
+function wTowerArt() { return wRunG(wTowerArtG()); }
+function* wTowerArtG() { const RS = T.tower.rise, B = WPB(520, RS + VY, VY);
   /* the shaft: coursed stone between two piers, darker toward the corners and sooty toward the bottom */
-  B.f(0, -VY, 520, RS, (x, y) => { if (x < 26) return wPier(x, y + 4 + 380); if (x >= 494) return wPier(x - 494, y + 4 + 380);
+  if (wPreT(78)) yield 0; yield* wFS(B, 0, -VY, 520, RS, (x, y) => { if (x < 26) return wPier(x, y + 4 + 380); if (x >= 494) return wPier(x - 494, y + 4 + 380);
     const rw = floor(y / 12), o = (rw & 1) * 14, jx = (x + o) % 28; if ((y + 1200) % 12 === 11 || jx === 0) return MWALL + 1;
     let t = 2 + (hash(floor((x + o) / 28), rw + 900) < 0.3 ? 1 : 0) + (hash(floor((x + o) / 28), rw + 902) < 0.28 ? 1 : 0); if (x < 64 || x > 456) t--; if (y > RS - 150 && hash(floor((x + o) / 28), rw + 901) < (y - RS + 150) / 200) t--; return MWALL + max(1, t) + ((y + 1200) % 12 === 0 && jx > 1 && t > 1 ? 1 : 0); });
   /* ribs up the wall and a string course on corbels every storey, so the height can be counted as it passes */
-  for (const rx of [150, 364]) { B.r(rx, 214, 6, RS - 214, MSTONE + 2); B.r(rx + 4, 214, 2, RS - 214, MSTONE + 3); B.r(rx, 214, 1, RS - 214, MSTONE + 1); }
-  for (let y = 300; y < RS - 20; y += 196) { B.r(26, y, 468, 5, MSTONE + 3); B.r(26, y, 468, 1, MSTONE + 5); B.r(26, y + 5, 468, 2, MSTONE + 1); for (let x = 40; x < 486; x += 26) { B.r(x, y + 7, 7, 3, MSTONE + 2); B.r(x + 1, y + 10, 5, 2, MSTONE + 2); B.p(x + 6, y + 7, MSTONE + 4); B.r(x + 2, y + 12, 3, 2, MSTONE + 1); } }
+  if (wPreT(79)) yield 0; for (const rx of [150, 364]) { B.r(rx, 214, 6, RS - 214, MSTONE + 2); B.r(rx + 4, 214, 2, RS - 214, MSTONE + 3); B.r(rx, 214, 1, RS - 214, MSTONE + 1); }
+  if (wPreT(80)) yield 0; for (let y = 300; y < RS - 20; y += 196) { B.r(26, y, 468, 5, MSTONE + 3); B.r(26, y, 468, 1, MSTONE + 5); B.r(26, y + 5, 468, 2, MSTONE + 1); for (let x = 40; x < 486; x += 26) { B.r(x, y + 7, 7, 3, MSTONE + 2); B.r(x + 1, y + 10, 5, 2, MSTONE + 2); B.p(x + 6, y + 7, MSTONE + 4); B.r(x + 2, y + 12, 3, 2, MSTONE + 1); } }
   /* tall windows on the red sky, with a mullion, a pointed head and light spilling on the stone round them; the eclipse stands in one */
-  for (let k = 0, y = 330; y < RS - 110; k++, y += 196) { const wx = k % 2 ? 420 : 100;
+  if (wPreT(81)) yield 0; for (let k = 0, y = 330; y < RS - 110; k++, y += 196) { const wx = k % 2 ? 420 : 100;
     B.f(wx - 46, y - 10, wx + 46, y + 98, (x, yy) => { const a = abs(x - wx), dy = yy - y, ins = dy < 22 ? hypot(a, (22 - dy) * 0.8) < 16 : a < 16 && dy < 84, rim = dy < 22 ? hypot(a, (22 - dy) * 0.8) < 20 : a < 20 && dy < 89;
       if (ins) { if (a < 1 || (dy > 20 && dy % 28 === 0)) return MSTONE + 1; if (k === 1) { const d = hypot(x - wx - 6, dy - 44); if (d < 7) return MSKYM; if (d < 9) return MSKYM + 11; if (d < 10.5) return MSKYM + 10; } return MSKYM + clamp(4 + floor(dy / 18 + (fbm(x * 0.08, yy * 0.08) - 0.5) * 3), 3, 9); }
       if (rim) return MSTONE + (dy >= 84 ? 5 : x > wx ? 4 : 2); const c = B.g(x, yy); return c >= MWALL + 1 && c < MWALL + 4 && hypot(a, dy - 44) < 44 ? c + 1 : -1; }); }
   /* the stair that winds round the wall: stone treads let into the masonry, flight after flight, a rope for a rail */
-  for (let k = 0, y = 236; y < RS - 70; k++, y += 98) { const a = k % 2 ? 462 : 58, b = k % 2 ? 58 : 462; for (let q = 0; q < 26; q++) { const u = (q + 0.5) / 26, sx = round(a + (b - a) * u), sy = round(y + 90 - 90 * u); if (hash(q, k + 910) < 0.1 || B.g(sx, sy) >= MSKYM) continue; B.r(sx - 7, sy, 14, 2, MSTONE + 4); B.r(sx - 7, sy, 14, 1, MSTONE + 5); B.r(sx - 7, sy + 2, 14, 2, MSTONE + 2); B.r(sx - 6, sy + 4, 12, 2, MWALL); B.p(sx + (b > a ? 6 : -7), sy + 1, MSTONE + 3); }
+  if (wPreT(82)) yield 0; for (let k = 0, y = 236; y < RS - 70; k++, y += 98) { const a = k % 2 ? 462 : 58, b = k % 2 ? 58 : 462; for (let q = 0; q < 26; q++) { const u = (q + 0.5) / 26, sx = round(a + (b - a) * u), sy = round(y + 90 - 90 * u); if (hash(q, k + 910) < 0.1 || B.g(sx, sy) >= MSKYM) continue; B.r(sx - 7, sy, 14, 2, MSTONE + 4); B.r(sx - 7, sy, 14, 1, MSTONE + 5); B.r(sx - 7, sy + 2, 14, 2, MSTONE + 2); B.r(sx - 6, sy + 4, 12, 2, MWALL); B.p(sx + (b > a ? 6 : -7), sy + 1, MSTONE + 3); }
     for (let q = 0; q < 400; q++) { const u = q / 400, sx = round(a + (b - a) * u), sy = round(y + 74 - 90 * u + sin(u * 40) * 1.5); if (B.g(sx, sy) < MSKYM) B.p(sx, sy, MWOOD + ((q >> 1) & 1 ? 4 : 2)); } }
   /* beams across the shaft with the lesser bells hung from them, and banners left to burn */
-  for (let k = 0, y = 410; y < RS - 90; k++, y += 196) { B.r(26, y, 468, 6, MWOOD + 2); B.r(26, y, 468, 1, MWOOD + 4); B.r(26, y + 5, 468, 1, MWOOD); for (let x = 60; x < 480; x += 47) { B.r(x, y, 2, 6, MIRON + 3); B.p(x, y + 1, MIRON + 5); }
+  if (wPreT(83)) yield 0; for (let k = 0, y = 410; y < RS - 90; k++, y += 196) { B.r(26, y, 468, 6, MWOOD + 2); B.r(26, y, 468, 1, MWOOD + 4); B.r(26, y + 5, 468, 1, MWOOD); for (let x = 60; x < 480; x += 47) { B.r(x, y, 2, 6, MIRON + 3); B.p(x, y + 1, MIRON + 5); }
     for (const bx of k % 2 ? [200, 330] : [120, 300, 410]) { w_chain(B, bx, y + 6, y + 14); for (let r = 0; r < 12; r++) { const hw = r < 2 ? 2 + r : r < 9 ? 4 + (r - 2) * 0.15 : 5 + (r - 9) * 1.3; for (let x = round(bx - hw); x <= round(bx + hw); x++) B.p(x, y + 14 + r, MGOLDM + (r === 9 ? 2 : x - bx > hw * 0.3 ? 4 : x - bx < -hw * 0.4 ? 1 : 3)); } B.p(bx + 2, y + 18, MGOLDM + 5); B.r(bx, y + 26, 1, 3, MIRON + 3); }
     const nx = k % 2 ? 70 : 440; B.r(nx - 1, y + 6, 20, 2, MIRON + 3); for (let r = 0; r < 54; r++) for (let x = 0; x < 18; x++) { if (r > 40 && hash(x, r + k) < (r - 40) / 16) continue; B.p(nx + x, y + 8 + r, r > 46 && hash(x + 3, r) < 0.4 ? MGL2 + 3 + (x % 2) : x === 0 ? MBLO + 1 : x > 14 ? MBLO + 4 : x % 6 === 2 ? MBLO + 2 : MBLO + 3); } B.r(nx + 6, y + 18, 6, 6, MGOLDM + 3); B.r(nx + 8, y + 15, 2, 12, MGOLDM + 4); }
   /* the belfry at the top: three open arches on the eclipse, the timber frame, and the great bell with no clapper in it */
-  B.f(26, 0, 494, 214, (x, y) => { for (const cx of [130, 260, 390]) { const a = abs(x - cx), ins = y < 78 ? hypot(a, 78 - y) < 46 : a < 46 && y < 176; if (ins) { const d = hypot(x - 398, y - 92); if (d < 15) return MSKYM; if (d < 17) return MSKYM + 11; if (d < 19 + sin(Math.atan2(y - 92, x - 398) * 9) * 1.5) return MSKYM + 10; return MSKYM + clamp(3 + floor(y / 34 + (fbm(x * 0.02, y * 0.06) - 0.5) * 3 + exp(-(d - 16) / 30) * 3), 2, 9); }
+  if (wPreT(84)) yield 0; yield* wFS(B, 26, 0, 494, 214, (x, y) => { for (const cx of [130, 260, 390]) { const a = abs(x - cx), ins = y < 78 ? hypot(a, 78 - y) < 46 : a < 46 && y < 176; if (ins) { const d = hypot(x - 398, y - 92); if (d < 15) return MSKYM; if (d < 17) return MSKYM + 11; if (d < 19 + sin(Math.atan2(y - 92, x - 398) * 9) * 1.5) return MSKYM + 10; return MSKYM + clamp(3 + floor(y / 34 + (fbm(x * 0.02, y * 0.06) - 0.5) * 3 + exp(-(d - 16) / 30) * 3), 2, 9); }
       const rim = y < 78 ? hypot(a, 78 - y) < 51 : a < 51 && y < 181; if (rim) return MSTONE + (y >= 176 ? 5 : x > cx ? 4 : 2); }
     const rw = floor(y / 12), o = (rw % 2) * 14, jx = (x + o) % 28; return y % 12 === 11 || jx === 0 ? MWALL + 1 : MWALL + 2 + (hash(floor((x + o) / 28), rw + 950) < 0.3 ? 1 : 0); });
-  B.r(26, 196, 468, 18, MSTONE + 2); B.r(26, 196, 468, 1, MSTONE + 5); B.r(26, 197, 468, 1, MSTONE + 4); for (let x = 40; x < 490; x += 22) B.r(x, 198, 1, 16, MSTONE + 1);
-  B.r(120, 14, 280, 9, MWOOD + 3); B.r(120, 14, 280, 1, MWOOD + 5); B.r(120, 22, 280, 1, MWOOD + 1); for (const px of [150, 362]) { B.r(px, -VY, 8, 14 + VY, MWOOD + 2); B.l(px + 4, 23, px + (px < 260 ? 40 : -36), 60, MWOOD + 2, 3); } B.r(246, 23, 28, 8, MIRON + 3); B.r(246, 23, 28, 1, MIRON + 5); B.r(252, 31, 16, 6, MIRON + 2);
-  for (let y = 0; y < 70; y++) { const hw = y < 8 ? 12 + y * 1.6 : y < 52 ? 25 + (y - 8) * 0.22 : 34.7 + (y - 52) * 1.5; for (let x = round(260 - hw); x < round(260 + hw); x++) { const u = (x - 260) / hw; B.p(x, 37 + y, MGOLDM + (y > 66 ? 1 : y === 52 || y === 12 ? 2 : u > 0.72 ? 3 : u > 0.38 ? 4 : u > 0.2 ? (y % 23 < 16 ? 5 : 4) : u < -0.6 ? 1 : u < -0.2 ? 2 : 3)); } B.p(round(260 - hw) - 1, 37 + y, MGOLDM); B.p(round(260 + hw), 37 + y, MGOLDM); }
-  B.f(200, 100, 320, 114, (x, y) => ((x - 260) / 56) ** 2 + ((y - 107) / 5) ** 2 < 1 ? MDRK + (y > 107 ? 2 : 0) : -1); B.r(259, 96, 3, 5, MIRON + 4); // the hook where the clapper hung
-  for (let y = 150; y < 214; y++) { const hw = y < 168 ? round(sqrt(max(0, 324 - (168 - y) ** 2))) : 18; B.r(475 - hw - 3, y, hw * 2 + 6, 1, MSTONE + 3); B.r(475 - hw, y, hw * 2, 1, MDRK); B.p(475 + hw + 2, y, MSTONE + 5); } // the way on, east
+  if (wPreT(85)) yield 0; B.r(26, 196, 468, 18, MSTONE + 2); B.r(26, 196, 468, 1, MSTONE + 5); B.r(26, 197, 468, 1, MSTONE + 4); for (let x = 40; x < 490; x += 22) B.r(x, 198, 1, 16, MSTONE + 1);
+  if (wPreT(86)) yield 0; B.r(120, 14, 280, 9, MWOOD + 3); B.r(120, 14, 280, 1, MWOOD + 5); B.r(120, 22, 280, 1, MWOOD + 1); for (const px of [150, 362]) { B.r(px, -VY, 8, 14 + VY, MWOOD + 2); B.l(px + 4, 23, px + (px < 260 ? 40 : -36), 60, MWOOD + 2, 3); } B.r(246, 23, 28, 8, MIRON + 3); B.r(246, 23, 28, 1, MIRON + 5); B.r(252, 31, 16, 6, MIRON + 2);
+  if (wPreT(87)) yield 0; for (let y = 0; y < 70; y++) { const hw = y < 8 ? 12 + y * 1.6 : y < 52 ? 25 + (y - 8) * 0.22 : 34.7 + (y - 52) * 1.5; for (let x = round(260 - hw); x < round(260 + hw); x++) { const u = (x - 260) / hw; B.p(x, 37 + y, MGOLDM + (y > 66 ? 1 : y === 52 || y === 12 ? 2 : u > 0.72 ? 3 : u > 0.38 ? 4 : u > 0.2 ? (y % 23 < 16 ? 5 : 4) : u < -0.6 ? 1 : u < -0.2 ? 2 : 3)); } B.p(round(260 - hw) - 1, 37 + y, MGOLDM); B.p(round(260 + hw), 37 + y, MGOLDM); }
+  if (wPreT(88)) yield 0; yield* wFS(B, 200, 100, 320, 114, (x, y) => ((x - 260) / 56) ** 2 + ((y - 107) / 5) ** 2 < 1 ? MDRK + (y > 107 ? 2 : 0) : -1); B.r(259, 96, 3, 5, MIRON + 4); // the hook where the clapper hung
+  if (wPreT(89)) yield 0; for (let y = 150; y < 214; y++) { const hw = y < 168 ? round(sqrt(max(0, 324 - (168 - y) ** 2))) : 18; B.r(475 - hw - 3, y, hw * 2 + 6, 1, MSTONE + 3); B.r(475 - hw, y, hw * 2, 1, MDRK); B.p(475 + hw + 2, y, MSTONE + 5); } // the way on, east
   /* the recess over the tower base (wTowerBase), where the strip takes over from the hall: the dark shaft, the posts of the empty cradle, and its stone head with two holes for the ropes */
-  { const y1 = RS - VY, y0 = y1 - 64; B.f(192, y0, 328, y1, (x, y) => { const a = abs(x - 260); if (y < y0 + 8) return MSTONE + (y === y0 ? 5 : y > y0 + 5 ? 1 : (x - 192) % 17 === 0 ? 1 : 3); if (a >= 60) return a >= 67 ? MSTONE + 1 : MSTONE + ((y - RS) % 19 === 0 ? 1 : x < 260 ? 4 : 2);
+  if (wPreT(90)) yield 0; { const y1 = RS - VY, y0 = y1 - 64; B.f(192, y0, 328, y1, (x, y) => { const a = abs(x - 260); if (y < y0 + 8) return MSTONE + (y === y0 ? 5 : y > y0 + 5 ? 1 : (x - 192) % 17 === 0 ? 1 : 3); if (a >= 60) return a >= 67 ? MSTONE + 1 : MSTONE + ((y - RS) % 19 === 0 ? 1 : x < 260 ? 4 : 2);
       const d = 60 - a, yy = y - RS + 200, rw = floor(yy / 12); if (d < 9) return yy % 12 === 0 ? MWALL : MWALL + (x < 260 ? 1 : 2); return MDRK; });
     for (const px of [220, 294]) { B.r(px, y0 + 8, 6, 56, MWOOD + 2); B.r(px, y0 + 8, 1, 56, MWOOD + 4); B.r(px + 5, y0 + 8, 1, 56, MWOOD + 1); for (let y = y0 + 12; y < y1; y += 11) B.p(px + 2, y, MWOOD + 1); }
     B.r(204, y0 + 8, 112, 6, MWOOD + 3); B.r(204, y0 + 8, 112, 1, MWOOD + 5); B.r(204, y0 + 13, 112, 1, MWOOD + 1); for (const ix of [219, 293]) { B.r(ix, y0 + 8, 8, 6, MIRON + 2); B.r(ix, y0 + 8, 8, 1, MIRON + 4); B.p(ix + 2, y0 + 10, MIRON + 5); } B.r(249, y0, 4, 8, MDRK); B.r(269, y0, 4, 8, MDRK); }
-  for (const rx of [250, 270]) { w_rope(B, rx, 108, RS); w_rope(B, rx + 1, 109, RS); }
-  const puff = [1, 2, 3].map(t => w_obj(22, 16, S => { S.e(7, 9, 6, 5, MDRK + t); S.e(14, 7, 6, 6, MDRK + t); S.e(11, 11, 8, 4, MDRK + max(1, t - 1)); S.e(15, 4, 3, 2, MDRK + min(4, t + 1)); S.e(5, 6, 2, 2, MDRK + min(4, t + 1)); }).cv());
+  if (wPreT(91)) yield 0; for (const rx of [250, 270]) { w_rope(B, rx, 108, RS); w_rope(B, rx + 1, 109, RS); }
+  if (wPreT(92)) yield 0; const puff = [1, 2, 3].map(t => w_obj(22, 16, S => { S.e(7, 9, 6, 5, MDRK + t); S.e(14, 7, 6, 6, MDRK + t); S.e(11, 11, 8, 4, MDRK + max(1, t - 1)); S.e(15, 4, 3, 2, MDRK + min(4, t + 1)); S.e(5, 6, 2, 2, MDRK + min(4, t + 1)); }).cv());
   /* either side of the shaft: the tower wall cut through, heavy ashlar in shade with a string course and a slit now and then */
-  const SW = 72, SH = RS + H, sB = WPB(SW, SH); sB.f(0, 0, SW, SH, (x, y) => { const q = SW - 1 - x; if (q < 2) return MSTONE + (q ? 2 : 1); if (q < 5) return MWALL; const yy = y + 7, cs = yy % 380; if (cs < 4) return MSTONE + (cs === 0 ? 4 : cs === 3 ? 1 : 2);
+  if (wPreT(93)) yield 0; const SW = 72, SH = RS + H, sB = WPB(SW, SH); sB.f(0, 0, SW, SH, (x, y) => { const q = SW - 1 - x; if (q < 2) return MSTONE + (q ? 2 : 1); if (q < 5) return MWALL; const yy = y + 7, cs = yy % 380; if (cs < 4) return MSTONE + (cs === 0 ? 4 : cs === 3 ? 1 : 2);
     const row = floor(yy / 20), qq = q + (row % 2) * 18, bx = qq % 36, by = yy % 20, sl = yy % 190; if (q > 25 && q < 32 && sl > 58 && sl < 86) return q === 26 || q === 31 || sl === 59 || sl === 85 ? MSTONE + (sl === 85 ? 4 : 2) : MDRK; if (by === 0 || bx === 0) return MWALL;
     const h = hash(row, floor(qq / 36) + 900); return MWALL + (by === 1 ? (h < 0.5 ? 3 : 2) : h < 0.22 ? 1 : by > 16 ? 1 : 2); });
-  const sideL = sB.cv(), sideR = mk(SW, SH); { const c = sideR.getContext('2d'); c.translate(SW, 0); c.scale(-1, 1); c.drawImage(sideL, 0, 0); }
-  return { k: T.key, bc: B.cv(), puff, sideL, sideR, SW }; }
+  if (wPreT(94)) yield 0; const sideL = sB.cv(), sideR = mk(SW, SH); { const c = sideR.getContext('2d'); c.translate(SW, 0); c.scale(-1, 1); c.drawImage(sideL, 0, 0); }
+  if (wPreT(95)) yield 0; return { k: T.key, bc: B.cv(), puff, sideL, sideR, SW }; }
 function wTowerInit() {
   const XT = T.tower.x, RS = T.tower.rise, x0 = XT - 260, F = WF, zi = T.zones.findIndex(z => z.climb), TA = WTWA && WTWA.k === T.key ? WTWA : (WTWA = wTowerArt()), { puff, sideL, sideR, SW } = TA;
   if (T.rain0 !== undefined) T.rain = T.rain0; T.rain0 = T.rain;
@@ -1592,21 +1625,22 @@ function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; /* the story team'
   if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); else if (T.key === 'cathedral') wCathInit(A); else if (T.key === 'crypt') wCryptInit(A); if (WAPR && WAPR.k === T.key && WAPR.D) { const D = WAPR.D; WAPR.D = null; for (const k in D) if (k !== 'k') A[k] = D[k]; } else wDepthInit(A); wFoundInit(A); wOpenInit(A); return A; }
 /* the moor's own pictures (sun ring, lit skies, living far layer, grass, fog, trees, the two story props) need only the sky and the far layer: made ahead of time when the act is prebuilt */
 let WMOP = null;
-function wMoorPre() { const A = {};
+function wMoorPre() { return wRunG(wMoorPreG()); }
+function* wMoorPreG() { const A = {};
   /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
      and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
-  const ring = (src, k, strong) => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.translate(0, VY); const cols = strong ? ['#5a0c12', '#a81a18', '#e0341e', '#ff7a3a'] : ['#4a0a12', '#8a1418', '#c02a1c', '#e8482a'];
+  if (wPreT(96)) yield 0; const ring = (src, k, strong) => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.translate(0, VY); const cols = strong ? ['#5a0c12', '#a81a18', '#e0341e', '#ff7a3a'] : ['#4a0a12', '#8a1418', '#c02a1c', '#e8482a'];
     /* the dead sun: a black disc, a blood-red corona that breathes in four frames, eight broken rays; the bell tower of Askfall stands in front of it (wDepthInit) */
     const RX = 250, RY = 60; x.fillStyle = '#03070a'; for (let dy = -26; dy <= 26; dy++) { const hw = floor(sqrt(26 * 26 - dy * dy)); x.fillRect(RX - hw, RY + dy, hw * 2 + 1, 1); }
     for (let q = 0; q < 8; q++) { const a = q * 0.7854 + 0.26, st = 31, len = (strong ? 30 : 18) + ((q * 5 + k) % 4) * (strong ? 8 : 5); for (let r = st; r < st + len; r++) { if (r > st + 7 && (r + q * 3) % 9 < 3 + (r > st + 20 ? 2 : 0)) continue; x.fillStyle = r < st + 6 ? cols[2] : r < st + 16 ? cols[1] : cols[0]; x.fillRect(round(RX + cos(a) * r), round(RY + sin(a) * r), 1, 1); if (r < st + 10) x.fillRect(round(RX + cos(a) * r + sin(a)), round(RY + sin(a) * r - cos(a)), 1, 1); } }
     for (let a = 0; a < 6.2832; a += 0.007) { const fl = sin(a * 7 + k * 1.57) * 0.9 + sin(a * 3 - k * 0.8) * 0.6, r0 = 25.5 + (k === 1 || k === 3 ? 0.5 : k === 2 ? 1 : 0), ca = cos(a), sa = sin(a);
       for (let r = r0 - 1; r <= r0 + 3.4 + max(0, fl) * (strong ? 3.4 : 2); r += 0.5) { const d = r - r0, px = round(RX + ca * r), py = round(RY + sa * r); x.fillStyle = cols[d < 0 ? 1 : d < 1 ? 3 : d < 2 ? (k === 2 || (sa > 0.2 && ca < 0) ? 3 : 2) : d < 3 ? 1 : 0]; x.fillRect(px, py, 1, 1); } }
     return c; };
-  A.ring = [0, 1].map(st => [0, 1, 2, 3].map(k => ring(sky, k, st)));
-  const o = WCT.slice(MSKYM, MSKYM + 12), ou = WCU.slice(MSKYM, MSKYM + 12); A.lit = [2, 4].map(s => { for (let k = 0; k < 10; k++) { WCT[MSKYM + k] = o[min(k < 3 ? k + s - 1 : 9, k + s)]; WCU[MSKYM + k] = ou[min(k < 3 ? k + s - 1 : 9, k + s)]; } return ring(bSky(0), 2, 1); });
-  for (let k = 0; k < 12; k++) { WCT[MSKYM + k] = o[k]; WCU[MSKYM + k] = ou[k]; }
+  if (wPreT(97)) yield 0; A.ring = [0, 1].map(st => [0, 1, 2, 3].map(k => ring(sky, k, st)));
+  if (wPreT(98)) yield 0; const o = WCT.slice(MSKYM, MSKYM + 12), ou = WCU.slice(MSKYM, MSKYM + 12); A.lit = [2, 4].map(s => { for (let k = 0; k < 10; k++) { WCT[MSKYM + k] = o[min(k < 3 ? k + s - 1 : 9, k + s)]; WCU[MSKYM + k] = ou[min(k < 3 ? k + s - 1 : 9, k + s)]; } return ring(bSky(0), 2, 1); });
+  if (wPreT(99)) yield 0; for (let k = 0; k < 12; k++) { WCT[MSKYM + k] = o[k]; WCU[MSKYM + k] = ou[k]; }
   /* the far layer, alive: a gallows hill with a breaking wheel that turns, and two watch fires, in four frames */
-  A.far = [0, 1, 2, 3].map(k => { const c = mk(far.width, far.height), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); }; x.drawImage(far, 0, 0); x.translate(0, VY);
+  if (wPreT(100)) yield 0; A.far = [0, 1, 2, 3].map(k => { const c = mk(far.width, far.height), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); }; x.drawImage(far, 0, 0); x.translate(0, VY);
     for (let px = 0; px < 96; px++) { const u = px / 96 * 2 - 1, hh = round(26 * (1 - u * u) ** 0.8 + 2 * sin(px * 0.4)); P(150 + px, 178 - hh, 1, hh + 6, '#0a1614'); P(150 + px, 178 - hh, 1, 1, '#24443c'); }
     P(196, 118, 2, 36, '#0a1614'); P(197, 118, 1, 36, '#24443c'); for (let a = 0; a < 6.283; a += 0.08) P(197 + cos(a) * 9, 116 + sin(a) * 5, 1, 1, sin(a) < 0 ? '#3a6a5c' : '#0a1614'); for (let q = 0; q < 4; q++) { const a = q * 0.785 + k * 0.196; for (let r = -9; r <= 9; r++) P(197 + cos(a) * r, 116 + sin(a) * r * 0.55, 1, 1, '#16302a'); } P(196, 115, 3, 3, '#3a6a5c');
     { const a = k * 0.196 + 0.4; P(197 + cos(a) * 8 - 1, 116 + sin(a) * 4.4, 2, 6, '#0a1614'); P(197 - cos(a) * 8, 116 - sin(a) * 4.4, 2, 5, '#0a1614'); }
@@ -1615,15 +1649,15 @@ function wMoorPre() { const A = {};
     for (const [fx, fy, s] of [[226, 160, 0], [394, 165, 2]]) { const f = (k + s) & 3; P(fx - 2, fy, 5, 2, '#8a1c0c'); P(fx - 1, fy - 2 - (f & 1), 3, 3, '#ff5a2a'); P(fx - (f > 1 ? 1 : 0), fy - 4 - (f >> 1), 2, 3, '#ffb040'); P(fx, fy - 1, 1, 1, '#ffe8a0'); P(fx + (f & 1 ? 2 : -2), fy - 6 - f, 1, 1, '#ff5a2a'); P(fx - 5, fy + 2, 11, 1, '#3a1410'); }
     return c; });
   /* grass: a strip of blades in five leans, a tall row with lit tips for behind the fight and a short dark one for in front */
-  const grass = (hi, lo, m, t0, sd) => [-2, 0, 2, 4, 7].map(ln => w_obj(96, hi + 2, S => { for (let x = 0; x < 96; x++) { const hsh = hash(x, sd); if (hsh < 0.3) continue; const h = lo + floor(hash(x, sd + 1) * (hi - lo + 1)), st = hash(x, sd + 2); for (let j = 0; j < h; j++) { const u = j / h; S.p(x + round(ln * (0.6 + st * 0.6) * u * u), hi + 1 - j, m + t0 + (j >= h - 2 ? 3 : u > 0.5 ? 2 : u > 0.25 ? 1 : 0)); } if (st > 0.86 && h > hi - 3) S.p(x + round(ln * 1.1), hi - h, MBONE + 3); } }).cv());
-  A.gb = grass(13, 6, MMOSS, 1, 700); A.gf = grass(3, 1, MMOSS, 0, 720);
-  A.fog = wFogs('#2c4c42', '#74b09a', '#16302a'); A.fogF = wFogs(T.fogc[0], T.fogc[1], T.fogc[0]);
-  A.fk = [...Array(64)].map((_, k) => ({ s: hash(k, 801), y: hash(k, 802), v: 50 + hash(k, 803) * 100, p: hash(k, 804) * 6.28, n: k % 3 === 0 }));
+  if (wPreT(101)) yield 0; const grass = (hi, lo, m, t0, sd) => [-2, 0, 2, 4, 7].map(ln => w_obj(96, hi + 2, S => { for (let x = 0; x < 96; x++) { const hsh = hash(x, sd); if (hsh < 0.3) continue; const h = lo + floor(hash(x, sd + 1) * (hi - lo + 1)), st = hash(x, sd + 2); for (let j = 0; j < h; j++) { const u = j / h; S.p(x + round(ln * (0.6 + st * 0.6) * u * u), hi + 1 - j, m + t0 + (j >= h - 2 ? 3 : u > 0.5 ? 2 : u > 0.25 ? 1 : 0)); } if (st > 0.86 && h > hi - 3) S.p(x + round(ln * 1.1), hi - h, MBONE + 3); } }).cv());
+  if (wPreT(102)) yield 0; A.gb = grass(13, 6, MMOSS, 1, 700); A.gf = grass(3, 1, MMOSS, 0, 720);
+  if (wPreT(103)) yield 0; A.fog = wFogs('#2c4c42', '#74b09a', '#16302a'); A.fogF = wFogs(T.fogc[0], T.fogc[1], T.fogc[0]);
+  if (wPreT(104)) yield 0; A.fk = [...Array(64)].map((_, k) => ({ s: hash(k, 801), y: hash(k, 802), v: 50 + hash(k, 803) * 100, p: hash(k, 804) * 6.28, n: k % 3 === 0 }));
   /* dead trees that stand in the wind: three shapes, drawn each frame in bands that lean more the higher they are */
-  A.tree = [0, 1, 2].map(v => { const B = WPB(110, 112); w_deadTree(B, 55, 111, 84 + v * 10, 900 + v * 7, MWOOD, 6); B.lit(); B.edge(); return B.cv(); });
+  if (wPreT(105)) yield 0; A.tree = [0, 1, 2].map(v => { const B = WPB(110, 112); w_deadTree(B, 55, 111, 84 + v * 10, 900 + v * 7, MWOOD, 6); B.lit(); B.edge(); return B.cv(); });
   /* two fixed things the story hangs texts on: the milestone at x 200 and the gallows post with a nailed note at x 862.
      WF.found says which found-text ids the world draws itself, so the story layer can leave its own prop out */
-  A.ms = w_obj(28, 42, S => { /* plinth */ S.r(2, 33, 24, 8, MSTONE + 2); S.r(2, 33, 24, 1, MSTONE + 4); S.r(2, 34, 1, 7, MSTONE + 3); S.r(22, 34, 4, 7, MSTONE + 1); S.r(2, 40, 24, 1, MSTONE + 1); S.r(8, 36, 5, 1, MSTONE + 1); S.r(16, 38, 4, 1, MSTONE + 1);
+  if (wPreT(106)) yield 0; A.ms = w_obj(28, 42, S => { /* plinth */ S.r(2, 33, 24, 8, MSTONE + 2); S.r(2, 33, 24, 1, MSTONE + 4); S.r(2, 34, 1, 7, MSTONE + 3); S.r(22, 34, 4, 7, MSTONE + 1); S.r(2, 40, 24, 1, MSTONE + 1); S.r(8, 36, 5, 1, MSTONE + 1); S.r(16, 38, 4, 1, MSTONE + 1);
     /* shaft: lit face, bright left edge, shaded right side, rounded head */
     S.r(6, 7, 13, 26, MSTONE + 4); S.r(19, 7, 4, 26, MSTONE + 2); S.r(6, 7, 1, 26, MSTONE + 5); S.r(22, 8, 1, 25, MSTONE + 1); S.r(7, 5, 15, 2, MSTONE + 4); S.r(8, 4, 13, 1, MSTONE + 4); S.r(10, 3, 9, 1, MSTONE + 5); S.r(8, 4, 2, 1, MSTONE + 5); S.r(7, 5, 1, 2, MSTONE + 5); S.r(19, 5, 3, 2, MSTONE + 2); S.r(19, 4, 2, 1, MSTONE + 3); S.r(6, 32, 17, 1, MSTONE + 1);
     /* cut into the face: the dead sun with its rays, and three lines of a way-mark */
@@ -1631,9 +1665,9 @@ function wMoorPre() { const A = {};
     S.r(8, 20, 9, 1, MSTONE + 1); S.r(8, 21, 9, 1, MSTONE + 5); S.r(8, 24, 5, 1, MSTONE + 1); S.r(14, 24, 3, 1, MSTONE + 1); S.r(8, 28, 7, 1, MSTONE + 1); S.p(16, 28, MSTONE + 1);
     /* a crack, lichen on the shaded side, moss only at the foot */
     S.l(20, 8, 17, 15, MSTONE + 1, 1); S.p(18, 16, MSTONE + 2); S.r(20, 22, 2, 3, MMOSS + 2); S.p(21, 21, MMOSS + 3); S.r(2, 39, 6, 2, MMOSS + 1); S.r(3, 38, 3, 1, MMOSS + 3); S.r(19, 39, 6, 2, MMOSS + 1); S.p(22, 38, MMOSS + 2); S.p(7, 32, MMOSS + 2); S.edge(); }).cv();
-  A.gpost = w_obj(30, 84, S => { S.r(8, 6, 5, 78, MWOOD + 3); S.r(8, 6, 1, 78, MWOOD + 1); S.r(12, 6, 1, 78, MWOOD + 5); for (let y = 12; y < 80; y += 9) S.p(10, y, MWOOD + 1); S.r(8, 6, 20, 4, MWOOD + 3); S.r(8, 6, 20, 1, MWOOD + 5); S.r(8, 9, 20, 1, MWOOD + 1); S.l(13, 20, 22, 10, MWOOD + 2, 2); for (let y = 10; y < 22; y++) S.p(24 + (y > 18 ? (y & 1) : 0), y, MBONE + 2); S.r(23, 21, 3, 2, MBONE + 1);
+  if (wPreT(107)) yield 0; A.gpost = w_obj(30, 84, S => { S.r(8, 6, 5, 78, MWOOD + 3); S.r(8, 6, 1, 78, MWOOD + 1); S.r(12, 6, 1, 78, MWOOD + 5); for (let y = 12; y < 80; y += 9) S.p(10, y, MWOOD + 1); S.r(8, 6, 20, 4, MWOOD + 3); S.r(8, 6, 20, 1, MWOOD + 5); S.r(8, 9, 20, 1, MWOOD + 1); S.l(13, 20, 22, 10, MWOOD + 2, 2); for (let y = 10; y < 22; y++) S.p(24 + (y > 18 ? (y & 1) : 0), y, MBONE + 2); S.r(23, 21, 3, 2, MBONE + 1);
     S.r(6, 40, 9, 11, MBONE + 4); S.r(6, 40, 9, 1, MBONE + 5); S.r(14, 41, 1, 10, MBONE + 2); S.p(14, 50, -1); S.p(6, 50, -1); for (let y = 43; y < 49; y += 2) S.r(8, y, 5 - (y % 4 ? 1 : 0), 1, MBONE + 1); S.p(10, 41, MIRON + 5); S.r(5, 80, 11, 4, MEARTH + 2); S.edge(); }).cv();
-  return A; }
+  if (wPreT(108)) yield 0; return A; }
 function wMoorInit(A) { const F = WF; Object.assign(A, WMOP && WMOP.sky === sky ? WMOP.A : wMoorPre()); WMOP = null;
   F.found = { sten: 200, lapp: 1 }; // 1: at the story's old spot; above 1: the world draws it at that x
   A.tp = []; for (let x = 180, k = 0; x < L - 260; x += 190 + floor(hash(k, 905) * 120), k++) if (!T.lights.some(l => abs(l[0] - x) < 50) && abs(x - 862) > 70 && abs(x - 200) > 60 && (x > 760 || k % 3 === 0)) A.tp.push({ x, v: k % 3, p: hash(k, 906) * 6.28 }); A.crk = 0; }
@@ -1797,20 +1831,21 @@ function wCathFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'cathe
 /* ---------- the crypt under the bell ---------- */
 /* the grave he dug for the city (round 23): behind the last arena the ossuary wall is broken open on a pit, coffins stacked in three
    receding tiers, and the bell rope comes down into it through a shaft of pale light, the only light here that is not blue */
-function wCryptPitArt() { const PX = 990, w = 212, hh = GY + VY, x0 = PX - (w >> 1), S = WPB(w, hh), cof = (x, y, cw, ch, m, t, cr) => { S.r(x, y, cw, ch, m + t); S.r(x, y, cw, 1, m + t + 1); S.r(x, y + ch - 1, cw, 1, m + max(0, t - 1)); S.r(x, y, 1, ch, m + t + 1); if (cr) { S.r(x + (cw >> 1), y + 2, 1, ch - 4, m + t + 2); S.r(x + (cw >> 1) - 2, y + 3, 5, 1, m + t + 2); } };
-  const edge = (y, sd) => 6 + round(4 * sin(y * 0.11 + sd) + 3 * sin(y * 0.37 + sd * 2) + 2 * (hash(y >> 3, sd + 1500) - 0.5) * 4);
-  S.f(0, 0, w, hh, (x, y) => { const l = edge(y, 1), r = w - 1 - edge(y, 4); if (x < l - 3 || x > r + 3) return -1; if (x < l || x > r) return MSTONE + ((y + (x < l ? 0 : 5)) % 9 === 0 ? 1 : x < l ? 2 : 4); if (x === l || x === r) return MSTONE + 1; return MDRK; });
+function wCryptPitArt() { return wRunG(wCryptPitArtG()); }
+function* wCryptPitArtG() { const PX = 990, w = 212, hh = GY + VY, x0 = PX - (w >> 1), S = WPB(w, hh), cof = (x, y, cw, ch, m, t, cr) => { S.r(x, y, cw, ch, m + t); S.r(x, y, cw, 1, m + t + 1); S.r(x, y + ch - 1, cw, 1, m + max(0, t - 1)); S.r(x, y, 1, ch, m + t + 1); if (cr) { S.r(x + (cw >> 1), y + 2, 1, ch - 4, m + t + 2); S.r(x + (cw >> 1) - 2, y + 3, 5, 1, m + t + 2); } };
+  if (wPreT(116)) yield 0; const edge = (y, sd) => 6 + round(4 * sin(y * 0.11 + sd) + 3 * sin(y * 0.37 + sd * 2) + 2 * (hash(y >> 3, sd + 1500) - 0.5) * 4);
+  if (wPreT(117)) yield 0; S.f(0, 0, w, hh, (x, y) => { const l = edge(y, 1), r = w - 1 - edge(y, 4); if (x < l - 3 || x > r + 3) return -1; if (x < l || x > r) return MSTONE + ((y + (x < l ? 0 : 5)) % 9 === 0 ? 1 : x < l ? 2 : 4); if (x === l || x === r) return MSTONE + 1; return MDRK; });
   /* far, middle and near tiers: each a ledge with coffins end-on, larger and darker toward the eye */
-  for (const [ty, ins, cw, ch, m, t, rows] of [[170, 50, 9, 5, MWALL, 3, 4], [214, 30, 13, 7, MWALL, 2, 4], [258, 12, 19, 10, MSTONE, 2, 3]]) { const a = ins, b = w - ins; S.r(a, ty, b - a, 2, m + t + 1); S.r(a, ty, b - a, 1, m + t + 2);
+  if (wPreT(118)) yield 0; for (const [ty, ins, cw, ch, m, t, rows] of [[170, 50, 9, 5, MWALL, 3, 4], [214, 30, 13, 7, MWALL, 2, 4], [258, 12, 19, 10, MSTONE, 2, 3]]) { const a = ins, b = w - ins; S.r(a, ty, b - a, 2, m + t + 1); S.r(a, ty, b - a, 1, m + t + 2);
     for (let r = 0; r < rows; r++) for (let x = a + 2 + (r % 2) * (cw >> 1), k = 0; x + cw < b - 1; x += cw + 2, k++) { if (hash(k + r * 31, ty) < (r > 1 ? 0.5 : r ? 0.22 : 0.08)) continue; const y = ty - (r + 1) * (ch + 1); if (S.g(x, y) !== MDRK || S.g(x + cw, y) !== MDRK) continue; cof(x, y, cw, ch, m, max(1, t - (r === rows - 1 ? 0 : 1)), ch > 6 && hash(k, r + ty) < 0.5); }
     for (let x = a; x < b; x += 3) if (hash(x, ty + 3) < 0.3 && S.g(x, ty + 3) === MDRK) S.p(x, ty + 2, m + 1); }
-  S.f(0, 268, w, hh, (x, y) => S.g(x, y) === MDRK ? MDRK + 1 : -1);
+  if (wPreT(119)) yield 0; S.f(0, 268, w, hh, (x, y) => S.g(x, y) === MDRK ? MDRK + 1 : -1);
   /* the shaft of light: two hard steps, lifting whatever lies in it; and the rope with its loop */
-  S.f(86, 0, 126, 262, (x, y) => { const a = abs(x - 106), c = S.g(x, y), wd = 13 + (y > 200 ? (y - 200) >> 4 : 0); if (a > wd + 5 || c < 0) return -1; const inn = a <= wd - 4 || (a <= wd && ((x + y) & 1)); if (a > wd && !((x + y) & 1 && a <= wd + 3 && (y & 2))) return -1;
+  if (wPreT(120)) yield 0; S.f(86, 0, 126, 262, (x, y) => { const a = abs(x - 106), c = S.g(x, y), wd = 13 + (y > 200 ? (y - 200) >> 4 : 0); if (a > wd + 5 || c < 0) return -1; const inn = a <= wd - 4 || (a <= wd && ((x + y) & 1)); if (a > wd && !((x + y) & 1 && a <= wd + 3 && (y & 2))) return -1;
     if (c === MDRK || c === MDRK + 1) return inn ? MBONE + 2 : MBONE + 1; return c % WNT < WNT - 2 && inn ? c + 2 : c % WNT < WNT - 1 ? c + 1 : c; });
-  { const Rp = WPB(16, 240); for (let y = 0; y < 222; y++) { Rp.p(7, y, MBONE + (y % 4 < 2 ? 5 : 3)); Rp.p(8, y, MRAG + (y % 4 < 2 ? 2 : 4)); Rp.p(6, y, MDRK); Rp.p(9, y, MDRK); } for (let a = 0; a < 6.3; a += 0.2) { Rp.p(7.5 + cos(a) * 4, 228 + sin(a) * 6, MBONE + (cos(a) < 0 ? 5 : 3)); Rp.p(7.5 + cos(a) * 5, 228 + sin(a) * 7, MDRK); } Rp.r(6, 220, 4, 3, MBONE + 4);
+  if (wPreT(121)) yield 0; { const Rp = WPB(16, 240); for (let y = 0; y < 222; y++) { Rp.p(7, y, MBONE + (y % 4 < 2 ? 5 : 3)); Rp.p(8, y, MRAG + (y % 4 < 2 ? 2 : 4)); Rp.p(6, y, MDRK); Rp.p(9, y, MDRK); } for (let a = 0; a < 6.3; a += 0.2) { Rp.p(7.5 + cos(a) * 4, 228 + sin(a) * 6, MBONE + (cos(a) < 0 ? 5 : 3)); Rp.p(7.5 + cos(a) * 5, 228 + sin(a) * 7, MDRK); } Rp.r(6, 220, 4, 3, MBONE + 4);
     WF.rope = { s: Rp.cv(), x: x0 + 99, j: 0, jt: 0, d: [], t0: 0, b: 0, lk: 0 }; } /* the rope and the dust in the light are live (wCryptBack) */
-  return { c: S.cv(), rope: WF.rope }; }
+  if (wPreT(122)) yield 0; return { c: S.cv(), rope: WF.rope }; }
 function wCryptPit() { const PX = 990, w = 212, x0 = PX - (w >> 1); let R0 = WAPR && WAPR.k === T.key && WAPR.pit; if (R0) { WAPR.pit = null; WF.rope = R0.rope; } else R0 = wCryptPitArt();
   const x2 = hall.getContext('2d'); x2.save(); x2.setTransform(1, 0, 0, 1, 0, 0); x2.drawImage(R0.c, x0, 0); x2.restore();
   for (const k of ['cand', 'gl', 'sc', 'eyes', 'cages', 'drips']) if (WF[k]) WF[k] = WF[k].filter(o => abs(o.x - PX) > (w >> 1) + 4); if (WF.crows) WF.crows = WF.crows.filter(c => abs(c.hx - PX) > (w >> 1) + 4);

@@ -370,7 +370,13 @@ const DEF = {
     if (wo > 0 && !(wb > 0)) { const k = ez(wo); P[iRY] -= 2.5 * k; P[iCB] += 0.16 * k + 0.02 * sin(time * 9) * k; P[iHB] += 0.2 * k; P[iHY] -= 2 * k; }
     // the hammer is away: the open hand waits for it, out in front and high, and he watches for it
     { const d = clamp(time - (m.iT || 0), 0, 0.05); m.iT = time; m.hoK = clamp((m.hoK || 0) + (h.hamOut ? d : -d) / 0.1, 0, 1); const e = ez(m.hoK);
-      if (e > 0) { P[iSX] = lerp(P[iSX], 13.5, e); P[iSY] = lerp(P[iSY], 4.5 + 0.5 * bl, e); P[iSZ] = lerp(P[iSZ], 11.5, e); P[iSA] = lerp(P[iSA], 0.3, e); P[iYAW] += 0.22 * e; P[iCT] -= 0.1 * e; P[iHB] -= 0.07 * e; P[iRX] += 0.8 * e; P[iFRX] += 1.2 * e; } }
+      if (e > 0) { P[iSX] = lerp(P[iSX], 13.5, e); P[iSY] = lerp(P[iSY], 4.5 + 0.5 * bl, e); P[iSZ] = lerp(P[iSZ], 11.5, e); P[iSA] = lerp(P[iSA], 0.3, e); P[iYAW] += 0.22 * e; P[iCT] -= 0.1 * e; P[iHB] -= 0.07 * e; P[iRX] += 0.8 * e; P[iFRX] += 1.2 * e;
+        /* the thrown hammer is on its way back (js/game.js: it homes on a point 24 above his feet): the open hand goes out to meet it and he sinks under its weight, so hand and hammer meet where it is caught */
+        let sh = null; if (h.hamOut && typeof shots !== 'undefined') for (const q of shots) if (q.ham && q.own === h && q.back && q.life > 0) sh = q;
+        if (sh) { const hx = max(4, (sh.x - h.x) * (h.face || 1)), hy = h.y - sh.y, dist = hypot(hx, hy - 24), w = e * (1 - sst(45, 120, dist)), c = (1 - sst(16, 55, dist)) * w;
+          P[iRY] -= 5 * c; P[iCB] += 0.3 * c; P[iSB] += 0.06 * c; P[iHB] -= 0.1 * c; const sX = P[iRX] + 2 + 7.5 * c, sY = 50.6 + P[iRY] - 3 * c, cX = P[iRX] + 1 + 3 * c, cY = 44.6 + P[iRY] - c, vx = hx - sX, vy = hy - sY, kk = min(1, 17.2 / (hypot(vx, vy) || 1));
+          P[iSX] = lerp(P[iSX], sX + vx * kk - cX, w); P[iSY] = lerp(P[iSY], sY + vy * kk - cY, w); m.rchX = P[iSX]; m.rchY = P[iSY]; m.rchC = c; m.rchT = time; }
+        else if (h.hamOut && time - (m.rchT || -9) < 0.12 && time >= m.rchT) { const c = m.rchC; P[iRY] -= 5 * c; P[iCB] += 0.3 * c; P[iSB] += 0.06 * c; P[iHB] -= 0.1 * c; P[iSX] = m.rchX; P[iSY] = m.rchY; }   /* the frame between the hammer's arrival and the catch: hold the reach */ } }
   },
   /* a heavy man's run: heel down ahead, the body sinks over the foot, a long push off the toe, a short flight. The hammer hangs low in the near fist and trails behind him; the shield arm pumps */
   run(h, t, P, m) {
@@ -425,15 +431,31 @@ const DEF = {
     P[iHX] = 15 - 5 * k; P[iHY] = -6 - 5 * k; P[iHZ] = -1.5 - 1.5 * k; P[iHW] = 0.9 - 0.25 * k; P[iHP] = -0.06 - 0.3 * k; P[iHR] = 0.08 - 0.3 * k;
     P[iSX] = -10 + 4 * k; P[iSY] = -9 + 8 * k; P[iSZ] = 13.4; P[iSA] = 3.6 - 0.56 * k + 0.06 * wv;
   },
-  /* death in three beats: the blow straightens him (0.12 s) · his knees give and he drops onto them, the hammer sliding off his shoulder to the ground behind him (to 0.45 s) ·
-     he pitches forward onto the shield arm and lies, the hammer lying along his side, the helm in profile. Nothing moves after that but the cloak */
+  /* hoisted by the neck in the giant's noose (GB.c.hang, js/boss.js): he hangs long, chin forced down, the shield arm dragged up to the rope at his throat, the legs kicking in turn (hard at first, tiring),
+     the body swinging with the lift, the hammer hanging head down from the near hand */
+  hang(h, t, P, m) {
+    const k = sin(t * 9.4), k2 = sin(t * 9.4 + 2.4), sw = sin(t * 2.9), lift = 1 - min(1, t / 1.4), kick = 0.6 + 0.4 * lift, sg = 0.18 * lift * sin(t * 5.8) + 0.06 * sw;
+    P[iTI] = sg; P[iPVX] = 0; P[iPVY] = 46; P[iYAW] = -0.72 + 0.2 * sw; P[iRY] = 0.6; P[iPB] = -0.03 + 0.06 * k * kick; P[iSB] = -0.02; P[iCB] = -0.05; P[iCT] = 0.14 * k * kick; P[iPT] = -0.12 * k * kick; P[iCS] = 0.05 * sw;
+    P[iHB] = 0.2 + 0.05 * k2; P[I.hS] = 0.18 + 0.05 * sw; P[iHT] = 0.34 + 0.1 * k * kick;
+    P[iFLX] = -2.6 - 9 * k * kick; P[iFLY] = 0.4 + 8 * max(0, -k) * kick; P[iFLP] = 0.75 - 0.3 * k; P[iFRX] = 2.6 + 9 * k2 * kick; P[iFRY] = 0.4 + 8 * max(0, k2) * kick; P[iFRP] = 0.75 + 0.3 * k2;
+    P[iSX] = -8.5 - 6 * sg; P[iSY] = -11 + 0.6 * k; P[iSZ] = 13.6; P[iSA] = -PI / 2 - 0.2 - 1.5 * sg + 0.05 * k; P[iSBB] = -0.1; P[iSR] = 0;
+    P[iHX] = 9.5 + 0.6 * k2; P[iHY] = 2.5 + 0.8 * sin(t * 15); P[iHZ] = -6.5; P[iHW] = 1.2 + 0.1 * sw; P[iHP] = 0.25 + 0.06 * k; P[iHR] = -0.25;
+  },
+  /* death, staged: the blow throws him back a step (to 0.08 s) · his knees give, the hammer slips from his hand and thuds down behind him (to 0.25) · he drops onto his knees and catches himself
+     on the planted shield, head hanging (to 0.46) · the arm gives and he goes down on his chest, the shield sliding out ahead of him (to 0.7), one small bounce. No whole-figure tilt: the light stays true */
   dead(h, t, P, m) {
-    const a = ez(min(1, t / 0.1)), b = ez(clamp((t - 0.12) / 0.3, 0, 1)), s = t - 0.5, e0 = clamp(s / 0.3, 0, 1), e = e0 * e0 * (1.6 - 0.6 * e0), bo = s > 0.3 ? exp(-(s - 0.3) * 9) * abs(sin((s - 0.3) * 13)) : 0; DL_B = b; DL_E = e; const L = dl3;
-    P[iTI] = -1.52 * e + 0.09 * bo; P[iPVX] = 0.3; P[iPVY] = 6.7;
-    P[iRY] = L(-1.2 * a, -15, -1.6); P[iRX] = L(-3 * a, 5, 0.5); P[iPB] = L(0, 0.05, 0.04); P[iSB] = L(-0.16 * a, 0.2, 0.02); P[iCB] = L(-0.42 * a, 0.3, 0.02); P[iHB] = L(-0.32 * a, 0.42, -0.2); P[iHT] = L(0.3, 0.3, 0.75); P[iYAW] = L(-0.85, -0.8, -0.72); P[iCS] = 0.05 * a * (1 - b);
-    P[iFLX] = L(-5.5 - 1.5 * a, -7, 4.6); P[iFLY] = L(0, 0, 0.4); P[iFLP] = L(0, 1.2, 1.35); P[iFRX] = L(6, -2, 5.4); P[iFRY] = L(2.2 * a * (1 - b), 0, 0); P[iFRP] = L(0, 1.2, 1.3);
-    P[iSX] = L(-10 + 4 * a, -6, 1.5); P[iSY] = L(-9 + 5.5 * a, -9, -11.5); P[iSZ] = L(13.6, 13, 14.5); P[iSA] = L(3.6 - 0.8 * a, 3.72, 4.66 - 0.1 * bo); P[iSBB] = L(-0.06, -0.1, -0.1); P[iSR] = L(0, 0, 1.57);
-    P[iHX] = L(15 - 3 * a, 13, 7.5); P[iHY] = L(-6 - 2 * a, -13, 2); P[iHZ] = L(-1.5, -2, -5); P[iHW] = L(0.9, 0.8, 0.1); P[iHP] = L(-0.06 - 0.25 * a, 0.1, 0); P[iHR] = L(0.08, 0, 0);
+    const A = sst(0, 0.08, t), B = sst(0.09, 0.25, t), C = sst(0.2, 0.37, t), D = sst(0.46, 0.7, t), hd = sst(0.35, 0.47, t) * (1 - D), s2 = t - 0.68, bo = s2 > 0 ? exp(-s2 * 9) * abs(sin(s2 * 14)) : 0,
+      K = (p, a, b, c, d) => { let v = p + (a - p) * A; v += (b - v) * B; v += (c - v) * C; return v + (d - v) * D; };
+    P[iRX] = K(0, -3, -1, 4, 13); P[iRY] = K(0, -1.2, -8, -15, -21.8) - hd + 1.2 * bo; P[iPB] = K(0.03, -0.05, 0.15, 0.45, 0.56); P[iSB] = K(0.04, -0.16, 0.15, 0.3, 0.48) + 0.05 * hd; P[iCB] = K(0.03, -0.42, 0.25, 0.4, 0.5) + 0.05 * hd - 0.05 * bo;
+    P[iHB] = K(0.03, -0.32, 0.3, 0.5, -0.28) + 0.2 * hd; P[iHT] = K(0.3, 0.3, 0.3, 0.4, 0.9); P[iYAW] = K(-0.85, -0.9, -0.8, -0.7, -0.6); P[iCS] = 0.05 * A * (1 - B);
+    P[iFLX] = K(-5.5, -8, -8, -9, -13.6); P[iFRX] = K(6, 5, 4, -4, -12.4); P[iFRY] = 2.4 * A * (1 - B) + 1.2 * D; P[iFLP] = K(0, 0, 0.3, 1.0, 1.25); P[iFRP] = K(0, -0.2, 0.2, 1.0, 1.25);
+    P[iSX] = K(-10, -6, -8, 2, -5); P[iSY] = K(-9, -4, -9, -14, -5); P[iSZ] = K(13.6, 13.6, 13.4, 13, 15.5); P[iSA] = K(3.6, 2.95, 3.7, 3.7, 3.7); P[iSBB] = -0.1;
+    P[iHX] = K(15, 12, 13, 12.5, 21); P[iHY] = K(-6, -8, -9, -12, -1.5); P[iHZ] = K(-1.5, -1.5, -2, -3, -5); P[iHW] = K(0.9, 0.75, 0.9, 0.9, 1.5); P[iHP] = K(-0.06, -0.3, 0, 0.12, 0.55); P[iHR] = K(0.08, 0.08, 0, 0, 1.5); P[iPL] = C * (1 - sst(0.46, 0.56, t));
+    if (t < 0.22) m.dk = null;
+    else { let k = m.dk; if (!k) { k = m.dk = { x: m.hwx == null ? -14 : m.hwx, y: m.hwy == null ? 18 : m.hwy, z: m.hwz == null ? 13 : m.hwz, sa: m.sa, sb: m.sb }; if (cos(k.sb) < 0) { k.sa = PI - k.sa; k.sb -= PI; } k.sb = wrapPI(k.sb); if (cos(k.sa) > 0) k.sa = PI - k.sa; }
+      const s = t - 0.22, yr = 3.8, tl = sqrt(max(0, k.y - yr) / 330), q = s - tl, y = q < 0 ? k.y - 330 * s * s : yr + 1.6 * exp(-q * 14) * abs(sin(q * 20)), D4 = m.dsw || (m.dsw = [0, 0, 0, 0, 0]);
+      let sa = k.sa + wrapPI(PI - 0.265 - k.sa) * sst(0, max(0.12, tl), s); const lim = clamp((12.4 - y) / HC, -1, 1); if (sin(sa) < lim) sa = PI - Math.asin(lim);   /* the head rests on the ground */
+      D4[0] = k.x - 11 * sst(0, 0.34, s); D4[1] = y; D4[2] = lerp(k.z, 12.5, sst(0, 0.3, s)); D4[3] = sa; D4[4] = k.sb * (1 - sst(0, 0.2, s)); m.dsOn = 1; }
   },
   atk(h, t, P, m) {
     const Mv = mvOfH(h), act = Mv.act || [0.1, 0.2], A0 = act[0], A1 = act[1], D = Mv.d || 0.4, w = ez(clamp(t / A0, 0, 1)), u = clamp((t - A0) / max(0.01, A1 - A0), 0, 1), k = t < A0 ? 0 : 1 - (1 - u) ** 3, v = clamp((t - A1) / max(0.01, D - A1), 0, 1), rec = ez(v),
@@ -514,8 +536,9 @@ const DEF = {
   /* the hammer comes back into the waiting hand, head first: its weight takes the arm, swings down under the fist and up behind him onto the shoulder (never over the front of the helm); he rises on his toes to let it pass */
   catch(h, t, P, m) {
     const u = clamp(t / 0.22, 0, 1), k = 1 - ez(u), e2 = u * u * (3 - 2 * u), w = ez(clamp((u - 0.5) / 0.5, 0, 1)), q = ez(min(1, u / 0.5)), dn = sin(PI * u);
-    m.hoK = 0; DEF.idle(h, time, P, m);
-    P[iSX] = lerp(lerp(13.5, 11.5, q), P[iSX], w); P[iSY] = lerp(lerp(4.5, 7.6, q), P[iSY], w); P[iSZ] = lerp(11.5, P[iSZ], w) + 2.5 * dn; P[iSA] += -2.12 - 4.16 * e2 + TAU; P[iSR] = 1.5 * min(1, dn * 1.4); P[iSBB] += 0.12 * dn;
+    m.hoK = 0; DEF.idle(h, time, P, m); const rc = time - (m.rchT || -9) < 0.4 && time >= (m.rchT || 0) ? 1 : 0, r0x = rc ? m.rchX : 13.5, r0y = rc ? m.rchY : 4.5, rcc = rc ? m.rchC * (1 - ez(min(1, u / 0.6))) : 0;   /* starts where the reaching hand met the hammer */
+    P[iRY] -= 5 * rcc; P[iCB] += 0.3 * rcc; P[iSB] += 0.06 * rcc;
+    P[iSX] = lerp(lerp(r0x, 11.5, q), P[iSX], w); P[iSY] = lerp(lerp(r0y, 7.6, q), P[iSY], w); P[iSZ] = lerp(11.5, P[iSZ], w) + 2.5 * dn; P[iSA] += -2.12 - 4.16 * e2 + TAU; P[iSR] = 1.5 * min(1, dn * 1.4); P[iSBB] += 0.12 * dn;
     P[iCB] -= 0.1 * k - 0.07 * dn; P[iRX] -= 1.4 * k; P[iRY] += 1.5 * dn; P[iFRY] = P[iFLY] = 0.8 * dn; P[iFRP] = P[iFLP] = 0.25 * dn; P[iYAW] += 0.22 * k; P[iCT] -= 0.1 * k; P[iHB] -= 0.07 * k; P[iFRX] += 1.2 * k; P[iGL] = k;
   },
   /* the ultimate: the hammer is raised to the opened sky, held, and brought down with the great one (beats: ULT[1] in js/hero.js) */
@@ -529,12 +552,12 @@ const DEF = {
   }
 };
 const FRONT = mkPose({ yaw: -PI / 2, rx: 0, fLx: 0, fRx: 0, fLz: -1, fRz: 1, sx: -2, sy: -9, sz: 12, sa: 3.6, sb: -1.57, sr: 0, pT: 0, sT: 0, cT: 0, hT: 0, pB: 0.02, sB: 0.03, cB: 0.03, hB: 0.05, ry: -1.2, grip: 1, shx: 3, shy: -6, shz: 9, shyaw: 1.45, shp: -0.05, shr: 0 });
-const BLEND = { idle: 0.14, run: 0.12, jump: 0.1, flip: 0.05, roll: 0.05, hurt: 0.04, dead: 0.05, cast: 0.06, kast: 0.03, vigd: 0.04, dash: 0.05, edsvarn: 0.05, catch: 0.04, heavySwing: 0.05, heavy: 0.1, burst: 0.1 };
+const BLEND = { hang: 0.14, idle: 0.14, run: 0.12, jump: 0.1, flip: 0.05, roll: 0.05, hurt: 0.04, dead: 0.05, cast: 0.06, kast: 0.03, vigd: 0.04, dash: 0.05, edsvarn: 0.05, catch: 0.04, heavySwing: 0.05, heavy: 0.1, burst: 0.1 };
 
 /* which clip, and at what time */
 function stateKey(h, m) {
   const st = h.st; m.ct = h.t || 0;
-  if (st === 'idle' || st === 'run') { if (!h.onG) { if (h.flip > 0) { m.ct = 0.42 - h.flip; return 'flip'; } m.ct = clamp(h.vy / 480 + 0.5, 0, 1); return 'jump'; }
+  if (st === 'idle' || st === 'run') { const hg = typeof GB !== 'undefined' && GB && GB.c && GB.c.hang; if (hg && typeof heroes !== 'undefined' && heroes[hg.i] === h) { m.ct = hg.t || 0; return 'hang'; }   /* hoisted in the giant's noose */ if (!h.onG) { if (h.flip > 0) { m.ct = 0.42 - h.flip; return 'flip'; } m.ct = clamp(h.vy / 480 + 0.5, 0, 1); return 'jump'; }
     if (h.edOn) { m.ct = h.edT || 0; return 'edsvarn'; } if (h.catch > 0) { m.ct = 0.22 - h.catch; return 'catch'; }
     if (st === 'run') { m.ct = (h.ph || 0) / TAU; return 'run'; } m.ct = time; return 'idle'; }
   if (st === 'atk') return 'atk' + (h.combo | 0);
@@ -553,7 +576,7 @@ function pickClip(h, key) {
 function poseOf(h, m, dtd) {
   const T = m.T, P = m.P, st = h.st, free = st === 'idle' || st === 'run'; let F = h.face || 1;
   const wIn = h.wIn > 0 ? h.wIn / 0.5 : 0, formOn = h.wrath > 0 || h.rad > 0; m.wb = formOn ? 1 - wIn : 0; m.wOut = h.wOut > 0 ? min(1, h.wOut / 0.9) : 0;
-  const key = stateKey(h, m), clip = pickClip(h, key); T.set(GUARD);
+  const key = stateKey(h, m), clip = pickClip(h, key); T.set(GUARD); m.dsOn = 0;
   if (clip) { let ct = m.ct; if (key === 'run' || key === 'jump') ct *= clip.dur || 1; try { evalClip(clip, ct, T, h); if (clip.events && key === m.key) for (const e of clip.events) if (e.t > m.evT && e.t <= ct && e.fn) e.fn(h); } catch (e) { if (!clip._err) { clip._err = 1; console.error('p3d clip ' + key + ':', e); } T.set(GUARD); } m.evT = key === m.key ? ct : -1; }
   else (key.startsWith('atk') ? DEF.atk : DEF[key] || DEF.idle)(h, m.ct, T, m);
   if (free && h.onG) { const fwd = clamp(h.vx * h.face / 130, -1, 1); // landing squash, skid, a hard stop
@@ -651,7 +674,7 @@ const shEdge = (a, b) => { const a3 = a * 3, b3 = b * 3; rTri(QF[a3], QF[a3 + 1]
 const BWV = [0, 0, 0, 0, 0, 0], QF = new Float64Array(90), SC = new Float64Array(12);
 function qp(k, mx, b, x, y, z, u, v) { tv(J[b] + mx[0] * x + mx[1] * y + mx[2] * z, J[b + 1] + mx[3] * x + mx[4] * y + mx[5] * z, J[b + 2] + mx[6] * x + mx[7] * y + mx[8] * z); Q[k * 3] = TX; Q[k * 3 + 1] = TY; Q[k * 3 + 2] = TZ; QU[k] = u; QV[k] = v; }
 function figure(h, m, P, F, dtd) {
-  const tilt = P[iTI], flat = h.onG && abs(wrapPI(tilt)) < 0.05, hamOut = !!h.hamOut; setView(F, tilt, P[iPVX], P[iPVY]);
+  const tilt = P[iTI], flat = h.onG && abs(wrapPI(tilt)) < 0.05, hamOut0 = !!h.hamOut && !(h.catch > 0), dsw = m.dsOn ? m.dsw : null, hamOut = hamOut0 || !!dsw; setView(F, tilt, P[iPVX], P[iPVY]);
   // torso chain
   J[jP] = P[iRX]; J[jP + 1] = HIP + P[iRY]; J[jP + 2] = P[I.rz];
   rotBTS(Mp, P[iPB], P[iYAW] + P[iPT], P[iPS]); rotBTS(Mr, P[iSB], P[iST], P[I.sS]); mmul(Msp, Mp, Mr); rotBTS(Mr, P[iCB], P[iCT], P[iCS]); mmul(Mc, Msp, Mr); rotBTS(Mr, P[iHB], P[iHT], P[I.hS]); mmul(Mh, Mc, Mr);
@@ -665,7 +688,7 @@ function figure(h, m, P, F, dtd) {
     S4(0, Mc, jC, 0.5, 3.6, 0, 9.3); S4(1, Msp, jS, 0, 2, 0, 7.0); S4(2, Mp, jP, 0, 0.3, 0, 7.4); S4(3, Mh, jH, 0, 0.6, 0, 6.2); S4(4, Mc, jSR, 0, 1.4, 1.2, 8.0); S4(5, Mc, jSL, 0, 1.4, -1.2, 8.0);
     SPH[24] = (J[jHR] + J[jKR]) * 0.5; SPH[25] = (J[jHR + 1] + J[jKR + 1]) * 0.5; SPH[26] = (J[jHR + 2] + J[jKR + 2]) * 0.5; SPH[27] = 5.2; SPH[28] = (J[jHL] + J[jKL]) * 0.5; SPH[29] = (J[jHL + 1] + J[jKL + 1]) * 0.5; SPH[30] = (J[jHL + 2] + J[jKL + 2]) * 0.5; SPH[31] = 5.2; }
   // hammer frame: D along the haft toward the head, W the head's long axis (the striking face is on -W, the pick on +W), Nn across
-  let sa = m.sa; const sb = m.sb, sr = P[iSR], grip = P[iGR]; let dx = 0, dy = 0, dz = 0;
+  let sa = m.sa, sb = m.sb; const sr = P[iSR], grip = P[iGR]; let dx = 0, dy = 0, dz = 0;
   const frame = () => { const ca = cos(sa), sn = sin(sa), cb = cos(sb), sbn = sin(sb), cr = cos(sr), srn = sin(sr); dx = ca * cb; dy = sn; dz = ca * sbn; const w0x = -sn * cb, w0y = ca, w0z = -sn * sbn, n0x = -sbn, n0z = cb;
     J[jD] = dx; J[jD + 1] = dy; J[jD + 2] = dz; J[jW] = w0x * cr + n0x * srn; J[jW + 1] = w0y * cr; J[jW + 2] = w0z * cr + n0z * srn; J[jNn] = n0x * cr - w0x * srn; J[jNn + 1] = -w0y * srn; J[jNn + 2] = n0z * cr - w0z * srn; };
   frame();
@@ -700,6 +723,8 @@ function figure(h, m, P, F, dtd) {
     const fx = (J[wr] - J[el]) / 6.8, fy = (J[wr + 1] - J[el + 1]) / 6.8, fz = (J[wr + 2] - J[el + 2]) / 6.8; return hypot(J[wr] + fx * HPD * k - hx3, J[wr + 1] + fy * HPD * k - hy3, J[wr + 2] + fz * HPD * k - hz3); };
   m.gripE = setHand(jSR, jER, jWR, J[jO], J[jO + 1], J[jO + 2], 0.55, hamOut ? 0 : 1); m.finF = 1;
   m.hmHit = hamOut ? 0 : pen(false);
+  if (dsw) { J[jO] = dsw[0]; J[jO + 1] = dsw[1]; J[jO + 2] = dsw[2]; sa = dsw[3]; sb = dsw[4]; frame(); low = 99; }   /* the hammer lies loose in the world (death): the hand above was solved empty */
+  else if (!hamOut0) { m.hwx = J[jO]; m.hwy = J[jO + 1]; m.hwz = J[jO + 2]; }
   // ── the shield and the left arm ── an explicit frame from the pose (shx.. shr), or riding the forearm when the left hand is on the haft
   let cx, cy, cz, nx, ny, nz, ux, uy, uz, xx, xy, xz;
   { const yw = P[iHW], p = P[iHP], r = P[iHR], cyw = cos(yw), syw = sin(yw), cp2 = cos(p), sp2 = sin(p), cr = cos(r), srn = sin(r);
@@ -795,7 +820,7 @@ function figure(h, m, P, F, dtd) {
     CLIPB = BH - MARG; tv(cx + nx * 1.6, cy + ny * 1.6, cz + nz * 1.6); SC[0] = TX / S - GOX; SC[1] = TY / S - GOY; SC[2] = nz; tv(cx - ux * SHB, cy - uy * SHB, cz - uz * SHB); SC[3] = TX / S - GOX; SC[4] = TY / S - GOY; }
 
   // ── the war hammer ── wrapped haft, pommel cap, collar, a banded head with a faceted striking face, a pick behind, a spike above, a rune in its middle
-  if (!hamOut) { const ox = J[jO], oy = J[jO + 1], oz = J[jO + 2], wx = J[jW], wy = J[jW + 1], wz = J[jW + 2], hx2 = ox + dx * HC, hy2 = oy + dy * HC, hz2 = oz + dz * HC;
+  if (!hamOut0) { const ox = J[jO], oy = J[jO + 1], oz = J[jO + 2], wx = J[jW], wy = J[jW + 1], wz = J[jW + 2], hx2 = ox + dx * HC, hy2 = oy + dy * HC, hz2 = oz + dz * HC;
     if (flat) CLIPB = min(CLIPB, GOY * S + round(0.6 * S));
     PAT = PA_HAFT; tube(ox, oy, oz, dx, dy, dz, wx, wy, wz, ST_HAFT, 6, 0, 12, 0);
     PAT = PA_GRIP; csegp(ox - dx * 7.8, oy - dy * 7.8, oz - dz * 7.8, ox + dx * 13, oy + dy * 13, oz + dz * 13, 1.45, 1.45, 16);
@@ -898,7 +923,7 @@ function drawP3D(h, bodyOnly) {
   const wIn = h.wIn > 0 ? h.wIn / 0.5 : 0, wOut = h.wOut > 0 ? min(1, h.wOut / 0.9) : 0, formOn = h.wrath > 0 || h.rad > 0, wr = formOn && !(wIn > 0.55 && floor(time * 30) % 2) || wOut > 0.8 && floor(time * 30) % 2 === 0;
   const blink = h.inv > 0 && st !== 'roll' && st !== 'dash' && !dead && st !== 'burst' && st !== 'skill' && !(st === 'hurt' && h.t < 0.12) && floor(time * 15) % 2;
   const lvl = formOn ? 1 : clamp((h.rl || 0) + (h.surge > 0 ? h.surge * 0.5 : 0) + (h.flare > 0 ? h.flare * 0.6 : 0), 0, 1.2);
-  const F = poseOf(h, m, dtd), P = m.P, sk = st === 'cast' || st === 'burst' ? 0.7 : h.edOn ? 0.3 : 0, heat = clamp(max(lvl, P[iGL], sk, P[iSG], h.blk > 0 ? 1 : 0, st === 'heavy' ? [0.45, 0.8, 1.05][h.cl || 0] * min(1, h.t / 0.3) : 0), 0, 1.2);
+  const F = poseOf(h, m, dtd), P = m.P, sk = st === 'cast' || st === 'burst' ? 0.7 : h.edOn ? 0.3 : 0, heat = dead ? 0 : clamp(max(lvl, P[iGL], sk, P[iSG], h.blk > 0 ? 1 : 0, st === 'heavy' ? [0.45, 0.8, 1.05][h.cl || 0] * min(1, h.t / 0.3) : 0), 0, 1.2);
   if (st === 'run' && h.onG) { const q = cos(h.ph || 0) < 0 ? 1 : 2; if (m.fq && m.fq !== q && dtd > 0) dust(m, h.x + F * 12, h.y, 2, 24); m.fq = q; } else m.fq = 0;   // dust at each footfall
   setMats(false, blink || wr || (st === 'hurt' && h.t < 0.07) ? '#fff0b0' : '#e6f0ff', min(1, wr ? max(heat, 0.9) : heat));   // judgement keeps the steel: a gold rim and every rune awake
   { const sg = max(P[iSG], h.blk > 0 ? h.blk / 0.3 : 0); GLINT = sg > 0.02 ? 14 - 30 * clamp(sg, 0, 1) : -17 + 34 * (((time * 0.3 + (h.pid || 0) * 0.37) % 1) * 2.4); }
@@ -907,7 +932,7 @@ function drawP3D(h, bodyOnly) {
   if (bx1 > bx0) { shadeBuf(); resolve(flashW); } else { B.d[0] = B.d[1] = B.d[2] = B.d[3] = 0; B.o = [0, 0, 0, 0]; }
   // render-only read-outs the old renderer also left on the hero
   { const bx = h.x - GOX, by = h.y - GOY; h.bw = [bx + BWV[0] / S, by + BWV[1] / S, bx + BWV[2] / S, by + BWV[3] / S]; h.hand = [m.hand[0], m.hand[1]]; h.tp = [bx + BWV[4] / S, by + BWV[5] / S]; m.tip[0] = h.tp[0]; m.tip[1] = h.tp[1]; m.head[0] = h.tp[0]; m.head[1] = h.tp[1]; h.cax = 0; h.cay = -34; }
-  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round(h.y * OUT) / OUT, sm = g.imageSmoothingEnabled, fx = !bodyOnly && !flashW, o = B.o;
+  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round((h.y + (m.oy = abs(m.oy0 = (m.oy0 || 0) + ((m.key === 'hang' ? 11 : 0) - (m.oy0 || 0)) * min(1, dtd * 12)) < 0.05 ? 0 : m.oy0)) * OUT) / OUT,   /* in the noose he hangs lower: the loop sits at his neck */ sm = g.imageSmoothingEnabled, fx = !bodyOnly && !flashW, o = B.o;
   if (!bodyOnly) { const sy = h.onG ? Y : (typeof GY === 'number' ? GY : Y), w = clamp(17 - (sy - Y) / 9, 5, 17); g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(X + F * P[iRX] * 0.5, sy + 0.5, w, 2.4, 0, 0, TAU); g.fill(); if (h.onG && !dead) { g.fillStyle = 'rgba(0,0,0,0.38)'; if (P[iFRY] < 0.6) { g.beginPath(); g.ellipse(X + m.fr + F * 1.5, sy + 0.4, 6.2, 1.5, 0, 0, TAU); g.fill(); } if (P[iFLY] < 0.6) { g.beginPath(); g.ellipse(X + m.fl + F * 1.5, sy + 0.4, 6.2, 1.5, 0, 0, TAU); g.fill(); } } }
   trailPush(h, m, P[iTR], bodyOnly ? 0 : dtd);
   // dust where a foot comes down and where he lands

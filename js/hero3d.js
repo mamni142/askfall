@@ -395,15 +395,34 @@ const DEF = {
     P[I.tilt] = -TAU * (u * 0.4 + ez(u) * 0.6); P[I.pvx] = 3; P[I.pvy] = lerp(20, 15.5, k); P[I.ry] = -7.5 * k; P[I.fLx] = lerp(-5, 0.5, k); P[I.fLy] = 2 * k; P[I.fRx] = lerp(5, 4, k); P[I.fRy] = 3.5 * k; P[I.fLp] = 0.5 * k; P[I.fRp] = 0.5 * k;
     P[I.pB] = 0.4 * k; P[I.sB] = 0.7 * k; P[I.cB] = 0.65 * k; P[I.hB] = 0.6 * k; P[I.yaw] = -0.3; P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -5; P[I.sy] = -7; P[I.sz] = 8.5; P[I.sa] = 3.12 - P[I.tilt]; P[I.sb] = -0.1; P[I.sr] = 0.2; P[I.laS] = 0.9 * k; P[I.laA] = 0.2; P[I.laE] = 1.6 * k;   // the blade is held out level behind him and keeps that line while the body turns under it: it never dips into the floor
   },
+  hang(h, t, P, m) {
+    // hoisted by the neck: he hangs long from the rope, the chin forced down and the head to one side, the off hand clawing at the rope at his throat, the legs kicking in turn (hard at first, tiring), the body swinging with the lift, the sword dangling point down from the near hand
+    const k = sin(t * 10.5), k2 = sin(t * 10.5 + 2.4), sw = sin(t * 3.1), lift = 1 - min(1, t / 1.4), kick = 0.6 + 0.4 * lift, sg = 0.2 * lift * sin(t * 6.2) + 0.07 * sw;
+    P[I.tilt] = sg; P[I.pvx] = 0; P[I.pvy] = 40; P[I.yaw] = -0.62 + 0.22 * sw; P[I.ry] = 0.6; P[I.pB] = -0.04 + 0.07 * k * kick; P[I.sB] = -0.02; P[I.cB] = -0.06; P[I.cT] = 0.16 * k * kick; P[I.pT] = -0.14 * k * kick; P[I.cS] = 0.05 * sw;
+    P[I.hB] = 0.2 + 0.06 * k2; P[I.hS] = 0.2 + 0.05 * sw; P[I.hT] = 0.34 + 0.12 * k * kick;
+    P[I.fLx] = -2.2 - 7.5 * k * kick; P[I.fLy] = 0.4 + 6.5 * max(0, -k) * kick; P[I.fLp] = 0.75 - 0.3 * k; P[I.fRx] = 2.2 + 7.5 * k2 * kick; P[I.fRy] = 0.4 + 6.5 * max(0, k2) * kick; P[I.fRp] = 0.75 + 0.3 * k2;
+    P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -7.5 - 1.5 * sg * 5; P[I.sy] = -9.5 + 0.6 * k; P[I.sz] = 9; P[I.sa] = -PI / 2 - 0.22 - 1.6 * sg + 0.06 * k; P[I.sb] = -0.1; P[I.sr] = 0.3;
+    P[I.laS] = 1.05 + 0.1 * k2; P[I.laA] = 0.06; P[I.laE] = 2.0 + 0.12 * sin(t * 17);
+  },
   hurt(h, t, P, m) {
     const k = 1 - ez(min(1, t / 0.24)), o = oclr(); o.lean = -2 - 5 * k; o.by = 1 + 2 * k; o.hpx = -k; o.tw = -1; o.f1x = -2 - 2 * k; o.f1l = h.onG ? 0 : 3; o.f2x = 7; o.f2l = h.onG ? 2 * k : 4 + 4 * k; o.ang = -0.9 - 0.5 * k + sin(t * 22) * 0.1; o.hx = -3 - 2 * k; o.hy = -32 - 4 * k; fromOld(P, o);
     P[I.hB] = -0.3 * k - 0.08; P[I.grip] = 1; P[I.laS] = -0.5 - 0.4 * k; P[I.laA] = 0.9 + 0.3 * k; P[I.laE] = 0.5; P[I.cS] = 0.1 * k;
     P[I.hs] = 4.5; P[I.sx] = -6 - 3 * k; P[I.sy] = -7 + 5 * k; P[I.sz] = 8.6; P[I.sa] = 3.4 - 0.55 * k; P[I.sb] = -0.15; P[I.sr] = 0.15;   // the blow throws the sword arm back and up; it sinks to the carry again
   },
   dead(h, t, P, m) {
-    if (t < 0.42) { const a = ez(min(1, t / 0.1)), b = ez(clamp((t - 0.16) / 0.24, 0, 1)), o = oclr(); o.lean = -5 * a - 2 * b + 6 * b; o.by = 2 * a + 9 * b; o.hpx = -b; o.f1x = -3 - 3 * b; o.f2x = 6 + 2 * b; o.f2l = 4 * a * (1 - b); o.ang = -1.0 + 1.45 * b; o.hx = -2 + 7 * b; o.hy = -36 + 19 * b; o.hdy = -a + 3 * b; fromOld(P, o); P[I.grip] = 1; P[I.laS] = -0.2; P[I.laA] = 0.5 + 0.3 * a; P[I.laE] = 0.9; P[I.sb] = -0.3; }
-    else { const s = t - 0.42, e = 1 - exp(-s * 10), bo = exp(-s * 8) * abs(cos(s * 14)); P[I.tilt] = 1.5 * e - 0.16 * bo; P[I.pvx] = -3.5; P[I.pvy] = 1.2; P[I.ry] = -9 + 6.5 * e; P[I.fLx] = -5; P[I.fRx] = 6; P[I.fRy] = 2 * (1 - e); P[I.cB] = lerp(0.4, -0.08, e); P[I.sB] = lerp(0.3, -0.04, e); P[I.pB] = 0.05; P[I.hB] = lerp(0.3, -0.25, e); P[I.hT] = 0.7; P[I.yaw] = -0.75;
-      P[I.grip] = 0; P[I.raS] = lerp(0.4, 0.5, e); P[I.raA] = lerp(0.4, 1.1, e); P[I.raE] = 0.5; P[I.laS] = -0.3; P[I.laA] = 0.9 * e; P[I.laE] = 0.7; P[I.sa] = lerp(0.45, -1.42, e) + 0.1 * bo; P[I.sb] = 0.35; P[I.sr] = 0.25; }
+    // hit: thrown back a step (0-0.08) · the knees give (to 0.24), the sword slips from the hand · knees and the off hand on the ground, head hanging (to 0.44) · the arm gives, down on his chest (to 0.66), one small bounce
+    const A = sst(0, 0.075, t), B = sst(0.09, 0.24, t), C = sst(0.2, 0.36, t), D = sst(0.44, 0.66, t), hd = sst(0.34, 0.46, t) * (1 - D), s2 = t - 0.64, bo = s2 > 0 ? exp(-s2 * 9) * abs(sin(s2 * 15)) : 0, tr = sin(t * 55) * hd,
+      K = (p, a, b, c, d) => { let v = p + (a - p) * A; v += (b - v) * B; v += (c - v) * C; return v + (d - v) * D; };
+    P[I.rx] = K(0, -2.5, -1, 4, 12.5); P[I.ry] = K(0, -1, -7, -12.3, -17.0) - 0.8 * hd + 1.1 * bo; P[I.pB] = K(0.02, -0.12, 0.2, 0.5, 0.56); P[I.sB] = K(0.03, -0.1, 0.15, 0.3, 0.48) + 0.05 * hd; P[I.cB] = K(0.03, -0.22, 0.25, 0.4, 0.5) + 0.06 * hd - 0.05 * bo;
+    P[I.hB] = K(0, -0.35, 0.3, 0.5, -0.3) + 0.2 * hd; P[I.hT] = K(0.3, 0.3, 0.3, 0.4, 0.95); P[I.yaw] = K(-0.6, -0.8, -0.6, -0.5, -0.42); P[I.cT] = K(0.06, 0.1, 0, -0.1, -0.05);
+    P[I.fLx] = K(-5, -9, -8, -8.5, -8.6); P[I.fRx] = K(5, 3, 4, -3.5, -7.6); P[I.fRy] = 3 * A * (1 - B) + 1.5 * D; P[I.fLp] = K(0, 0, 0.3, 0.9, 1.1); P[I.fRp] = K(0, 0.2, 0.2, 0.9, 1.1);
+    P[I.laS] = K(0.1, -0.6, 0.2, 1.15, 2.55) + 0.02 * tr; P[I.laA] = K(0.16, 0.9, 0.5, 0.3, 0.5); P[I.laE] = K(0.4, 0.5, 0.9, 0.12, 0.6) + 0.25 * hd;
+    P[I.raS] = K(0, -0.3, -0.3, 0.7, 0.45); P[I.raA] = K(0.3, 0.35, 0.35, 0.45, 0.75); P[I.raE] = K(0.3, 0.3, 0.3, 0.6, 1.0);
+    P[I.hs] = 4.5; P[I.sx] = K(-9, -10, -9, -9, -9); P[I.sy] = K(-7.5, -4, -8, -8, -8); P[I.sz] = 8.6; P[I.sa] = K(3.58, 3.3, 3.6, 3.6, 3.6); P[I.sb] = -0.1; P[I.sr] = 0.15;
+    if (t < 0.2) { P[I.grip] = 1; m.dk = null; }
+    else { P[I.grip] = 0; let k = m.dk; if (!k) { k = m.dk = { x: m.hwx == null ? -18 : m.hwx, y: m.hwy == null ? 14 : m.hwy, z: m.hwz == null ? 9 : m.hwz, sa: m.sa, sb: m.sb }; if (cos(k.sb) < 0) { k.sa = PI - k.sa; k.sb -= PI; } k.sb = wrapPI(k.sb); }
+      const s = t - 0.2, yr = 1.7, tl = sqrt(max(0, k.y - yr) / 330), q = s - tl, y = q < 0 ? k.y - 330 * s * s : yr + 2.4 * exp(-q * 13) * abs(sin(q * 21)), tg = PI + M.asin(clamp((y - 0.9) / SWL, -1, 1)), D4 = m.dsw || (m.dsw = [0, 0, 0, 0, 0]);
+      D4[0] = k.x - 9 * sst(0, 0.34, s); D4[1] = y; D4[2] = lerp(k.z, 10.5, sst(0, 0.3, s)); D4[3] = k.sa + wrapPI(tg - k.sa) * sst(0, 0.12, s); D4[4] = k.sb * (1 - sst(0, 0.2, s)); m.dsOn = 1; }
   },
   atk(h, t, P, m) {
     const Mv = MV(h), A0 = Mv.act[0], A1 = Mv.act[1], w = ez(clamp(t / A0, 0, 1)), u = clamp((t - A0) / (A1 - A0), 0, 1), k = t < A0 ? 0 : 1 - (1 - u) ** 3, v = clamp((t - A1) / (Mv.d - A1), 0, 1), rec = ez(v), mm = 1 + 0.3 * m.wb, cb = Mv.ps || clamp(h.combo | 0, 1, 4), air = !h.onG,
@@ -470,7 +489,7 @@ const HH = [{ rx: -2, ry: -3, yaw: -0.62, pB: 0.1, pT: -0.1, cT: -0.3, cB: 0.2, 
   { rx: -2.5, ry: -4.5, yaw: -0.68, pB: 0.13, pT: -0.14, cT: -0.38, cB: 0.26, hT: 0.42, hB: 0.04, fLx: -9, fRx: 8.5, sx: -7, sy: -3.5, sz: 9, sa: 3.02, sb: 0, sr: 0.2, grip: 2 },
   { rx: -3, ry: -6, yaw: -0.74, pB: 0.16, pT: -0.18, cT: -0.46, cB: 0.3, hT: 0.5, hB: 0.06, fLx: -9, fRx: 8.5, sx: -8, sy: 3.5, sz: 8, sa: 2.55, sb: 0.1, sr: 0.25, grip: 2 }].map(o => mkPose(o));
 const FRONT = mkPose({ yaw: -PI / 2, rx: 0, fLx: 0, fRx: 0, fLz: -1, fRz: 1, sx: 0, sy: -9, sz: 11.5, sa: -PI / 2 + 0.35, sb: PI / 2, sr: 0.2, pT: 0, sT: 0, cT: 0, hT: 0, pB: 0.02, sB: 0.03, cB: 0.03, hB: 0.05, ry: -1.2, grip: 2 });
-const BLEND = { idle: 0.2, run: 0.16, jump: 0.1, flip: 0.05, roll: 0.05, hurt: 0.04, dead: 0.05, cast: 0.06, dash: 0.05 };
+const BLEND = { hang: 0.14, idle: 0.2, run: 0.16, jump: 0.1, flip: 0.05, roll: 0.05, hurt: 0.04, dead: 0.05, cast: 0.06, dash: 0.05 };
 
 /* one foot of the run. u = 0 at landing; on the ground for the first 0.4 of the cycle, moving back under the body at the body's own speed (so it stands still on the ground), then swung forward */
 const RUN_K = 0.0898, RUN_Y = -3.0;
@@ -482,7 +501,7 @@ function moveHeld(h) { const km = h.km; if (!km || typeof keys === 'undefined' |
 /* which clip, and at what time */
 function stateKey(h, m) {
   const st = h.st; m.ct = h.t || 0;
-  if (st === 'idle' || st === 'run') { if (!h.onG) { if (h.flip > 0) { m.ct = 0.42 - h.flip; return 'flip'; } m.ct = clamp(h.vy / 480 + 0.5, 0, 1); return 'jump'; } if (st === 'run' && moveHeld(h)) { m.ct = (h.ph || 0) / TAU; return 'run'; } m.ct = time; return 'idle'; }
+  if (st === 'idle' || st === 'run') { const hg = typeof GB !== 'undefined' && GB && GB.c && GB.c.hang; if (hg && typeof heroes !== 'undefined' && heroes[hg.i] === h) { m.ct = hg.t || 0; return 'hang'; }   /* hoisted in the giant's noose (GB.c.hang in js/boss.js) */ if (!h.onG) { if (h.flip > 0) { m.ct = 0.42 - h.flip; return 'flip'; } m.ct = clamp(h.vy / 480 + 0.5, 0, 1); return 'jump'; } if (st === 'run' && moveHeld(h)) { m.ct = (h.ph || 0) / TAU; return 'run'; } m.ct = time; return 'idle'; }
   if (st === 'atk') return 'atk' + (h.combo | 0);
   if (st === 'heavy') { if (h.rel != null && h.t >= h.rel) { m.ct = h.t - h.rel; return 'heavySwing'; } return 'heavyHold'; }
   if (st === 'skill') return h.skill === 'virvel' ? 'virvel' : h.skill === 'fall' ? 'fall' : 'idle';
@@ -525,11 +544,11 @@ function holdRet(h, m, key) {
 function poseOf(h, m, dtd) {
   const T = m.T, P = m.P, st = h.st, free = st === 'idle' || st === 'run'; let F = h.face || 1;
   const wIn = h.wIn > 0 ? h.wIn / 0.5 : 0, formOn = h.wrath > 0; m.wb = formOn ? 1 - wIn : 0; m.wOut = h.wOut > 0 ? min(1, h.wOut / 0.9) : 0;
-  const rawKey = stateKey(h, m), key = holdRet(h, m, rawKey), clip = pickClip(h, key); T.set(GUARD);
+  const rawKey = stateKey(h, m), key = holdRet(h, m, rawKey), clip = pickClip(h, key); T.set(GUARD); m.dsOn = 0;
   if (clip) { let ct = m.ct; if (key === 'run') ct *= clip.dur || 1; else if (key === 'jump') ct *= clip.dur || 1; try { evalClip(clip, ct, T, h); if (clip.events && key === m.key) for (const e of clip.events) if (e.t > m.evT && e.t <= ct && e.fn) e.fn(h); } catch (e) { if (!clip._err) { clip._err = 1; console.error('w3d clip ' + key + ':', e); } } m.evT = key === m.key ? ct : -1; }
   else (key.startsWith('atk') ? DEF.atk : DEF[key] || DEF.idle)(h, m.ct, T, m);
   settle(h, m, T, rawKey, dtd, st === 'atk' || st === 'heavy' || st === 'skill' || st === 'burst');
-  if (!free && !m.ret) { const b1 = sin(time * 2.9 + 1), b2 = sin(time * 6.7); const b3 = sin(time * 1.7 + 2); T[I.cB] += 0.09 * b1; T[I.sB] += 0.04 * b1; T[I.ry] += 1.8 * b1; T[I.hB] -= 0.07 * b1; T[I.sa] += 0.012 * b2 + 0.1 * b1; T[I.sy] += 1.6 * b1; T[I.cT] += 0.05 * b3; T[I.laE] += 0.08 * b1; T[I.sx] += 0.3 * b2 + 0.8 * b3; T[I.rx] += 1.0 * b3; T[I.pS] += 0.03 * b3; T[I.cS] -= 0.03 * b3; T[I.hT] += 0.06 * b3; }   // nothing is ever quite still: breath and a little weight in every hold
+  if (!free && !m.ret && st !== 'dead') { const b1 = sin(time * 2.9 + 1), b2 = sin(time * 6.7); const b3 = sin(time * 1.7 + 2); T[I.cB] += 0.09 * b1; T[I.sB] += 0.04 * b1; T[I.ry] += 1.8 * b1; T[I.hB] -= 0.07 * b1; T[I.sa] += 0.012 * b2 + 0.1 * b1; T[I.sy] += 1.6 * b1; T[I.cT] += 0.05 * b3; T[I.laE] += 0.08 * b1; T[I.sx] += 0.3 * b2 + 0.8 * b3; T[I.rx] += 1.0 * b3; T[I.pS] += 0.03 * b3; T[I.cS] -= 0.03 * b3; T[I.hT] += 0.06 * b3; }   // nothing is ever quite still: breath and a little weight in every hold
   if (free && h.onG) { const fwd = clamp(h.vx * h.face / 130, -1, 1); // landing squash, skid, a hard stop
     if (h.land > 0) { const u = h.land / 0.24, q = u > 0.7 ? (1 - u) / 0.3 : u / 0.7, sq = q * q * (3 - 2 * q); T[I.ry] -= 6.5 * sq; T[I.cB] += 0.2 * sq; T[I.sB] += 0.1 * sq; T[I.fLx] -= 3 * sq; T[I.fRx] += 3 * sq; T[I.sy] -= 2.5 * sq; T[I.sa] -= 0.3 * sq; T[I.hB] += 0.15 * sq; }
     const sk = max(h.skid > 0 ? ez(min(1, h.skid / 0.12)) : 0, fwd < -0.2 ? min(1, -fwd * 1.6) : 0); if (sk > 0) { T[I.cB] -= 0.3 * sk; T[I.sB] -= 0.1 * sk; T[I.ry] -= 2.5 * sk; T[I.fRx] = lerp(T[I.fRx], 9, sk); T[I.fRy] *= 1 - sk; T[I.fLx] = lerp(T[I.fLx], -3, sk); T[I.fLy] *= 1 - sk; T[I.rx] -= 1.5 * sk; } }
@@ -630,7 +649,7 @@ function figure(h, m, P, F, dtd) {
   J[jAR] = P[I.fRx]; J[jAR + 1] = ANK + max(0, P[I.fRy]); J[jAR + 2] = 5.6 + P[I.fRz]; J[jAL] = P[I.fLx]; J[jAL + 1] = ANK + max(0, P[I.fLy]); J[jAL + 2] = -5.6 + P[I.fLz];
   ik2(jHR, jAR, jKR, LT, LS, 1, 0.12, 0.3); ik2(jHL, jAL, jKL, LT, LS, 1, 0.12, -0.3);
   // sword frame
-  let sa = m.sa; const sb = m.sb, sr = P[I.sr], grip = P[I.grip];
+  let sa = m.sa, sb = m.sb; const sr = P[I.sr], grip = P[I.grip], dsw = m.dsOn && grip === 0 ? m.dsw : null; if (dsw) { sa = dsw[3]; sb = dsw[4]; }   /* dsw: the sword lies loose in the world (death) */
   if (h.onG && abs(wrapPI(tilt)) < 0.05) { const lim = (-1.2 - 10 * clamp(P[I.plant], 0, 1) - (J[jC + 1] + P[I.sy])) / (SWL + P[I.hs]); if (lim > -1 && lim < 0 && sin(sa) < lim) sa = atan2(lim, (cos(sa) >= 0 ? 1 : -1) * sqrt(1 - lim * lim)); }   // the point goes a hand into the ground, no deeper
   const ca = cos(sa), sn = sin(sa), cb = cos(sb), sbn = sin(sb), cr = cos(sr), srn = sin(sr);
   const dx = ca * cb, dy = sn, dz = ca * sbn, w0x = -sn * cb, w0y = ca, w0z = -sn * sbn, n0x = -sbn, n0y = 0, n0z = cb;
@@ -658,8 +677,9 @@ function figure(h, m, P, F, dtd) {
   else if (grip < -0.5) { J[jO] = J[jC] + P[I.sx]; J[jO + 1] = J[jC + 1] + P[I.sy]; J[jO + 2] = J[jC + 2] + P[I.sz];   // carried in the far hand, behind the body; the near arm swings free
     const ex = J[jO] - J[jSL], ey = J[jO + 1] - J[jSL + 1], ezz = J[jO + 2] - J[jSL + 2], d = sqrt(ex * ex + ey * ey + ezz * ezz); if (d > RCH) { const k = RCH / d; J[jO] = J[jSL] + ex * k; J[jO + 1] = J[jSL + 1] + ey * k; J[jO + 2] = J[jSL + 2] + ezz * k; }
     J[jWL] = J[jO]; J[jWL + 1] = J[jO + 1]; J[jWL + 2] = J[jO + 2]; ik2(jSL, jWL, jEL, UA, FA, -0.5, -0.8, -0.55); lOn = true; fkArm(jSR, jER, jWR, 1, P[I.raS], P[I.raA], P[I.raE]); }
-  else { fkArm(jSR, jER, jWR, 1, P[I.raS], P[I.raA], P[I.raE]); J[jO] = J[jWR]; J[jO + 1] = J[jWR + 1]; J[jO + 2] = J[jWR + 2]; }
-  m.swHit = grip < -0.5 ? 0 : pen(false);
+  else { fkArm(jSR, jER, jWR, 1, P[I.raS], P[I.raA], P[I.raE]); if (dsw) { J[jO] = dsw[0]; J[jO + 1] = dsw[1]; J[jO + 2] = dsw[2]; } else { J[jO] = J[jWR]; J[jO + 1] = J[jWR + 1]; J[jO + 2] = J[jWR + 2]; } }
+  if (grip >= 1) { m.hwx = J[jO]; m.hwy = J[jO + 1]; m.hwz = J[jO + 2]; }
+  m.swHit = grip < -0.5 || dsw ? 0 : pen(false);
   if (grip >= 2) { const lx = J[jO] - dx * LHO, ly = J[jO + 1] - dy * LHO, lz = J[jO + 2] - dz * LHO, ex = lx - J[jSL], ey = ly - J[jSL + 1], ezz = lz - J[jSL + 2]; lOn = ex * ex + ey * ey + ezz * ezz < (RCH + 0.25) * (RCH + 0.25);
     if (lOn) { J[jWL] = lx; J[jWL + 1] = ly; J[jWL + 2] = lz; ik2(jSL, jWL, jEL, UA, FA, -0.5, -0.8, -0.55); m.gripE = max(m.gripE, hypot(J[jWL] - lx, J[jWL + 1] - ly, J[jWL + 2] - lz)); } else m.gripL = 1; }
   if (!lOn) fkArm(jSL, jEL, jWL, -1, P[I.laS], P[I.laA], P[I.laE]);
@@ -669,7 +689,7 @@ function figure(h, m, P, F, dtd) {
   pbox(Mp, jP, 4.0, -0.6, 0, 0.6, 2.3, 2.2, 1.0, 1.25, 2);                                         // fauld plate
   // tassets: two overlapping plates a side, hinged at the belt, riding the thighs with a little lag; the loin cloth sways between them
   { const tg = (kn, hp) => { const lx = (J[kn] - J[hp]) * Mp[0] + (J[kn + 1] - J[hp + 1]) * Mp[3] + (J[kn + 2] - J[hp + 2]) * Mp[6], ly = (J[kn] - J[hp]) * Mp[1] + (J[kn + 1] - J[hp + 1]) * Mp[4] + (J[kn + 2] - J[hp + 2]) * Mp[7]; return clamp(atan2(lx, -ly), -0.2, 1.5) * 0.8 + 0.12; };
-    const t1 = tg(jKR, jHR), t2 = tg(jKL, jHL), om = 34, zt = 0.35, n = dtd > 0 ? max(1, ceil(dtd / 0.008)) : 0, sd = n ? dtd / n : 0, rt = max(t1, t2) * 0.7 - clamp(h.vx * F / 300, -0.5, 0.5);
+    const t1 = tg(jKR, jHR), t2 = tg(jKL, jHL), om = 34, zt = 0.35, n = dtd > 0 ? max(1, ceil(dtd / 0.008)) : 0, sd = n ? dtd / n : 0, rt = h.st === 'dead' ? lerp(max(t1, t2) * 0.7, -1.05, sst(0.4, 0.62, h.t || 0)) : max(t1, t2) * 0.7 - clamp(h.vx * F / 300, -0.5, 0.5);
     for (let q = 0; q < n; q++) { m.tasv += (om * om * (t1 - m.tas) - 2 * zt * om * m.tasv) * sd; m.tas += m.tasv * sd; m.tas2v += (om * om * (t2 - m.tas2) - 2 * zt * om * m.tas2v) * sd; m.tas2 += m.tas2v * sd; m.ragv += (18 * 18 * (rt - m.rag) - 2 * 0.25 * 18 * m.ragv) * sd; m.rag += m.ragv * sd; }
     if (m.fresh || !(m.tas === m.tas && m.tas2 === m.tas2 && m.rag === m.rag)) { m.tas = t1; m.tas2 = t2; m.rag = rt; m.tasv = m.tas2v = m.ragv = 0; }
     for (let sgn = 1; sgn >= -1; sgn -= 2) { const a = sgn > 0 ? m.tas : m.tas2; rotBTS(Mr, -a, 0, 0); mmul(Mt, Mp, Mr); jset(jT, Mp, jP, 2.5, 1.5, sgn * 4.2); pbox(Mt, jT, 1.2, -2.0, 0, 0.55, 2.2, 3.3, 0.9, 0.85, 1); rotBTS(Mr, -a * 1.25, 0, 0); mmul(Mt, Mp, Mr); pbox(Mt, jT, 1.6, -5.0, 0, 0.5, 1.9, 2.7, 1.0, 1.08, 19); pbox(Mt, jT, 1.8, -6.8, 0, 0.55, 0.4, 2.8, 1, 1, 8);
@@ -824,7 +844,7 @@ function drawW3D(h, bodyOnly) {
   if (bx1 > bx0) { shadeBuf(); resolve(flashW); } else { B.d[0] = B.d[1] = B.d[2] = B.d[3] = 0; B.o[0] = B.o[1] = B.o[2] = B.o[3] = 0; }
   // render-only read-outs the old renderer also left on the hero
   { const bx = h.x - GOX, by = h.y - GOY, bw = h.bw && h.bw.length === 4 ? h.bw : (h.bw = [0, 0, 0, 0]), hd = h.hand && h.hand.length === 2 ? h.hand : (h.hand = [0, 0]), tp = h.tp && h.tp.length === 2 ? h.tp : (h.tp = [0, 0]); bw[0] = bx + BWV[0] / S; bw[1] = by + BWV[1] / S; bw[2] = bx + BWV[2] / S; bw[3] = by + BWV[3] / S; hd[0] = m.hand[0]; hd[1] = m.hand[1]; tp[0] = bw[2]; tp[1] = bw[3]; m.tip[0] = h.bw[2]; m.tip[1] = h.bw[3]; h.cax = 0; h.cay = -34; }
-  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round(h.y * OUT) / OUT, sm = g.imageSmoothingEnabled, fx = !bodyOnly;
+  const Xf = h.x - camX, X = round(Xf * OUT) / OUT, Y = round((h.y + (m.oy = abs(m.oy0 = (m.oy0 || 0) + ((m.key === 'hang' ? 6.5 : 0) - (m.oy0 || 0)) * min(1, dtd * 12)) < 0.05 ? 0 : m.oy0)) * OUT) / OUT,   /* in the noose he hangs lower: the loop sits at his neck */ sm = g.imageSmoothingEnabled, fx = !bodyOnly;
   if (!bodyOnly) { const sy = h.onG ? Y : (typeof GY === 'number' ? GY : Y), w = clamp(15 - (sy - Y) / 9, 5, 15); const sa2 = clamp(1 - (sy - Y) / 110, 0.3, 1) * 0.11; g.fillStyle = 'rgba(4,3,10,' + sa2.toFixed(3) + ')'; for (let q = 0; q < 3; q++) { const kq = 1 - q * 0.26; g.beginPath(); g.ellipse(X + F * P[I.rx] * 0.5, sy + 0.6, (w + 2) * kq, 2.6 * kq, 0, 0, TAU); g.fill(); } }
   trailPush(h, m, P[I.trail], bodyOnly ? 0 : dtd, P[I.ext]);
   if (fx) { g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true;

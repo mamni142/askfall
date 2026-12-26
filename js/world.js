@@ -110,6 +110,7 @@ function buildPal(i) {
   WCT = cs.concat(cs.map(c => lit(c, AC.rgb.split(',').map(Number), 0.6)), cs.map(c => lit(c, [255, 186, 96], 0.6)));
   WCU = new Uint32Array(WCT.length); WCT.forEach((c, k) => { const p = hex(c); WCU[k] = (0xff000000 | p[2] << 16 | p[1] << 8 | p[0]) >>> 0; });
 }
+let WPBK = 0;
 function WPB(w, h, vy = 0) {
   const d = new Int16Array(w * h).fill(-1), B = { w, h, d, vy,
     p(x, y, c) { x = round(x); y = round(y) + vy; if (x >= 0 && x < w && y >= 0 && y < h) d[y * w + x] = c; },
@@ -133,7 +134,7 @@ function WPB(w, h, vy = 0) {
     /* copy another buffer in; lean shears it sideways row by row around its foot */
     put(S, x, y, flip, lean = 0) { x = round(x); y = round(y); for (let j = 0; j < S.h; j++) { const o = round(lean * (S.h - 1 - j)); for (let k = 0; k < S.w; k++) { const c = S.d[j * S.w + (flip ? S.w - 1 - k : k)]; if (c >= 0) B.p(x + k + o, y + j, c); } } return B; },
     crop() { let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) if (d[j * w + k] >= 0) { if (k < x0) x0 = k; if (k > x1) x1 = k; if (j < y0) y0 = j; if (j > y1) y1 = j; } const S = WPB(max(1, x1 - x0 + 1), max(1, y1 - y0 + 1)); S.put(B, -x0, -y0 + vy); S.ox = x0; S.oy = y0 - vy; return S; },
-    cv(v = 0) { const c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), u = new Uint32Array(im.data.buffer), o = v * MNCOL; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + o]; x.putImageData(im, 0, 0); return c; } };
+    cv(v = 0) { const c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), u = new Uint32Array(im.data.buffer), o = v * MNCOL; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + o]; x.putImageData(im, 0, 0); if (WPBK) c.wIm = im; return c; } };
   return B;
 }
 
@@ -744,7 +745,7 @@ function* wBuildG(ai) {
   { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(GY + VY + 2, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
     for (const [ax, ay, r] of ACC) st(ax, ay, min(14, r * 0.4), 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); hc.translate(0, VY); }
-  fore = wForeClear(bFore(i));
+  WPBK = 1; try { fore = bFore(i); } finally { WPBK = 0; } fore = wForeClear(fore);
   yield 0;
   fog = paint(512, 90, (x, y) => { const v = fbm(x * 0.03, y * 0.09) * 0.6 + fbm((512 - x) * 0.03, y * 0.09 + 7) * 0.6 * (x / 512) + fbm(x * 0.03 + 16, y * 0.09) * 0.6 * (1 - x / 512) - 0.62; return v * (1 - abs(y - 45) / 45) > 0.03 ? 0.5 : -1; }, T.fogc);
   F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
@@ -792,12 +793,12 @@ if (typeof card === 'function') { const c0 = card; card = function (title, text,
 
 /* the near layer never stands in the fight: any trunk, post or column that reaches into the band the fighters occupy (world rows GY-90 .. GY+14) is taken out whole;
    what hangs overhead and the low fringe at the foot of the frame stay */
-function wForeClear(c) { try { const w = c.width, h = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data, y0 = GY - 90 + VY, y1 = GY + 14 + VY, keep = h - 40, bad = new Uint8Array(w);
+function wForeClear(c) { try { const w = c.width, h = c.height, x = c.getContext('2d'), im = c.wIm || x.getImageData(0, 0, w, h), d = im.data, y0 = GY - 90 + VY, y1 = GY + 14 + VY, keep = h - 40, bad = new Uint8Array(w);
     for (let px = 0; px < w; px++) for (let y = y0; y < y1; y++) if (d[(y * w + px) * 4 + 3] > 0) { bad[px] = 1; break; }
     for (let px = 0; px < w; px++) if (!bad[px]) { let run = 0; for (let y = 0; y < y1; y++) { if (d[(y * w + px) * 4 + 3] > 0) { if (++run >= 26) { bad[px] = 1; break; } } else run = 0; } }
     const wide = new Uint8Array(w); for (let px = 0; px < w; px++) if (bad[px]) for (let q = -7; q <= 7; q++) { const k = (px + q + w) % w, v = 8 - abs(q); if (v > wide[k]) wide[k] = v; }
     for (let px = 0; px < w; px++) if (wide[px]) { let end = keep; for (let y = h - 1; y >= y1; y--) if (d[(y * w + px) * 4 + 3] === 0) { end = max(keep, y + 1); break; } if (bad[px]) for (let y = 0; y < end; y++) d[(y * w + px) * 4 + 3] = 0; else for (let y = 0; y < y1; y++) if (hash(px >> 1, (y >> 1) + 77) < (wide[px] - 1) / 8) d[(y * w + px) * 4 + 3] = 0; if (bad[px]) for (let y = keep; y < h; y++) if (y < h - 14 - ((px * 7) % 5)) d[(y * w + px) * 4 + 3] = 0; }
-    x.putImageData(im, 0, 0); } catch (e) {} return c; }
+    x.putImageData(im, 0, 0); } catch (e) {} c.wIm = null; return c; }
 /* while an arena is locked the near layer thins out in three dithered steps over 0.4 s and comes back the same way */
 { const r1 = render; render = function () { const A = WF && WF.amb; if (!A || !T || A.k !== T.key || state === 'title' || typeof fore === 'undefined' || !fore || WHDS.on) return r1.apply(this, arguments);
     if (!A.nfD || A.nfD[0] !== fore && !A.nfD.includes(fore)) { if (A.nfD && fore.width < 8) return r1.apply(this, arguments); const src = fore, w = src.width, h = src.height; A.nfD = [src]; for (let k = 1; k <= 3; k++) { const c = mk(w, h), x = c.getContext('2d'); if (k < 3) { x.drawImage(src, 0, 0); const pc = mk(2, 2), px = pc.getContext('2d'); px.fillStyle = '#000'; px.fillRect(0, 0, 2, 1); if (k === 2) px.fillRect(1, 1, 1, 1); x.globalCompositeOperation = 'destination-out'; x.fillStyle = x.createPattern(pc, 'repeat'); x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; } A.nfD.push(c); } A.nfK = 0; A.nfT = time; }
@@ -2793,7 +2794,7 @@ function wHdBase(A) { const S = WHDS; if (S.base) return S.base; const D = (type
 
 { const r0 = render;
   render = function () { const S = WHDS; S.n++;
-    let s = 1, ok = false; try { ok = wHdOk() && state !== 'title' && g === main; if (ok) { s = HIRES_NOW > 1 ? HIRES_NOW : wHdWant(); if (s > 1) { wHdSync(s); wHdWork(S.ready && HIRES_NOW > 1 ? WHD_BUD : 7); if (!S.ready) S.ready = wHdReady(); } } } catch (e) { ok = false; if (!S.err) { S.err = 1; console.error('whd:', e); } }
+    let s = 1, ok = false; try { ok = wHdOk() && state !== 'title' && g === main; if (ok) { s = HIRES_NOW > 1 ? HIRES_NOW : wHdWant(); if (s > 1) { wHdSync(s); wHdWork(S.ready && HIRES_NOW > 1 ? WHD_BUD : 7); if (!S.ready) S.ready = wHdReady(); wHdCover(S.ready); } } } catch (e) { ok = false; if (!S.err) { S.err = 1; console.error('whd:', e); } }
     if (!ok && S.k && T && T.key !== 'moor' && !WHDA[T.key] && state === 'play') wHdFree();
     if (!ok || HIRES_NOW < 2 || S.s !== HIRES_NOW || S.err || !S.ready) { S.on = false; return wHdLabel(r0.apply(this, arguments)); }
     if (!S.bl) S.bl = { sky: mk(2, 2), far: mk(W, 2), mid: mk(W, 2), hall: mk(2, 2), fore: mk(W, 2) };
@@ -3833,54 +3834,12 @@ function wCaSides(cx, X, front) { const tw = WF.tw, x0 = X.x0 - cx, sp = wCaSide
   if (X.st >= 4 && !front) { const gx = L - 46 - cx, st = wHdM(MSTONE), O = wCaRound(new Path2D(), gx, 17, GY - 34, GY + 1), I = wCaRound(new Path2D(), gx, 13, GY - 34, GY + 1); g.fillStyle = WCAC.ink; g.save(); g.translate(0.6, 0.6); g.fill(O); g.restore(); g.fillStyle = st(3); g.fill(O); g.fillStyle = '#040105'; g.fill(I);
     if (gateOpen) { const fl = 0.8 + 0.2 * sin(time * 9); g.fillStyle = wHdLg(g, 0, GY - 48, 0, GY, [0, 'rgba(255,214,150,' + 0.5 * fl + ')', 1, 'rgba(255,120,50,' + 0.9 * fl + ')']); g.fill(I); wHdGlow(gx, GY - 20, 46, '255,150,70', 0.4 * fl); } } }
 
-/* ---------- the fire ---------- */
-/* one body of flame from xa to xb standing on yb: tongues with bowed sides that lean and curl at the tip, uneven peaks (a few tall licks, low runs between), each on its own beat.
-   vf > 0: one outline, the valleys between tongues staying up at vf of the lower neighbour; vf = 0: every tongue its own closed lick with a round foot (ws = its width against the layout's) */
-function wCaBody(xa, xb, yb, hh, wd, sd, rate, vf, below, ws) { const t = time * rate, P = new Path2D(), T2 = []; let x = xa - wd, q = 0; ws = ws || 1;
-  while (x < xb + wd) { const h0 = hash(q, sd), w = wd * (0.55 + h0 * 1.1), grp = 0.5 + 0.5 * sin(q * 0.9 + sd * 1.7 + t * 0.35), tall = hash(q, sd + 1) < 0.22 ? 1 : 0.26 + 0.4 * hash(q, sd + 2), ph = h0 * 6.283 + q * 1.3, f = sin(t * (4.2 + h0 * 3) + ph) * sin(t * (1.9 + hash(q, sd + 3) * 2) + ph * 2), h = hh * tall * (0.5 + 0.5 * grp) * (0.78 + 0.22 * f); T2.push([x + w / 2, h, w, (sin(t * (2.6 + h0 * 2) + ph * 3) * 0.7 + sin(t * 6.1 + ph) * 0.3) * min(w * 0.9, h * 0.34)]); x += w; q++; }
-  if (!vf) { for (const [cx, h, w0, ln] of T2) { const w = w0 * ws, f0 = yb + w * 0.2; P.moveTo(cx, f0); P.bezierCurveTo(cx - w * 0.78, f0, cx - w * 0.72, yb - h * 0.42, cx - w * 0.16 + ln * 0.35, yb - h * 0.68); P.quadraticCurveTo(cx - w * 0.02 + ln * 0.6, yb - h * 0.86, cx + ln, yb - h); P.quadraticCurveTo(cx + w * 0.16 + ln * 0.9, yb - h * 0.8, cx + w * 0.3 + ln * 0.3, yb - h * 0.58); P.bezierCurveTo(cx + w * 0.76, yb - h * 0.3, cx + w * 0.78, f0, cx, f0); P.closePath(); } return P; }
-  P.moveTo(T2[0][0] - T2[0][2] / 2, yb + below); P.lineTo(T2[0][0] - T2[0][2] / 2, yb);
-  for (let i = 0; i < T2.length; i++) { const [cx, h, w, ln] = T2[i], Lx = cx - w / 2, Rx = cx + w / 2, vl = i ? min(h, T2[i - 1][1]) * vf : 0, vr = i < T2.length - 1 ? min(h, T2[i + 1][1]) * vf : 0;
-    P.bezierCurveTo(Lx - w * 0.1, yb - vl - (h - vl) * 0.45, cx - w * 0.34 + ln * 0.3, yb - h * 0.62, cx - w * 0.12 + ln * 0.55, yb - h * 0.78); P.quadraticCurveTo(cx + ln * 0.75, yb - h * 0.92, cx + ln, yb - h); P.quadraticCurveTo(cx + w * 0.14 + ln * 0.85, yb - h * 0.8, cx + w * 0.26 + ln * 0.35, yb - h * 0.6); P.bezierCurveTo(cx + w * 0.46, yb - vr - (h - vr) * 0.42, Rx + w * 0.08, yb - vr - (h - vr) * 0.12, Rx, yb - vr); }
-  P.lineTo(T2[T2.length - 1][0] + T2[T2.length - 1][2] / 2, yb + below); P.closePath(); return P; }
-function wCaFill(P, y0, y1, st, ink, lw) { g.fillStyle = wHdLg(g, 0, y0, 0, y1, st); g.fill(P); if (ink) { g.strokeStyle = ink; g.lineWidth = lw || 0.8; g.lineJoin = 'round'; g.stroke(P); } }
-/* a body with the lighter core inside each of its tongues */
-function wCaPair(xa, xb, yb, hh, wd, sd, rate, below, y1, st, ink, lw, cst) { wCaFill(wCaBody(xa, xb, yb, hh, wd, sd, rate, 0.32, below), yb - hh, y1, st, ink, lw); wCaFill(wCaBody(xa, xb, yb + hh * 0.05, hh * 0.6, wd, sd, rate, 0, 0, 0.56), yb, yb - hh * 0.6, cst); }
-/* a small fire (brazier, banner, burning landing) */
-function wCaSmall(xa, xb, yb, hh, sd) { const wd = max(2.4, (xb - xa) / 3.2); wCaFill(wCaBody(xa, xb, yb, hh, wd, sd, 1, 0.3, 1), yb, yb - hh, [0, '#f0641a', 0.5, '#c8301a', 1, '#8a160e'], '#2a0606', 0.6); wCaFill(wCaBody(xa, xb, yb, hh * 0.66, wd, sd, 1, 0, 0, 0.62), yb, yb - hh * 0.66, [0, '#ffd060', 0.6, '#ff8a2a', 1, '#f0641a']); wCaFill(wCaBody(xa, xb, yb, hh * 0.36, wd, sd, 1, 0, 0, 0.34), yb, yb - hh * 0.36, [0, '#fffbe6', 1, '#ffe070']); }
+/* ---------- the fire: see whd_fire.js (wCaFireBack, wCaFireFront, wCaSmall) ---------- */
 const wCaFl = () => 0.86 + 0.14 * sin(time * 13) * sin(time * 7.1);
-/* a lick torn off the fire: a small curled flame */
-function wCaWisp(x, y, sz, curl, col) { const P = new Path2D(); P.moveTo(x, y); P.bezierCurveTo(x - sz * 0.7, y, x - sz * 0.6, y - sz * 1.3, x + curl * 0.4, y - sz * 2); P.quadraticCurveTo(x + curl * 0.9, y - sz * 2.7, x + curl * 1.5, y - sz * 3.1); P.quadraticCurveTo(x + curl * 1.3 + sz * 0.3, y - sz * 2.2, x + sz * 0.5 + curl * 0.3, y - sz * 1.4); P.bezierCurveTo(x + sz * 0.8, y - sz * 0.6, x + sz * 0.6, y, x, y); g.fillStyle = col; g.fill(P); g.strokeStyle = 'rgba(42,6,6,0.7)'; g.lineWidth = 0.5; g.stroke(P); }
-/* behind the climbers: the light on the stone, the smoke going up the shaft, three bodies of flame between the piers, licks torn off the top */
-function wCaFireBack(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(), xa = x0 + 26, xb = x0 + 494; if (f <= 0) return;
-  g.save(); g.beginPath(); g.rect(x0 + 26, -VY, 468, H); g.clip();
-  g.globalCompositeOperation = 'lighter'; g.fillStyle = wHdLg(g, 0, FY - 220 * f, 0, FY, [0, 'rgba(255,96,32,0)', 0.5, 'rgba(255,96,32,' + (0.13 * f * fl).toFixed(3) + ')', 1, 'rgba(255,130,50,' + (0.46 * f * fl).toFixed(3) + ')']); g.fillRect(x0, FY - 220 * f, 520, 220 * f);
-  for (const [px, d] of [[x0 + 26, 1], [x0 + 494, -1]]) { g.fillStyle = wHdLg(g, px, 0, px + d * 12, 0, [0, 'rgba(255,150,70,' + (0.4 * f * fl).toFixed(3) + ')', 1, 'rgba(255,120,50,0)']); g.fillRect(d > 0 ? px : px - 12, FY - 190 * f, 12, 190 * f); }
-  g.globalCompositeOperation = 'source-over';
-  { const pf2 = wCaPuff(2), pf1 = wCaPuff(1), pf0 = wCaPuff(0); for (let k = 0; k < 36; k++) { const c0 = time * (0.085 + (k % 3) * 0.025) + k * 0.37, cyc = c0 % 1; if (cyc > f) continue; const col = k % 6, pf = cyc < 0.3 ? pf2 : k % 3 ? pf1 : pf0, sz = 56 + cyc * 120, x = x0 + 40 + col * 88 + (hash(k, floor(c0) + 9) - 0.5) * 60 + sin(time * 0.7 + k * 2) * 14 + sin(cyc * 5 + k) * 18, y = FY - 80 - cyc * 300; g.globalAlpha = cyc < 0.1 ? cyc / 0.1 : 1 - (cyc - 0.1) / 0.9; g.drawImage(pf.c, x - sz / 2, y - sz / 2, sz, sz); g.drawImage(pf.c, x - sz * 0.2, y - sz * 0.75, sz * 0.8, sz * 0.8); } g.globalAlpha = 1; }
-  wCaFill(wCaBody(xa, xb, FY, 168 * f, 24, 11, 0.8, 0.3, 8), FY, FY - 168 * f, [0, '#f0641a', 0.3, '#c8301a', 0.7, '#8a160e', 1, '#5a0c0a'], '#2a0606', 0.9);
-  wCaFill(wCaBody(xa, xb, FY, 118 * f, 19, 23, 1, 0.26, 8), FY, FY - 118 * f, [0, '#ffc040', 0.45, '#ff8a2a', 1, '#e8541a'], 'rgba(120,20,10,0.55)', 0.5);
-  wCaFill(wCaBody(xa, xb, FY, 70 * f, 15, 37, 1.25, 0, 0), FY, FY - 70 * f, [0, '#fff8d8', 0.5, '#ffe070', 1, '#ffb030']);
-  for (let q = 0; q < 10; q++) { const sp = 0.6 + (q % 4) * 0.17, c0 = time * sp + q * 0.41, cyc = c0 % 1, lx = xa + 20 + hash(q, floor(c0) + 51) * (xb - xa - 40) + sin(time * 3 + q) * 4, ly = FY - (86 + cyc * 80) * f, sz = (1 - cyc) * 5.4 * f; if (sz > 0.6) wCaWisp(lx, ly, sz, sin(c0 * 4 + q) * sz * 1.4, cyc < 0.4 ? '#ffb030' : cyc < 0.75 ? '#e8541a' : '#8a160e'); }
-  for (let k = 0; k < 6; k++) wHdGlow(x0 + 40 + k * 88 + sin(time * 2.3 + k * 1.7) * 14, FY - 14, 90 + 12 * sin(time * 9 + k * 2), '255,130,46', 0.14 * f * fl);
-  g.restore(); }
-/* in front of the feet, inside the shaft: nearer bodies over farther ones down to the foot of the frame, darker toward the eye; embers, the air shaking above */
-function wCaFireFront(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(), B = H - VY, xa = x0 + 4, xb = x0 + 516; if (f <= 0) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
-  g.save(); g.beginPath(); g.rect(x0, -VY, 520, H); g.clip();
-  wCaPair(xa, xb, FY + 9, 64 * f, 26, 61, 0.9, B - FY, B, [0, '#b8241a', 0.3, '#e8541a', 0.55, '#c8301a', 1, '#6a0e0c'], '#2a0606', 0.9, [0, '#ffd060', 0.5, '#ffa030', 1, '#f0641a']);
-  wCaPair(xa, xb, FY + 30, 70 * f, 33, 71, 0.85, B - FY, B, [0, '#a01c10', 0.35, '#d8441a', 0.6, '#b8241a', 1, '#5a0c0a'], '#2a0606', 1, [0, '#ffc040', 0.5, '#ff8a2a', 1, '#e8541a']);
-  wCaPair(xa, xb, FY + 54, 78 * f, 40, 77, 0.8, B - FY, B, [0, '#8a160e', 0.4, '#c8301a', 0.7, '#a01c10', 1, '#4c0a0a'], '#240505', 1, [0, '#ffb030', 0.5, '#f0641a', 1, '#c8301a']);
-  wCaPair(xa - 10, xb + 10, B + 16, 86 * f, 50, 83, 0.75, 4, B + 16, [0, '#6a0e0c', 0.5, '#a01c10', 1, '#3a0808'], '#1c0404', 1.1, [0, '#f0641a', 0.6, '#c8301a', 1, '#a01c10']);
-  g.restore();
-  /* the air above it: faint bright ripples going up */
-  g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (let k = 0; k < 7; k++) { const cyc = (time * 0.5 + k / 7) % 1, y = FY - 20 - cyc * 150, a = (cyc < 0.2 ? cyc / 0.2 : 1 - cyc) * 0.07 * f; g.strokeStyle = 'rgba(255,170,100,' + a.toFixed(3) + ')'; g.lineWidth = 5 + cyc * 8; g.beginPath(); for (let x = x0 + 26; x <= x0 + 494; x += 39) { const yy = y + sin(x * 0.03 + time * 3 + k * 2) * 5; if (x < x0 + 30) g.moveTo(x, yy); else g.lineTo(x, yy); } g.stroke(); } g.globalCompositeOperation = 'source-over';
-  for (let k = 0; k < 3; k++) wHdEmbers(x0 + 100 + k * 160, FY + 4, 150, 150 + (k % 2) * 80, round(11 * f), 71 + k * 5, (k % 2 ? 0.5 : -0.5));
-  for (let k = 0; k < 10; k++) { const cyc = (time * 0.09 + hash(k, 81)) % 1, x = x0 + 30 + hash(k, 82) * 460 + sin(time * 0.9 + k) * 10; g.fillStyle = k % 2 ? 'rgba(208,44,18,0.85)' : 'rgba(255,176,48,0.85)'; g.beginPath(); g.ellipse(x, cyc * GY, 0.8, 0.55, time + k, 0, 6.2832); g.fill(); }
-  g.fillStyle = 'rgba(255,90,30,' + (0.05 * f * fl).toFixed(3) + ')'; g.globalCompositeOperation = 'lighter'; g.fillRect(0, -VY, W, H); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = sm; }
 /* the landings, their ropes, the one that is about to go */
 function wCaLedges(cx, X) { const f = X.fire; for (const q of WPL || plats) { if (!q.led) continue; const v = f > 0 && q.y > GY - 36 ? 2 : f > 0 && q.y > GY - 62 ? 1 : 0, sp = wCaLedge(q.w, v), X1 = q.x - q.w / 2 - cx + (v === 2 ? sin(time * 43 + q.x) * 0.8 : 0), y = round(q.y);
     for (const rx of [X1 + 3, X1 + q.w - 3]) { g.strokeStyle = '#070205'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(rx, -VY); g.lineTo(rx, y); g.stroke(); g.strokeStyle = v ? '#5a2a1c' : '#7c5538'; g.lineWidth = 0.7; g.stroke(); }
-    if (f > 0) wHdGlow(X1 + q.w / 2, y + 9, q.w * 0.7, '255,120,50', (0.2 + 0.1 * sin(time * 13 + q.x)) * f, 7);
+    if (f > 0) { const nr = clamp(1 - (GY - q.y) / 210, 0, 1); wHdGlow(X1 + q.w / 2, y + 9, q.w * (0.6 + 0.3 * nr), '255,130,56', (0.08 + 0.62 * nr * nr) * (0.85 + 0.15 * sin(time * 13 + q.x)) * f, 6 + 5 * nr); }
     g.drawImage(sp.c, round((X1 - 3) * WHDS.s) / WHDS.s, y - 1, sp.w, sp.h);
     if (v === 2) { wCaSmall(X1 + 4, X1 + q.w - 4, y + 1, 30, q.led * 53); wHdEmbers(X1 + q.w / 2, y - 6, q.w, 40, 4, q.led, 0.2); } } }
 /* how far there is to go: a track on the west pier, the bell at its head, the fire at its foot */
@@ -3959,6 +3918,90 @@ function wCaJobs() { Object.assign(WCAC, WCAT); const S = WHDS, J = f => () => {
   return [J(() => { S.sky = wCaSky(); }), J(() => { S.pl = { city: wCaCity() }; }), J(() => { S.items = wCaItems(); }), J(wCaForeSpr), J(wCaCenser), J(() => wCaPuff(0)), J(() => wCaPuff(1)), ...[0, 1, 2].map(v => J(() => wCaBanner(v))), ...WF.cages.filter(c => c.kind === 'chand').slice(0, 2).map(c => J(() => wCaHang(c)))]; }
 WHDA.cathedral = { jobs: wCaJobs, between: wCaBetween, backFx: wCaBackFx, frontFx: wCaFrontFx, fore: wCaFore, plats: wCaPlats, prop: wCaProp };
 
+/* ---------- the tower fire, version 5: one living body of flame ----------
+   The fire is a field, not a row of shapes: F(x, u, t) = 1 - u / (local height) + noise that streams upward, sheared sideways more the higher it is.
+   Its outline is F > 0, traced fresh every frame (marching squares, linked into closed loops, drawn as one smooth inked path); the hotter
+   bands are the same field at higher values, so they follow the outline inward. Because the noise climbs through a falling slope, tongues
+   stretch, lean, split and tear off as wisps that rise and shrink, and nothing in it has a straight edge.
+   Local decoration only: it reads `time` and the tower state, uses its own number table (no random()), and changes nothing. */
+const WFNZ = (() => { const a = new Float32Array(65536); let s = 90217; for (let i = 0; i < 65536; i++) { s = (s * 1664525 + 1013904223) >>> 0; a[i] = s / 4294967296; } return a; })();
+function wFn(x, y) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = WFNZ, r0 = (yi & 255) << 8, r1 = ((yi + 1) & 255) << 8, c0 = xi & 255, c1 = (xi + 1) & 255, p = a[r0 + c0], q = a[r1 + c0]; const p2 = p + (a[r0 + c1] - p) * u, q2 = q + (a[r1 + c1] - q) * u; return p2 + (q2 - p2) * v; }
+const WFI = { V: null, nx: 0, ny: 0, nxt: null, px: null, py: null, st: null, lp: new Float32Array(8192), env: new Float32Array(512), ph: new Float32Array(512) };
+function wFiGrid(nx, ny) { const I = WFI, n = (nx + 1) * (ny + 1); if (!I.V || I.V.length < n) { I.V = new Float32Array(n); I.nxt = new Int32Array(n * 2); I.px = new Float32Array(n * 2); I.py = new Float32Array(n * 2); I.st = new Int32Array(n * 2); } I.nx = nx; I.ny = ny; return I.V; }
+/* the outline(s) of V > T as one path of smooth closed loops; grid origin (ox, oy), cell c */
+function wFiPath(T, ox, oy, c) { const I = WFI, V = I.V, nx = I.nx, ny = I.ny, w = nx + 1, nxt = I.nxt, px = I.px, py = I.py, st = I.st, P = new Path2D(); let ns = 0, lp = I.lp;
+  nxt.fill(-1, 0, w * (ny + 1) * 2);
+  for (let j = 0; j < ny; j++) { let o = j * w, a = V[o], d = V[o + w]; for (let i = 0; i < nx; i++, o++) { const b = V[o + 1], e = V[o + w + 1], A = a > T, B = b > T, E = e > T, D = d > T, k = (A ? 8 : 0) | (B ? 4 : 0) | (E ? 2 : 0) | (D ? 1 : 0);
+      if (k && k !== 15) { const eT = o * 2, eL = eT + 1, eR = eT + 3, eB = (o + w) * 2;
+        if (A !== B) { px[eT] = ox + (i + (T - a) / (b - a)) * c; py[eT] = oy + j * c; }
+        if (A !== D) { px[eL] = ox + i * c; py[eL] = oy + (j + (T - a) / (d - a)) * c; }
+        if (B !== E) { px[eR] = ox + (i + 1) * c; py[eR] = oy + (j + (T - b) / (e - b)) * c; }
+        if (D !== E) { px[eB] = ox + (i + (T - d) / (e - d)) * c; py[eB] = oy + (j + 1) * c; }
+        switch (k) {
+          case 1: nxt[eL] = eB; st[ns++] = eL; break; case 2: nxt[eB] = eR; st[ns++] = eB; break; case 3: nxt[eL] = eR; st[ns++] = eL; break; case 4: nxt[eR] = eT; st[ns++] = eR; break;
+          case 5: nxt[eL] = eB; st[ns++] = eL; nxt[eR] = eT; st[ns++] = eR; break; case 6: nxt[eB] = eT; st[ns++] = eB; break; case 7: nxt[eL] = eT; st[ns++] = eL; break; case 8: nxt[eT] = eL; st[ns++] = eT; break;
+          case 9: nxt[eT] = eB; st[ns++] = eT; break; case 10: nxt[eT] = eL; st[ns++] = eT; nxt[eB] = eR; st[ns++] = eB; break; case 11: nxt[eT] = eR; st[ns++] = eT; break; case 12: nxt[eR] = eL; st[ns++] = eR; break;
+          case 13: nxt[eR] = eB; st[ns++] = eR; break; default: nxt[eB] = eL; st[ns++] = eB; } }
+      a = b; d = e; } }
+  for (let s = 0; s < ns; s++) { let e = st[s], n = 0; if (nxt[e] < 0) continue; while (e >= 0 && nxt[e] >= 0) { if (n * 2 + 2 > lp.length) { const l2 = new Float32Array(lp.length * 2); l2.set(lp); lp = I.lp = l2; } lp[n * 2] = px[e]; lp[n * 2 + 1] = py[e]; n++; const q = nxt[e]; nxt[e] = -1; e = q; }
+    if (n < 4) continue; let lx = lp[n * 2 - 2], ly = lp[n * 2 - 1]; P.moveTo((lx + lp[0]) / 2, (ly + lp[1]) / 2);
+    for (let i = 0; i < n; i++) { const x = lp[i * 2], y = lp[i * 2 + 1], i2 = i + 1 < n ? i + 1 : 0, nx2 = lp[i2 * 2], ny2 = lp[i2 * 2 + 1], ax = x - lx, ay = y - ly, bx = nx2 - x, by = ny2 - y, dt = ax * bx + ay * by, mx = (x + nx2) / 2, my = (y + ny2) / 2;
+      if (dt < 0 && dt * dt > 0.09 * (ax * ax + ay * ay) * (bx * bx + by * by)) { P.lineTo(x, y); P.lineTo(mx, my); } else P.quadraticCurveTo(x, y, mx, my); lx = x; ly = y; } P.closePath(); }
+  return P; }
+/* fill the grid with a flame: shaft-local x from xa (cell c), base line yb (screen y), height hh above it, body down to yb + below.
+   o: sx, sy = size of the streaming tongues, v = their climb in px/s, a = how torn, sway = lean in px, ew = width of the tall groups, e0 = the low runs,
+   lob = rolling of the body at and below the base, dep = how much hotter at the foot, z = the pattern's scale (a small flame is the big one seen from afar), tp = px over which the ends sink to nothing */
+function wFiFlame(xa, nx, yb, hh, below, c, sd, t, o) { const ny = Math.ceil((hh * 1.42 + below) / c) + 1, V = wFiGrid(nx, ny), w = nx + 1, I = WFI, env = I.env, ph = I.ph, ytop = yb + below - ny * c, sx = o.sx, sy = o.sy, vv = o.v, am = o.a, sway = o.sway, lob = o.lob || 0, dep = o.dep || 1, z = o.z || 1, tp = o.tp || 0, sink = o.sink ? o.sink * Math.min(1, hh / 150) : 0, hv = hh * z, ih = 1 / hv;
+  for (let i = 0; i <= nx; i++) { const X = (xa + i * c) * z, e = wFn(X / o.ew + sd, t * 0.42 + sd * 3.1), e2 = wFn(X / (o.ew * 0.37) + sd * 5, t * 0.9 + sd); env[i] = hv * Math.min(1, o.e0 + 1.45 * e * e + 0.36 * e2 * e2) * (tp ? Math.max(0.02, Math.min(1, Math.min(i, nx - i) * c / tp - 0.2)) : 1); ph[i] = wFn(X / 130 + sd * 2, t * 0.35) * 12.566; }
+  for (let j = 0; j <= ny; j++) { const u = (yb - ytop - j * c) * z, k = u * ih, o0 = j * w;
+    const lw = lob && u < 26 ? (u <= 0 ? 1 : 1 - u / 26) * lob : 0, ly1 = (u - t * 19) / 36 + sd, ly2 = (u - t * 34) / 17 + sd * 4;
+    if (u <= 0) { const dv = 1 + dep * Math.min(1, -u / (below * z)) - (sink ? Math.max(0, -u / z - sink) * 0.05 : 0), cw = o.cur ? o.cur * Math.min(1, -u / 16) : 0, cy = (u - t * 7) / 52 + sd * 2; for (let i = 0; i <= nx; i++) { const X = (xa + i * c) * z; V[o0 + i] = (tp && env[i] < hv * 0.05 ? -1 : dv) + (cw ? (wFn(X / 120 - t * 0.11 + sd, cy) - 0.56) * cw : 0) + (lw ? (wFn(X / 58 + sd, ly1) - 0.5) * lw + (wFn(X / 23 - t * 0.3, ly2) - 0.5) * lw * 0.4 : 0); } continue; }
+    const r = 0.16 + 0.84 * Math.min(1, k * 2.4), yy1 = (u - t * vv) / sy + sd * 7, yy2 = (u - t * vv * 1.6) / (sy * 0.36) + sd * 13, yw = (u - t * vv * 0.7) / 64, k2 = k * k;
+    for (let i = 0; i <= nx; i++) { const X = (xa + i * c) * z, wp = (Math.sin(u * 0.043 - t * 3.3 + ph[i]) * 0.5 * k + (wFn(X / 58 + sd * 9, yw) - 0.5) * 1.5 * (k + k2)) * sway, n1 = wFn((X + wp) / sx, yy1), n2 = wFn((X + wp * 1.3) / (sx * 0.38), yy2);
+      const q = u / env[i]; V[o0 + i] = 1 - q - (q > 1 ? (q - 1) * 1.5 : 0) + ((n1 - 0.5) * am + (n2 - 0.5) * am * (0.36 + 0.34 * k)) * r + (lw ? (wFn(X / 58 + sd, ly1) - 0.5) * lw + (wFn(X / 23 - t * 0.3, ly2) - 0.5) * lw * 0.4 : 0); } }
+  for (let i = 0; i <= nx; i++) { V[i] = -9; V[ny * w + i] = -9; } for (let j = 0; j <= ny; j++) { V[j * w] = -9; V[j * w + nx] = -9; }
+  return ytop; }
+/* bands: [threshold, fill, ink, ink width] from the outside in */
+function wFiDraw(B, ox, oy, c) { g.lineJoin = 'round'; for (const b of B) { const P = wFiPath(b[0], ox, oy, c); g.fillStyle = b[1]; g.fill(P); if (b[2]) { g.strokeStyle = b[2]; g.lineWidth = b[3] || 0.8; g.stroke(P); } } }
+const WFIB = { small: [[0, '#a01c10', '#2a0606', 0.6], [0.26, '#f0641a'], [0.52, '#ffb030'], [0.8, '#ffe070'], [1.06, '#fffbe6']], back: [[0, '#7a120c', '#2a0606', 0.9], [0.17, '#b8241a'], [0.36, '#e8541a'], [0.57, '#ff8a2a'], [0.8, '#ffc040'], [1.06, '#ffd868'], [1.34, '#ffe890']],
+  front: [[0, '#8a160e', '#240505', 1], [0.2, '#c8301a'], [0.42, '#f0641a'], [0.7, '#ff8a2a'], [1.04, '#ffb030'], [1.36, '#ffd060'], [1.7, '#ffe890']] };
+/* smoke: dark billows going up the shaft behind everything, lit from under */
+function wFiSmoke(x0, f, FY) { const c = 8, nx = 59, top = -VY - 8, ny = Math.ceil((FY - 30 - top) / c), V = wFiGrid(nx, ny), w = nx + 1, t = time, hgt = ny * c;
+  for (let j = 0; j <= ny; j++) { const y = top + j * c, up = (FY - y) / hgt, o0 = j * w, lim = f * 1.15 - up, dens = (lim > 0.25 ? 1 : Math.max(0, lim * 4)) * (0.5 + 0.5 * Math.min(1, up * 5));
+    for (let i = 0; i <= nx; i++) { const X = i * c, wv = Math.sin(y * 0.021 + t * 0.8 + X * 0.006) * 16; V[o0 + i] = (wFn((X + wv) / 74, (y + t * 30) / 96) * 0.72 + wFn((X - wv) / 31 + 5, (y + t * 47) / 40) * 0.36) * dens; } }
+  for (let i = 0; i <= nx; i++) { V[i] = -9; V[ny * w + i] = -9; } for (let j = 0; j <= ny; j++) { V[j * w] = -9; V[j * w + nx] = -9; }
+  const G = (r, gg, b, a, r2, g2, b2, a2) => wHdLg(g, 0, top, 0, FY - 30, [0, 'rgba(' + r + ',' + gg + ',' + b + ',' + a + ')', 0.45, 'rgba(' + r + ',' + gg + ',' + b + ',' + a + ')', 1, 'rgba(' + r2 + ',' + g2 + ',' + b2 + ',' + a2 + ')']);
+  g.fillStyle = G(16, 8, 12, 0.6, 70, 28, 20, 0.5); g.fill(wFiPath(0.42, x0 + 24, top, c)); g.fillStyle = G(34, 17, 19, 0.6, 112, 46, 26, 0.5); g.fill(wFiPath(0.54, x0 + 24, top, c)); g.fillStyle = G(52, 27, 27, 0.55, 150, 66, 32, 0.45); g.fill(wFiPath(0.66, x0 + 24, top, c)); }
+/* behind the climbers: light on the stone, smoke, the tall body of the fire between the piers */
+function wCaFireBack(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(); if (f <= 0) return;
+  g.save(); g.beginPath(); g.rect(x0 + 26, -VY, 468, H); g.clip();
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = wHdLg(g, 0, FY - 250 * f, 0, FY, [0, 'rgba(255,96,32,0)', 0.5, 'rgba(255,96,32,' + (0.2 * f * fl).toFixed(3) + ')', 1, 'rgba(255,130,50,' + (0.62 * f * fl).toFixed(3) + ')']); g.fillRect(x0, FY - 250 * f, 520, 250 * f);
+  for (const [px, d] of [[x0 + 26, 1], [x0 + 494, -1]]) { g.fillStyle = wHdLg(g, px, 0, px + d * 14, 0, [0, 'rgba(255,150,70,' + (0.4 * f * fl).toFixed(3) + ')', 1, 'rgba(255,120,50,0)']); g.fillRect(d > 0 ? px : px - 14, FY - 210 * f, 14, 210 * f); }
+  g.globalCompositeOperation = 'source-over';
+  wFiSmoke(x0, f, FY);
+  { const c = 3, ytop = wFiFlame(20, 160, FY + (1 - f) * (1 - f) * 56, 150 * f, 8 + 38 * f, c, 1.7, time, WFIO.back); wFiDraw(WFIB.back, x0 + 20, ytop, c); }
+  for (let k = 0; k < 6; k++) wHdGlow(x0 + 40 + k * 88 + sin(time * 2.3 + k * 1.7) * 14, FY - 14, 90 + 12 * sin(time * 9 + k * 2), '255,130,46', 0.12 * f * fl);
+  g.restore(); }
+const WFIO = { small: { sx: 20, sy: 80, v: 150, a: 1.3, sway: 12, ew: 40, e0: 0.3, dep: 0.5, z: 4, tp: 5 }, back: { sx: 21, sy: 100, v: 122, a: 1.3, sway: 15, ew: 46, e0: 0.13, dep: 0.12, lob: 0.7, sink: 26 }, front: { sx: 17, sy: 54, v: 104, a: 1.5, sway: 9, ew: 40, e0: 0.16, lob: 0.8, dep: 0.4, cur: 1.3 } };
+/* in front of the feet: the rolling sea of it down to the foot of the frame, its tongues over the lowest landings; embers; the heat on whoever is near */
+function wCaFireFront(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(), B = H - VY; if (f <= 0) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
+  g.save(); g.beginPath(); g.rect(x0, -VY, 520, H); g.clip();
+  { const c = 3, yb = FY + 17 + (1 - min(1, f * 1.5)) * (B - FY), ytop = wFiFlame(-3, 176, yb, 60 * f, B - yb + 6, c, 6.3, time, WFIO.front); wFiDraw(WFIB.front, x0 - 3, ytop, c); }
+  /* bubbles of heat breaking on the sea: a bright swell, then a ring that opens and goes */
+  for (let k = 0; k < 7; k++) { const c0 = time * (0.42 + (k % 3) * 0.09) + k * 0.37, cyc = c0 % 1, sd = floor(c0) * 7 + k, bx = x0 + 24 + hash(sd, 31) * 472, by = FY + 34 + hash(sd, 32) * (B - FY - 40), r = 1.5 + cyc * 7; if (f < 0.9) break;
+    if (cyc < 0.62) { g.fillStyle = '#ffd060'; g.beginPath(); g.ellipse(bx, by, r * 1.25, r * 0.62, 0, 0, 6.2832); g.fill(); g.fillStyle = '#fff4c8'; g.beginPath(); g.ellipse(bx, by - r * 0.1, r * 0.8, r * 0.36, 0, 0, 6.2832); g.fill(); }
+    else { g.strokeStyle = 'rgba(255,244,200,' + (1 - (cyc - 0.62) / 0.38).toFixed(3) + ')'; g.lineWidth = 1.1 - (cyc - 0.62) * 2; g.beginPath(); g.ellipse(bx, by, r * 1.5, r * 0.7, 0, 0, 6.2832); g.stroke(); for (let q = 0; q < 3; q++) { const a = q * 2.1 + k, d = (cyc - 0.62) * 34; g.fillStyle = '#ffe890'; g.beginPath(); g.ellipse(bx + cos(a) * d * 0.8, by - 3 - d + d * d * 0.045, 0.9, 0.9, 0, 0, 6.2832); g.fill(); } } }
+  g.restore(); wCaHeat(cx, X);
+  for (let k = 0; k < 3; k++) wHdEmbers(x0 + 100 + k * 160, FY + 4, 150, 170 + (k % 2) * 80, round(12 * f), 71 + k * 5, (k % 2 ? 0.5 : -0.5));
+  for (let k = 0; k < 10; k++) { const cyc = (time * 0.09 + hash(k, 81)) % 1, x = x0 + 30 + hash(k, 82) * 460 + sin(time * 0.9 + k) * 10; g.fillStyle = k % 2 ? 'rgba(208,44,18,0.85)' : 'rgba(255,176,48,0.85)'; g.beginPath(); g.ellipse(x, cyc * GY, 0.8, 0.55, time + k, 0, 6.2832); g.fill(); }
+  g.fillStyle = 'rgba(255,90,30,' + (0.05 * f * fl).toFixed(3) + ')'; g.globalCompositeOperation = 'lighter'; g.fillRect(0, -VY, W, H); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = sm; }
+/* a small fire (brazier, banner, burning landing): the same flame, small */
+function wCaSmall(xa, xb, yb, hh, sd) { const c = 1.25, nx = Math.ceil((xb - xa + 6) / c), s2 = (sd * 0.137) % 37, O = WFIO.small; O.z = 118 / hh; const ytop = wFiFlame(0, nx, yb, hh, 2.5, c, s2, time * 1.15 + s2, O); wFiDraw(WFIB.small, xa - 3, ytop, c); }
+/* the heat on whoever is near it: a warm light from below that grows as the fire comes up under the feet */
+function wCaHeat(cx, X) { const f = X.fire, FY = GY + 3; if (f <= 0) return; g.globalCompositeOperation = 'color-dodge'; const sp = wHdSpr('caheat', 64, 64, Q => { Q.fillStyle = wHdRg(Q, 32, 46, 0, 32, [0, 'rgba(255,150,60,0.9)', 0.5, 'rgba(255,110,40,0.45)', 1, 'rgba(255,90,30,0)']); Q.fillRect(0, 0, 64, 64); });
+  for (const h of heroes) { if (!h || h.st === 'dead') continue; const d = FY - h.y, k = f * clamp(1 - d / 190, 0, 1); if (k <= 0.02) continue; const fl = wCaFl(); g.globalCompositeOperation = 'color-dodge'; g.globalAlpha = min(1, (0.2 + 0.8 * k) * fl); g.drawImage(sp.c, h.x - cx - 34, h.y - 70, 68, 96); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.28 * k * k * fl; g.drawImage(sp.c, h.x - cx - 26, h.y - 40, 52, 62); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+
 /* ================= act 4: the crypt under the bell (hi-res) =================
    The same bays as the nave above it, in cold stone: ossuary arches glowing from the bones up, burial shelves over every slot,
    a dado of skulls, roots through the vault, and the pit under the bell with its shaft of light and the rope. */
@@ -4035,9 +4078,9 @@ function wCrStage(q) { const w = q.w, hh = max(10, round(GY - q.y)); return wHdS
     X.fillStyle = WCT[MBLO + 3]; for (let k = 0; k < 3; k++) { const dx = 6 + hash(k, w) * (w - 12), dl = 2 + hash(k, w + 1) * 5; X.beginPath(); X.rect(dx, 5, 1, dl); X.ellipse(dx + 0.5, 5 + dl, 0.8, 1.1, 0, 0, 6.2832); X.fill(); } }); }
 function wCrPlats(cx) { for (const q of WPL || plats) { const x0 = round(q.x - q.w / 2 - cx); if (x0 > W + 10 || x0 + q.w < -10) continue; const d = wCrStage(q); g.drawImage(d.c, x0 - 2, round(q.y) - 2, d.w, d.h); } }
 /* the open grave: a cut stone, the heap of earth, the spade left in it */
-function wCrGrave() { return wHdSpr('crgrave', 48, 40, X => { const st = wHdM(MSTONE), wd = wHdM(MWOOD), ir = wHdM(MIRON), S = new Path2D(), E = new Path2D(), Sp = new Path2D(), Bl = new Path2D(); { const Hl = new Path2D(); Hl.moveTo(21, 30.4); Hl.lineTo(44, 30.4); Hl.lineTo(42.6, 34); Hl.lineTo(22.6, 34); Hl.closePath(); X.fillStyle = wHdLg(X, 0, 30.4, 0, 34, [0, '#010206', 1, '#0a1428']); X.fill(Hl); X.fillStyle = 'rgba(138,200,255,0.4)'; X.fillRect(22.6, 33.7, 20, 0.5); }
+function wCrGrave() { return wHdSpr('crgrave', 48, 40, X => { const st = wHdM(MSTONE), wd = wHdM(MWOOD), ir = wHdM(MIRON), S = new Path2D(), E = new Path2D(), Sp = new Path2D(), Bl = new Path2D(); { const Hl = new Path2D(); Hl.moveTo(23, 30.4); Hl.lineTo(42, 30.4); Hl.quadraticCurveTo(45.4, 32, 42, 34); Hl.lineTo(23.4, 34); Hl.quadraticCurveTo(19.8, 32, 23, 30.4); Hl.closePath(); X.fillStyle = wHdLg(X, 0, 30.4, 0, 34, [0, '#010206', 1, '#0a1428']); X.fill(Hl); X.fillStyle = 'rgba(138,200,255,0.4)'; X.fillRect(24, 33.7, 17.6, 0.5); }
     S.moveTo(4, 30); S.lineTo(4, 9); S.quadraticCurveTo(4, 2, 11, 2); S.quadraticCurveTo(18, 2, 18, 9); S.lineTo(18, 30); S.closePath(); wHdToonR(X, S, st(3), wMix(st(5), WCAC.rim, 0.3), st(1), 0.7, 1, 1); X.fillStyle = wHdA(st(0), 0.8); X.fillRect(10.4, 7, 1.4, 9); X.fillRect(7.6, 10, 7, 1.4); for (let y = 19; y < 27; y += 3) X.fillRect(7, y, 8 - (y % 2), 0.7);
-    E.moveTo(22, 30); E.quadraticCurveTo(26, 22, 32, 20.4); E.quadraticCurveTo(39, 21, 44, 30); E.closePath(); wHdToonR(X, E, WCT[MEARTH + 2], WCT[MEARTH + 4], WCT[MEARTH + 1], 0.6, 0.9, 1);
+    E.moveTo(22, 30); E.quadraticCurveTo(26, 22, 32, 20.4); E.quadraticCurveTo(39, 21, 44, 30); E.closePath(); wHdToonR(X, E, wMix(WCT[MEARTH + 3], '#5a6a8a', 0.25), wMix(WCT[MEARTH + 5], '#9ab4dc', 0.3), WCT[MEARTH + 1], 0.6, 0.9, 1);
     wPlBar(Sp, 38.6, 4, 34.6, 22, 1.5); wHdRR(Sp, 36, 2.6, 5.4, 1.8, 0.6); wHdToonR(X, Sp, wd(3), wd(5), wd(1), 0.4, 0.6, 1); Bl.moveTo(31, 21); Bl.lineTo(37, 22); Bl.lineTo(36, 27); Bl.quadraticCurveTo(32.6, 28, 30.4, 25.6); Bl.closePath(); wHdToonR(X, Bl, ir(3), ir(5), ir(1), 0.4, 0.6, 1); }); }
 function wCrFog(v) { return wHdSpr('crfog' + v, 160, 28, X => { for (let k = 0; k < 7; k++) { const x = 22 + hash(k, 1090 + v) * 116, y = 15 + hash(k, 1091 + v) * 7, rx = 18 + hash(k, 1092 + v) * 22; X.save(); X.translate(x, y); X.scale(1, 0.34); X.fillStyle = wHdRg(X, 0, 0, 0, rx, [0, 'rgba(90,140,210,0.34)', 0.6, 'rgba(58,106,168,0.16)', 1, 'rgba(58,106,168,0)']); X.fillRect(-rx, -rx, rx * 2, rx * 2); X.restore(); } }); }
 
@@ -4097,6 +4140,18 @@ function wCrJobs() { Object.assign(WCAC, WCRT); const S = WHDS, J = f => () => {
   return [J(() => { S.pl = {}; }), J(() => { S.items = wCrItems(); }), J(wCrForeSpr), J(wCrGrave), ...[0, 1, 2].map(v => J(() => wCrRoot(v))), ...[0, 1].map(v => J(() => wCrHook(v))), ...[0, 1, 2].map(v => J(() => wCrFog(v)))]; }
 WHDA.crypt = { jobs: wCrJobs, between: wCrBetween, backFx: wCrBackFx, frontFx: wCrFrontFx, fore: wCrFore, plats: wCrPlats };
 WHD_PROPA.crypt = { cstand: WHD_PROPA.cathedral.cstand };
+
+/* ---------- the act card stays over the picture until the hi-res world is baked ----------
+   Enter fades the card out over 0.9 s while the first 30-80 frames still show the pixel world, which then switched in view.
+   While the bake of a freshly started act is not ready, the card is held opaque (its ENTER line hidden), 2.5 s at most, then faded as usual.
+   Decoration on this machine only: the game underneath runs exactly as before. */
+function wHdCover(ready) { const S = WHDS; if (typeof document === 'undefined' || !document.getElementById) return; let c = null; try { c = document.getElementById('card'); } catch (e) { } if (!c || !c.classList || !c.style) return;
+  const sm = c.querySelector ? c.querySelector('small') : null, now = performance.now();
+  if (S.cv) { const hold = !ready && state === 'play' && now - S.cv < 2500;
+    if (hold) { c.classList.remove('hide'); c.style.transition = 'none'; c.style.opacity = 1; if (sm) sm.style.visibility = 'hidden'; return; }
+    S.cv = 0; c.style.transition = ''; if (sm) sm.style.visibility = ''; if (state !== 'card') { c.style.opacity = 0; setTimeout(() => { try { if (state !== 'card') c.classList.add('hide'); } catch (e) { } }, 900); } return; }
+  if (ready || state !== 'play' || S.cvK === S.k) return; S.cvK = S.k; /* once per bake, and only when the card is still up (an act start, not a change of scale in play) */
+  if (!c.classList.contains('hide')) { S.cv = now; setTimeout(() => { try { if (WHDS.cv) wHdCover(true); } catch (e) { } }, 2700); c.style.transition = 'none'; c.style.opacity = 1; if (sm) sm.style.visibility = 'hidden'; } }
 
 /* ---------- the world's own sparks and dust (prop hits, quake) drawn smooth while the hi-res path is showing ---------- */
 function wPart(x, y, vx, vy, life, c, o) { const S = WHDS, B = WF && WF.brk; if (!B || S.lv === undefined || abs(time - S.lv) > 0.2) return part(x, y, vx, vy, life, c, o); const L2 = B.hp || (B.hp = []); if (L2.length > 160) L2.shift(); L2.push({ x, y, vx, vy, l: life, m: life, c, g: (o && o.g) || 0, s: (o && o.s) || 1, add: o && o.add }); }

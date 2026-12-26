@@ -455,6 +455,73 @@ const LANCER = { rim: '#ffc890', noTint: 1, mats: LAN_M, draw: lancerDraw, frame
   die: { n: 16, f: seq(LAN_IDLE, [[0, L_BACK], [0.2, mkPose(L_BACK, { px: -5.5, ny: 0.4, np: 0 }), 'out'], [0.45, { px: -2, py: 9.5, l1: 0.15, l2: 0.4, hp: -0.5, ax: 4, ay: -8, ba: 1.5, sx: 9, sy: 12.5, sr: 0.6, nx: 4, fx: -8 }, 'in'], [0.58, { px: -1.5, py: 9.2, l1: 0.25, l2: 0.55, hp: -0.6, ax: 4.5, ay: -8, ba: 1.42, sx: 9.5, sy: 12.5, sr: 0.7, st: 0.15, nx: 4, fx: -8 }], [0.8, L_LAID, 'in'], [0.88, mkPose(L_LAID, { py: 5, hp: -0.2 }), 'out'], [1, L_LAID, 'in']]) } } };
 TYPES.lancer = LANCER;
 
+/* ═════════════ VÅLNAD (wraith): what is left of a mourner. A long pale bone mask with black sockets and one lit eye under a crown
+   of thorns, a dark cowl behind it, an open ribcage with a corpse-light burning inside, long thin bone arms with spread
+   fingers, a bare spine below the ribs and the shroud in separate torn strips that trail behind. No legs. ═════════════ */
+const WRA_M = [null,
+  ['#1c0e38', '#5a34a8', '#a078f0', 0.0, 1, 1.0, 0],     // 1 shroud strips, lit
+  ['#0e0720', '#2c1860', '#5234a0', 0.0, 1, 0.9, 0],     // 2 shroud, the darker inside
+  ['#07040e', '#170c2c', '#30205a', 0.0, 1, 1.0, 0],     // 3 cowl and mantle (darkest)
+  ['#6c6680', '#d4cce0', '#ffffff', 0.2, 0.93, 1.0, 0],  // 4 bone
+  ['#030206', '#080510', '#120a1e', 0.0, 1, 0.0, 0],     // 5 sockets, the dark inside the chest
+  ['#d090ff', '#f0c8ff', '#ffffff', 0, 1, 0, 1],         // 6 eye
+  ['#8a3cf0', '#c078ff', '#f4e0ff', 0, 1, 0, 1],         // 7 corpse-light
+  ['#f0d8ff', '#ffffff', '#ffffff', 0, 1, 0, 1],         // 8 its core
+  ['#1c1826', '#4c465c', '#b4aec8', 0.6, 0.88, 1.0, 0],  // 9 thorns
+  ['#3c3450', '#8c80a8', '#c8c0e0', 0.1, 0.94, 0.9, 0]]; // 10 far arm bone (dimmer)
+const WRA_IDLE = { px: 0, py: 20, l: 0.06, hp: 0.05, ax: 6.5, ay: -7, bx: 5, by: -9, sw: 0.2, fl: 0.0, gl: 0.9, fs: 0.3, jw: 0, col: 0, yw: 0 };
+function wraHand(x, y, z, a, sp, m) { ell(x, y, z, 0, 0.9, 0.9, 0.8, m); for (let i = -1.5; i <= 1.5; i++) { const b = a + i * sp, mx = x + cos(b) * 2.2, my = y + sin(b) * 2.2, zz = z + i * 0.7; seg(x, y, z + i * 0.4, 0.36, mx, my, zz, 0.3, m); seg(mx, my, zz, 0.3, mx + cos(b - 0.5) * 2.0, my + sin(b - 0.5) * 2.0, zz, 0.16, m); } }
+function wraithDraw(P, F) {
+  setView(F, 0.5 + P.yw, 1.22);
+  const c = P.col, px = P.px, py = P.py, s = sin(P.l), co = cos(P.l) * (1 - c * 0.55), shx = px + 9.5 * s, shy = py + 9.5 * co, sw = P.sw, tl = 1 - c * 0.7;
+  // the bare spine below the ribs, and the shroud: separate long strips of different length, light and dark by turns
+  for (let i = 0; i < 4; i++) { const k = i / 3, x = px - k * k * (2 + sw * 7), y = py + 1 - i * 2.6 * tl; ell(x, y, 0, 0, 0.95, 0.8, 0.95, 4); }
+  ell(px, py + 0.5, 0, P.l, 3.3, 1.9, 3.5, 3);
+  for (let i = 0; i < 7; i++) { const x = px - 4.6 + i * 1.5, z = (i % 2 ? -1 : 1) * (1.2 + (i * 3 % 4) * 0.9), len = (11 + (i * 5 % 4) * 3.2) * tl; rag(x - 1.0, x + 1.0, py, z, len, sw * (0.9 + 0.12 * i) + 0.06 * (i % 3), i % 2 ? 2 : 1, i % 2 ? -1.8 : 2.4, 0.5); }
+  // the ribcage: a dark hollow, the light inside it, the ribs across
+  { const cx = px + 5.2 * s, cy = py + 5.2 * co, g = P.gl; ell(cx - 0.4, cy, 0, P.l, 2.9, 4.3, 3.2, 5);
+    if (g > 0.05) { ell(cx + 2.3, cy + 0.2, 0, 0, 1.9 * g, 2.6 * g, 2.2 * g, 7); ell(cx + 3.1, cy + 0.2, 0.5, 0, 1.0 * g, 1.3 * g, 1.1 * g, 8); } mark('g', cx + 2.4, cy, 0);
+    for (let i = 0; i < 4; i++) { const y = cy + (i - 1.5) * 2.1 * (1 - c * 0.5), w = i === 3 ? 2.9 : 3.5; seg(cx - 1.4, y + 0.6, w, 0.55, cx + 3.5, y - 0.3, w * 0.45, 0.5, 4); seg(cx + 3.5, y - 0.3, w * 0.45, 0.5, cx + 3.7, y - 0.4, -w * 0.4, 0.45, 4); seg(cx + 3.7, y - 0.4, -w * 0.4, 0.45, cx - 1.4, y + 0.6, -w, 0.5, 10); }
+    seg(cx + 4.0, cy - 3.6 * (1 - c * 0.5), 0.2, 0.6, cx + 3.9, cy + 3.8 * (1 - c * 0.5), 0.2, 0.75, 4); }
+  // the mantle: a short torn cape over the shoulders, strips of it down the back
+  ell(shx - 0.8, shy - 0.2, 0, P.l * 0.5, 4.6, 1.9, 6.4, 3); ell(shx + 0.4, shy - 0.3, 5.4, 0, 1.5, 1.4, 1.4, 4); ell(shx - 0.4, shy - 0.3, -5.4, 0, 1.4, 1.3, 1.3, 10);
+  rag(shx - 5.6, shx - 3.4, shy - 0.5, 2.4, 15 * tl, sw * 1.5 + 0.2, 1, 2.8, 1.5); rag(shx - 5.0, shx - 2.6, shy - 0.5, -2.6, 19 * tl, sw * 1.7 + 0.25, 2, -2.2, -1.2); rag(shx - 3.2, shx - 1.2, shy - 0.5, 5.2, 9 * tl, sw * 1.2 + 0.1, 2, 1.6, 0.8);
+  // the head: cowl behind, the long bone mask in front, the crown of thorns
+  { const hx = shx + 0.8 + 2 * sin(P.hp), hy = shy + 5.0 * (1 - c * 0.4), ch = cos(P.hp), sh = sin(P.hp), L = (x, y) => [hx + x * ch - y * sh, hy + x * sh + y * ch];
+    seg(shx + 0.2, shy + 0.4, 0, 1.1, hx - 0.4, hy - 2.4, 0, 1.0, 4); ell(hx - 1.3, hy + 0.3, 0, P.hp, 3.3, 3.9, 3.5, 3);
+    let p = L(1.3, 0.4); ell(p[0], p[1], 0, P.hp, 2.7, 3.2, 2.8, 4); p = L(2.3, -2.4 - P.jw * 0.3); ell(p[0], p[1], 0, P.hp + 0.15, 1.7, 2.3, 1.9, 4);
+    p = L(2.5, -4.2 - P.jw * 1.6); ell(p[0], p[1], 0, P.hp, 1.3, 1.0, 1.5, 4); if (P.jw > 0.1) { p = L(2.9, -3.3 - P.jw * 0.7); ell(p[0], p[1], 0, P.hp, 1.0, 0.5 + P.jw * 0.7, 1.2, 5); }
+    p = L(3.5, 0.5); ell(p[0], p[1], 1.5, P.hp, 0.9, 1.3, 1.0, 5); ell(p[0] + 0.1, p[1], -1.3, P.hp, 0.9, 1.3, 1.0, 5); p = L(3.9, 0.4); ell(p[0], p[1], 1.6, 0, 0.6, 0.6, 0.5, 6); mark('e', p[0], p[1], 1.6);
+    p = L(3.9, -1.5); ell(p[0], p[1], 0.2, P.hp, 0.4, 0.8, 0.5, 5);
+    const TH = [[0.55, 6.5, 1.6], [0.95, 8, -1.2], [1.35, 9, 0.8], [1.8, 8, -1.6], [2.25, 7, 1.4], [2.75, 5.5, -0.6], [0.2, 4.5, -1.8]];
+    for (const t of TH) { const a = t[0] - sw * 0.12, p0 = L(cos(a) * 2.9 - 0.6, sin(a) * 3.3 + 0.4), p1 = L(cos(a) * (2.9 + t[1]) - 0.6, sin(a) * (3.3 + t[1]) + 0.4); seg(p0[0], p0[1], t[2], 0.62, p1[0], p1[1], t[2] * 1.5, 0.14, 9); }
+    for (let i = 0; i < 6; i++) { const a0 = 0.2 + i * 0.45, a1 = a0 + 0.45, p0 = L(cos(a0) * 3.2 - 0.6, sin(a0) * 3.6 + 0.4), p1 = L(cos(a1) * 3.2 - 0.6, sin(a1) * 3.6 + 0.4); seg(p0[0], p0[1], i % 2 ? 1.6 : -1.4, 0.5, p1[0], p1[1], i % 2 ? -1.4 : 1.6, 0.5, 9); } }
+  mark('s', shx - 1, shy + 2, 0);
+  // the arms: bare bone from the shoulder, long fingers that spread
+  { const fx = shx + P.bx, fy = shy - 0.5 + P.by, nx = shx + P.ax, ny = shy - 0.5 + P.ay;
+    arm(shx - 0.4, shy - 0.5, -5.4, fx, fy, -3.2, 8.2, 8.4, 0.75, 0.6, 0.5, 10, 10, -1); wraHand(fx, fy, -3.2, 0.1, P.fs, 10);
+    arm(shx + 0.4, shy - 0.5, 5.4, nx, ny, 3.6, 8.2, 8.4, 0.8, 0.65, 0.55, 4, 4, -1); wraHand(nx, ny, 3.6, 0.1, P.fs, 4);
+    rag(shx - 0.6, shx + 1.4, shy - 1.2, 6.0, 7 * tl, sw + 0.1, 1, 1.6, 0.4);
+    const lx = nx + 4.2, ly = ny + 0.4, f = P.fl; if (f > 0.04) { ell(lx, ly, 3.6, 0, 2.3 * f, 2.6 * f, 2.2 * f, 7); ell(lx - 0.6, ly + 2.4 * f, 3.6, 0.3, 1.1 * f, 2.0 * f, 1.0 * f, 7); ell(lx, ly - 0.2 * f, 4.2, 0, 1.2 * f, 1.4 * f, 1.1 * f, 8); } mark('t', lx, ly, 3.6); }
+}
+function wraithIdle(u) { const q = mkPose(WRA_IDLE), w = u * TAU, b = sin(w); q.py = 20 + 1.3 * b; q.l = 0.06 + 0.04 * sin(w - 0.8); q.hp = 0.05 + 0.07 * sin(w - 1.4); q.ay = -7 + 0.9 * sin(w - 0.5); q.by = -9 + 0.9 * sin(w - 0.9); q.sw = 0.2 + 0.2 * sin(w - 1.8); q.gl = 0.9 + 0.2 * sin(2 * w); q.fs = 0.3 + 0.08 * sin(w - 2.2); return q; }
+function wraithDrift(u) { const q = mkPose(WRA_IDLE), w = u * TAU; q.py = 19.6 + 1.0 * sin(w); q.px = 1; q.l = 0.22 + 0.04 * sin(w - 0.8); q.hp = -0.08 + 0.05 * sin(w - 1.4); q.ax = 8.5; q.ay = -5 + 0.8 * sin(w - 0.5); q.bx = 7; q.by = -7 + 0.8 * sin(w - 0.9); q.sw = 0.8 + 0.2 * sin(w - 1.8); q.gl = 0.9 + 0.15 * sin(2 * w); q.fs = 0.4; return q; }
+const W_RISE = { px: -2.5, py: 22.5, l: -0.2, hp: 0.3, ax: -3, ay: 9, bx: 4, by: 5, sw: -0.15, fl: 1.2, gl: 1.5, fs: 0.2, jw: 0.5, yw: -0.1 };
+const W_CAST = { px: 3, py: 19.5, l: 0.36, hp: -0.12, ax: 14, ay: -1.5, bx: 10, by: -6, sw: 1.0, fl: 0.0, gl: 0.3, fs: 0.75, jw: 1, yw: 0.1 };
+const W_BACK = { px: -4, py: 20.5, l: -0.38, hp: 0.55, ax: 4, ay: 6, bx: -7, by: 3, sw: -0.5, fl: 0, gl: 0.3, fs: 0.8, jw: 1, yw: -0.12 };
+const W_HEAP = { px: 0, py: 3.6, l: 0.55, hp: -0.8, ax: 9, ay: -9.5, bx: 7, by: -10, sw: 0.9, fl: 0, gl: 0, fs: 0.5, jw: 0.6, col: 1 };
+function wraithFrame(q) { if (q.hurt >= 0) return [q.hd > 0 ? 'hurtf' : 'hurtb', q.hurt]; const st = q.st;
+  if (st === 'wind') return ['wind', q.wl]; if (st === 'strike') return ['strike', q.su]; if (st === 'rec') return ['rec', q.ru]; return q.mov ? ['walk', q.idle, 1] : ['idle', q.idle, 1]; }
+const WRAITH = { rim: '#a8c8ff', noTint: 1, stay: 1, mats: WRA_M, draw: wraithDraw, frame: wraithFrame, glint: '#f4e0ff', tell: 'rgba(200,110,255,0.95)', idleT: 2.2, dieT: 0.9, noGib: { head: 1, limb: 1, rib: 1, plate: 1, spear: 1 }, snap: { hurtb: 1, hurtf: 1 }, clips: {
+  idle: { n: 12, f: wraithIdle, loop: 1 }, walk: { n: 12, f: wraithDrift, loop: 1 },
+  wind: { n: 9, f: seq(WRA_IDLE, [[0, {}], [0.2, { py: 19, l: 0.16, ax: 8, ay: -6, fl: 0.2, gl: 0.9 }], [0.7, W_RISE, 'out'], [1, mkPose(W_RISE, { py: 23, fl: 1.4, gl: 1.7, ax: -3.6 }), 'lin']]) },
+  strike: { n: 4, f: seq(WRA_IDLE, [[0, W_RISE], [0.7, mkPose(W_CAST, { fl: 0.7, gl: 1.0 }), 'in'], [1, W_CAST, 'out']]) },
+  rec: { n: 10, f: seq(WRA_IDLE, [[0, W_CAST], [0.2, mkPose(W_CAST, { px: 3.4 })], [0.6, { px: 1, py: 18.5, l: 0.22, hp: -0.3, ax: 5, ay: -11, bx: 4, by: -11.5, sw: 0.5, gl: 0.25, fs: 0.15 }], [1, {}]]) },
+  hurtb: { n: 6, f: seq(WRA_IDLE, [[0, W_BACK], [0.3, mkPose(W_BACK, { px: -5 }), 'out'], [0.75, { px: -2, py: 19.5, l: 0.12 }], [1, {}]]) },
+  hurtf: { n: 6, f: seq(WRA_IDLE, [[0, { px: 2, py: 18.5, l: 0.55, hp: -0.5, ax: 8, ay: -10, bx: 7, by: -10.5, sw: 1.0, gl: 0.3, fs: 0.8, jw: 1 }], [0.3, { px: 2.4, py: 18.6, l: 0.5, hp: -0.4, ax: 8, ay: -10, bx: 7, by: -10.5, sw: 0.8, gl: 0.3, fs: 0.7, jw: 0.8 }, 'out'], [0.75, { py: 19.6, l: 0.2 }], [1, {}]]) },
+  die: { n: 14, f: seq(WRA_IDLE, [[0, W_BACK], [0.2, mkPose(W_BACK, { py: 23, gl: 1.6, ay: 9, by: 8 }), 'out'], [0.4, { px: -2, py: 22, l: -0.1, hp: 0.5, ax: 3, ay: 3, bx: 2, by: 2, gl: 0.1, sw: 0, col: 0.1, jw: 1, fs: 0.8 }], [0.85, W_HEAP, 'in'], [0.92, mkPose(W_HEAP, { py: 4.4 }), 'out'], [1, W_HEAP, 'in']]) } } };
+TYPES.wraith = WRAITH;
+
 /* ───────────── baking: one frame per job, a clip's frames side by side in one canvas, both facings ───────────── */
 const SETS = {}, QUEUE = []; const STAT = { jobs: 0, ms: 0, worst: 0, err: 0, drawMs: 0, draws: 0 };
 function rimOf() { try { if (typeof T !== 'undefined' && T && typeof T.rim === 'string' && /^#[0-9a-f]{6}$/i.test(T.rim)) return T.rim; } catch (e) { } return '#a8c0d2'; }

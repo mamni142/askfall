@@ -101,12 +101,11 @@ function press1(code) {
 }
 // game.js throws eight full-height beams and three wide rings when wrath starts: keep every other beam and halve their life (drawing only)
 if (typeof burstFx === 'function' && !burstFx._h) { const b0 = burstFx; burstFx = function (h) { const n = beams.length, c0 = chromaT, pn = parts.length; b0(h); chromaT = max(c0, min(chromaT, 0.05)); if (!h.id) for (let i = pn; i < parts.length; i++) { parts[i].c = i % 2 ? '#e02a6a' : '#ffb0d0'; parts[i].dc = '#5a1470'; } let k = n; for (let i = n; i < beams.length; i++) if (0) { const b = beams[i]; b.max = b.max || b.life; b.life *= 0.45; beams[k++] = b; } beams.length = k; }; burstFx._h = 1; }
-function boltShow() { for (const s of shots) if (s.hid) { s.hid = 0; s.y -= 4096; } }
 let BOLTC = null; const BOLTS = () => BOLTC || (BOLTC = [mkSpr(['.....oo...ooo...', '..oo.o1ooo221oo.', '.o11o1222223321o', 'o1222233333ww32o', '.o1122222233321o', '...oo11oo1221oo.', '.....oo..ooo....']), mkSpr(['...oo.....oo....', '.oo11oo.oo21ooo.', 'o1122211122332o.', '.o122333333ww31o', 'o11222222333321o', '.oo1o1122o221oo.', '...o.ooo..ooo...'])]), BOLTP = { o: '#16041f', 1: '#5a1470', 2: '#e02a6a', 3: '#ffb0d0', w: '#ffffff' };
-function boltDraw() { boltShow(); const tq = floor(time * 12); for (const s of shots) { if (!s.wbolt) continue; const sg = sign(s.vx) || 1, x = round(s.x), y = round(s.y), S = BOLTS()[tq & 1]; if (sg > 0) spr(S, x - 9, y - 3, BOLTP); else sprM(S, x + 9, y - 3, BOLTP);
+function boltDraw() { const tq = floor(time * 12); for (const s of shots) { if (!s.wbolt) continue; const sg = sign(s.vx) || 1, x = round(s.x), y = round(s.y), S = BOLTS()[tq & 1]; if (sg > 0) spr(S, x - 9, y - 3, BOLTP); else sprM(S, x + 9, y - 3, BOLTP);
     for (let i = 0; i < 3; i++) { const z = i < 2 ? 2 : 1; R(x - sg * (12 + i * 5 + ((tq + i) & 1)) - (sg > 0 ? z - 1 : 0), y + [-2, 1, -1][i] + (((tq >> 1) + i) & 1), z, z, i ? '#5a1470' : '#e02a6a'); } } }
 function updHero(dt) {
-  const h = H0; if (h.hsT > 0) { h.hsT = max(0, h.hsT - dt); boltShow(); return; } /* game.js's per-actor hit stop: his pose is held */ const mv = mvOf(h); boltShow(); edUpd(h, dt);
+  const h = H0; if (h.hsT > 0) { h.hsT = max(0, h.hsT - dt); return; } /* game.js's per-actor hit stop: his pose is held */ const mv = mvOf(h); edUpd(h, dt);
   // render-only latches for the skill states that game.js drives (which facing a whirl started in, did a dive just land)
   if (h.st === 'skill' && h.psk !== h.skill) h.sf = h.face;
   if (h.psk === 'fall' && h.st === 'idle' && h.onG) h.slam = 0.42;
@@ -575,7 +574,7 @@ function dashGhost(x, y, f, a, col, pal) { if (a <= 0.01) return; g.globalAlpha 
   if (pal) { r(9, -34, 9, 16); r(-12, -24, 10, 2); r(-22, -28, 10, 2); r(-32, -35, 9, 11); } else for (let k = 0; k < 7; k++) r(-12 - k * 8, -19 + k, 9, k < 5 ? 4 : 2); }
 const QM = [null, [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]]; // exact quarter turns: tumbling frames stay pixel-crisp
 let BO = false; // body only: no glow, no additive effects, no trail
-function drawHero(hh, bodyOnly) { if (hh && hh.st) H0 = hh; BO = !!bodyOnly; try { if (!BO) { gsDraw(H0, false); if (typeof state !== 'undefined' && state === 'play') for (const s of shots) if (s.wbolt && !s.hid) { s.hid = 1; s.y += 4096; } } drawHero0(); if (!BO) gsDraw(H0, true); } finally { BO = false; } }
+function drawHero(hh, bodyOnly) { if (hh && hh.st) H0 = hh; BO = !!bodyOnly; try { if (!BO) { gsDraw(H0, false); } drawHero0(); if (!BO) gsDraw(H0, true); } finally { BO = false; } }
 function drawHero0() {
   const h = H0, st = h.st, t = h.t, X = round(h.x - camX), Y = round(h.y), pal = !!h.id, dead = st === 'dead';
   const dtd = clamp(time - (h.pt ?? time), 0, 0.05); h.pt = time; PM = null;

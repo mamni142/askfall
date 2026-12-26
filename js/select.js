@@ -1,4 +1,4 @@
-/* Askfall: the hero select. A ruined crypt chapel seen straight on, all of it pixel art on the 480x270 canvas: the far wall
+/* Askfall: the hero select. A ruined crypt chapel seen straight on, all of it pixel art at one canvas pixel per pixel (a 480x270 core, baked out to whatever W and H are): the far wall
    with the rose window of the red ring, hooded saints and two deep side arches; a mid layer of piers, ribs, gargoyles, torn
    banners and swinging censers; the two daises; and a foreground of thorns, bones and candles. Each layer is painted once
    (base stone plus "lit" copies in fire, blood and gold ramps, faded in where light falls) and drifts in parallax.
@@ -14,6 +14,9 @@ const SEL = { bg: null, pick: [0, 1], ready: [false, false], dh: [], just: false
 const CLS = [
   { name: 'KRIGAREN', kind: 'TVÅHANDSSVÄRD · VREDE', role: 'TVÅHANDSSVÄRD', st: [9, 6, 7, 3], col: '255,60,40', ink: '#f04a36', hi: '#ff7a3a', lo: '#8a1a1c', field: '#2a060a', el: ['#ff9a5a', '#e02a2a', '#7a1030', '#b03cff'] },
   { name: 'PALADINEN', kind: 'HAMMARE OCH SKÖLD · LJUS', role: 'HAMMARE OCH SKÖLD', st: [6, 4, 8, 8], col: '255,205,110', ink: '#ffd27a', hi: '#ffe08a', lo: '#8a6a24', field: '#0e1430', el: ['#ffffff', '#fff0b0', '#ffc850', '#e0a030'] }];
+/* the picture is laid out on a 480x270 core that sits centred on the canvas, whatever its size: the hall is baked wider and taller
+   round it (ox to each side, oy above, by below), the tablets hang at the canvas edges and the key rail lies along its foot */
+function selFrame() { const ox = max(0, (W - 480) >> 1), ex = max(0, H - 270), oy = round(ex * 2 / 3); return { rw: W, rh: H, ox, oy, by: ex - oy }; }
 const SELATTR = ['STYRKA', 'SMIDIGHET', 'LIVSKRAFT', 'ENERGI'];
 const SELBMP = {
   sword: ['....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '..#####..', '....#....', '....#....', '...###...'],
@@ -25,6 +28,7 @@ const SELBMP = {
     [['.#####.', '.#####.', '.#####.', '...#...', '...#...', '...#...', '...#...'], ['#######', '#######', '#######', '#######', '.#####.', '..###..', '...#...'], ['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '...#...']]] };
 /* bitmap text from js/hud.js (loaded after this file, present at run time); cx draws into another canvas */
 function selTxt(big, s, x, y, col, al, st, sc, cx) { const k = g; if (cx) g = cx; sc = sc || 1;
+  try { if (typeof hfText === 'function' && ![...s].some(c => c !== ' ' && !HF5.g[c])) { hfText(HF5, s, round(x), round(y), col, al || 0, st === 3 ? 3 : 0, 0, sc); g = k; return; } } catch (e) { }
   try { const f = HF5, p0 = st === 3 ? 1 : 0, adv = c => { const G = f.g[c]; return ((G ? G.w : c === '·' || c === ',' ? 1 : f.sp) + 1) * sc; }; let w = -sc; for (const c of s) w += adv(c); x = round(al === 1 ? x - w / 2 : al === 2 ? x - w : x); y = round(y);
     for (let pass = p0; pass < 2; pass++) { let px = x; g.fillStyle = pass ? col : '#050308'; const dot = (X, Y) => pass ? g.fillRect(px + X * sc, y + Y * sc, sc, sc) : g.fillRect(px + X * sc - 1, y + Y * sc - 1, sc + 2, sc + 3);
       for (const c of s) { const G = f.g[c]; if (G) { for (let Y = 0; Y < f.h; Y++) for (let X = 0; X < G.w; X++) if (G.rows[Y] >> (G.w - 1 - X) & 1) dot(X, Y); if (G.acc === 1) { dot(G.w > 3 ? 1 : 0, -2); dot(G.w > 3 ? 3 : 2, -2); } else if (G.acc === 2) dot(G.w >> 1, -2); } else if (c === '·') dot(0, 3); else if (c === ',') { dot(0, 6); dot(0, 7); } px += adv(c); } } } catch (e) { }
@@ -75,10 +79,11 @@ const SELPIP = ['.#.', '###', '###', '###', '.#.'], SELROW = r => 45 + r * 19, S
 
 /* ---------- building the chapel (once, in steps so the title screen never hitches) ---------- */
 function selSteps() {
-  const M = SEL.M, LW = W + M * 2, HX = SEL.NX, L = SEL.L = { cand: [] }, A = {}, ops = { far: [], mid: [], stage: [] };
+  const FR = selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RG = CY >> 1, RY = 54 + CY, LS = 100 + (CY >> 1), BS = 112 + round(CY * 0.6), WIDE = OX >= 60;
+  const M = SEL.M + OX, LW = W + M * 2, LH = RH, HX = SEL.NX, L = SEL.L = { cand: [] }, A = {}, ops = { far: [], mid: [], stage: [] }; SEL.fr = FR;
   const B4 = (x, y) => BAYER[(x & 3) + (y & 3) * 4] / 16;
   const arch = (dx, y, hw, sp) => y >= sp ? abs(dx) < hw : hypot(abs(dx) + hw, y - sp) < 2 * hw;
-  const wall = (x, y, bw, bh, base) => { const row = floor(y / bh), X = x + 520 + (row & 1) * (bw >> 1), bx = X % bw, by = y % bh; if (by === 0 || bx === 0) return base * 0.42; return base + hash(floor(X / bw), row + bw) * 0.06 + (by === 1 ? 0.03 : 0) + (bx === 1 ? 0.012 : 0) - (by === bh - 1 ? 0.02 : 0); };
+  const wall = (x, y, bw, bh, base) => { const row = floor(y / bh), X = x + 1040 + (row & 1) * (bw >> 1), bx = X % bw, by = ((y % bh) + bh) % bh; if (by === 0 || bx === 0) return base * 0.42; return base + hash(floor(X / bw), row + bw) * 0.06 + (by === 1 ? 0.03 : 0) + (bx === 1 ? 0.012 : 0) - (by === bh - 1 ? 0.02 : 0); };
   /* the rose: the red ring at the heart, eight petals, foils between their tips; null where the tracery is stone */
   const rose = (dx, dy) => { const r = hypot(dx, dy), a = Math.atan2(dy, dx), k = ((a / PI * 4) % 1 + 1) % 1, ak = abs(k - 0.5), LEAD = '#08050a';
     if (r < 5.2) return '#05030a'; if (r < 6.5) return '#fff0b0'; if (r < 8) return '#ff9a3a'; if (r < 9) return LEAD;
@@ -87,7 +92,7 @@ function selSteps() {
       const pet = floor(a / PI * 4 + 8) & 1, cell = hash(floor(r / 4), floor(a * 5) + 9); if (abs(r % 5 - 2.5) > 2.1) return LEAD; return (pet ? ['#5a0a12', '#8c141a', '#b02420', '#d0442a'] : ['#74101a', '#a01c1e', '#c8341e', '#e8702c'])[clamp(floor(cell * 2 + (1 - r / 24) * 2.6), 0, 3)]; }
     return null; };
   const lanc = (id, x, y) => { const lx = x - (id ? 248.5 : 231.5), al = abs(lx), LEAD = '#08050a';
-    if (!arch(lx - 1, y, 7.5, 100) || !arch(lx + 1, y, 7.5, 100) || !arch(lx, y - 1, 7.5, 100) || y > 146) return LEAD;
+    if (!arch(lx - 1, y, 7.5, LS) || !arch(lx + 1, y, 7.5, LS) || !arch(lx, y - 1, 7.5, LS) || y > 146) return LEAD;
     if (!id) { if ((al < 1 && y >= 112 && y <= 140) || (al < 4 && (y === 115 || y === 116)) || (al < 2 && y >= 109 && y <= 111)) return '#f4eee0'; } else if ((al < 4 && y >= 109 && y <= 115) || (al < 1 && y > 115 && y <= 140)) return '#fff4c8';
     if ((x + y) % 6 === 0 || (x - y + 600) % 6 === 0) return LEAD;
     return (id ? ['#5a3c0c', '#7e5a14', '#a27a20', '#c49c34', '#e0be58'] : ['#4a0810', '#6a0c14', '#8c141a', '#b02420', '#cc3c26'])[clamp(floor(hash(floor((x + y) / 6) + id * 31, floor((x - y + 600) / 6)) * 2.4 + (1 - abs(y - 120) / 34) * 2.8), 0, 4)]; };
@@ -99,27 +104,27 @@ function selSteps() {
   /* far wall: the rose over two lancets and the altar; a saint in a niche at each side; a tall plain bay of darkness behind each hero */
   const far = (x, y) => {
     if (y >= 186) return 0.03;
-    const dx = x - 240, adx = abs(dx), rr = hypot(dx, y - 54);
-    if (rr < 29) return rr >= 28 ? 0.06 : rr >= 27 ? 0.42 : rr >= 24.5 ? 0.25 : rose(dx, y - 54) ? 9 : 0.27;
-    for (const s of [-1, 1]) if (y < 148 && arch(dx - s * 8.5, y, 7.5, 100)) return 9;
-    if (y < 150 && arch(dx, y, 19, 100)) return 0.3;
-    if (y < 152 && arch(dx, y, 21, 100)) return arch(dx, y, 20, 100) ? 0.06 : 0.42;
-    for (const s of [-1, 1]) { const nx = dx - s * 140; if (y < 172 && arch(nx, y, 10.5, 114)) { const v = saint(nx, y, 116, -s, s < 0); return v >= 0 ? v : 0.04; } if (y < 174 && arch(nx, y, 12.5, 114)) return arch(nx, y, 11.5, 114) ? 0.08 : 0.4; }
+    const dx = x - 240, adx = abs(dx), rr = hypot(dx, y - RY);
+    if (rr < 29) return rr >= 28 ? 0.06 : rr >= 27 ? 0.42 : rr >= 24.5 ? 0.25 : rose(dx, y - RY) ? 9 : 0.27;
+    for (const s of [-1, 1]) if (y < 148 && arch(dx - s * 8.5, y, 7.5, LS)) return 9;
+    if (y < 150 && arch(dx, y, 19, LS)) return 0.3;
+    if (y < 152 && arch(dx, y, 21, LS)) return arch(dx, y, 20, LS) ? 0.06 : 0.42;
+    for (const s of [-1, 1]) for (const [d0, sw] of WIDE ? [[140, s < 0], [206, s > 0]] : [[140, s < 0]]) { const nx = dx - s * d0; if (y < 172 && arch(nx, y, 10.5, 114)) { const v = saint(nx, y, 116, -s, sw); return v >= 0 ? v : 0.04; } if (y < 174 && arch(nx, y, 12.5, 114)) return arch(nx, y, 11.5, 114) ? 0.08 : 0.4; }
     if (adx <= 20 && y >= 156 && y < 160) return y === 156 ? 0.52 : 0.34;
     if (adx <= 17 && y >= 160) return adx < 14 && y > 163 && y < 182 ? 0.13 : adx === 17 ? 0.1 : 0.24;
-    for (const hx of HX) { const nx = x - hx; if (arch(nx, y, 44, 112)) { if (!arch(nx, y, 43, 112)) return 0.42; if (!arch(nx, y, 41, 112)) return 0.25; if (!arch(nx, y, 40, 112)) return 0.06; const an = abs(nx), lt = (hx < 240 ? 1 : -1) * nx; if (y >= 168) return y === 168 ? 0.167 : 0.084;      // a side chapel running back into the dark: two pairs of columns, each pair smaller and dimmer, and its far floor
-        if (an >= 31 && an <= 35) return an === (lt > 0 ? 31 : 35) ? 0.167 : 0.084; if (an >= 23 && an <= 25 && y >= 78 && y < 162) return 0.084; if (an <= 25 && y >= 160 && y < 162) return 0.084; return 0.03; } }
+    for (const hx of HX) { const nx = x - hx; if (arch(nx, y, 44, BS)) { if (!arch(nx, y, 43, BS)) return 0.42; if (!arch(nx, y, 41, BS)) return 0.25; if (!arch(nx, y, 40, BS)) return 0.06; const an = abs(nx), lt = (hx < 240 ? 1 : -1) * nx; if (y >= 168) return y === 168 ? 0.167 : 0.084;      // a side chapel running back into the dark: two pairs of columns, each pair smaller and dimmer, and its far floor
+        if (an >= 31 && an <= 35) return an === (lt > 0 ? 31 : 35) ? 0.167 : 0.084; if (an >= 23 && an <= 25 && y >= BS - 34 && y < 162) return 0.084; if (an <= 25 && y >= 160 && y < 162) return 0.084; return 0.03; } }
     if (y >= 174) return y === 174 ? 0.36 : y === 175 ? 0.08 : 0.2;
     if (y >= 168) return y === 168 ? 0.3 : (x % 9 === 0 ? 0.08 : 0.16);
-    return clamp(wall(x, y, 16, 7, 0.15) * (0.5 + 0.6 * y / 186), 0.02, 1); };
+    return clamp(wall(x, y, 16, 7, 0.15) * (0.5 + 0.6 * (y + OY) / (186 + OY)), 0.02, 1); };
   /* nearer: a low cornice on a corbel table, wall shafts with ringed capitals and stepped bases */
-  const COL = [[122, 5, 43], [358, 5, 43], [218, 3, 86], [262, 3, 86]];
+  const COL = [[122, 5, 43 + CY], [358, 5, 43 + CY], [218, 3, 86], [262, 3, 86]]; if (WIDE) COL.push([8, 5, 43 + CY], [472, 5, 43 + CY]);
   const mid = (x, y) => {
-    if (y < 43 && abs(x - 240) >= 31) { if (y < 30) return wall(x, y + 3, 16, 6, 0.07); if (y === 30) return 0.46; if (y < 34) return 0.26; if (y === 34) return 0.07; const p = ((x % 10) + 10) % 10 - 4.5, d = hypot(p, y - 42.5); return d < 3.6 ? -1 : d < 4.6 ? 0.36 : 0.19; }
+    const yc = y - CY; if (yc < 43 && abs(x - 240) >= 31) { if (yc < 30) return wall(x, yc + 3, 16, 6, 0.07); if (yc === 30) return 0.46; if (yc < 34) return 0.26; if (yc === 34) return 0.07; const p = ((x % 10) + 10) % 10 - 4.5, d = hypot(p, yc - 42.5); return d < 3.6 ? -1 : d < 4.6 ? 0.36 : 0.19; }
     for (const [cx, hw, top] of COL) { const dx = x - cx, a = abs(dx), lt = cx < 240 ? 1 : -1;
       if (y >= 174 && y < 186) { const w = hw + (y >= 182 ? 4 : y >= 178 ? 3 : 1); if (a <= w) return y === 174 || y === 178 || y === 182 ? 0.42 : a === w ? 0.08 : dx * lt > 0 ? 0.24 : 0.17; }
-      if (y >= top && y < 174) { const ring = y < top + 5 || (top < 60 && y >= 104 && y < 110), w = hw + (ring ? 2 : 0); if (a > w) continue;
-        if (ring) return y === top || y === 104 ? 0.46 : y === top + 4 || y === 109 ? 0.08 : a === w ? 0.1 : 0.27;
+      if (y >= top && y < 174) { const ring = y < top + 5 || (top < 60 && y >= 104 && y < 110) || (top < 0 && y >= 40 && y < 46), w = hw + (ring ? 2 : 0); if (a > w) continue;
+        if (ring) return y === top || y === 104 || y === 40 ? 0.46 : y === top + 4 || y === 109 || y === 45 ? 0.08 : a === w ? 0.1 : 0.27;
         if (dx * lt === hw) return 0.42; if (dx * lt === -hw) return 0.06; if ((y - top) % 22 === 0) return 0.1; return dx * lt > 0 ? 0.26 : dx * lt < -1 ? 0.13 : 0.19; } }
     return -1; };
   /* the two daises, three steps each, and the flags of the floor with a ring inlaid before the altar */
@@ -141,35 +146,35 @@ function selSteps() {
     { const u = 240 + (x - 240) * 36 / py, au = abs(u - 240); if (abs(u - 122) <= 9 || abs(u - 358) <= 9 || abs(au - 22) <= 5) v *= 0.5; else if (au >= 9 && au < 17) v *= 1.4; else if (au > 40 && au < 96 && abs(au - 68) > 44 - (y - 186) * 0.2) v *= 0.8; }
     for (const hx of HX) if (y >= 204 && y < 207 && abs(x - hx) < 45) v *= 0.5;
     return clamp(v, 0.02, 1); };
-  const field = fn => { const F = new Float32Array(LW * H); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < LW; x++) F[i++] = fn(x - M, y); return F; };
+  const field = fn => { const F = new Float32Array(LW * LH); for (let y = 0, i = 0; y < LH; y++) for (let x = 0; x < LW; x++) F[i++] = fn(x - M, y - OY); return F; };
   const P = (k, x, y, w, h, c) => ops[k].push([x, y, w, h, c]), P2 = (k, x, y, w, h, c) => { P(k, x, y, w, h, c); P(k, W - x - w, y, w, h, c); };
-  const S = (k, x, y, v) => { if (x >= -M && x < W + M && y >= 0 && y < H) A[k][y * LW + x + M] = v; }, S2 = (k, x, y, v) => { S(k, x, y, v); S(k, W - 1 - x, y, v); };
-  const bake = k => { const F = A[k]; for (const o of ops[k]) for (let y = max(0, o[1]); y < min(H, o[1] + o[3]); y++) for (let x = max(-M, o[0]); x < min(W + M, o[0] + o[2]); x++) F[y * LW + x + M] = 9;
-    const c = paint(LW, H, (x, y) => { const v = F[y * LW + x]; return v > 1 ? 0 : round(v * 12) / 12; }, STONE), cx = c.getContext('2d'); for (const o of ops[k]) { cx.fillStyle = o[4]; cx.fillRect(o[0] + M, o[1], o[2], o[3]); } return c; };
+  const S = (k, x, y, v) => { if (x >= -M && x < W + M && y >= -OY && y < H + BY) A[k][(y + OY) * LW + x + M] = v; }, S2 = (k, x, y, v) => { S(k, x, y, v); S(k, W - 1 - x, y, v); };
+  const bake = k => { const F = A[k]; for (const o of ops[k]) for (let y = max(-OY, o[1]); y < min(H + BY, o[1] + o[3]); y++) for (let x = max(-M, o[0]); x < min(W + M, o[0] + o[2]); x++) F[(y + OY) * LW + x + M] = 9;
+    const c = paint(LW, LH, (x, y) => { const v = F[y * LW + x]; return v > 1 ? 0 : round(v * 12) / 12; }, STONE), cx = c.getContext('2d'); for (const o of ops[k]) { cx.fillStyle = o[4]; cx.fillRect(o[0] + M, o[1] + OY, o[2], o[3]); } return c; };
   const spot = (x, y, cx, cy, rx, ry) => { const d = hypot((x - cx) / rx, (y - cy) / ry); return d >= 1 ? 0 : (1 - d) * (1 - d); };
   const Ffire = (x, y) => min(1, spot(x, y, 122, 152, 34, 44) + spot(x, y, 358, 152, 34, 44) + spot(x, y, 240, 158, 26, 26) * 0.8 + spot(x, y, 36, 252, 40, 18) * 0.45 + spot(x, y, 444, 252, 40, 18) * 0.45);
   const Fhero = i => (x, y) => spot(x, y, HX[i], 142, 60, 88);
-  const lit = (k, F, ramp, gain) => { const V = A[k]; return paint(LW, H, (x, y) => { const v = V[y * LW + x]; if (v < 0 || v > 1) return -1; const f0 = F(x - M, y); if (f0 < 0.07) return -1; const f = Math.ceil(f0 * 4) / 4; return round(clamp(round(v * 12) / 12 * (1 + gain * f) + 0.08 * f * f, 0, 1) * 12) / 12; }, ramp); };
+  const lit = (k, F, ramp, gain) => { const V = A[k]; return paint(LW, LH, (x, y) => { const v = V[y * LW + x]; if (v < 0 || v > 1) return -1; const f0 = F(x - M, y - OY); if (f0 < 0.07) return -1; const f = Math.ceil(f0 * 4) / 4; return round(clamp(round(v * 12) / 12 * (1 + gain * f) + 0.08 * f * f, 0, 1) * 12) / 12; }, ramp); };
   const cand = (k, x, y, h, f) => { P(k, x, y - h, 2, h, '#b0a088'); P(k, x + 1, y - h, 1, h, '#6e6258'); P(k, x, y - h, 2, 1, '#e8d8b0'); if (h > 3) P(k, x - 1, y - 2, 1, 2, '#8c8070'); L.cand.push([x + 1, y - h - 1, f]); };
   const skullAt = (k, x, y) => { P(k, x, y, 6, 4, '#8c8478'); P(k, x + 1, y - 1, 4, 1, '#b0a698'); P(k, x + 1, y + 1, 1, 2, '#120e1a'); P(k, x + 4, y + 1, 1, 2, '#120e1a'); P(k, x + 1, y + 4, 4, 1, '#5a5048'); };
-  const GL = [], gmask = col => { const c = mk(LW, H), x = c.getContext('2d'); x.fillStyle = col; for (const p of GL) x.fillRect(p[0] + M, p[1], 1, 1); return c; };
+  const GL = [], gmask = col => { const c = mk(LW, LH), x = c.getContext('2d'); x.fillStyle = col; for (const p of GL) x.fillRect(p[0] + M, p[1] + OY, 1, 1); return c; };
   const decor = () => {
-    for (let y = 24; y < 84; y++) for (let x = 210; x < 271; x++) { const c = hypot(x - 240, y - 54) < 24.5 ? rose(x - 240, y - 54) : null; if (c) { P('far', x, y, 1, 1, c); if (c !== '#08050a' && c !== '#05030a') GL.push([x, y]); } }
-    for (let y = 86; y < 148; y++) for (let x = 222; x < 259; x++) for (const s of [-1, 1]) if (arch(x - 240 - s * 8.5, y, 7.5, 100)) { const c = lanc(s < 0 ? 0 : 1, x, y); P('far', x, y, 1, 1, c); if (c !== '#08050a') GL.push([x, y]); }
+    for (let y = RY - 30; y < RY + 30; y++) for (let x = 210; x < 271; x++) { const c = hypot(x - 240, y - RY) < 24.5 ? rose(x - 240, y - RY) : null; if (c) { P('far', x, y, 1, 1, c); if (c !== '#08050a' && c !== '#05030a') GL.push([x, y]); } }
+    for (let y = LS - 14; y < 148; y++) for (let x = 222; x < 259; x++) for (const s of [-1, 1]) if (arch(x - 240 - s * 8.5, y, 7.5, LS)) { const c = lanc(s < 0 ? 0 : 1, x, y); P('far', x, y, 1, 1, c); if (c !== '#08050a') GL.push([x, y]); }
     P('far', 232, 156, 17, 22, '#2c060c'); P('far', 232, 156, 1, 22, '#1a0408'); P('far', 248, 156, 1, 22, '#44101a'); P('far', 232, 175, 17, 1, '#8a6a24'); P('far', 240, 161, 1, 10, '#8a6a24'); P('far', 237, 164, 7, 1, '#8a6a24'); for (let x = 232; x < 249; x += 2) P('far', x, 178, 1, 2, '#5a4418');
     for (const [x, h] of [[222, 6], [226, 10], [252, 9], [256, 5], [247, 4]]) cand('far', x, 156, h, 0.35); skullAt('far', 237, 151);
     P('far', 229, 153, 2, 3, '#8a6a24'); P('far', 228, 152, 4, 1, '#c8963c'); P('far', 249, 152, 3, 4, '#6a5230'); P('far', 249, 152, 3, 1, '#c8963c');                 // chalice and reliquary on the altar
     for (const s of [0, 1]) for (const [x, h] of [[87, 4], [111, 6], [114, 3]]) cand('far', s ? W - x - 2 : x, 174, h, 0.35);
     /* gargoyles under the cornice, cobwebs in its corners, chains with hooks, iron for the banners */
-    SELBMP.garg.forEach((r, j) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') S2('mid', 128 + p, 44 + j, j < 2 ? 0.36 : j > 5 ? 0.1 : 0.22 - (p % 3 === 0 ? 0.05 : 0)); }); S2('mid', 137, 47, 0.02);
-    for (let k = 0; k < 5; k++) { const a = 0.2 + k * 0.28; for (let r = 3; r < 18 - k; r++) if ((r + k) % 3) S2('mid', round(84 + cos(a) * r), round(43 + sin(a) * r), 0.3); } for (const r of [7, 12]) for (let a = 0.2; a < 1.35; a += 0.08) if (hash(round(a * 50), r) > 0.3) S2('mid', round(84 + cos(a) * r), round(43 + sin(a) * r), 0.26);
-    for (const [x, n] of [[146, 16], [96, 24], [162, 9]]) { for (let k = 0; k < n; k++) P2('mid', x, 43 + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); P2('mid', x - 1, 43 + n, 3, 1, '#3a3442'); P2('mid', x + 1, 44 + n, 1, 2, '#2e2836'); P2('mid', x - 1, 46 + n, 3, 1, '#2e2836'); P2('mid', x - 1, 45 + n, 1, 1, '#2e2836'); }
-    for (const hx of HX) { for (let k = 0; k < 14; k++) P('mid', hx, 43 + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); for (const d of [-1, 1]) for (let k = 0; k < 6; k++) P('mid', hx + d * (2 + k * 2), 52 + k, 2, 1, '#1c1824');      // an iron ring of candles over each dais
-      P('mid', hx - 13, 58, 27, 3, '#15121a'); P('mid', hx - 13, 58, 27, 1, '#48384e'); P('mid', hx - 13, 60, 27, 1, '#08060a'); for (const d of [-12, -6, 0, 6, 12]) { P('mid', hx + d, 61, 1, 2, '#15121a'); if (d) cand('mid', hx + d - (d > 0 ? 1 : 0), 58, 3 + (abs(d) === 6 ? 1 : 0), 0.6); } P('mid', hx - 1, 61, 3, 2, '#2e2836'); P('mid', hx, 63, 1, 2, '#6a5230'); }
-    P2('mid', 194, 44, 20, 1, '#2a2432'); P2('mid', 194, 45, 20, 1, '#08060a'); P2('mid', 193, 43, 2, 4, '#1a1620'); P2('mid', 213, 43, 2, 4, '#1a1620');
+    SELBMP.garg.forEach((r, j) => { for (let p = 0; p < r.length; p++) if (r[p] === '#') S2('mid', 128 + p, 44 + CY + j, j < 2 ? 0.36 : j > 5 ? 0.1 : 0.22 - (p % 3 === 0 ? 0.05 : 0)); }); S2('mid', 137, 47 + CY, 0.02);
+    for (let k = 0; k < 5; k++) { const a = 0.2 + k * 0.28; for (let r = 3; r < 18 - k; r++) if ((r + k) % 3) S2('mid', round(84 + cos(a) * r), round(43 + CY + sin(a) * r), 0.3); } for (const r of [7, 12]) for (let a = 0.2; a < 1.35; a += 0.08) if (hash(round(a * 50), r) > 0.3) S2('mid', round(84 + cos(a) * r), round(43 + CY + sin(a) * r), 0.26);
+    for (const [x, n0] of WIDE ? [[146, 16], [96, 24], [162, 9], [58, 18], [22, 30]] : [[146, 16], [96, 24], [162, 9]]) { const n = n0 - RG, T = 43 + CY; for (let k = 0; k < n; k++) P2('mid', x, T + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); P2('mid', x - 1, T + n, 3, 1, '#3a3442'); P2('mid', x + 1, T + 1 + n, 1, 2, '#2e2836'); P2('mid', x - 1, T + 3 + n, 3, 1, '#2e2836'); P2('mid', x - 1, T + 2 + n, 1, 1, '#2e2836'); }
+    for (const hx of HX) { for (let k = 0; k < 14 + RG - CY; k++) P('mid', hx, 43 + CY + k, 1, 1, k % 3 === 2 ? '#3a3442' : '#1c1824'); for (const d of [-1, 1]) for (let k = 0; k < 6; k++) P('mid', hx + d * (2 + k * 2), 52 + RG + k, 2, 1, '#1c1824');      // an iron ring of candles over each dais
+      { const R = 58 + RG; P('mid', hx - 13, R, 27, 3, '#15121a'); P('mid', hx - 13, R, 27, 1, '#48384e'); P('mid', hx - 13, R + 2, 27, 1, '#08060a'); for (const d of [-12, -6, 0, 6, 12]) { P('mid', hx + d, R + 3, 1, 2, '#15121a'); if (d) cand('mid', hx + d - (d > 0 ? 1 : 0), R, 3 + (abs(d) === 6 ? 1 : 0), 0.6); } P('mid', hx - 1, R + 3, 3, 2, '#2e2836'); P('mid', hx, R + 5, 1, 2, '#6a5230'); } }
+    P2('mid', 194, 44 + CY, 20, 1, '#2a2432'); P2('mid', 194, 45 + CY, 20, 1, '#08060a'); P2('mid', 193, 43 + CY, 2, 4, '#1a1620'); P2('mid', 213, 43 + CY, 2, 4, '#1a1620');
     /* braziers before the outer shafts, wax on the steps, bones and wax on the flags, blood down the warrior's steps */
     for (const s of [0, 1]) { const q = (x, y, w, h, c) => P('stage', s ? W - x - 14 - w : x + 14, y - 12, w, h, c); q(101, 171, 15, 1, '#5a4a58'); q(102, 172, 13, 3, '#15121a'); q(103, 175, 11, 1, '#0a080e'); q(104, 172, 1, 3, '#2e2836'); q(107, 176, 3, 16, '#15121a'); q(108, 176, 1, 16, '#2e2836'); q(106, 182, 5, 1, '#2e2836'); for (let k = 0; k < 6; k++) { q(106 - k, 192 + k, 2, 1, '#15121a'); q(110 + k, 192 + k, 2, 1, '#15121a'); } q(103, 170, 11, 1, '#c8501c'); q(105, 170, 3, 1, '#ffae5c'); q(110, 170, 1, 1, '#ffd27a'); }
-    for (let y = 186; y < 258; y++) { const k = (y - 150) / 36, hw = round(8 * k), z = floor(900 / (y - 150)); P('stage', 240 - hw, y, hw * 2 + 1, 1, z % 3 === 0 ? '#2c060c' : '#3e0a10'); P('stage', 240 - hw, y, max(1, round(k)), 1, '#8a6a24'); P('stage', 240 + hw - max(1, round(k)) + 1, y, max(1, round(k)), 1, '#8a6a24'); if (hw > 6) { P('stage', 240 - hw + round(k) + 1, y, 1, 1, '#1a0408'); P('stage', 240 + hw - round(k) - 1, y, 1, 1, '#1a0408'); } }      // the runner from the altar toward us
+    for (let y = 186; y < 258 + BY; y++) { const k = (y - 150) / 36, hw = round(8 * k), z = floor(900 / (y - 150)); P('stage', 240 - hw, y, hw * 2 + 1, 1, z % 3 === 0 ? '#2c060c' : '#3e0a10'); P('stage', 240 - hw, y, max(1, round(k)), 1, '#8a6a24'); P('stage', 240 + hw - max(1, round(k)) + 1, y, max(1, round(k)), 1, '#8a6a24'); if (hw > 6) { P('stage', 240 - hw + round(k) + 1, y, 1, 1, '#1a0408'); P('stage', 240 + hw - round(k) - 1, y, 1, 1, '#1a0408'); } }      // the runner from the altar toward us
     { const BP = { h: '#e0d4b8', '#': '#a89c84', l: '#6e6258', o: '#120c14' }, WP = { h: '#ffe0a8', '#': '#c8a878', l: '#7a5a48', o: '#1a0c10' }, spr = (rows, x, y, pal, flip) => rows.forEach((r, j) => { for (let p = 0; p < r.length; p++) { const ch = r[flip ? r.length - 1 - p : p]; if (ch !== '.') P('stage', x + p, y + j, 1, 1, pal[ch]); } });
       const bone = (x0, y0, x1, y1) => { const n = max(abs(x1 - x0), abs(y1 - y0)); for (let k = 0; k <= n; k++) { const x = round(x0 + (x1 - x0) * k / n), y = round(y0 + (y1 - y0) * k / n); P('stage', x, y, 1, 1, BP.h); P('stage', x, y + 1, 1, 1, BP['#']); P('stage', x, y + 2, 1, 1, '#07050c'); } for (const [x, y] of [[x0, y0], [x1, y1]]) { P('stage', x - 1, y - 1, 3, 4, BP['#']); P('stage', x - 1, y - 1, 3, 1, BP.h); P('stage', x, y + 1, 1, 1, BP.l); P('stage', x - 1, y + 3, 3, 1, '#07050c'); } };
       const tall = (x, y, h) => { cand('stage', x, y, h, 1); P('stage', x - 1, y - 1, 4, 1, '#8c8070'); P('stage', x + 2, y - h + 2, 1, min(4, h - 3), '#e8d8b0'); P('stage', x + 2, y - h + 2 + min(4, h - 3), 1, 1, '#b0a088'); };
@@ -180,12 +185,12 @@ function selSteps() {
     for (const s of [0, 1]) for (const [x, y, h] of [[137, 187, 5], [205, 187, 4], [131, 195, 6], [211, 195, 3], [134, 195, 3], [104, 214, 7], [109, 217, 4], [22, 252, 9], [30, 256, 6], [40, 250, 12], [50, 257, 5], [92, 250, 6], [98, 253, 4]]) cand('stage', s ? W - x - 2 : x, y, h, 1);
     for (const [x, y, w] of [[128, 207, 9], [150, 210, 5], [208, 208, 6], [120, 205, 4], [186, 211, 7]]) { P('stage', x, y, w, 2, '#5a0810'); P('stage', x + 1, y, max(1, w - 3), 1, '#8a0e16'); } for (const [x, y, h] of [[152, 182, 4], [167, 182, 3], [189, 182, 4], [158, 190, 4], [183, 190, 3], [146, 198, 5], [176, 198, 4], [200, 198, 5]]) { P('stage', x, y, 1, h, '#8a0e16'); P('stage', x, y + h, 1, 1, '#c8141e'); }
     for (const [x, y, w] of [[304, 211, 3], [338, 209, 2], [226, 206, 3], [262, 208, 2], [92, 226, 4], [386, 230, 3]]) { P('stage', x, y, w, 2, '#2e2236'); P('stage', x, y, w, 1, '#48384e'); P('stage', x, y + 2, w + 1, 1, '#07050c'); } };
-  const shaft = i => { const c = mk(LW, H), x = c.getContext('2d'), cl = 240 + (i ? 6 : -6), hx = HX[i], a0 = hx - 30, a1 = hx + 30; x.fillStyle = i ? '#ffe9a8' : '#ff5a3c';
-    for (let y = 56; y < 206; y++) { const t = (y - 56) / 150, xl = cl - 8 + (a0 - cl + 8) * t, xr = cl + 8 + (a1 - cl - 8) * t; for (let p = floor(xl); p <= xr; p++) { const u = (p - xl) / (xr - xl); if (u < 0 || u > 1) continue; if (u > 0.05 && u < 0.95 && sin(u * 16 + i * 2) > 0.35) x.fillRect(p + M, y, 1, 1); } } return c; };
+  const shaft = i => { const c = mk(LW, LH), x = c.getContext('2d'), cl = 240 + (i ? 6 : -6), hx = HX[i], a0 = hx - 30, a1 = hx + 30; x.fillStyle = i ? '#ffe9a8' : '#ff5a3c';
+    for (let y = RY + 2; y < 206; y++) { const t = (y - RY - 2) / (204 - RY), xl = cl - 8 + (a0 - cl + 8) * t, xr = cl + 8 + (a1 - cl - 8) * t; for (let p = floor(xl); p <= xr; p++) { const u = (p - xl) / (xr - xl); if (u < 0 || u > 1) continue; if (u > 0.05 && u < 0.95 && sin(u * 16 + i * 2) > 0.35) x.fillRect(p + M, y + OY, 1, 1); } } return c; };
   const fog = () => { const fw = 256, fh = 44, c = mk(fw, fh), x = c.getContext('2d'); x.fillStyle = '#3a3048'; for (let y = 0; y < fh; y++) for (let p = 0; p < fw; p++) { const u = p / fw, n = fbm(p * 0.035, y * 0.11) * (1 - u) + fbm((p - fw) * 0.035, y * 0.11) * u; if ((n * 1.7 - 0.5) * sin(PI * y / fh) > 0.44 && (y & 1)) x.fillRect(p, y, 1, 1); } return c; };
   const vine = (F, pts, c0, c1) => { for (let j = 0; j < pts.length - 1; j++) { const [x0, y0] = pts[j], [x1, y1] = pts[j + 1], n = ceilN(hypot(x1 - x0, y1 - y0)); for (let k = 0; k <= n; k++) { const x = round(x0 + (x1 - x0) * k / n), y = round(y0 + (y1 - y0) * k / n); F(x, y, 2, 2, c0); F(x, y, 1, 1, c1); if ((k + j * 3) % 5 === 0) { const d = (k + j) & 1 ? 1 : -1; F(x + d * 2, y - 1, 1, 1, c1); F(x + d * 3, y - 2, 1, 1, c0); } } } }, ceilN = v => max(1, Math.ceil(v));
-  const front = () => { const M2 = SEL.M2, c = mk(W + M2 * 2, 84), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px + M2, py - 186, w, h); };
-    for (const s of [0, 1]) { const q = (px, py, w, h, col) => F(s ? W - px - w : px, py, w, h, col), V = pts => vine(q, pts, '#0c120c', '#2a3a24');
+  const front = () => { const M2 = SEL.M2 + OX, c = mk(W + M2 * 2, 84 + BY), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px + M2, py - 186 + BY, w, h); };
+    for (const s of [0, 1]) { const q = (px, py, w, h, col) => F(s ? W - px - w + OX : px - OX, py, w, h, col), V = pts => vine(q, pts, '#0c120c', '#2a3a24');
       V([[-20, 268], [4, 252], [10, 236], [24, 226], [30, 210], [44, 204], [52, 192]]); V([[10, 236], [-6, 222], [2, 206], [-4, 196]]); V([[-10, 270], [26, 262], [48, 266], [70, 256], [92, 262], [108, 254]]); V([[70, 256], [78, 244], [90, 240]]); V([[24, 226], [40, 228], [54, 222]]);
       for (const [rx, ry] of [[52, 191], [90, 239], [-4, 195], [108, 253], [54, 221]]) { q(rx - 1, ry - 1, 4, 3, '#7a0c14'); q(rx, ry - 2, 2, 5, '#7a0c14'); q(rx, ry - 1, 2, 2, '#d0281e'); q(rx, ry - 1, 1, 1, '#ff8a6a'); }
       { const B = '#050308', E = '#231a2c'; q(99, 204, 3, 56, B); q(100, 204, 1, 56, E); q(91, 206, 19, 2, B); q(91, 206, 19, 1, E); for (const [dx, hh] of [[-8, 7], [0, 10], [8, 7]]) { q(99 + dx, 204 - (dx ? 0 : 2), 3, 2, B); q(100 + dx - 1, 205 - hh - (dx ? 0 : 2), 3, hh, '#c8b898'); q(100 + dx + 1, 205 - hh - (dx ? 0 : 2), 1, hh, '#7a6e60'); q(100 + dx - 1, 205 - hh - (dx ? 0 : 2), 3, 1, '#f0e0b8'); } q(96, 222, 9, 2, B); q(97, 221, 7, 1, E); q(94, 254, 13, 4, B); q(95, 253, 11, 1, E); for (const yy of [212, 232, 244]) q(98, yy, 5, 2, B);     // an iron candle stand, close to us
@@ -252,7 +257,7 @@ function selSteps() {
     else if (on) for (const [px, py] of [[20, 11], [90, 11]]) { F(px, py - 1, 1, 3, '#e8c45c'); F(px - 1, py, 3, 1, '#e8c45c'); F(px, py, 1, 1, '#fff4c8'); }
     selTxt(1, C.role, cm + 0.5, 34, on ? '#f4ecd8' : '#a89c98', 1, 0, 1, x); return c; };
   /* the keys, each on its own carved cap, on a rail of iron along the foot of the picture */
-  const hint = it => { const c = mk(W, 15), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); }, tw = s => { let w = -1; for (const ch of s) { const G = HF5.g[ch]; w += (G ? G.w : ch === ',' || ch === '·' ? 1 : HF5.sp) + 1; } return w; }, AR = '←→↑↓';
+  const hint = it => { const W = RW, c = mk(W, 15), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); }, tw = s => { let w = -1; for (const ch of s) { const G = HF5.g[ch]; w += (G ? G.w : ch === ',' || ch === '·' ? 1 : HF5.sp) + 1; } return w; }, AR = '←→↑↓';
     F(0, 0, W, 15, '#07050c'); F(0, 0, W, 1, '#3a2c42'); F(0, 1, W, 1, '#1a1422'); F(0, 2, W, 1, '#030206'); for (let px = 6; px < W; px += 36) { F(px, 6, 2, 2, '#231a2c'); F(px, 6, 1, 1, '#48384e'); }
     const wOf = s => s === '*' ? 5 : s[0] === '[' ? (AR.includes(s[1]) || s.length === 2 ? 11 : tw(s.slice(1)) + 6) : tw(s), gap = (a, b) => a[0] === '[' && b[0] === '[' ? 2 : a === '*' || b === '*' ? 8 : 5; let tot = 0; it.forEach((s, j) => { tot += wOf(s) + (j ? gap(it[j - 1], s) : 0); });
     let px = (W - tot) >> 1; it.forEach((s, j) => { if (j) px += gap(it[j - 1], s); const w = wOf(s);
@@ -261,7 +266,12 @@ function selSteps() {
         if (d >= 0 && k.length === 1) { for (let j2 = 0; j2 < 4; j2++) { if (d < 2) F(d === 0 ? px + 2 + j2 : px + 8 - j2, 6 - j2, 1, 1 + j2 * 2, '#f4ecd8'); else F(px + 5 - j2, d === 2 ? 3 + j2 : 9 - j2, 1 + j2 * 2, 1, '#f4ecd8'); } if (d < 2) F(d === 0 ? px + 6 : px + 2, 5, 3, 3, '#f4ecd8'); else F(px + 4, d === 2 ? 7 : 3, 3, 3, '#f4ecd8'); } else selTxt(1, k, px + (w >> 1) + (k.length === 1 ? 1 : 0), 3, '#f4ecd8', 1, 3, 1, x); }
       else selTxt(1, s, px, 4, '#c8bca8', 0, 0, 1, x); px += w; }); return c; };
   const shadow = () => { const c = mk(36, 5), x = c.getContext('2d'); x.fillStyle = '#020104'; for (let y = 0; y < 5; y++) for (let p = 0; p < 36; p++) { const d = hypot((p - 17.5) / 18, (y - 2) / 2.5); if (d < 1) x.fillRect(p, y, 1, 1); } return c; };
-  const edge = () => { const c = mk(1, H), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(2,1,5,0.55)'); gr.addColorStop(0.14, 'rgba(2,1,5,0)'); gr.addColorStop(0.9, 'rgba(2,1,5,0)'); gr.addColorStop(1, 'rgba(2,1,5,0.6)'); x.fillStyle = gr; x.fillRect(0, 0, 1, H); return c; };
+  /* the dark at the rim of the picture: flat bands top and bottom, and corners closed in with an ordered dither */
+  const edge = () => { const c = mk(RW, RH), x = c.getContext('2d'); x.fillStyle = '#020105';
+    x.globalAlpha = 1; const T = [[0.035, 0.5], [0.07, 0.36], [0.105, 0.22], [0.14, 0.1]], Bm = [[0.025, 0.56], [0.05, 0.4], [0.075, 0.24], [0.1, 0.1]]; let y0 = 0;
+    for (const [n, a] of T) { const y1 = round(n * RH); x.globalAlpha = a; x.fillRect(0, y0, RW, y1 - y0); y0 = y1; } y0 = RH; for (const [n, a] of Bm) { const y1 = RH - round(n * RH); x.globalAlpha = a; x.fillRect(0, y1, RW, y0 - y1); y0 = y1; }
+    x.globalAlpha = 0.5; for (let y = 0; y < RH; y++) for (let p = 0; p < RW; p++) { const d = hypot((p - RW / 2) / (RW * 0.62), (y - RH * 0.48) / (RH * 0.66)), k = clamp((d - 0.72) / 0.36, 0, 1); if (k > 0 && B4(p, y) < k) x.fillRect(p, y, 1, 1); }
+    return c; };
   return [
     () => { A.far = field(far); }, () => { A.mid = field(mid); }, () => { A.stage = field(stage); decor(); },
     () => { L.far = bake('far'); L.mid = bake('mid'); L.stage = bake('stage'); },
@@ -272,7 +282,7 @@ function selSteps() {
     () => { L.ban = [[banner(0, 0), banner(0, 1)], [banner(1, 0), banner(1, 1)]]; L.pan = [[panel(0, 0), panel(0, 1)], [panel(1, 0), panel(1, 1)]]; L.pip = [pip(0), pip(1)]; L.mkHint = hint; L.hint = null; L.hintK = ''; L.plq = [[plaque(0, 0), plaque(0, 1)], [plaque(1, 0), plaque(1, 1)]]; L.plate = plate();
       SEL.off = mk(300, 170); SEL.ox = SEL.off.getContext('2d');
       try { if (typeof wFlames === 'function') L.braz = [0, 1].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4)); } catch (e) { L.braz = null; }
-      for (let i = 0; i < 2; i++) { const h = mkHero0(0); h.id = i; h.slot = 0; h.km = { l: [], r: [], jump: [] }; h.face = i ? -1 : 1; h.hx = h.x = -6000 - i * 900; h.y = GY; try { h.pg = mkProg(); applyStats(h); } catch (e) { } SEL.dh[i] = h; }
+      for (let i = 0; i < 2; i++) { const h = mkHero0(0); h.id = i; h.slot = 0; h.km = { l: [], r: [], jump: [], drop: [] }; h.face = i ? -1 : 1; h.hx = h.x = -6000 - i * 900; h.y = GY; try { h.pg = mkProg(); applyStats(h); } catch (e) { } SEL.dh[i] = h; }
       A.far = A.mid = A.stage = null; SEL.bg = L.far; }];
 }
 function buildSel() { if (SEL.bg) return; if (!SEL.steps) SEL.steps = selSteps(); while (SEL.steps.length) SEL.steps.shift()(); }
@@ -383,7 +393,8 @@ function selHero(i, dt, hx, fy, l, dim) {
 /* ---------- the picture ---------- */
 function drawSel() {
   buildSel(); g = main;
-  const L = SEL.L, M = SEL.M, t = time, dt = clamp(t - SEL.last, 0, 0.05), tin = t - SEL.t0, out = SEL.out >= 0 ? t - SEL.out : -1, HX = SEL.NX; SEL.last = t;
+  const FR = SEL.fr || selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RY = 54 + CY, FS = () => g.fillRect(-OX, -OY, RW, RH);
+  const L = SEL.L, M = SEL.M + OX, t = time, dt = clamp(t - SEL.last, 0, 0.05), tin = t - SEL.t0, out = SEL.out >= 0 ? t - SEL.out : -1, HX = SEL.NX; SEL.last = t;
   const on = i => SEL.pick[0] === i || (twoP && SEL.pick[1] === i), F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(round(x), round(y), w, h); };
   for (let i = 0; i < 2; i++) { const tg = on(i) ? 1 : 0; SEL.lit[i] += (tg - SEL.lit[i]) * min(1, dt * (tg ? 5 : 8)); SEL.pul[i] = max(0, SEL.pul[i] - dt * 2.6); if (tg && !SEL.was[i] && out < 0 && t - SEL.selT[i] > 0.05) selCall(i); SEL.was[i] = tg;
     const h = SEL.dh[i]; if (h && tg && out < 0 && h.st === 'idle' && t > h.next && SEL.lit[i] > 0.9) { const k = h.show = ((h.show || 0) + 1) % 3; selPose(i, k === 1 ? 'atk' : k === 2 ? (i ? 'atk' : 'skill') : 'heavy'); if (k === 0) h.call = 0; } }
@@ -393,11 +404,11 @@ function drawSel() {
   const bt = t - SEL.bolt, bolt = out >= 0 ? 0 : bt >= 0 && bt < 0.08 ? 1 : bt >= 0.14 && bt < 0.5 ? max(0, 0.8 - (bt - 0.14) * 2.4) : 0; if (bolt && !SEL.boltS) { SEL.boltS = 1; try { noise(0.9, 110, 0.14, 0.6, 0.25); } catch (e) { } }
   const cam = SEL.cam + sin(t * 0.23) * 2 + SEL.kick, sk = SEL.shk > 0.3 ? round((hash(floor(t * 60), 3) - 0.5) * SEL.shk * 2) : 0, sky = SEL.shk > 0.3 ? round((hash(floor(t * 60), 8) - 0.5) * SEL.shk) : 0, off = f => -round(cam * f) + sk;
   const lit = SEL.lit, fl = round((0.82 + 0.18 * sin(t * 11.3) * sin(t * 6.1) + (hash(floor(t * 14), 1) < 0.12 ? -0.12 : 0)) * 16) / 16, intro = ease(clamp(tin / 0.9, 0, 1));
-  const cf = out >= 0 ? ease(clamp(out / 0.35, 0, 1)) : 0, la = i => clamp((lit[i] * (0.86 + 0.08 * sin(t * (i ? 1.3 : 2.4) + i)) + SEL.pul[i] * 0.3) * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1), lay = (c, f) => g.drawImage(c, off(f) - M, sky);
+  const cf = out >= 0 ? ease(clamp(out / 0.35, 0, 1)) : 0, la = i => clamp((lit[i] * (0.86 + 0.08 * sin(t * (i ? 1.3 : 2.4) + i)) + SEL.pul[i] * 0.3) * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1), lay = (c, f) => g.drawImage(c, off(f) - M, sky - OY);
   const lits = (arr, f, k) => { const a = [fl * intro * k * (1 - cf * 0.6), la(0), la(1)]; for (let j = 0; j < 3; j++) if (a[j] > 0.01) { g.globalAlpha = min(1, a[j]); lay(arr[j], f); } g.globalAlpha = 1; };
   const step = (v, n) => round(v * n) / n, pos = [];
   for (let i = 0; i < 2; i++) pos[i] = [HX[i] + off(1) + (i ? -1 : 1) * round(2 * ease(lit[i])), SEL.FOOT + round(ease(lit[i])) + sky];
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#020104'; g.fillRect(0, 0, W, H);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#020104'; g.fillRect(0, 0, RW, RH); g.translate(OX, OY);
   /* far wall: the rose, the lancets, the saints, the altar; haze lifts it away from the piers */
   lay(L.far, 0.35); lits(L.farL, 0.35, 0.9);
   { const wx = 240 + off(0.35), blaze = out >= 0.3 ? step(clamp(1 - (out - 0.3) / 0.9, 0, 1), 6) : 0;
@@ -405,26 +416,26 @@ function drawSel() {
     if (bolt > 0) { g.globalAlpha = 0.4 * bolt; lay(L.far, 0.35); g.globalAlpha = bolt; lay(L.glass[3], 0.35); }
     if (blaze > 0) { g.globalAlpha = blaze; lay(L.glass[on(0) && on(1) ? 2 : on(1) ? 1 : 0], 0.35); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    for (let k = 0; k < 8; k++) { const a = k / 12 * PI * 2 + t * 0.12, r = 8.5 + 3 * (0.5 + 0.5 * sin(t * 2.3 + k * 2.1)); F(wx + cos(a) * r, 54 + sky + sin(a) * r, 1, 1, k & 1 ? '#ffd27a' : '#ff7a3a'); } }
-  g.fillStyle = 'rgba(34,40,84,0.15)'; g.fillRect(0, 0, W, 186 + sky);
+    for (let k = 0; k < 8; k++) { const a = k / 12 * PI * 2 + t * 0.12, r = 8.5 + 3 * (0.5 + 0.5 * sin(t * 2.3 + k * 2.1)); F(wx + cos(a) * r, RY + sky + sin(a) * r, 1, 1, k & 1 ? '#ffd27a' : '#ff7a3a'); } }
+  g.fillStyle = 'rgba(34,40,84,0.15)'; g.fillRect(-OX, -OY, RW, 186 + OY + sky);
   for (const c of L.cand) if (c[2] < 0.5) selCandle(c[0] + off(0.35), c[1] + sky, t, c[0]);
-  g.globalAlpha = 0.16; for (let x = -(((t * 5) % 256 + 256) % 256) + off(0.45); x < W; x += 256) g.drawImage(L.fog, round(x), 146 + sky); g.globalAlpha = 1;
+  g.globalAlpha = 0.16; for (let x = -(((t * 5) % 256 + 256) % 256) + off(0.45) - 256; x < W + OX; x += 256) g.drawImage(L.fog, round(x), 146 + sky); g.globalAlpha = 1;
   /* bats, sometimes */
-  { const n = floor(t / 9), u = (t - n * 9) / 3.2, d = hash(n, 5) > 0.5 ? 1 : -1; if (u < 1 && hash(n, 6) > 0.35) for (let k = 0; k < 4; k++) { const x = (d > 0 ? -20 : W + 20) + d * (u * (W + 60) - k * 14 - hash(k, n) * 10), y = 34 + hash(k, n + 2) * 50 + sin(t * 5 + k * 2) * 5 - u * 14, fr = SELBMP.bat[floor(t * 9 + k) & 1]; fr.forEach((r, j) => { for (let p = 0; p < 5; p++) if (r[p] === '#') F(x + p, y + j, 1, 1, '#07050c'); }); } }
+  { const n = floor(t / 9), u = (t - n * 9) / 3.2, d = hash(n, 5) > 0.5 ? 1 : -1; if (u < 1 && hash(n, 6) > 0.35) for (let k = 0; k < 4; k++) { const x = (d > 0 ? -20 - OX : W + OX + 20) + d * (u * (RW + 60) - k * 14 - hash(k, n) * 10), y = 34 + CY + hash(k, n + 2) * (50 - CY * 0.5) + sin(t * 5 + k * 2) * 5 - u * 14, fr = SELBMP.bat[floor(t * 9 + k) & 1]; fr.forEach((r, j) => { for (let p = 0; p < 5; p++) if (r[p] === '#') F(x + p, y + j, 1, 1, '#07050c'); }); } }
   /* piers, ribs and gargoyles; torn banners; censers swinging on their chains */
   lay(L.mid, 0.6); lits(L.midL, 0.6, 1);
   for (const c of L.cand) if (c[2] === 0.6) selCandle(c[0] + off(0.6), c[1] + sky, t, c[0]);
-  for (let i = 0; i < 2; i++) { const bx = (i ? W - 197 - 14 : 197) + off(0.6) - 4, by = 46 + sky, B = L.ban[i], a = clamp(max(0.25, la(i)), 0, 1);
+  for (let i = 0; i < 2; i++) { const bx = (i ? W - 197 - 14 : 197) + off(0.6) - 4, by = 46 + CY + sky, B = L.ban[i], a = clamp(max(0.25, la(i)), 0, 1);
     for (let y = 0; y < 46; y++) { const sx = round(sin(t * 1.15 + y * 0.13 + i * 2) * (y / 46) * 1.6); g.drawImage(B[0], 0, y, 22, 1, bx + sx, by + y, 22, 1); g.globalAlpha = a; g.drawImage(B[1], 0, y, 22, 1, bx + sx, by + y, 22, 1); g.globalAlpha = 1; } }
-  for (let s = 0; s < 2; s++) { const ax = (s ? 346 : 134) + off(0.6), len = s ? 30 : 36, th = sin(t * 1.25 + s * 2.1) * 0.11 + sin(t * 0.53 + s) * 0.04, ex = ax + sin(th) * len, ey = 43 + cos(th) * len + sky;
-    for (let k = 0; k < len; k++) F(ax + sin(th) * k, 43 + cos(th) * k + sky, 1, 1, (k >> 1) & 1 ? '#3a3442' : '#1c1824');
+  for (let s = 0; s < 2; s++) { const ax = (s ? 346 : 134) + off(0.6), len = (s ? 30 : 36) - (CY >> 1), th = sin(t * 1.25 + s * 2.1) * 0.11 + sin(t * 0.53 + s) * 0.04, ex = ax + sin(th) * len, ey = 43 + CY + cos(th) * len + sky;
+    for (let k = 0; k < len; k++) F(ax + sin(th) * k, 43 + CY + cos(th) * k + sky, 1, 1, (k >> 1) & 1 ? '#3a3442' : '#1c1824');
     F(ex - 1, ey, 3, 2, '#3a3442'); F(ex - 3, ey + 2, 7, 5, '#15121a'); F(ex - 2, ey + 7, 5, 1, '#15121a'); F(ex - 3, ey + 2, 7, 1, '#6a5230'); F(ex - 2, ey + 4, 1, 1, '#ff8a3a'); F(ex, ey + 4, 1, 1, '#ffd27a'); F(ex + 2, ey + 4, 1, 1, '#ff8a3a'); F(ex, ey + 8, 1, 2, '#3a3442');
     for (let k = 0; k < 6; k++) { const u = (t * 0.22 + k / 6 + s * 0.4) % 1, x = ex + sin(t * 0.9 + k * 1.9 + u * 5) * (1 + u * 4), y = ey - u * 26, z = 1; if ((k + floor(t * 6)) % 3 || u < 0.5) { g.globalAlpha = (1 - u) * 0.5; F(x, y, z, z, '#6a6078'); } } g.globalAlpha = 1; }
   /* light through the rose, with dust turning in it; the sweeping beam of a new choice */
   g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { g.globalAlpha = clamp((0.02 + 0.05 * la(i) + 0.08 * bolt) * intro, 0, 1); lay(L.shaft[i], 0.8); }
-  for (let i = 0; i < 2; i++) for (let k = 0; k < 7; k++) { const u = (hash(k, i + 20) + t * 0.02 * (0.5 + hash(k, i + 30))) % 1, y = 60 + u * 130, c0 = 240 + (HX[i] - 240) * u, x = c0 + (hash(k, i + 40) - 0.5) * (14 + 40 * u) + sin(t * 0.5 + k) * 3, a = (0.25 + 0.6 * lit[i]) * (0.5 + 0.5 * sin(t * 1.3 + k * 1.7)) * intro; if (a > 0.08) { g.globalAlpha = min(1, a); F(x + off(0.8), y + sky, 1, 1, i ? '#fff0c0' : '#ff9a7a'); } }
+  for (let i = 0; i < 2; i++) for (let k = 0; k < 7; k++) { const u = (hash(k, i + 20) + t * 0.02 * (0.5 + hash(k, i + 30))) % 1, y = RY + 6 + u * (184 - RY), c0 = 240 + (HX[i] - 240) * u, x = c0 + (hash(k, i + 40) - 0.5) * (14 + 40 * u) + sin(t * 0.5 + k) * 3, a = (0.25 + 0.6 * lit[i]) * (0.5 + 0.5 * sin(t * 1.3 + k * 1.7)) * intro; if (a > 0.08) { g.globalAlpha = min(1, a); F(x + off(0.8), y + sky, 1, 1, i ? '#fff0c0' : '#ff9a7a'); } }
   for (let i = 0; i < 2; i++) { const s = t - SEL.selT[i]; if (s < 0 || s > 0.75 || tin < 0.2) continue; const u = ease(clamp(s / 0.3, 0, 1)), bx = SEL.beam0[i] + off(1) + (pos[i][0] - SEL.beam0[i] - off(1)) * u, a = s < 0.45 ? 1 : step(1 - (s - 0.45) / 0.3, 4), wx = 240 + off(0.35);
-    for (let y = 54; y < pos[i][1] + 5; y++) { const q = (y - 54) / (pos[i][1] - 49), cx = wx + (bx - wx) * q, w = 3 + q * 22; g.globalAlpha = a * 0.34; g.fillStyle = `rgb(${CLS[i].col})`; g.fillRect(round(cx - w), y + sky, round(w * 2), 1); if (y % 3) { g.globalAlpha = a * 0.5; g.fillStyle = '#fff4d8'; g.fillRect(round(cx - w * 0.3), y + sky, max(1, round(w * 0.6)), 1); } } }
+    for (let y = RY; y < pos[i][1] + 5; y++) { const q = (y - RY) / (pos[i][1] + 5 - RY), cx = wx + (bx - wx) * q, w = 3 + q * 22; g.globalAlpha = a * 0.34; g.fillStyle = `rgb(${CLS[i].col})`; g.fillRect(round(cx - w), y + sky, round(w * 2), 1); if (y % 3) { g.globalAlpha = a * 0.5; g.fillStyle = '#fff4d8'; g.fillRect(round(cx - w * 0.3), y + sky, max(1, round(w * 0.6)), 1); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   /* the floor and the two daises; the sigil rings; name plaques at the foot of the steps */
   lay(L.stage, 1); lits(L.stageL, 1, 0.85);
@@ -440,7 +451,7 @@ function drawSel() {
   for (let i = 0; i < 2; i++) { const s = t - SEL.selT[i], C = CLS[i]; if (lit[i] < 0.03) continue; for (let r = 0; r < 3; r++) { const ig = s - 0.18 - r * 0.12; if (ig < 0) continue; const rr = 30 + r * 8, fl2 = max(0, 1 - ig * 3), n = 44 + r * 12, spin = t * (r & 1 ? -0.25 : 0.25);
       for (let k = 0; k < n; k++) { const a = k / n * PI * 2 + spin; if (sin(a) < -0.2) continue; const dash = (k + r) % 5; if (dash === 4 && fl2 < 0.3) continue; g.globalAlpha = lit[i] * (0.35 + 0.65 * fl2) * (dash ? 1 : 0.6); g.fillStyle = fl2 > 0.5 ? '#fff4d8' : dash ? C.el[1] : C.el[0]; g.fillRect(round(pos[i][0] + cos(a) * rr), round(pos[i][1] + 12 + sin(a) * rr * 0.3), 1, 1); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  if (out >= 0) { g.fillStyle = `rgba(3,2,7,${(0.62 * cf).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+  if (out >= 0) { g.fillStyle = `rgba(3,2,7,${(step(0.62 * cf, 8)).toFixed(3)})`; FS(); }
   /* the heroes: the one in shadow first, the chosen one over it */
   const ord = lit[0] <= lit[1] ? [0, 1] : [1, 0];
   for (const i of ord) { const l = lit[i], hx = pos[i][0], fy = pos[i][1];
@@ -451,32 +462,32 @@ function drawSel() {
   /* embers and dripping blood on the warrior's side, descending motes on the paladin's */
   g.globalCompositeOperation = 'lighter';
   if (lit[0] > 0.03) { for (let k = 0; k < 12; k++) { const sp = 0.16 + hash(k, 51) * 0.3, u = (t * sp + hash(k, 52)) % 1, x = pos[0][0] + (hash(k, 53) - 0.5) * 70 + sin(t * 1.7 + k * 1.3) * 3 * u, y = pos[0][1] + 10 - u * (50 + hash(k, 54) * 70), s = 1; if (abs(x - pos[0][0]) < 14 && y < pos[0][1] - 24 && y > pos[0][1] - 56) continue; g.globalAlpha = lit[0] * (1 - u) * (k % 3 ? 1 : 0.6); F(x, y, s, s, u < 0.25 ? '#ffd27a' : u < 0.5 ? '#ff7a3a' : u < 0.75 ? '#d0281e' : k & 1 ? '#8a2ad0' : '#6a0c14'); }
-    g.globalCompositeOperation = 'source-over'; for (let k = 0; k < 4; k++) { const per = 2.2 + hash(k, 81) * 2, u = ((t + hash(k, 82) * 9) % per) / per, x = HX[0] + off(1) + (k & 1 ? 1 : -1) * (16 + hash(k, 83) * 22), y0 = 43 + hash(k, 84) * 6, yf = (k & 1 ? 181 : 205) + sky; g.globalAlpha = lit[0];
+    g.globalCompositeOperation = 'source-over'; for (let k = 0; k < 4; k++) { const per = 2.2 + hash(k, 81) * 2, u = ((t + hash(k, 82) * 9) % per) / per, x = HX[0] + off(1) + (k & 1 ? 1 : -1) * (16 + hash(k, 83) * 22), y0 = 43 + CY + hash(k, 84) * 6, yf = (k & 1 ? 181 : 205) + sky; g.globalAlpha = lit[0];
       if (u < 0.35) F(x, y0, 1, 1 + round(u * 8), '#8a0e16'); else if (u < 0.8) { const q = (u - 0.35) / 0.45, y = y0 + q * q * (yf - y0); F(x, y, 1, 3, '#c8141e'); F(x, y + 2, 1, 1, '#ff6a5a'); } else { const q = (u - 0.8) / 0.2, r = round(1 + q * 4); g.globalAlpha = lit[0] * (1 - q); F(x - r, yf, 1, 1, '#c8141e'); F(x + r, yf, 1, 1, '#c8141e'); F(x, yf - round(q * 3), 1, 1, '#e02a2a'); } } g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; }
   if (lit[1] > 0.03) for (let k = 0; k < 12; k++) { const u = (t * (0.05 + hash(k, 61) * 0.08) + hash(k, 62)) % 1, x = pos[1][0] + (hash(k, 63) - 0.5) * 70 + sin(t * 0.8 + k) * 3, y = pos[1][1] - 104 + u * 112, tw = 0.5 + 0.5 * sin(t * 3.1 + k * 2.4); if (abs(x - pos[1][0]) < 14 && y > pos[1][1] - 56 && y < pos[1][1] - 24) continue; g.globalAlpha = lit[1] * sin(u * PI) * (0.35 + 0.65 * tw); F(x, y, 1, 1, k & 1 ? '#fff0c0' : '#ffc850'); if (tw > 0.86 && k % 3 === 0) { F(x - 1, y, 3, 1, '#fff0c0'); F(x, y - 1, 1, 3, '#fff0c0'); } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   /* ground mist, thorn roots in the corners, falling ash */
-  g.globalAlpha = 0.2; for (let x = -(((-t * 7) % 256 + 256) % 256) + off(1.2); x < W; x += 256) g.drawImage(L.fog, round(x), 192 + sky); g.globalAlpha = 1;
-  g.drawImage(L.front, off(1.5) - SEL.M2, 186 + sky);
-  for (const s of [0, 1]) for (const [dx, hh] of [[-8, 7], [0, 12], [8, 7]]) selCandle((s ? W - 101 - dx : 100 + dx) + off(1.5), 204 - hh + sky, t, dx + s * 9);
-  for (const s of [0, 1]) { const cx = (s ? W - 89 : 88) + off(1.9) + round(sin(t * 0.7 + s * 2) * 1.2), n = s ? 9 : 12; for (let k = 0; k < n; k++) { const y = k * 6 - 2; if (k & 1) { F(cx, y, 1, 7, '#231a2c'); } else { F(cx - 1, y, 3, 7, '#07050c'); F(cx, y + 1, 1, 5, '#020104'); F(cx - 1, y + 1, 1, 4, '#2e2236'); } } F(cx - 2, n * 6 - 2, 5, 2, '#07050c'); F(cx + 1, n * 6, 1, 4, '#231a2c'); F(cx - 2, n * 6 + 4, 4, 1, '#231a2c'); F(cx - 2, n * 6 + 2, 1, 2, '#231a2c'); }
-  for (let k = 0; k < 26; k++) { const big = k % 6 === 0, v = (big ? 20 : 9) + hash(k, 71) * 12, y = (hash(k, 72) * 290 + t * v) % 290 - 10, x = ((hash(k, 73) * 560 + sin(t * 0.5 + k) * 9 + t * 4 + (big ? off(1.8) : off(0.9))) % 560 + 560) % 560 - 40; if (y < 30 || y > 218 || x < 86 || x > 394 || (abs(x - pos[0][0]) < 18 || abs(x - pos[1][0]) < 18) && y > 110 || abs(x - 240) < 84 && y < 36) continue; g.globalAlpha = big ? 0.5 : 0.3 + 0.4 * hash(k, 74); F(x, y, big ? 2 : 1, big ? 2 : 1, big ? '#4a4050' : k % 5 === 0 ? '#ff7a3a' : k & 1 ? '#8c7e88' : '#6a5e6c'); }
-  g.globalAlpha = 0.35; g.drawImage(vig, 0, 0); g.globalAlpha = 1; g.drawImage(L.edge, 0, 0, W, H);
+  g.globalAlpha = 0.2; for (let x = -(((-t * 7) % 256 + 256) % 256) + off(1.2) - 256; x < W + OX; x += 256) g.drawImage(L.fog, round(x), 192 + sky); g.globalAlpha = 1;
+  g.drawImage(L.front, off(1.5) - SEL.M2 - OX, 186 + sky);
+  for (const s of [0, 1]) for (const [dx, hh] of [[-8, 7], [0, 12], [8, 7]]) selCandle((s ? W - 101 - dx + OX : 100 + dx - OX) + off(1.5), 204 - hh + BY + sky, t, dx + s * 9);
+  for (const s of [0, 1]) { const cx = (s ? W - 89 + OX : 88 - OX) + off(1.9) + round(sin(t * 0.7 + s * 2) * 1.2), n = s ? 9 : 12, y9 = n * 6 - OY; for (let k = 0; k < n; k++) { const y = k * 6 - 2 - OY; if (k & 1) { F(cx, y, 1, 7, '#231a2c'); } else { F(cx - 1, y, 3, 7, '#07050c'); F(cx, y + 1, 1, 5, '#020104'); F(cx - 1, y + 1, 1, 4, '#2e2236'); } } F(cx - 2, y9 - 2, 5, 2, '#07050c'); F(cx + 1, y9, 1, 4, '#231a2c'); F(cx - 2, y9 + 4, 4, 1, '#231a2c'); F(cx - 2, y9 + 2, 1, 2, '#231a2c'); }
+  for (let k = 0; k < 26; k++) { const big = k % 6 === 0, v = (big ? 20 : 9) + hash(k, 71) * 12, AW = RW + 80, AH = RH + 20, y = (hash(k, 72) * AH + t * v) % AH - 10 - OY, x = ((hash(k, 73) * AW + sin(t * 0.5 + k) * 9 + t * 4 + (big ? off(1.8) : off(0.9))) % AW + AW) % AW - 40 - OX; if (y < 30 - OY || y > 218 + BY || x < 86 - OX || x > 394 + OX || (abs(x - pos[0][0]) < 18 || abs(x - pos[1][0]) < 18) && y > 110 || abs(x - 240) < 84 && y < 36 - OY) continue; g.globalAlpha = big ? 0.5 : 0.3 + 0.4 * hash(k, 74); F(x, y, big ? 2 : 1, big ? 2 : 1, big ? '#4a4050' : k % 5 === 0 ? '#ff7a3a' : k & 1 ? '#8c7e88' : '#6a5e6c'); }
+  g.globalAlpha = 1; g.drawImage(L.edge, -OX, -OY);
   /* carved frames: the hanging title slab and the two reliquary tablets, text and all in pixels */
-  const pin = ease(clamp(tin / 0.5, 0, 1)), pa = step(clamp(tin / 0.3, 0, 1) * (out >= 0 ? 1 - clamp(out / 0.25, 0, 1) : 1), 5), py = round((1 - pin) * -34);
+  const pin = ease(clamp(tin / 0.5, 0, 1)), pa = step(clamp(tin / 0.3, 0, 1) * (out >= 0 ? 1 - clamp(out / 0.25, 0, 1) : 1), 5), py = round((1 - pin) * -34) - OY, PY = -OY;
   g.globalAlpha = pa; g.drawImage(L.plate, 160, py);
-  for (let i = 0; i < 2; i++) { const X = SEL.PX[i] + round((1 - pin) * (i ? 96 : -96)), l = step(clamp(lit[i], 0, 1), 6), C = CLS[i]; g.globalAlpha = pa; g.drawImage(L.pan[i][0], X, 0); if (l > 0.02) { g.globalAlpha = pa * l; g.drawImage(L.pan[i][1], X, 0); }
+  for (let i = 0; i < 2; i++) { const X = SEL.PX[i] + (i ? OX : -OX) + round((1 - pin) * (i ? 96 : -96)), l = step(clamp(lit[i], 0, 1), 6), C = CLS[i]; g.globalAlpha = pa; g.drawImage(L.pan[i][0], X, PY); if (l > 0.02) { g.globalAlpha = pa * l; g.drawImage(L.pan[i][1], X, PY); }
     if (l > 0.5 && pa > 0.9) { g.globalAlpha = 1; const s = t - SEL.selT[i];
-      C.st.forEach((v, r) => { const n = clamp(floor(s * 18) - r * 3, 0, v); for (let k = 0; k < n; k++) g.drawImage(L.pip[i], X + 11 + k * 4, SELROW(r) + 11); if (n > 0 && n < v) F(X + 11 + n * 4, SELROW(r) + 12, 3, 3, '#fff4d8'); });         // the pips fill one after another
-      { const gi = floor(t * 1.6) % 8; if (gi < 5) { const [gx, gy] = SELGEM[gi], q = (t * 1.6) % 1; if (q < 0.5) { F(X + gx - 1, gy - 1, 2, 2, '#fff4d8'); F(X + gx - 3, gy, 7, 1, '#fff4d8'); F(X + gx, gy - 3, 1, 7, '#fff4d8'); } } }                                      // gems glint in turn
-      selHalo(X + 43, 26, 6, i ? '#ffd27a' : '#ff5a3c', 0.14 + 0.1 * sin(t * 2.6));                                                                                                // the emblem breathes
-      { const sh = ((t * 0.3 + i * 0.4) % 1) * 260 - 60; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4; for (let r = 8; r < 200; r += 4) { const sx = round(sh - r * 0.3); if (sx >= 0 && sx < 83 && (sx < 6 || sx > 77 || r < 14 || r > 180)) g.drawImage(L.pan[i][1], sx, r, 3, 4, X + sx, r, 3, 4); }             // a slow sheen along the frame
-        g.globalAlpha = 0.25 * fl; g.fillStyle = '#ff9a4a'; g.fillRect(X + (i ? 3 : 82), 38, 1, 142); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }                               // firelight on the edge that faces the hall
-      for (let k = 0; k < 5; k++) { const u = (t * (0.25 + hash(k, 110 + i) * 0.25) + hash(k, 112 + i)) % 1, mx = X + 14 + hash(k, 113 + i) * 58, my = i ? 200 - u * 22 : 190 + u * u * 16; g.globalAlpha = (1 - u) * 0.9; F(mx, my, 1, i ? 1 : 2, i ? (k & 1 ? '#fff0c0' : '#ffc850') : '#c8141e'); } g.globalAlpha = 1; }
-    g.globalAlpha = pa; const a = twoP && SEL.pick[0] === i, b = twoP && SEL.pick[1] === i, ty = 165, gd = '#ffd27a', bn = '#d8ccb8';
+      C.st.forEach((v, r) => { const n = clamp(floor(s * 18) - r * 3, 0, v); for (let k = 0; k < n; k++) g.drawImage(L.pip[i], X + 11 + k * 4, PY + SELROW(r) + 11); if (n > 0 && n < v) F(X + 11 + n * 4, PY + SELROW(r) + 12, 3, 3, '#fff4d8'); });         // the pips fill one after another
+      { const gi = floor(t * 1.6) % 8; if (gi < 5) { const [gx, gy0] = SELGEM[gi], gy = gy0 + PY, q = (t * 1.6) % 1; if (q < 0.5) { F(X + gx - 1, gy - 1, 2, 2, '#fff4d8'); F(X + gx - 3, gy, 7, 1, '#fff4d8'); F(X + gx, gy - 3, 1, 7, '#fff4d8'); } } }                                      // gems glint in turn
+      selHalo(X + 43, PY + 26, 6, i ? '#ffd27a' : '#ff5a3c', step(0.14 + 0.1 * sin(t * 2.6), 16));                                                                                                // the emblem breathes
+      { const sh = ((t * 0.3 + i * 0.4) % 1) * 260 - 60; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.4; for (let r = 8; r < 200; r += 4) { const sx = round(sh - r * 0.3); if (sx >= 0 && sx < 83 && (sx < 6 || sx > 77 || r < 14 || r > 180)) g.drawImage(L.pan[i][1], sx, r, 3, 4, X + sx, PY + r, 3, 4); }             // a slow sheen along the frame
+        g.globalAlpha = 0.25 * fl; g.fillStyle = '#ff9a4a'; g.fillRect(X + (i ? 3 : 82), PY + 38, 1, 142); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }                               // firelight on the edge that faces the hall
+      for (let k = 0; k < 5; k++) { const u = (t * (0.25 + hash(k, 110 + i) * 0.25) + hash(k, 112 + i)) % 1, mx = X + 14 + hash(k, 113 + i) * 58, my = PY + (i ? 200 - u * 22 : 190 + u * u * 16); g.globalAlpha = (1 - u) * 0.9; F(mx, my, 1, i ? 1 : 2, i ? (k & 1 ? '#fff0c0' : '#ffc850') : '#c8141e'); } g.globalAlpha = 1; }
+    g.globalAlpha = pa; const a = twoP && SEL.pick[0] === i, b = twoP && SEL.pick[1] === i, ty = PY + 165, gd = '#ffd27a', bn = '#d8ccb8';
     if (!twoP) { if (SEL.pick[0] === i) selLine('DITT VAL', X + 43, ty, gd); }
     else if (a && b) selLine('S1 OCH S2', X + 43, ty, SEL.ready[0] && SEL.ready[1] ? gd : bn); else if (a || b) { const n = a ? 0 : 1; selLine('S' + (n + 1) + (SEL.ready[n] ? ' REDO' : ' VÄLJ'), X + 43, ty, SEL.ready[n] ? gd : bn); } }
-  g.globalAlpha = pa; { const it = selHintItems(), key = it.join('|'); if (key !== L.hintK) { L.hintK = key; try { L.hint = L.mkHint(it); } catch (e) { L.hint = null; } } if (L.hint) g.drawImage(L.hint, 0, 255); } g.globalAlpha = 1;
+  g.globalAlpha = pa; { const it = selHintItems(), key = it.join('|'); if (key !== L.hintK) { L.hintK = key; try { L.hint = L.mkHint(it); } catch (e) { L.hint = null; } } if (L.hint) g.drawImage(L.hint, -OX, 255 + BY); } g.globalAlpha = 1;
   /* who holds which hero */
   if (out < 0) for (let i = 0; i < 2; i++) { const who = twoP ? [0, 1].filter(p => SEL.pick[p] === i) : SEL.pick[0] === i ? [-1] : [], y0 = pos[i][1] - 108 + round(sin(t * 3.2 + i) * 1.5);
     who.forEach((p, n) => { const x = pos[i][0] + (who.length > 1 ? (n ? 8 : -8) : 0) - 4, rd = p >= 0 && SEL.ready[p]; g.globalAlpha = clamp(tin / 0.5, 0, 1);
@@ -485,16 +496,17 @@ function drawSel() {
       const ink = rd ? '#3a1404' : '#e8d8c8'; if (p) { F(x + 2, y0 + 2, 1, 5, ink); F(x + 6, y0 + 2, 1, 5, ink); F(x + 1, y0 + 2, 7, 1, ink); F(x + 1, y0 + 6, 7, 1, ink); } else { F(x + 4, y0 + 2, 1, 5, ink); F(x + 3, y0 + 2, 3, 1, ink); F(x + 3, y0 + 6, 3, 1, ink); }
       if (rd && floor(t * 8) % 3) { F(x - 3, y0 + 4, 2, 1, '#ffd27a'); F(x + 10, y0 + 4, 2, 1, '#ffd27a'); F(x + 4, y0 - 3, 1, 2, '#ffd27a'); } }); g.globalAlpha = 1; }
   /* transitions: the brief flash of a choice, the oath's pillar, flood and darkness, the chapel fading up */
-  if (SEL.fl > 0.05 && out < 0) { const i = lit[1] > lit[0] ? 1 : 0; g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${CLS[i].col},${(step(SEL.fl, 5) * 0.22).toFixed(3)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  if (SEL.fl > 0.05 && out < 0) { const i = lit[1] > lit[0] ? 1 : 0; g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${CLS[i].col},${(step(SEL.fl, 5) * 0.22).toFixed(3)})`; FS(); g.globalCompositeOperation = 'source-over'; }
   if (out >= 0) { const e = out - 0.35, both = on(0) && on(1), c = both ? '255,150,90' : CLS[on(1) ? 1 : 0].col;
-    if (e >= 0) { g.globalCompositeOperation = 'lighter'; if (e < 0.14) { g.fillStyle = `rgba(${c},${(e < 0.07 ? 0.24 : 0.1).toFixed(3)})`; g.fillRect(0, 0, W, H); } g.globalCompositeOperation = 'source-over';
-      const k = clamp((e - 0.45) / 0.45, 0, 1.2); if (k > 0) selCurtain(k, both ? 2 : on(1) ? 1 : 0); }
-    if (out > 1.3) selGo(); }
-  const fi = clamp(1 - tin / 0.55, 0, 1); if (fi > 0) { g.fillStyle = `rgba(0,0,0,${step(fi * fi, 8).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+    if (e >= 0) { g.globalCompositeOperation = 'lighter'; if (e < 0.14) { g.fillStyle = `rgba(${c},${(e < 0.07 ? 0.24 : 0.1).toFixed(3)})`; FS(); } g.globalCompositeOperation = 'source-over';
+      const k = clamp((e - 0.45) / 0.45, 0, 1.2); if (k > 0) { g.setTransform(1, 0, 0, 1, 0, 0); selCurtain(k, both ? 2 : on(1) ? 1 : 0); g.translate(OX, OY); } }
+    if (out > 1.3) { g.setTransform(1, 0, 0, 1, 0, 0); return selGo(); } }
+  const fi = clamp(1 - tin / 0.55, 0, 1); if (fi > 0) { g.fillStyle = `rgba(0,0,0,${step(fi * fi, 8).toFixed(3)})`; FS(); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
 }
 /* the curtain between this screen and the act: blood running down for the warrior, light rising for the paladin; k 0 open .. 1.2 shut */
 function selCurtain(k, who) { const F = (x, y, w, h, c) => { if (h > 0) { g.fillStyle = c; g.fillRect(x, y, w, h); } };
-  for (let x = 0; x < W; x += 2) { const hgt = round(clamp(k * 1.25 - hash(x >> 3, 31) * 0.2 - hash(x >> 1, 32) * 0.07, 0, 1) ** 2 * H), i = who === 2 ? (x < 240 ? 0 : 1) : who; if (hgt <= 0) continue; if (i) { F(x, H - hgt, 2, hgt, '#000'); F(x, H - hgt - 2, 2, 2, '#ffe9a8'); F(x, H - hgt - 6, 1, 4, '#c8963c'); } else { F(x, 0, 2, hgt, '#000'); F(x, hgt, 2, 2, '#8a0e16'); F(x, hgt + 2, 1, 4, '#c8141e'); F(x, hgt + 6, 1, 1, '#e02a2a'); } } }
+  for (let x = 0; x < W; x += 2) { const hgt = round(clamp(k * 1.25 - hash(x >> 3, 31) * 0.2 - hash(x >> 1, 32) * 0.07, 0, 1) ** 2 * H), i = who === 2 ? (x < W / 2 ? 0 : 1) : who; if (hgt <= 0) continue; if (i) { F(x, H - hgt, 2, hgt, '#000'); F(x, H - hgt - 2, 2, 2, '#ffe9a8'); F(x, H - hgt - 6, 1, 4, '#c8963c'); } else { F(x, 0, 2, hgt, '#000'); F(x, hgt, 2, 2, '#8a0e16'); F(x, hgt + 2, 1, 4, '#c8141e'); F(x, hgt + 6, 1, 1, '#e02a2a'); } } }
 function selCandle(x, y, t, seed) { const f = sin(t * 17 + seed) * sin(t * 7.3 + seed * 2), dx = f > 0.5 ? 1 : f < -0.6 ? -1 : 0; x = round(x); g.fillStyle = '#d02c12'; g.fillRect(x - 1, y - 1, 3, 1); g.fillStyle = '#ff6a1e'; g.fillRect(x - 1, y - 2, 3, 1); g.fillRect(x + dx, y - 5, 1, 2); g.fillRect(x, y - 3, 1, 1); g.fillStyle = '#ffb030'; g.fillRect(x, y - 3, 1, 2); g.fillStyle = '#ffe890'; g.fillRect(x, y - 1, 1, 1); selHalo(x, y - 3, 3, '#ffae5c', f > 0 ? 0.3 : 0.22); }
 /* weapon trails and sparks caught from the boxed heroes, plus the screen's own flourish and oath effects */
 function selFx(dt, pos, out) {
@@ -505,9 +517,9 @@ function selFx(dt, pos, out) {
     for (let k = 0; k < (big ? 60 : 30); k++) { const an = -PI * hash(k, f.i + 5), v = (big ? 60 : 40) + hash(k, 6) * (big ? 170 : 100), x = cx + cos(an) * v * e, y = cy - 4 + sin(an) * v * e + (f.i ? (e < 0.25 ? -40 : 80) : 160) * e * e; g.globalAlpha = a4; g.fillStyle = f.i ? (k & 1 ? '#fff0c0' : '#ffc850') : (k % 3 === 0 ? '#ffb080' : k % 3 === 1 ? '#e02a2a' : '#b03cff'); g.fillRect(round(x), round(y), 1, 1 + (!f.i && e > 0.2 ? 1 : 0)); }
     if (!f.i) { g.globalCompositeOperation = 'source-over'; for (let k = 0; k < 7; k++) { const x = cx + (hash(k, 95) - 0.5) * 48, run = round(min(1, e * 2.2 - hash(k, 96) * 0.4) * (k & 1 ? 9 : 16)); if (run > 0) { g.globalAlpha = min(1, a * 2); g.fillStyle = '#8a0e16'; g.fillRect(round(x), cy, 1, run); g.fillStyle = '#e02a2a'; g.fillRect(round(x), cy + run - 1, 1, 1); } } g.globalCompositeOperation = 'lighter'; }      // blood down the steps
     else for (let k = 0; k < 24; k++) { const q = (e * 0.9 + hash(k, 97)) % 1, x = cx + (hash(k, 98) - 0.5) * 72, y = cy - 104 + q * 104; if (abs(x - cx) < 12 && y > cy - 56 && y < cy - 26) continue; g.globalAlpha = a4 * (1 - q * 0.5); g.fillStyle = k & 1 ? '#fff0c0' : '#ffc850'; g.fillRect(round(x), round(y), 1, 1 + (k % 3)); }                                    // gold rain
-    if (big) { const grow = min(1, e * 6), w = round(14 * grow * (0.6 + 0.4 * a)) + 1, hgt = round(min(1, e * 5) * cy);                                                                                      // the pillar, floor to vault
+    if (big) { const grow = min(1, e * 6), w = round(14 * grow * (0.6 + 0.4 * a)) + 1, top = SEL.fr ? SEL.fr.oy : 0, hgt = round(min(1, e * 5) * (cy + top));                                                                                      // the pillar, floor to vault
       for (let b = 0; b < 4; b++) { const ww = round(w * (1.5 - b * 0.4)); g.globalAlpha = min(1, a * 1.6) * (0.3 + b * 0.2); g.fillStyle = C.el[3 - b]; for (let y = cy - hgt; y < cy; y++) g.fillRect(cx - ww + round(sin(y * 0.3 + time * 14 + b) * (2 - b * 0.5)), y, ww * 2, 1); }
-      for (let k = 0; k < 26; k++) { const q = (time * (1.2 + hash(k, 41)) + hash(k, 42)) % 1; g.globalAlpha = a; g.fillStyle = C.el[k & 1]; g.fillRect(round(cx + (hash(k, 43) - 0.5) * w * 4), round(cy - q * cy), 1, 3 + (k % 3)); } } }
+      for (let k = 0; k < 26; k++) { const q = (time * (1.2 + hash(k, 41)) + hash(k, 42)) % 1; g.globalAlpha = a; g.fillStyle = C.el[k & 1]; g.fillRect(round(cx + (hash(k, 43) - 0.5) * w * 4), round(cy - q * (cy + top)), 1, 3 + (k % 3)); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 /* ---------- hooks ---------- */

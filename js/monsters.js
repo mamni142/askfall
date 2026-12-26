@@ -183,7 +183,7 @@ function monHund(e, q) {
     R(hx + 4, hy + 2, 1, 2, tt); R(hx + 6, hy + 2, 1, 1, tt); R(hx + 8, hy + 2, 1, 3, tt); R(hx + 8, hy + 2, 1, 1, '#ffffff');
     R(hx, hy - 1, 2, 2, '#12080c'); R(hx + 1, hy - 1, 1, 1, eye);
     if (jaw > 2 && !WH && !raw && sin(time * 9 + e.ph) > 0) R(hx + 5, hy + 4 + jaw, 1, 2, 'rgba(200,190,170,0.6)');
-    q.GL.push([hx + 1, hy - 1, 6, 'rgba(255,60,40,0.9)', 0.5 + wu * 0.35]); q.TG = [hx + 3, hy, a === 'hopp' ? '#ffb04a' : '#ffffff']; }
+    q.GL.push([hx + 1, hy - 1, 6, 'rgba(255,60,40,0.9)', 0.5 + (q.fe ? 0 : wu * 0.35)]); q.TG = [hx + 3, hy, a === 'hopp' ? '#ffb04a' : '#ffffff']; }
 }
 function monHundAI(e, dt, h, X) {
   const M = MON.def.hund, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.bett;

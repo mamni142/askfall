@@ -49,7 +49,7 @@ const NSKIP = { km: 1, cape: 1 };
 function netLoc(o) { return o.part === true || !!o.led || !!o.fl || (typeof o.id === 'string' && /^(fl|ld)\d+$/.test(o.id)); }
 function netWalk(root, ids, stat, vf) {
   const pass = new Map(), code = ids.code || (ids.code = new WeakMap());
-  const enc = (v, depth, top) => {
+  const enc = (v, depth, top, key) => {
     const t = typeof v;
     if (t === 'number') return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
     if (t === 'string') return v.charCodeAt(0) < 4 ? '' : v;
@@ -59,13 +59,13 @@ function netWalk(root, ids, stat, vf) {
     const arr = Array.isArray(v); if (!arr && Object.getPrototypeOf(v) !== Object.prototype) return undefined;
     if (stat) { const p = stat.get(v); if (p !== undefined) return '\u0003' + p; }
     if (depth > 7) return undefined;
-    if (arr) { if (v.length > 96) return undefined; if (depth >= 3 && v.length && (top === 'heroes' || top === 'ens') && typeof v[0] === 'object' && v[0] !== null && !ids.map.has(v[0])) return undefined; } /* chains of points, trails: picture only */
+    if (arr) { if (v.length > 96) return undefined; if (depth >= 3 && v.length && (top === 'heroes' || top === 'ens') && key !== 'bag' && key !== 'eq' /* what a hero owns is state, whether or not the item was seen on the ground first */ && typeof v[0] === 'object' && v[0] !== null && !ids.map.has(v[0])) return undefined; } /* chains of points, trails: picture only */
     else { let c = code.get(v); if (c === undefined) { c = false; for (const k in v) if (typeof v[k] === 'function') { c = true; break; } code.set(v, c); } if (c) return undefined; } /* an object with behaviour that is not a known definition */
     let id = ids.map.get(v); if (!id) { id = ids.next++; ids.map.set(v, id); }
     if (!pass.has(id)) {
       pass.set(id, null); let e;
       if (arr) { e = []; for (let i = 0; i < v.length; i++) { const x = v[i]; if (depth === 1 && x && typeof x === 'object' && netLoc(x)) continue; const q = enc(x, depth + 1, top); if (q === undefined && v[i] !== undefined) { pass.delete(id); return undefined; } e.push(q === undefined ? '\u0002' : q); } } /* a list holding canvases or behaviour stays local */
-      else { const sk = depth === 2 && vf ? vf[top] : null; e = {}; for (const k in v) { if (NSKIP[k] === 1 || k.charCodeAt(0) === 95 || (sk && sk[k] === 1)) continue; const q = enc(v[k], depth + 1, depth === 0 ? k : top); if (q !== undefined) e[k] = q; } }
+      else { const sk = depth === 2 && vf ? vf[top] : null; e = {}; for (const k in v) { if (NSKIP[k] === 1 || k.charCodeAt(0) === 95 || (sk && sk[k] === 1)) continue; const q = enc(v[k], depth + 1, depth === 0 ? k : top, k); if (q !== undefined) e[k] = q; } }
       pass.set(id, e);
     }
     return '\u0001' + id;
@@ -308,7 +308,7 @@ const NS = { ids: { map: new WeakMap(), next: 1 }, sent: new Map(), dict: new Ma
   vf: { heroes: {}, ens: {} }, vfH: { heroes: {}, ens: {} }, vfNew: false, rf: 0, cpu: 0, cpuF: 0, boss: false, gbKey: '', gbT: 0, wxT: 0, wxK: '', del: {}, out: 0, inn: 0, corr: 0, snaps: 0, tout: 0, tin: 0, big: 0, snapB: 0, snapN: 0, snapMax: 0 };
 /* the globals that make up the shared game. Lists first, single references after, so an enemy exists as a list member before anything points at it.
    Names that do not exist in this version of the game are skipped; names of new systems can simply be added. */
-const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT', 'slow', 'ckZ', 'ST.found', 'ST.log', 'ST.deaths', 'ST.actDeaths', 'LOOT']; /* a name that does not exist (yet) is skipped */
+const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT', 'slow', 'ckZ', 'ST.found', 'ST.log', 'ST.deaths', 'ST.actDeaths']; /* a name that does not exist (yet) is skipped */
 /* game functions that only the host decides to call; the guest runs them when the host says so, so their effects and sounds still happen there */
 const NEV = ['spawnWave'];
 /* feel events: both machines run them for what they simulate themselves; the host's are also replayed on the guest, and the
@@ -512,7 +512,7 @@ function netRecArr(arr, S, cx) {
       if (!b) b = netMake(cx.root, CS.f); netBindObj(cid, b); fresh = true; }
     out.push(b); netRec(b, cid, fresh ? { root: cx.root, hard: true, own: cx.own, depth: cx.depth + 1 } : sub);
   }
-  { const loc = []; for (const o of arr) if (o && typeof o === 'object') { if (netLoc(o)) loc.push(o); else if (!NS.rev.has(o) && !cx.hard && netYoung(o, now)) out.push(o); } if (loc.length) out.unshift(...loc); }
+  { const loc = []; for (const o of arr) if (o && typeof o === 'object') { if (netLoc(o)) loc.push(o); else if (!Array.isArray(o) && !NS.rev.has(o) && !cx.hard && netYoung(o, now) && !out.includes(o)) out.push(o); } /* lists inside a list were placed above and are never bound: not again */ if (loc.length) out.unshift(...loc); }
   let same = out.length === arr.length; if (same) for (let i = 0; i < out.length; i++) if (out[i] !== arr[i]) { same = false; break; }
   if (!same) { arr.length = 0; for (const o of out) arr.push(o); }
 }
@@ -529,8 +529,8 @@ function netPrim(L, k, sv, S, own, cx, ent, M) {
     if ((cx.hard && !cx.soft) || typeof lv !== 'number') { L[k] = tg; M.ag[k] = sv; return; }
     const d = tg - lv, ad = Math.abs(d);
     if (ent && (k === 'x' || k === 'y') && typeof L.x === 'number' && typeof L.y === 'number') { /* positions glide; only a large error snaps */
-      if (own) { if (ad > 220) { L[k] = tg; NS.corr++; NS.big++; } else if (ad > 90) { L[k] = lv + d * 0.3; NS.corr++; } /* far off: glide home in a few frames, no jump on screen */ else if (ad > 24 || (ad > 1 && !r && k === 'x' && Math.abs(L.vx || 0) < 5)) L[k] = lv + d * 0.12; }
-      else if (ad > 160) { L[k] = tg; NS.corr++; NS.big++; } else if (ad > 64) { L[k] = lv + d * 0.5; NS.corr++; } else if (ad > 0.6) L[k] = lv + d * (M.hold ? 0.08 : 0.3);
+      if (own) { if (ad > 220) { L[k] = tg; NS.corr++; NS.big++; if (NET.cfg.dbg) { const q = NS.bigBy || (NS.bigBy = {}), w = (cx && cx.root) + '.' + (L && L.type || (own ? 'own' : '')) + '.' + k; q[w] = (q[w] || 0) + 1; const lg = NS.bigLog || (NS.bigLog = []); if (lg.length < 14) lg.push([w, Math.round(lv), Math.round(tg), L && L.id, L && L.s, L && L.t !== undefined ? +(+L.t).toFixed(1) : '', Math.round(NS.now)]); } } else if (ad > 90) { L[k] = lv + d * 0.3; NS.corr++; } /* far off: glide home in a few frames, no jump on screen */ else if (ad > 24 || (ad > 1 && !r && k === 'x' && Math.abs(L.vx || 0) < 5)) L[k] = lv + d * 0.12; }
+      else if (ad > 160) { L[k] = tg; NS.corr++; NS.big++; if (NET.cfg.dbg) { const q = NS.bigBy || (NS.bigBy = {}), w = (cx && cx.root) + '.' + (L && L.type || (own ? 'own' : '')) + '.' + k; q[w] = (q[w] || 0) + 1; const lg = NS.bigLog || (NS.bigLog = []); if (lg.length < 14) lg.push([w, Math.round(lv), Math.round(tg), L && L.id, L && L.s, L && L.t !== undefined ? +(+L.t).toFixed(1) : '', Math.round(NS.now)]); } } else if (ad > 64) { L[k] = lv + d * 0.5; NS.corr++; } else if (ad > 0.6) L[k] = lv + d * (M.hold ? 0.08 : 0.3);
       return; }
     if (k === 'hp' && cx.root === 'heroes' && ent && ad > 0.006) return netHp(L, sv, lv, S, M);
     if (cx.hard) { L[k] = tg; M.ag[k] = sv; return; }
@@ -604,7 +604,7 @@ function netGuestKey(e, down) {
 function netGuestDo(a) {
   try {
     if (state === 'select') { if (a === 'l' || a === 'r' || a === 'atk' || a === 'ok' || a === 'jump') netSend({ t: 'sel', a }); return; }
-    if (state === 'play' && charUI && !dlgQ.length) { if (a === 'char') charKey('Tab'); else if (a === 'ok' || a === 'atk') charKey('Enter'); else if (a === 'drop') charKey('ArrowDown'); else if (a === 'l' || a === 'r' || a === 'jump') charKey(netCodes(2, a)[0]); return; }
+    if (state === 'play' && charUI && !dlgQ.length) { if (a === 'char') charKey('Tab'); else if (a === 'ok' || a === 'atk') charKey('Enter'); else if (a === 'drop') charKey('ArrowDown'); else if (a === 'heavy') charKey(netCodes(0, 'heavy')[0] || 'KeyK'); else if (a === 'l' || a === 'r' || a === 'jump') charKey(netCodes(2, a)[0]); return; }
     if (state !== 'play' || dlgQ.length || !alive().length) { if (a === 'ok' || a === 'atk') netSend({ t: 'adv' }); return; }
     if (a === 'ok') return;
     if (a === 'char') { if (heroes[1]) { charUI = { p: 1, c: 0, r: 0 }; try { sfx.ui(); } catch (e) { } } return; }

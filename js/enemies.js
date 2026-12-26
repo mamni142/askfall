@@ -76,9 +76,10 @@ function enmLit(e, fn, rimCol, hot) {
   try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; B.m.set(e, K); }
     const fr = round(time * 60), hf = enmHitT(e); if (hf > (K.hf || 0) + 1e-6 || fr < K.hs) K.hs = fr; K.hf = hf; const imp = hf > 0 ? (fr - K.hs < 1 ? 2 : 1) : 0, key = e.st + (e.atk || '') + imp + (hot ? 'h' : '');
     if (K.f !== f || K.key !== key || fr - K.fr >= 2 || fr < K.fr || ((fr & 1) === K.k && fr !== K.fr)) {
-      enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1, hot, e); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; }
-    g.save(); g.scale(f, 1); if (e.elite === 'skold') g.scale(1.1, 1.1); else if (e.elite === 'eld') enmAfxBack(e, f); else if (e.elite === 'snabb') { g.transform(1, 0, -f * 3 / max(20, e.h || 40), 1, 0, 0); const al = g.globalAlpha, sp = 4 + min(4, abs(e.vx) / 30); for (let i = 3; i >= 1; i--) { g.globalAlpha = al * (0.62 - i * 0.14); g.drawImage(K.cv, -B.ox - f * round((sp + 1) * i), -B.oy); } g.globalAlpha = al; }
-    if (hf > 0) { const px = -B.ox + f * enmHitD(e) * 2, cut = B.oy - (e.h >> 1); g.drawImage(K.cv, 0, 0, B.W, cut, px, -B.oy + 1, B.W, cut); g.drawImage(K.cv, 0, cut, B.W, B.H - cut, px, -B.oy + cut, B.W, B.H - cut); } else g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
+      enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1, hot, e); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; if (e.elite === 'snabb') enmGhBuild(K); }
+    g.save(); g.scale(f, 1); const ln = e.elite === 'snabb' && K.gh ? 1 : 0;
+    if (e.elite === 'eld') enmAfxBack(e, f); else if (ln) { const sp = 5 + min(4, round(abs(e.vx) / 30)); for (let i = 3; i >= 1; i--) enmBlit(K.gh[i - 1], e, f, -f * sp * i, 0, 1); }
+    enmBlit(K.cv, e, f, hf > 0 ? f * enmHitD(e) * 2 : 0, hf > 0, ln); g.restore(); return true;
   } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
 }
 /* BEING STRUCK (js/game.js sets e.hitF seconds left, e.hitD direction, e.hitW weight; until it does, e.flash and the
@@ -86,25 +87,69 @@ function enmLit(e, fn, rimCol, hot) {
    split at the body's own middle value. Then, while the moment lasts: every tone one flat step lighter with the outline
    kept, the sprite pushed 2 px along the blow and squashed 1 px (its upper half moved down one row), in a flinch pose
    chosen by the side the blow came from (q.hk how far, q.hd -1 thrown back / 1 folded forward). Never a white box. */
-/* ELITE SILHOUETTES and WAITING (install 18). One change of outline per affix, drawn here for every kind:
-   eld: a burning mantle that stands 6 to 8 px above the shoulders, and a charred body; snabb: three after-images and a
-   3 px forward lean; skold: stone plates on the shoulders and the whole figure 10 per cent larger. Drawing only: hit boxes
-   and numbers are untouched. */
-function enmAfxSh(e) { const o = typeof ENM_EL !== 'undefined' && ENM_EL[e.type], M = typeof MON !== 'undefined' && MON.def && MON.def[e.type], y = o ? o[1] + 12 : M && M.eye ? M.eye[1] + 6 : -round((e.h || 40) * 0.8); return [(o ? o[0] : M && M.eye ? M.eye[0] : 0) - 3, e.type === 'hund' ? y - 4 : y]; }   // the shoulder line, facing right
-function enmAfxBack(e, f) { const S = enmAfxSh(e), w = (e.w || 10) + 3, x0 = f * S[0];
-  for (let i = -w; i <= w; i += 3) { const k = 0.5 + 0.5 * sin(time * 9 + i * 1.7 + e.ph), hgt = 6 + round(2 * k) - (abs(i) > w - 3 ? 2 : 0), x = x0 + i + (k > 0.7 ? -f : 0); R(x, S[1] - hgt + 2, 2, hgt + 4, '#b0300e'); R(x, S[1] - hgt, 1, hgt + 2, '#ff7a3a'); if (k > 0.4) R(x, S[1] - hgt + 3, 1, hgt, '#ffd070'); if (k > 0.85) R(x - f, S[1] - hgt - 3, 1, 1, '#ffd070'); } }
+/* ELITE SILHOUETTES and WAITING (installs 18 and 19). One change of outline per affix, drawn here for every kind:
+   eld: a mantle of licking flame behind the shoulders (three drawn frames) and a charred body; snabb: three hard-edged
+   after-images and a 3 px forward lean in whole-pixel bands; skold: grown stone, a jagged crest behind the back and a slab on
+   each shoulder, at the creature's true size. Drawing only: hit boxes and numbers are untouched. */
+const AFX_SH = { husk: [5, -30, 5], lancer: [-1, -37, 5], wraith: [-1, -29, 6], brute: [0, -47, 12], hund: [4, -15, 9], riddare: [-1, -35, 6], hangd: [0, -30, 5], pest: [0, -29, 9], garg: [0, -19, 6], bodel: [-1, -39, 8] };   // shoulder line facing right [x, y] and how far behind it the back ends
+function enmAfxSh(e) { if (AFX_SH[e.type]) return AFX_SH[e.type]; const o = typeof ENM_EL !== 'undefined' && ENM_EL[e.type], M = typeof MON !== 'undefined' && MON.def && MON.def[e.type], y = o ? o[1] + 12 : M && M.eye ? M.eye[1] + 6 : -round((e.h || 40) * 0.8); return [(o ? o[0] : M && M.eye ? M.eye[0] : 0) - 3, y]; }   // the shoulder line, facing right
+/* the fire mantle. A frame is a row of tongues [place across the back -1..1, height, half width, lean]; every tongue is
+   drawn as stacked rows that narrow and curl backwards: a near-black red edge, a red body, an orange inside, a pale root */
+const AFX_FL = [
+  [[-1, 9, 2, -3], [-0.45, 13, 3, -2], [0.1, 10, 2, -1], [0.6, 12, 3, -2], [1, 7, 2, -1]],
+  [[-0.9, 12, 3, -4], [-0.3, 9, 2, -1], [0.2, 14, 3, -3], [0.75, 8, 2, -1], [1, 10, 2, -2]],
+  [[-1, 7, 2, -2], [-0.55, 11, 2, -3], [-0.05, 13, 3, -2], [0.5, 9, 2, -2], [0.95, 12, 3, -3]]];
+function enmAfxBack(e, f) { const S = enmAfxSh(e), w = (e.w || 10) + 2, x0 = f * S[0], base = S[1] + 4, F = AFX_FL[floor(time * 12 + e.ph * 7) % 3];
+  const pass = (kh, dw, pad, col) => { for (const t of F) { const H = max(2, round(t[1] * kh)) + pad, cx = x0 + f * round((t[0] * 0.9 - 0.45) * w);
+    for (let y = 0; y < H; y++) { const u = y / H, hw = max(0, round((t[2] + dw) * (1 - u * u))) + pad; if (t[2] + dw < 0 && y > 1) break; R(cx + f * round(t[3] * u * u) - hw, base - y, hw * 2 + 1, 1, col); } } };
+  R(x0 - f * round(w * 0.45) - w - 1, base - 2, w * 2 + 3, 4, '#1a0806'); pass(1, 0, 1, '#1a0806'); R(x0 - f * round(w * 0.45) - w, base - 2, w * 2 + 1, 3, '#c8280e'); pass(1, 0, 0, '#c8280e'); pass(0.66, -1, 0, '#ff7a3a'); pass(0.3, -2, 0, '#ffe6ae');
+  for (let i = 0; i < 5; i++) { const u = (time * 1.3 + i * 0.37 + e.ph) % 1, x = x0 + f * (((i * 29) % (w * 2 + 1)) - w - round(w * 0.45)) - f * round(u * 6), y = base - 9 - round(u * 15); R(x, y, 1, u < 0.5 ? 2 : 1, u < 0.35 ? '#ffe6ae' : u < 0.7 ? '#ff7a3a' : '#c8280e'); } }
+/* stone, lit from the upper left of the screen whichever way the creature faces. cols = heights of a jagged shard, one per
+   pixel column from left to right; painted light first so it can also be laid BEHIND a finished figure */
+function enmAfxShard(ax, x, yb, cols) { const n = cols.length;
+  for (let i = 0; i < n; i++) { const h = cols[i], up = i === 0 || h > cols[i - 1]; ax.fillStyle = up ? '#d0ceb8' : '#a6a492'; ax.fillRect(x + i, yb - h, 1, 1); if (i === 0 || cols[i - 1] < h - 2) { ax.fillStyle = '#a6a492'; ax.fillRect(x + i, yb - h + 1, 1, h - 1); } if (i === n - 1 || cols[i + 1] < h - 1) { ax.fillStyle = '#4a483e'; ax.fillRect(x + i, yb - h + 2, 1, max(1, h - 2)); } }
+  ax.fillStyle = '#2e2c26'; ax.fillRect(x + (n >> 1), yb - cols[n >> 1] + 3, 1, 3); ax.fillStyle = '#7c7a6a'; for (let i = 0; i < n; i++) ax.fillRect(x + i, yb - cols[i], 1, cols[i]); }
+const AFX_SLAB = [['..hhhhh..', '.hmmmmmd.', 'hlmmkmmdd', 'hlmmmkmdk', 'lmmmmmddk', '.mddddkk.', '..kkkk...'], ['.hhhhhh.', 'hlmmmmdd', 'hmmkmmdk', 'lmmmkddk', '.dddkkk.']], AFX_SC = { h: '#d0ceb8', l: '#a6a492', m: '#7c7a6a', d: '#4a483e', k: '#2e2c26' };
+function enmAfxSlab(ax, M, x, y) { for (let j = 0; j < M.length; j++) { const r = M[j]; for (let i = 0; i < r.length;) { const c = r[i]; let n = i + 1; while (n < r.length && r[n] === c) n++; if (AFX_SC[c]) { ax.fillStyle = AFX_SC[c]; ax.fillRect(x + i, y + j, n - i, 1); } i = n; } } }
 function enmAfxBody(ax, e, afx, f) { const B = ENM_BUF, h = e.h || 40, w = e.w || 10; ax.globalCompositeOperation = 'source-atop';
   if (afx === 'eld') { ax.fillStyle = 'rgba(22,9,6,0.5)'; ax.fillRect(0, 0, B.W, B.H); const fr = floor(time * 5);                                    // charred, with embers still alive in the cracks
     for (let i = 0; i < 9; i++) { const x = B.ox + ((i * 37 + fr * 13) % (w * 2 + 1)) - w, y = B.oy - 3 - ((i * 53 + fr * 7) % max(8, h - 6)); ax.fillStyle = i % 3 ? '#ff7a3a' : '#ffd070'; ax.fillRect(x, y, 1, 1 + (i & 1)); } }
-  else if (afx === 'skold') { ax.fillStyle = 'rgba(128,124,110,0.34)'; ax.fillRect(0, 0, B.W, B.H); const S = enmAfxSh(e);                                // stone-skinned, with two slabs grown over the shoulders
-    ax.globalCompositeOperation = 'source-over';
-    for (const sx of [-1, 1]) { const x = B.ox + f * S[0] + sx * round(w * 0.55) - 3, y = B.oy + S[1] - 2 + (sx * f > 0 ? 1 : 0); ax.fillStyle = '#2e2c26'; ax.fillRect(x - 1, y - 1, 8, 6); ax.fillRect(x, y + 5, 5, 1); ax.fillStyle = '#7c7a6a'; ax.fillRect(x, y, 6, 4); ax.fillStyle = '#d0ceb8'; ax.fillRect(x, y, 6, 1); ax.fillStyle = '#a6a492'; ax.fillRect(x, y + 1, 2, 2); ax.fillStyle = '#4a483e'; ax.fillRect(x + 3, y + 2, 1, 2); ax.fillRect(x + 1, y + 3, 4, 1); } }
+  else if (afx === 'skold') { ax.fillStyle = 'rgba(128,124,110,0.34)'; ax.fillRect(0, 0, B.W, B.H); const S = enmAfxSh(e), bx = B.ox + f * S[0], by = B.oy + S[1], low = h < 24;   // stone-skinned
+    ax.globalCompositeOperation = 'source-over';                                       // a slab grown over each shoulder, in front
+    enmAfxSlab(ax, AFX_SLAB[0], bx - (S[2] || 6) - 3, by - 3); enmAfxSlab(ax, AFX_SLAB[1], bx + (S[2] || 6) - 5, by - 2);
+    ax.globalCompositeOperation = 'destination-over';                                  // the crest: three shards standing up behind the back
+    const bk = f > 0 ? [4, 7, 11, 13, 10, 8, 5] : [5, 8, 10, 13, 11, 7, 4], md = f > 0 ? [6, 10, 14, 11, 7] : [7, 11, 14, 10, 6], k = low ? 0.55 : 1, sc = a => a.map(v => max(2, round(v * k)));
+    const bw = S[2] || 6; enmAfxShard(ax, bx - f * round(bw * 0.4) - 2, by + 3, sc(md)); enmAfxShard(ax, bx - f * bw - 3, by + 8, sc(bk)); }
   ax.globalCompositeOperation = 'source-over'; }
-/* a waiting husk, hound or lancer shows its teeth every 3 to 4 s: 0..1 while it does (drawing and its own feet only; never sent) */
-function enmTaunt(e) { const R = typeof MON !== 'undefined' && MON.role && MON.role[e.type]; if (!R || R.adv || !R.hold || R.cls !== 'm') return 0;
-  const st = MON.rend && e._st ? e._st : e.st; if (st !== 'mv' || e.go > 0 || e.tk || e.flee > 0 || enmHitT(e) > 0) return 0;
-  const P = 3 + (e.ph % 1), u = (time + e.ph * 1.7) % P; return u < 0.6 ? sin(u / 0.6 * PI) : 0; }
-function enmTauntQ(e, q, wd, a) { if (q.raw || abs(e.vx) > 10) return; const tn = enmTaunt(e); if (tn <= 0) return; q.st = 'wind'; q.a = a; q.wl = 0.3 * tn; q.wu = ease(q.wl); q.mov = false; q.s = 0; q.c = 1; q.t = q.wl * wd; }
+/* the fast one's after-images: its own sprite gone cold and dark, thinned through an ordered dither (three steps), inside a
+   hard near-black edge that is never thinned, so they hold on a busy wall. Built when the sprite is, kept beside it. */
+const ENM_GH = { m: null, s: null };
+function enmGhBuild(K) { const B = ENM_BUF, G = ENM_GH;
+  if (!G.m) { const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; G.m = [8, 4, 2].map(n => { const c = mk(B.W, B.H), x = c.getContext('2d'); x.fillStyle = '#ffffff'; for (let j = 0; j < 16; j++) if (BY[j] < n) x.fillRect(j & 3, j >> 2, 1, 1); for (let s = 4; s < B.W; s *= 2) x.drawImage(c, 0, 0, s, 4, s, 0, s, 4); for (let s = 4; s < B.H; s *= 2) x.drawImage(c, 0, 0, B.W, s, 0, s, B.W, s); return c; }); G.s = [mk(B.W, B.H), mk(B.W, B.H)]; }
+  const s = G.s[0], r = G.s[1], sx = s.getContext('2d'), rx = r.getContext('2d');
+  rx.globalCompositeOperation = 'copy'; rx.drawImage(K.cv, 0, 0); rx.globalCompositeOperation = 'destination-in'; rx.drawImage(K.cv, 1, 0); rx.drawImage(K.cv, -1, 0); rx.drawImage(K.cv, 0, 1); rx.drawImage(K.cv, 0, -1);
+  sx.globalCompositeOperation = 'copy'; sx.drawImage(K.cv, 0, 0); sx.globalCompositeOperation = 'destination-out'; sx.drawImage(r, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#07050a'; sx.fillRect(0, 0, B.W, B.H);
+  rx.globalCompositeOperation = 'copy'; rx.drawImage(K.cv, 0, 0); rx.globalCompositeOperation = 'source-atop'; rx.fillStyle = 'rgba(40,96,150,0.5)'; rx.fillRect(0, 0, B.W, B.H);
+  if (!K.gh) K.gh = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)];
+  for (let i = 0; i < 3; i++) { const x = K.gh[i].getContext('2d'); x.globalCompositeOperation = 'copy'; x.drawImage(r, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(G.m[i], 0, 0); x.globalCompositeOperation = 'source-over'; x.drawImage(s, 0, 0); } }
+/* puts a finished sprite down in whole-pixel bands: hit = the upper half one row lower (the squash of a blow),
+   ln = the fast elite's lean, each quarter of its height one pixel further forward */
+function enmBlit(cv, e, f, px, hit, ln) { const B = ENM_BUF; if (!hit && !ln) { g.drawImage(cv, -B.ox + px, -B.oy); return; }
+  const h = max(16, e.h || 40), cut = B.oy - (e.h >> 1), L = [1, 2, 3].map(k => B.oy - round(h * k / 4)), ys = [0, B.H]; if (hit) ys.push(cut); if (ln) for (const y of L) ys.push(y); ys.sort((a, b) => a - b);
+  for (let i = 0; i < ys.length - 1; i++) { const y0 = ys[i], y1 = ys[i + 1]; if (y1 <= y0) continue; let dx = 0; if (ln) for (const y of L) if (y >= y1) dx += f; g.drawImage(cv, 0, y0, B.W, y1 - y0, -B.ox + px + dx, -B.oy + y0 + (hit && y1 <= cut ? 1 : 0), B.W, y1 - y0); } }
+/* THE WAITING FEINT. A husk, hound or lancer that waits its turn shows its teeth: the first fifth of its wind-up pose and
+   back, 0.6 s. It must never read as an attack, so: one waiter at a time (one slot every 3.5 s, given to one creature when
+   the slot opens), never inside its own reach of a hero (plus 12 px), never with a token, and the pose carries no reach
+   mark, no glint, no brighter eye and no sound (q.fe tells the sprite). Drawing and its own feet only; nothing is sent. */
+const ENM_FE = { slot: -1, who: null };
+function enmFeOk(e) { const R = MON.role && MON.role[e.type]; if (!R || R.adv || !R.hold || R.cls !== 'm' || e.dead) return false;
+  const st = MON.rend && e._st ? e._st : e.st; if (st !== 'mv' || e.go > 0 || e.tk || e.flee > 0 || e.hsT > 0 || enmHitT(e) > 0 || e.x < camX + 8 || e.x > camX + W - 8 || e.y < GY - 1) return false;
+  const M = MON.def[e.type], D = EDEF[e.type], rch = (M ? max(M.reach || 0, M.reach2 || 0) : D.reach || 0) + 12;
+  for (const h of heroes) if (h.st !== 'dead' && abs(h.x - e.x) < rch) return false; return true; }
+function enmTaunt(e) { if (typeof MON === 'undefined' || !MON.role) return 0; const F = ENM_FE, P = 3.5, sl = floor(time / P), u = time - sl * P; if (u >= 0.6) return 0;
+  if (F.slot !== sl) { F.slot = sl; F.who = null; const L = []; for (const o of ens) if (enmFeOk(o)) L.push(o); if (L.length) F.who = L[sl % L.length]; }
+  if (F.who !== e) return 0; if (!enmFeOk(e)) { F.who = null; return 0; } return sin(u / 0.6 * PI); }
+function enmTauntQ(e, q, wd, a) { if (q.raw || abs(e.vx) > 10) return; const tn = enmTaunt(e); if (tn <= 0) return; q.st = 'wind'; q.a = a; q.wl = 0.2 * tn; q.wu = ease(q.wl); q.mov = false; q.s = 0; q.c = 1; q.t = q.wl * wd; q.fe = 1; }
 function enmHitT(e) { return e.hitF > 0 ? e.hitF : e.hitF === undefined && e.flash > 0 ? e.flash : 0; }
 function enmHitD(e) { return e.hitD || sign(e.vx) || -e.face; }
 function enmTwoTone(cv) { const x = cv.getContext('2d'), I = x.getImageData(0, 0, cv.width, cv.height), d = I.data; let sum = 0, n = 0;
@@ -242,7 +287,7 @@ function enmHusk(e, q) {
     if (rib) { if (v === 1) { R(x + 2, y, w - 2, 1, '#0e0408'); if (i & 1) { R(x + 2, y, 1, 1, b1); R(x + w - 1, y, 2, 1, b2); } } else { R(x + 2, y, w - 3, 1, i & 1 ? b1 : '#0e0408'); if (i & 1) R(x + w - 2, y, 1, 1, b2); } }
     else if (k > 0.08 && k <= 0.4) R(x + w - 2, y, 2, 1, i & 1 ? g1 : g0);
   }
-  { const hk = 0.66, px = tx(hk) + 4, py = hipY - round(hk * (tall - 1)), beat = sin(time * (wind ? 18 : 7) + e.ph) > 0.2; R(px, py, 2 + (beat ? 1 : 0), 2, beat ? g2 : g1); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7 + (wind ? 4 : 0), 'rgba(255,40,40,0.9)', 0.35 + (wind ? 0.25 * wu : 0)]);
+  { const hk = 0.66, px = tx(hk) + 4, py = hipY - round(hk * (tall - 1)), beat = sin(time * (wind && !q.fe ? 18 : 7) + e.ph) > 0.2; R(px, py, 2 + (beat ? 1 : 0), 2, beat ? g2 : g1); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7 + (wind && !q.fe ? 4 : 0), 'rgba(255,40,40,0.9)', 0.35 + (wind ? 0.25 * wu : 0)]);
     const gx = tx(0.2) + 5; enmLn(gx, hipY - 3, gx + 1 + sway, hipY + 3, g1, 1); R(gx + 1 + sway, hipY + 4, 1, 2, g2); }
   // scythe arm: drags its point along the ground, cocks back, whips through. The blade never sinks below the ground line.
   const ex = Sx + cos(aa + 0.4) * 6, ey = Sy + sin(aa + 0.4) * 6;
@@ -304,7 +349,7 @@ function enmLancer(e, q) {
   R(L - 6, -38 + by, 8, 5, ol); R(L - 5, -37 + by, 6, 3, s2); R(L - 5, -37 + by, 6, 1, s3); R(L - 5, -35 + by, 6, 1, s1); enmLn(L - 4, -38 + by, L - 6, -42 + by, s2, 1);
   // helm: a narrow barbute with one slit, a single cold glint, the jaw hanging loose beneath, a bone crest that trails
   const hx = L - round(hu * 3) + (strike ? 1 : 0), hy = -46 + by + (q.tw > 0.5 ? 1 : 0) + round(hu), cl = round(vl * 0.8 + hu * 2);
-  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(lx < 0 ? hx + 4 : hx, hy, 1, 8, s0); R(lx < 0 ? hx : hx + 4, hy + 1, 1, 6, s2); R(hx, hy, 5, 1, s3); R(hx + 1, hy + 1, 3, 1, s2); R(hx + 1, hy + 6, 2, 2, s2); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, wind ? '#ffb04a' : '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206');
+  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(lx < 0 ? hx + 4 : hx, hy, 1, 8, s0); R(lx < 0 ? hx : hx + 4, hy + 1, 1, 6, s2); R(hx, hy, 5, 1, s3); R(hx + 1, hy + 1, 3, 1, s2); R(hx + 1, hy + 6, 2, 2, s2); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, wind && !q.fe ? '#ffb04a' : '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206');
   R(hx + 1, hy + 8 + (wind || strike ? 1 : 0), 4, 1, b0); R(hx + 2, hy + 9, 1, 1, b2); R(hx + 4, hy + 9, 1, 1, b2);
   enmLn(hx, hy - 3, hx - 4 - cl, hy - 5, ol, 3); enmLn(hx + 1, hy - 2, hx - 3 - cl, hy - 4, b1, 2); enmLn(hx - 3 - cl, hy - 4, hx - 5 - cl * 2, hy - 7 + abs(cl), b1, 1); R(hx - 5 - cl * 2, hy - 8 + abs(cl), 1, 1, b2); R(hx + 3, hy - 3, 1, 2, b0);
   if (!q.raw) q.GL.push([hx + 3, hy + 3, 6 + wu * 4, 'rgba(255,80,50,0.9)', 0.4 + 0.3 * wu]);
@@ -323,7 +368,7 @@ function enmLancer(e, q) {
     if (abs(va) < 0.2) { const o = hX - 5, y = hY - 1; R(33 + o, y - 4, 9, 4, ol); R(41 + o, y - 3, 5, 2, ol); R(34 + o, y - 3, 7, 2, '#8d90a0'); R(34 + o, y - 3, 7, 1, '#b9bcc8'); R(41 + o, y - 3, 3, 1, '#b9bcc8'); R(44 + o, y - 3, 2, 1, '#e6eaf4'); R(34 + o, y - 5, 2, 1, s3); R(34 + o, y, 2, 1, s3); R(39 + o, y - 2, 4, 1, g1); }
     else { const bx = hX + ua * 29, by2 = hY + va * 29 - 3; enmLn(bx - 1, by2 - 1, bx + ua * 10 - 1, by2 + va * 10 - 1, ol, 4); enmLn(bx, by2, bx + ua * 8, by2 + va * 8, '#8d90a0', 2); enmLn(bx + ua * 8, by2 + va * 8, tX, tY, '#e6eaf4', 1); R(bx - va * 2, by2 + ua * 2, 2, 1, s3); }
     enmDangle(hX + ua * 27 - 1, hY + va * 27 - 1, 4, j => -vl * j * 0.4 + (sin(time * 6 + e.ph) > 0 && j > 2 ? 1 : 0), '#4a1018', 2);
-    if (wind && sin(time * 30) > 0) { R(tX - 1, tY - 2, 2, 4, '#ffffff'); R(tX - 2, tY - 1, 4, 2, '#ffffff'); if (!q.raw) q.GL.push([tX, tY, 10, 'rgba(255,255,255,0.9)', 0.5 * wu]); }
+    if (wind && !q.fe && sin(time * 30) > 0) { R(tX - 1, tY - 2, 2, 4, '#ffffff'); R(tX - 2, tY - 1, 4, 2, '#ffffff'); if (!q.raw) q.GL.push([tX, tY, 10, 'rgba(255,255,255,0.9)', 0.5 * wu]); }
   } else if (strike && !WH && !q.raw) { const n = round(22 * (1 - su)); if (n > 0) { R(hX + 4, hY - 5, n, 1, 'rgba(230,234,244,0.5)'); R(hX + 2, hY - 3, n + 6, 1, 'rgba(230,234,244,0.25)'); } }
   { const [ex, ey, ax, ay] = enmIK(L + 1, -33 + by, hX, hY, 7, 8, 1); enmSeg(L + 1, -33 + by, ex, ey, 2, b0); enmSeg(ex, ey, ax, ay, 2, b1); R(ax - 2, ay - 2, 5, 5, ol); R(ax - 1, ay - 1, 3, 3, s2); R(ax - 1, ay - 1, 3, 1, s3); }
 }

@@ -59,7 +59,7 @@ function netWalk(root, ids, stat, vf) {
     const arr = Array.isArray(v); if (!arr && Object.getPrototypeOf(v) !== Object.prototype) return undefined;
     if (stat) { const p = stat.get(v); if (p !== undefined) return '\u0003' + p; }
     if (depth > 7) return undefined;
-    if (arr) { if (v.length > 96) return undefined; if (depth >= 3 && v.length && (top === 'heroes' || top === 'ens') && key !== 'bag' && key !== 'eq' /* what a hero owns is state, whether or not the item was seen on the ground first */ && typeof v[0] === 'object' && v[0] !== null && !ids.map.has(v[0])) return undefined; } /* chains of points, trails: picture only */
+    if (arr) { if (v.length > 96) return undefined; if (depth >= 3 && v.length && (top === 'heroes' || top === 'ens') && key !== 'bag' && key !== 'eq' && key !== 'br' /* Askbrand marks on a creature are state too */ /* what a hero owns is state, whether or not the item was seen on the ground first */ && typeof v[0] === 'object' && v[0] !== null && !ids.map.has(v[0])) return undefined; } /* chains of points, trails: picture only */
     else { let c = code.get(v); if (c === undefined) { c = false; for (const k in v) if (typeof v[k] === 'function') { c = true; break; } code.set(v, c); } if (c) return undefined; } /* an object with behaviour that is not a known definition */
     let id = ids.map.get(v); if (!id) { id = ids.next++; ids.map.set(v, id); }
     if (!pass.has(id)) {
@@ -205,7 +205,7 @@ function netHostConn(c) {
     if (!ok) {
       if (m.t !== 'hello') return; clearTimeout(tm);
       const rej = w => { try { c.send(JSON.stringify({ t: w })); } catch (e) { } setTimeout(() => { try { c.close(); } catch (e) { } }, 1200); };
-      if (NET.conn && NET.conn !== c && NET.up) return rej('full');
+      if (NET.conn && NET.conn !== c && NET.up && netNow() - NET.rx < 2500) return rej('full'); /* a guest that has been silent for 2.5 s (page reloaded, link dropped) gives its seat to whoever comes with the code */
       if (m.v !== NET.v || !m.h || !NET.hash || m.h !== NET.hash) return rej('ver');
       ok = true; if (NET.conn && NET.conn !== c) try { NET.conn.close(); } catch (e) { }
       NET.conn = c; NET.pc = c.peerConnection; NET.up = true; NET.rx = netNow(); NET.ping = NET.app = -1; NET.st = {}; NET.R = { have: false, seq: 0, held: 0, cnt: null, t: 0 }; NET.names[1] = netName(m.name, 'SPELARE 2'); NET.ready[1] = false; NET.peerHid = false;
@@ -273,9 +273,11 @@ function netMsg(m) {
   switch (m.t) {
     case 'hb': break;
     case 'i': if (Array.isArray(m.b)) netRemoteInput(Uint8Array.from(m.b)); break;
-    case 'welcome': if (host) break; if (m.v !== NET.v || !m.h || m.h !== NET.hash) return netFail('ver'); clearTimeout(NET.tm); NET.up = true; NET.retry = 0; NET.names[0] = netName(m.name, 'SPELARE 1'); NET.ready = [!!m.ready, false]; NET.peerHid = !!m.hid;
+    case 'welcome': if (host) break; if (m.v !== NET.v || !m.h || m.h !== NET.hash) return netFail('ver'); clearTimeout(NET.tm); NET.up = true; NET.retry = 0; NET.fullN = 0; NET.names[0] = netName(m.name, 'SPELARE 1'); NET.ready = [!!m.ready, false]; NET.peerHid = !!m.hid;
       if (m.phase === 'game') { NET.phase = 'lobby'; } else { if (NS.frozen) { NS.frozen = false; NET.phase = 'game'; netGuestExit(); } NET.phase = 'lobby'; netView('lobby'); } netBeep(true); break;
-    case 'full': if (!host) netFail('full'); break;
+    case 'full': if (!host) { /* the host may not have noticed yet that our old connection is dead (a reload, a dropped link): ask again a few times before giving up */
+      if ((NET.fullN = (NET.fullN | 0) + 1) <= 5) { const code = NET.code; NET.conn = null; NET.up = false; clearTimeout(NET.tm); netView('busy', 'Värden håller platsen – försöker igen …'); NET.tm = setTimeout(() => { if (NET.role === 'guest' && NET.code === code && !NET.up) netJoin(code); }, 2000); }
+      else { NET.fullN = 0; netFail('full'); } } break;
     case 'ver': if (!host) netFail('ver'); break;
     case 'name': NET.names[o] = netName(m.name, o ? 'SPELARE 2' : 'SPELARE 1'); netInd(true); break;
     case 'ready': NET.ready[o] = !!m.r; netBeep(false); break;
@@ -305,7 +307,7 @@ function netMsg(m) {
 /* ---------- the game on both machines ---------- */
 const NS = { ids: { map: new WeakMap(), next: 1 }, sent: new Map(), dict: new Map(), root: null, lastT: 0, stat: null, statP: null, names: [], /* host */
   sh: new Map(), kn: [], bind: new Map(), rev: new WeakMap(), seen: new WeakMap(), meta: new WeakMap(), rootId: 0, off: Infinity, age: 0, cur: 0, hard: 0, vis: null, dq: '[]', st: '', stT: 0, now: 0, cu: null, frozen: false, /* guest */
-  vf: { heroes: {}, ens: {} }, vfH: { heroes: {}, ens: {} }, vfNew: false, rf: 0, cpu: 0, cpuF: 0, boss: false, gbKey: '', gbT: 0, wxT: 0, wxK: '', del: {}, out: 0, inn: 0, corr: 0, snaps: 0, tout: 0, tin: 0, big: 0, snapB: 0, snapN: 0, snapMax: 0 };
+  vf: { heroes: {}, ens: {} }, vfH: { heroes: {}, ens: {} }, vfNew: false, rf: 0, cpu: 0, cpuF: 0, boss: false, gbKey: '', gbT: 0, wxT: 0, wxK: '', del: {}, out: 0, inn: 0, corr: 0, snaps: 0, tout: 0, tin: 0, big: 0, mid: 0, snapB: 0, snapN: 0, snapMax: 0 };
 /* the globals that make up the shared game. Lists first, single references after, so an enemy exists as a list member before anything points at it.
    Names that do not exist in this version of the game are skipped; names of new systems can simply be added. */
 const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT', 'slow', 'ckZ', 'ST.found', 'ST.log', 'ST.deaths', 'ST.actDeaths']; /* a name that does not exist (yet) is skipped */
@@ -508,11 +510,11 @@ function netRecArr(arr, S, cx) {
     let b = NS.bind.get(cid), fresh = false;
     if (!b) { /* a host object we have not met: take over a local one of the same kind that nobody owns yet (the nearest), or make one */
       if (cx.root === 'heroes' && cx.depth === 1) b = arr[idx] && !NS.rev.has(arr[idx]) ? arr[idx] : null;
-      else { let best = null, bd = 1e9; for (const o of arr) { if (!o || typeof o !== 'object' || NS.rev.has(o) || o.type !== CS.f.type || !!o.dead !== !!CS.f.dead) continue; const d = typeof o.x === 'number' && typeof CS.f.x === 'number' ? Math.abs(o.x - CS.f.x) : 0; if (d < bd) { bd = d; best = o; } } b = best && (bd < 500 || cx.hard) ? best : null; }
+      else { let best = null, bd = 1e9; for (const o of arr) { if (!o || typeof o !== 'object' || NS.rev.has(o) || netLoc(o) /* a flood landing, a tower ledge or a giant's part is this machine's own and is never handed to a host object */ || o.type !== CS.f.type || !!o.dead !== !!CS.f.dead) continue; const d = typeof o.x === 'number' && typeof CS.f.x === 'number' ? Math.abs(o.x - CS.f.x) : 0; if (d < bd) { bd = d; best = o; } } b = best && (bd < 500 || cx.hard) ? best : null; }
       if (!b) b = netMake(cx.root, CS.f); netBindObj(cid, b); fresh = true; }
     out.push(b); netRec(b, cid, fresh ? { root: cx.root, hard: true, own: cx.own, depth: cx.depth + 1 } : sub);
   }
-  { const loc = []; for (const o of arr) if (o && typeof o === 'object') { if (netLoc(o)) loc.push(o); else if (!Array.isArray(o) && !NS.rev.has(o) && !cx.hard && netYoung(o, now) && !out.includes(o)) out.push(o); } /* lists inside a list were placed above and are never bound: not again */ if (loc.length) out.unshift(...loc); }
+  { const loc = []; for (const o of arr) if (o && typeof o === 'object') { if (netLoc(o)) loc.push(o); else if (Array.isArray(o)) { if (cx.root === 'ens' && cx.depth === 3 && !cx.hard && !out.includes(o) && netYoung(o, now)) out.push(o); /* a brand this machine has just laid itself stays until the host confirms it (it is then taken over in place) or a moment has passed */ } else if (!Array.isArray(o) && !NS.rev.has(o) && !cx.hard && netYoung(o, now) && !out.includes(o)) out.push(o); } /* lists inside a list were placed above and are never bound: not again */ if (loc.length) out.unshift(...loc); }
   let same = out.length === arr.length; if (same) for (let i = 0; i < out.length; i++) if (out[i] !== arr[i]) { same = false; break; }
   if (!same) { arr.length = 0; for (const o of out) arr.push(o); }
 }
@@ -529,7 +531,7 @@ function netPrim(L, k, sv, S, own, cx, ent, M) {
     if ((cx.hard && !cx.soft) || typeof lv !== 'number') { L[k] = tg; M.ag[k] = sv; return; }
     const d = tg - lv, ad = Math.abs(d);
     if (ent && (k === 'x' || k === 'y') && typeof L.x === 'number' && typeof L.y === 'number') { /* positions glide; only a large error snaps */
-      if (own) { if (ad > 220) { L[k] = tg; NS.corr++; NS.big++; if (NET.cfg.dbg) { const q = NS.bigBy || (NS.bigBy = {}), w = (cx && cx.root) + '.' + (L && L.type || (own ? 'own' : '')) + '.' + k; q[w] = (q[w] || 0) + 1; const lg = NS.bigLog || (NS.bigLog = []); if (lg.length < 14) lg.push([w, Math.round(lv), Math.round(tg), L && L.id, L && L.s, L && L.t !== undefined ? +(+L.t).toFixed(1) : '', Math.round(NS.now)]); } } else if (ad > 90) { L[k] = lv + d * 0.3; NS.corr++; } /* far off: glide home in a few frames, no jump on screen */ else if (ad > 24 || (ad > 1 && !r && k === 'x' && Math.abs(L.vx || 0) < 5)) L[k] = lv + d * 0.12; }
+      if (own) { if (ad > 220) { L[k] = tg; NS.corr++; NS.big++; if (NET.cfg.dbg) { const q = NS.bigBy || (NS.bigBy = {}), w = (cx && cx.root) + '.' + (L && L.type || (own ? 'own' : '')) + '.' + k; q[w] = (q[w] || 0) + 1; const lg = NS.bigLog || (NS.bigLog = []); if (lg.length < 14) lg.push([w, Math.round(lv), Math.round(tg), L && L.id, L && L.s, L && L.t !== undefined ? +(+L.t).toFixed(1) : '', Math.round(NS.now)]); } } else if (ad > 90) { L[k] = lv + d * 0.3; NS.corr++; NS.mid++; } /* far off: glide home in a few frames, no jump on screen */ else if (ad > 24 || (ad > 1 && !r && k === 'x' && Math.abs(L.vx || 0) < 5)) L[k] = lv + d * 0.12; }
       else if (ad > 160) { L[k] = tg; NS.corr++; NS.big++; if (NET.cfg.dbg) { const q = NS.bigBy || (NS.bigBy = {}), w = (cx && cx.root) + '.' + (L && L.type || (own ? 'own' : '')) + '.' + k; q[w] = (q[w] || 0) + 1; const lg = NS.bigLog || (NS.bigLog = []); if (lg.length < 14) lg.push([w, Math.round(lv), Math.round(tg), L && L.id, L && L.s, L && L.t !== undefined ? +(+L.t).toFixed(1) : '', Math.round(NS.now)]); } } else if (ad > 64) { L[k] = lv + d * 0.5; NS.corr++; } else if (ad > 0.6) L[k] = lv + d * (M.hold ? 0.08 : 0.3);
       return; }
     if (k === 'hp' && cx.root === 'heroes' && ent && ad > 0.006) return netHp(L, sv, lv, S, M);

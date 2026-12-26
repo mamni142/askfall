@@ -155,7 +155,7 @@ function enmTauntQ(e, q, wd, a) { if (q.raw || abs(e.vx) > 10) return; const tn 
    four older kinds in its light map; the six kinds of js/monsters.js are masked from it while the picture is drawn (they
    wear the state it skips), so theirs is put down here, with fx.js's own disc when it is loaded so both families match.
    mine = 1: draw it here even when fx.js is loaded. Replaces the flat 2 px band. */
-function enmShadow(e, X, D, mine) { const st = MON && MON.rend && e._st ? e._st : e.st; if (st === 'spawn') return; const fx = typeof finDisc === 'function' && typeof FINK !== 'undefined'; if (fx && !mine) return;
+function enmShadow(e, X, D, mine) { const st = MON && MON.rend && e._st ? e._st : e.st; if (st === 'spawn') return; const fx = typeof finDisc === 'function' && typeof FINK !== 'undefined'; if (fx) return;   /* js/fx.js owns the shadow of all ten kinds from install 22 on; below is only the fallback without it */
   const lift = clamp((GY - e.y) / 64, 0, 1), r0 = max(3, round(clamp(round((D.w || 12) * 0.6), 6, 18) * (1 - 0.55 * lift))), al = g.globalAlpha, k = (D.fly ? 0.46 : 0.58) * (1 - 0.65 * lift);
   if (fx) { g.globalAlpha = al * k; g.drawImage(finDisc(r0, 2, FINK, 2, 0.7), X - r0, GY - 1); g.globalAlpha = al; return; }
   const c = 'rgba(0,0,0,' + (lift < 0.5 ? 0.5 : 0.32) + ')'; if (r0 > 4) { R(X - r0 + 2, GY - 1, r0 * 2 - 4, 1, c); R(X - r0 + 2, GY + 1, r0 * 2 - 4, 1, c); } R(X - r0, GY, r0 * 2, 1, c); }

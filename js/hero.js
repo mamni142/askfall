@@ -335,7 +335,7 @@ function press1(code) {
   if (code === km.heavy && !free && M && h.atkN >= 1 && h.atkN <= 4 && h.stam >= 15) h.buf = 2;
   if (code === km.heavy && free && !h.onG && h.stam >= 15) { h.stam -= 15; go(7, 0, 'plunge'); }
   if (code === km.heavy && free && h.onG && h.stam >= 25) { h.stam -= 25; h.sw++; setSt('heavy'); h.cl = 0; }
-  if (code === km.roll && (free || rec) && h.onG && h.stam >= 22) { h.stam -= 22; const mv = mvOf(h); if (mv) h.face = mv; setSt('roll'); h.sw++; h.inv = 0.36; noise(0.2, 500, 0.2); }
+  if (code === km.roll && (free || rec) && h.onG && h.stam >= 22 && !(h.rollAt > time)) { h.rollAt = time + 1.0; h.stam -= 22; const mv = mvOf(h); if (mv) h.face = mv; setSt('roll'); h.sw++; h.inv = 0.36; noise(0.2, 500, 0.2); }
   if (code === km.cast && free && h.mana >= 34) { h.mana -= 34; setSt('cast'); }
   if (code === km.burst && free && h.onG && h.rage >= 100) { h.rage = 0; setSt('burst'); }
 }

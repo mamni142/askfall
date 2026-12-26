@@ -398,12 +398,15 @@ const DEF = {
     P[iSX] = -6 * U - 7.5 * A - 6.5 * D + 5 * tk; P[iSY] = -8.8 * U - 6 * A - 0.5 * D; P[iSZ] = 13.4; P[iSA] = 3.72 * U + 3.2 * A + 2.5 * D - 0.6 * tk; P[iSBB] = -0.1;
     P[iHX] = 12.5 * U + 13.5 * A + 12 * D; P[iHY] = -8.2 * U - 5.2 * A - 3 * D; P[iHP] = -0.04 * U - 0.1 * A - 0.3 * D; P[iHW] = 0.9 * U + 0.86 * A + 0.76 * D; P[iHR] = 0.08;
   },
-  /* the second jump: a tight forward somersault, the shield kept on the far side of him, the hammer tucked along his back */
+  /* the second jump of a man in plate: no somersault. He snatches his knees up behind the tucked shield and heaves the hammer from low behind him up over the shoulder (its weight is the lift),
+     arches as it goes up, then opens into the jump. The body only rocks a little; the cape trails in a curve because nothing spins */
   flip(h, t, P, m) {
-    const u = clamp(1 - (h.flip || 0) / 0.42, 0, 1), k = sst(0, 0.16, u) * (1 - sst(0.8, 1, u));
-    P[iTI] = -TAU * (u * 0.35 + ez(u) * 0.65); P[iPVX] = 2; P[iPVY] = 24; P[iFLX] = lerp(-4, 1, k); P[iFLY] = 7.5 * k + 3; P[iFRX] = lerp(3, 5, k); P[iFRY] = 10 * k + 3; P[iFLP] = 0.6; P[iFRP] = 0.6; P[iRY] = -4 * k;
-    P[iPB] = 0.03 + 0.3 * k; P[iSB] = 0.04 + 0.42 * k; P[iCB] = 0.03 + 0.45 * k; P[iHB] = 0.03 + 0.38 * k; P[iSX] = lerp(-6, -5, k); P[iSY] = lerp(-5, -4, k); P[iSA] = lerp(3.1, 2.95, k); P[iSZ] = 13.2;
-    P[iHX] = lerp(12.5, 9, k); P[iHY] = lerp(-6, -7, k); P[iHZ] = lerp(-1.5, -4.5, k); P[iHW] = lerp(0.9, 0.45, k); P[iHP] = 0; P[iTR] = 0;
+    const u = clamp(1 - (h.flip || 0) / 0.42, 0, 1), tk = sst(0, 0.2, u) * (1 - sst(0.38, 0.78, u)), ex = sst(0.3, 0.68, u) * (1 - sst(0.8, 1, u)), sw = sst(0.14, 0.64, u), w0 = sst(0, 0.15, u), en = sst(0.75, 1, u);
+    P[iTI] = -0.2 * sin(PI * min(1, u * 1.6)) * (1 - en) + 0.1 * ex; P[iPVX] = 2; P[iPVY] = 24; P[iRY] = -3 * tk + 1.5 * ex; P[iPB] = 0.03 + 0.16 * tk - 0.05 * ex; P[iSB] = 0.04 + 0.2 * tk - 0.08 * ex; P[iCB] = 0.03 + 0.26 * tk - 0.2 * ex; P[iHB] = 0.03 + 0.16 * tk - 0.16 * ex;
+    P[iYAW] = -0.8 + 0.16 * sw * (1 - en); P[iCT] = -0.14 * w0 + 0.3 * sw * (1 - en);
+    P[iFLX] = lerp(-4, -1, tk) - 4.5 * ex; P[iFLY] = 3 + 6.5 * tk - ex; P[iFRX] = 3 + 2.5 * tk + ex; P[iFRY] = 3 + 9 * tk - 0.5 * ex; P[iFLP] = 0.6 + 0.2 * ex; P[iFRP] = 0.5;
+    P[iSX] = -8.5 + 3.5 * sw; P[iSY] = -8 - 1.5 * w0 + 14.5 * sw - 5 * en; P[iSZ] = 13.4; P[iSA] = 3.6 + 0.38 * w0 - 1.95 * sw + 0.5 * en; P[iSBB] = -0.1;
+    P[iHX] = lerp(12.5, 8.5, tk); P[iHY] = lerp(-6, -4, tk) - 1.5 * ex; P[iHZ] = lerp(-1.5, -4, tk); P[iHW] = lerp(0.9, 0.62, tk); P[iHP] = 0.1 * tk - 0.12 * ex; P[iTR] = 0;
   },
   /* the dodge: a real forward roll. He dips behind the shield, tucks, goes over once (the ball he makes rolls ON the ground: the pivot is solved so its lowest point stays on the floor),
      comes down on his feet in a deep crouch and rises. The hammer is not swung round with him: the fist keeps it trailing behind, low, the whole way */
@@ -917,7 +920,7 @@ function drawP3D(h, bodyOnly) {
   const now = win.W3D_NOW || (typeof performance !== 'undefined' ? () => performance.now() : null), tm0 = now ? now() : -1;
   const m = memOf(h), st = h.st, dead = st === 'dead';
   let dtd = clamp(time - (m.pt < 0 ? time : m.pt), 0, 0.05); if (m.pt >= 0 && (time - m.pt > 0.3 || time < m.pt || abs(h.x - m.lx) > 90 || abs(h.y - m.ly) > 140)) { m.fresh = true; m.simOk = false; m.trn = 0; m.tpOk = false; dtd = 0; } m.pt = time; m.lx = h.x; m.ly = h.y;
-  const onMain = typeof cv !== 'undefined' && g.canvas === cv, out = win.W3D_OUT | 0 || (onMain ? max(1, round(cv.width / 640)) : 1), aa = win.W3D_AA | 0 || (out > 2 ? 1 : out > 1 ? 2 : n3d() > 1 ? 2 : 3);
+  const onMain = typeof cv !== 'undefined' && g.canvas === cv, out = win.W3D_OUT | 0 || (onMain ? max(1, round(cv.width / 640)) : 1), aa = win.W3D_AA | 0 || (out > 1 ? 1 : n3d() > 1 ? 2 : 3)   /* one sample per screen pixel at 2x and 3x; W3D_AA = 2 brings the finer pass back */;
   useBuf(out, aa); clearBuf();
   // look: judgement (gold and ivory), rim colour, how awake the runes are
   const wIn = h.wIn > 0 ? h.wIn / 0.5 : 0, wOut = h.wOut > 0 ? min(1, h.wOut / 0.9) : 0, formOn = h.wrath > 0 || h.rad > 0, wr = formOn && !(wIn > 0.55 && floor(time * 30) % 2) || wOut > 0.8 && floor(time * 30) % 2 === 0;

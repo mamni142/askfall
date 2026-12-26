@@ -405,9 +405,10 @@ const DEF = {
     P[I.laS] = 1.05 + 0.1 * k2; P[I.laA] = 0.06; P[I.laE] = 2.0 + 0.12 * sin(t * 17);
   },
   hurt(h, t, P, m) {
-    const k = 1 - ez(min(1, t / 0.24)), o = oclr(); o.lean = -2 - 5 * k; o.by = 1 + 2 * k; o.hpx = -k; o.tw = -1; o.f1x = -2 - 2 * k; o.f1l = h.onG ? 0 : 3; o.f2x = 7; o.f2l = h.onG ? 2 * k : 4 + 4 * k; o.ang = -0.9 - 0.5 * k + sin(t * 22) * 0.1; o.hx = -3 - 2 * k; o.hy = -32 - 4 * k; fromOld(P, o);
-    P[I.hB] = -0.3 * k - 0.08; P[I.grip] = 1; P[I.laS] = -0.5 - 0.4 * k; P[I.laA] = 0.9 + 0.3 * k; P[I.laE] = 0.5; P[I.cS] = 0.1 * k;
-    P[I.hs] = 4.5; P[I.sx] = -6 - 3 * k; P[I.sy] = -7 + 5 * k; P[I.sz] = 8.6; P[I.sa] = 3.4 - 0.55 * k; P[I.sb] = -0.15; P[I.sr] = 0.15;   // the blow throws the sword arm back and up; it sinks to the carry again
+    // the blow lands over two frames (head and chest thrown back, the off arm flung out, the sword arm knocked up and back, a half step back), then he gathers himself: by the end he is in the carry again
+    const k = t < 0.035 ? ez(t / 0.035) : 1 - ez(min(1, (t - 0.035) / 0.25)), wv = sin(min(1, t / 0.3) * PI * 2.5) * (1 - min(1, t / 0.3)), o = oclr(); o.lean = -7 * k + 1.2 * wv; o.by = 3 * k; o.hpx = -1.5 * k; o.tw = -0.9 * k; o.f1x = -5 - 3.5 * k; o.f1l = h.onG ? 0 : 3; o.f2x = 5.5 + 1.5 * k; o.f2l = h.onG ? 2.2 * k : 4 + 4 * k; fromOld(P, o);
+    P[I.yaw] = -0.5 - 0.3 * k; P[I.hB] = -0.34 * k - 0.02; P[I.hT] = 0.2 + 0.25 * k; P[I.cS] = 0.1 * k; P[I.grip] = 1; P[I.laS] = 0.12 - 0.75 * k; P[I.laA] = 0.16 + 0.95 * k; P[I.laE] = 0.4 + 0.25 * k;
+    P[I.hs] = 4.5; P[I.sx] = -9 - 1.5 * k; P[I.sy] = -7.5 + 6 * k; P[I.sz] = 8.6; P[I.sa] = 3.58 - 0.7 * k + 0.08 * wv; P[I.sb] = -0.1 - 0.1 * k; P[I.sr] = 0.15;
   },
   dead(h, t, P, m) {
     // hit: thrown back a step (0-0.08) · the knees give (to 0.24), the sword slips from the hand · knees and the off hand on the ground, head hanging (to 0.44) · the arm gives, down on his chest (to 0.66), one small bounce
@@ -829,7 +830,7 @@ function drawW3D(h, bodyOnly) {
   const now = win.W3D_NOW || (typeof performance !== 'undefined' ? () => performance.now() : null), tm0 = now ? now() : -1;
   const m = memOf(h), st = h.st, dead = st === 'dead', pal = false;
   let dtd = clamp(time - (m.pt < 0 ? time : m.pt), 0, 0.05); if (m.pt >= 0 && (time - m.pt > 0.3 || time < m.pt || abs(h.x - m.lx) > 90 || abs(h.y - m.ly) > 140)) { m.fresh = true; m.simOk = false; m.trn = 0; m.tpOk = false; dtd = 0; } m.pt = time; m.lx = h.x; m.ly = h.y;
-  const onMain = typeof cv !== 'undefined' && g.canvas === cv, out = win.W3D_OUT | 0 || (onMain ? max(1, round(cv.width / 640)) : 1), aa = win.W3D_AA | 0 || (out > 2 ? 1 : out > 1 ? 2 : nWar() > 1 ? 2 : 3);
+  const onMain = typeof cv !== 'undefined' && g.canvas === cv, out = win.W3D_OUT | 0 || (onMain ? max(1, round(cv.width / 640)) : 1), aa = win.W3D_AA | 0 || (out > 1 ? 1 : nWar() > 1 ? 2 : 3)   /* one sample per screen pixel at 2x and 3x (2x used to take 4 a pixel: 7 ms); W3D_AA = 2 brings the finer pass back */;
   useBuf(out, aa); clearBuf();
   // look: wrath form, rim colour, how awake the blade is
   const wIn = h.wIn > 0 ? h.wIn / 0.5 : 0, wOut = h.wOut > 0 ? min(1, h.wOut / 0.9) : 0, formOn = h.wrath > 0, wr = formOn && !(wIn > 0.55 && floor(time * 30) % 2) || wOut > 0.8 && floor(time * 30) % 2 === 0;

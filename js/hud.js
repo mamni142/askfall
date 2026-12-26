@@ -149,6 +149,7 @@ function hudHero(h, sl, dt) {
   const low = hp < 0.3 && !dead, beat = (time * 1.25) % 1, pulse = low && (beat < 0.12 || (beat > 0.24 && beat < 0.36)), warn = wr && h.wrath < 2, won = wr && !(warn && floor(time * 8) % 2), wfr = wr ? clamp(h.wrath / wmax, 0, 1) : 0, tick = floor(time * 8), tq = floor(time * 13);
   const jx = S.hit > 0.14 ? round((hash(floor(time * 40), sl + 3) - 0.5) * (S.hit > 0.3 ? 5 : 3)) : 0, jy = S.hit > 0.14 ? round((hash(floor(time * 40), sl + 9) - 0.5) * 3) : 0;
   const right = heroes.length > 1 && sl === 1; HUD.ox = (right ? W - HUDW - 3 : 3) + jx; HUD.oy = 5 + jy; const ox = HUD.ox, oy = HUD.oy, FL = HUDFL[cls][wr ? 1 : 0];
+  if (typeof uihd === 'function' && uihd() && g === main && hudHeroHD(h, sl, dt, S, { p, cls, dead, hp, mn, mhp, SK, remote, guest, wr, low, pulse, warn, won, wfr, tick, jx, jy, right })) return;
   /* behind the bar, in wrath: flames stand on the slab's two upper corners, in four stepped heights that sink as the time runs out */
   if (won) { const top = 3 + round(wfr * 3) * 2; for (let sd = 0; sd < 2; sd++) for (let i = 0; i < 20; i++) { const fh = min(10, round(top * (1 - i / 20) + sin(tq * 1.9 + i * 0.8 + sd * 2) * 1.6 + hash(tq + i * 5, sd + 3) * 2 - 1)), x = sd ? 135 - i : 28 + i; if (fh < 1) continue;
       hb(x, 6 - fh, 1, fh + 1, cls ? '#7a5a20' : '#16041f'); hb(x, 7 - fh, 1, fh, FL[0]); if (fh > 3) hb(x, 7 - (fh >> 1) - 1, 1, (fh >> 1) + 1, FL[1]); if (fh > 6) hb(x, 7 - (fh >> 2), 1, fh >> 2, FL[2]); } }
@@ -327,6 +328,7 @@ function hudWords() {
   if (shown) { const sp = de.querySelector('span'), name = hudTxt(dlgQ[0][0]), full = hudTxtL(dlgQ[0][1]), n = hudTxtL(sp ? sp.textContent : '').length, pt = hudPort(name), tab = (HUDPT[name] || HUDPT._).tab, lh = 12;
     if (HUI.wk !== full) { HUI.wk = full; HUI.lines = hudWrap(full, HFL, min(380, W - 170)); HUI.tw = 0; for (const l of HUI.lines) HUI.tw = max(HUI.tw, hfW(HFL, l)); }
     const L = HUI.lines, pw = pt ? 44 : 0, nw = hfW(HF5, name), bw = 12 + pw + max(HUI.tw, nw + 24, 140) + 14, bh = max(pt ? 48 : 0, 16 + L.length * lh + 10), x0 = (W - bw) >> 1, age = time - HUI.dT, top = hudCut() > 20, st = age < 0.04 ? 4 : age < 0.08 ? 2 : 0, y0 = top ? 18 - st : H - 8 - bh - hudCut() + st, tx = x0 + 12 + pw;
+    if (typeof uihd === 'function' && uihd() && g === main && hudDlgHD({ name, full, n, pt, tab, L, lh, bw, bh, x0, y0, tx, nw })) return;
     R2(x0 - 1, y0 - 1, bw + 2, bh + 2, '#050308'); R2(x0, y0, bw, bh, '#100c16'); R2(x0, y0, bw, 1, '#5e5c78'); R2(x0, y0 + 1, bw, 1, '#383646'); R2(x0, y0 + bh - 2, bw, 1, '#1c1a26'); R2(x0, y0 + bh - 1, bw, 1, '#2e2c3c'); R2(x0, y0 + 2, 3, bh - 4, '#8a0e16'); R2(x0, y0 + 2, 1, bh - 4, '#e02a2a'); R2(x0 + bw - 3, y0 + 2, 3, bh - 4, '#1c1a26');
     for (let py = y0 + 4; py < y0 + bh - 3; py += 2) for (let px = x0 + 6 + (py & 2); px < x0 + bw - 5; px += 4) if (hash(px, py) > 0.8) R2(px, py, 1, 1, '#1a1622');
     for (const [cx2, cy2] of [[x0 - 2, y0 - 2], [x0 + bw - 3, y0 - 2], [x0 - 2, y0 + bh - 3], [x0 + bw - 3, y0 + bh - 3]]) { R2(cx2, cy2, 5, 5, '#050308'); R2(cx2 + 1, cy2 + 1, 3, 3, '#c8963c'); R2(cx2 + 1, cy2 + 1, 2, 1, '#ffe6a0'); }
@@ -335,6 +337,185 @@ function hudWords() {
     let left = n; for (let i = 0; i < L.length && left > 0; i++) { const ln = L[i], t = left >= ln.length ? ln : ln.slice(0, left); hfText(HFL, t, tx, y0 + 12 + i * lh, '#e8dcd0', 0, 3); left -= ln.length + 1; }
     if (n >= full.length && floor(time * 2.5) % 2) hfText(HF3, 'ENTER', x0 + bw - 8, y0 + bh - 8, '#c8963c', 2, 3); }
 }
+/* ====================== the status display at display resolution (UIHD, see js/select.js) ======================
+   While the canvas is raised and UIHD is on, the action bar and the boss bar are drawn as smooth shapes with real lettering, in the same
+   places and sizes as the pixel bar (HUDW x HUDH, the same sockets), so every other team's layout holds.
+   Static parts are painted once per class and scale (hhdC); at scale 1 or with the flag off none of this runs. */
+const HHD = { c: new Map(), n: 0, face: [null, null], big: null, err: 0 };
+function hhdC(key, w, h, fn) { const n = HIRES_NOW; if (HHD.n !== n) { HHD.c.clear(); HHD.n = n; HHD.face = [null, null]; HHD.big = null; } let c = HHD.c.get(key); if (!c) { c = mk(Math.ceil(w * n), Math.ceil(h * n)); const x = c.getContext('2d'); x.scale(n, n); fn(x); HHD.c.set(key, c); } return c; }
+function hhdPut(c, x, y) { const n = HIRES_NOW; main.drawImage(c, round(x * n) / n, round(y * n) / n, c.width / n, c.height / n); }
+/* per class: metal (light, mid, shadow), slab, edge, trim, the dark field behind face and level, accent, the colour of the class's own abilities */
+const HHDM = [{ m: ['#7c7994', '#3a3848', '#15131c'], b: ['#1d1a26', '#0d0b13'], ed: '#5a5868', tr: '#d8d0b8', dk: ['#3a0a12', '#16040a'], ac: '#c0182a', ic: '#ff6a9c', sl: 'rgba(110,24,60,0.5)' },
+  { m: ['#d0cde2', '#66647e', '#22202e'], b: ['#2a2838', '#14121c'], ed: '#c8963c', tr: '#ffe6a0', dk: ['#26244e', '#0c0b20'], ac: '#c8963c', ic: '#ffd468', sl: 'rgba(120,86,20,0.5)' }];
+/* a lancet: straight flanks that close in a pointed arch */
+function hhdArch(c, cx, top, bot, hw) { const sp = top + hw * 1.42; c.beginPath(); c.moveTo(cx - hw, bot); c.lineTo(cx - hw, sp); c.bezierCurveTo(cx - hw, sp - hw * 0.8, cx - hw * 0.5, top + hw * 0.34, cx, top); c.bezierCurveTo(cx + hw * 0.5, top + hw * 0.34, cx + hw, sp - hw * 0.8, cx + hw, sp); c.lineTo(cx + hw, bot); c.closePath(); }
+function hhdBase(cls) { return hhdC('base' + cls, HUDW, HUDH + 1, c => { const M = HHDM[cls], ink = '#050308', cx = HUDCX + 0.5, gold = (x0, y0, x1, y1) => uiLG(c, x0, y0, x1, y1, [0, '#ffe6a0', 0.5, '#c8963c', 1, '#7a5a20']), met = (x0, y0, x1, y1) => uiLG(c, x0, y0, x1, y1, [0, M.m[0], 0.5, M.m[1], 1, M.m[2]]);
+  /* the slab between the vials */
+  uiRR(c, 27, 6, 110, 41, 1.5); c.fillStyle = ink; c.fill(); uiRR(c, 27.7, 6.7, 108.6, 39.6, 1); c.fillStyle = uiLG(c, 0, 7, 0, 46, [0, M.b[0], 1, M.b[1]]); c.fill(); c.strokeStyle = M.ed; c.globalAlpha = 0.5; c.lineWidth = 0.5; c.stroke();
+  c.fillStyle = uiLG(c, 30, 0, 134, 0, [0, 'rgba(255,255,255,0)', 0.3, M.tr, 0.7, M.tr, 1, 'rgba(255,255,255,0)']); c.fillRect(30, 7.2, 104, 0.45); c.globalAlpha = 1;
+  { c.save(); uiRR(c, 27.7, 6.7, 108.6, 39.6, 1); c.clip(); c.lineWidth = 0.3; for (let k = 0; k < 2; k++) { c.strokeStyle = k ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.045)'; c.beginPath(); for (let x = -20; x < 150; x += 3.2) { c.moveTo(x + k * 0.35, 47); c.lineTo(x + 40 + k * 0.35, 7); c.moveTo(x + 40 + k * 0.35, 47); c.lineTo(x + k * 0.35, 7); } c.stroke(); } c.restore();
+    uiRR(c, 29.3, 8.3, 105.4, 36.4, 0.5); c.strokeStyle = cls ? 'rgba(232,180,80,0.42)' : 'rgba(216,208,184,0.2)'; c.lineWidth = 0.35; c.stroke(); }
+  for (const sx of HUDSX) { const fx = sx + 5.5, sp = (k, col) => { c.beginPath(); c.moveTo(fx, 2 + k * 1.4); c.lineTo(fx + 1.9 - k, 6.1); c.lineTo(fx, 8 - k); c.lineTo(fx - 1.9 + k, 6.1); c.closePath(); c.fillStyle = col; c.fill(); }; sp(0, ink); sp(0.7, M.tr); }
+  /* channels: experience round the shield, stamina below */
+  for (const [x, y, w] of [[51.5, 9.5, 32], [101.5, 9.5, 32], [51.5, 39.5, 82]]) { uiRR(c, x, y, w, 3, 1.5); c.fillStyle = ink; c.fill(); uiRR(c, x + 0.5, y + 0.5, w - 1, 2, 1); c.fillStyle = '#19130c'; c.fill(); }
+  /* sockets and the wells of their keys */
+  for (const sx of HUDSX) { uiRR(c, sx, 14, 11, 11, 1.1); c.fillStyle = ink; c.fill(); uiRR(c, sx + 0.8, 14.8, 9.4, 9.4, 0.6); c.fillStyle = uiLG(c, 0, 15, 0, 24, [0, '#07060b', 1, '#15121c']); c.fill(); c.strokeStyle = uiLG(c, sx, 14, sx + 11, 25, [0, '#a09a8a', 1, '#3a3038']); c.lineWidth = 0.55; c.stroke(); }
+  for (const sx of HUDSX.concat([HUDKX])) { uiRR(c, sx + 0.1, 26.2, 10.8, 11.7, 1.3); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill(); }
+  /* the rune device's bowl */
+  c.beginPath(); c.arc(cx, 19.5, 6.7, 0, PI * 2); c.fillStyle = ink; c.fill(); c.beginPath(); c.arc(cx, 19.5, 6, 0, PI * 2); c.fillStyle = cls ? gold(cx - 5, 14, cx + 5, 25) : met(cx - 5, 14, cx + 5, 25); c.fill(); c.beginPath(); c.arc(cx, 19.5, 4.5, 0, PI * 2); c.fillStyle = uiRG(c, cx, 20, 0, 4.6, [0, cls ? '#2a2008' : '#22082c', 1, '#07050a']); c.fill();
+  /* the level's shield */
+  const sh = k => { c.beginPath(); c.moveTo(cx - 7.6 + k, 0.8 + k); c.lineTo(cx + 7.6 - k, 0.8 + k); c.lineTo(cx + 7.6 - k, 7.4); c.quadraticCurveTo(cx + 6.6 - k, 11 - k * 0.3, cx, 13.4 - k * 1.3); c.quadraticCurveTo(cx - 6.6 + k, 11 - k * 0.3, cx - 7.6 + k, 7.4); c.closePath(); };
+  sh(0); c.fillStyle = ink; c.fill(); sh(0.9); c.fillStyle = uiLG(c, 0, 1, 0, 13, [0, M.dk[0], 1, M.dk[1]]); c.fill(); c.strokeStyle = gold(cx - 7, 1, cx + 7, 12); c.lineWidth = 0.7; c.stroke();
+  /* the face plate and the player's tag */
+  uiRR(c, 30, 13, 20, 20, 1.4); c.fillStyle = ink; c.fill(); uiRR(c, 30.7, 13.7, 18.6, 18.6, 0.9); c.fillStyle = cls ? gold(30, 13, 50, 33) : met(30, 13, 50, 33); c.fill(); uiRR(c, 31.8, 14.8, 16.4, 16.4, 0.6); c.fillStyle = ink; c.fill();
+  uiRR(c, 33, 34, 14, 9, 1.2); c.fillStyle = ink; c.fill(); uiRR(c, 33.7, 34.7, 12.6, 7.6, 0.7); c.fillStyle = uiLG(c, 0, 35, 0, 42, [0, M.dk[0], 1, M.dk[1]]); c.fill(); c.fillStyle = M.ac; c.fillRect(35.2, 34.9, 9.6, 0.5);
+  /* the lancet vials on their feet */
+  for (const [vx, bg] of [[15, ['#2c0c14', '#0c0408']], [HUDMX, ['#161c50', '#060814']]]) {
+    { const fin = (k, col) => { c.beginPath(); c.moveTo(vx, -1.6 + k * 1.3); c.lineTo(vx + 1 - k * 0.4, 0.3); c.lineTo(vx + 2.3 - k, 0.9); c.lineTo(vx + 1 - k * 0.4, 1.5); c.lineTo(vx, 3.6 - k); c.lineTo(vx - 1 + k * 0.4, 1.5); c.lineTo(vx - 2.3 + k, 0.9); c.lineTo(vx - 1 + k * 0.4, 0.3); c.closePath(); c.fillStyle = col; c.fill(); }; fin(0, ink); fin(0.6, cls ? '#ffe6a0' : '#e02a2a'); }
+    hhdArch(c, vx, 1.4, 38.5, 15); c.fillStyle = ink; c.fill(); hhdArch(c, vx, 2.6, 38, 14.2); c.fillStyle = uiLG(c, vx - 14, 4, vx + 14, 30, [0, M.m[0], 0.3, M.m[1], 0.62, M.m[1], 1, M.m[2]]); c.fill();
+    hhdArch(c, vx, 3.9, 38, 13.1); c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 0.4; c.stroke();
+    hhdArch(c, vx, 6.1, 37.2, 11.5); c.fillStyle = ink; c.fill(); hhdArch(c, vx, 7.2, 36.5, 10.6); c.fillStyle = uiLG(c, 0, 7, 0, 36, [0, bg[0], 1, bg[1]]); c.fill();
+    uiRR(c, vx - 15, 37, 30, 10.5, 1.3); c.fillStyle = ink; c.fill(); uiRR(c, vx - 14.3, 37.7, 28.6, 9.1, 0.8); c.fillStyle = uiLG(c, 0, 37.7, 0, 46.8, [0, M.m[0], 0.14, M.m[1], 1, M.m[2]]); c.fill(); uiRR(c, vx - 11, 39.1, 22, 6.7, 0.8); c.fillStyle = '#08060c'; c.fill(); }
+}); }
+/* glass over the liquids: a lit flank, a shadowed flank, a glint, measure marks */
+function hhdGlass() { return hhdC('glass', HUDW, HUDH + 1, c => { for (const vx of [15, HUDMX]) { c.save(); hhdArch(c, vx, 7.2, 36.5, 10.6); c.clip();
+    c.fillStyle = uiLG(c, vx - 10.6, 0, vx + 10.6, 0, [0, 'rgba(255,255,255,0.22)', 0.16, 'rgba(255,255,255,0.03)', 0.62, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.42)']); c.fillRect(vx - 11, 7, 22, 30);
+    c.fillStyle = uiLG(c, 0, 33, 0, 36.5, [0, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.35)']); c.fillRect(vx - 11, 33, 22, 4);
+    c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 0.5; for (const q of [0.25, 0.5, 0.75]) { const y = 36.5 - 29.3 * q; c.beginPath(); c.moveTo(vx - 10.6, y); c.lineTo(vx - 8.2, y); c.moveTo(vx + 8.2, y); c.lineTo(vx + 10.6, y); c.stroke(); }
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(vx - 6.6, 16.5); c.quadraticCurveTo(vx - 6.6, 12.5, vx - 4.6, 10.6); c.stroke(); c.restore(); } }); }
+function hhdSil(cls) { const b = hhdBase(cls); return hhdC('sil' + cls, HUDW, HUDH + 1, c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(b, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#050308'; c.fillRect(0, 0, b.width, b.height); }); }
+/* a lancet of liquid: f and lag as shares of the glass; the surface tilts with sl and ripples, under a bright meniscus */
+function hhdVial(c, vx, f, lag, sl, C, ph) { if (f <= 0 && lag <= 0) return; c.save(); hhdArch(c, vx, 7.2, 36.5, 10.6); c.clip(); const Y = q => 36.5 - 29.3 * q;
+  if (lag > f) { c.fillStyle = '#e8cfc0'; c.fillRect(vx - 11, Y(lag), 22, Y(f) - Y(lag) + 1.5); c.fillStyle = '#ffffff'; c.fillRect(vx - 11, Y(lag), 22, 0.5); }
+  if (f > 0) { const y0 = Y(max(f, 0.03)), top = dx => y0 - sl * dx / 11 + (f < 0.985 ? sin(time * 4 + dx * 0.7 + ph) * 0.45 : 0); c.beginPath(); c.moveTo(vx - 11, 37); for (let dx = -11; dx <= 11; dx++) c.lineTo(vx + dx, top(dx)); c.lineTo(vx + 11, 37); c.closePath(); c.fillStyle = uiLG(c, 0, y0, 0, 36.5, [0, C[1], 0.1, C[2], 0.45, C[3], 0.8, C[4], 1, C[5]]); c.fill(); c.fillStyle = uiLG(c, 0, y0 - 1, 0, y0 + 3.4, [0, 'rgba(255,255,255,0.42)', 1, 'rgba(255,255,255,0)']); c.fill(); { const sx2 = vx + sin(time * 0.6 + ph) * 3; c.fillStyle = uiLG(c, sx2 - 5, 0, sx2 + 5, 0, [0, 'rgba(255,255,255,0)', 0.5, 'rgba(255,255,255,0.1)', 1, 'rgba(255,255,255,0)']); c.fill(); }
+    c.beginPath(); for (let dx = -11; dx <= 11; dx++) c.lineTo(vx + dx, top(dx)); c.strokeStyle = C[0]; c.lineWidth = 1; c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 0.35; c.stroke(); }
+  c.restore(); }
+/* the ability signs, drawn in a 7x7 field */
+function hhdIcon(c, k, x, y, col) { c.save(); c.translate(x, y); c.strokeStyle = c.fillStyle = col; c.lineWidth = 1.35; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); const L = (...p) => { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); };
+  if (k === 'atk') { L(2.5, 4.5, 6.3, 0.7); L(1.4, 3.2, 3.8, 5.6); L(2.4, 4.6, 0.9, 6.1); c.stroke(); }
+  else if (k === 'heavy') { c.lineWidth = 1.6; L(0.9, 0.7, 3.5, 3.9, 6.1, 0.7); c.stroke(); c.beginPath(); c.lineWidth = 1.3; L(0.5, 6.3, 6.5, 6.3); c.stroke(); }
+  else if (k === 'roll') { c.arc(3.5, 3.6, 2.6, -0.3, PI * 1.45); c.stroke(); c.beginPath(); L(1.9, 0.2, 3.9, 1.1, 2.3, 2.6); c.closePath(); c.fill(); }
+  else if (k === 'cast') { L(0.7, 6.3, 2.6, 4.4); c.stroke(); c.beginPath(); L(4.2, 0.2, 5, 2, 6.8, 2.8, 5, 3.6, 4.2, 5.4, 3.4, 3.6, 1.6, 2.8, 3.4, 2); c.closePath(); c.fill(); }
+  else if (k === 'virvel') { c.arc(3.5, 3.5, 2.8, -PI * 0.1, PI * 0.9); c.stroke(); c.beginPath(); c.arc(3.5, 3.5, 2.8, PI * 0.9 + 0.3, PI * 1.9); c.stroke(); c.beginPath(); c.arc(3.5, 3.5, 0.9, 0, PI * 2); c.fill(); }
+  else if (k === 'fall') { L(3.5, 0.5, 3.5, 4.4); L(1.6, 2.8, 3.5, 4.8, 5.4, 2.8); L(0.5, 6.4, 6.5, 6.4); c.stroke(); }
+  else if (k === 'kast') { L(6.3, 6.3, 3.1, 3.1); c.stroke(); c.beginPath(); c.lineWidth = 2.3; c.lineCap = 'butt'; L(1, 4, 4, 1); c.stroke(); }
+  else if (k === 'vigd') { c.lineWidth = 1.15; c.arc(3.5, 3.5, 2.1, 0, PI * 2); L(3.5, 0.1, 3.5, 6.9); L(0.1, 3.5, 6.9, 3.5); c.stroke(); }
+  else { L(3.5, 0.6, 6.4, 3.5, 3.5, 6.4, 0.6, 3.5); c.closePath(); c.fill(); }
+  c.restore(); }
+/* a key cap with its sign: 0 ready (bone), 1 pressed (white, sunk), 2 not payable (dull), 3 locked (iron) */
+const HHDCAP = [['#f4ecd6', '#d2c9ae', '#7c7566', '#1a0a10'], ['#ffffff', '#f4ecd6', '#a8a08c', '#050308'], ['#a39d8e', '#7b7563', '#48423c', '#1c141c'], ['#484656', '#2e2c3a', '#17151e', '#0a0810']];
+function hhdCap(c, x, y, lab, st) { const F = HHDCAP[st], dn = st === 1 ? 0.8 : 0, mx = x + 5.5, my = y + 5.4 + dn, AR = { 'VÄ': PI, 'HÖ': 0, UP: -PI / 2, NE: PI / 2 }[lab];
+  uiRR(c, x + 0.3, y + 0.3, 10.4, 11.4, 1.3); c.fillStyle = '#050308'; c.fill(); if (!dn) { uiRR(c, x + 0.9, y + 1, 9.2, 10.1, 0.9); c.fillStyle = F[2]; c.fill(); }
+  uiRR(c, x + 0.9, y + 0.9 + dn, 9.2, 9, 0.9); c.fillStyle = uiLG(c, 0, y + 1, 0, y + 10, [0, F[0], 0.22, F[1], 1, F[1]]); c.fill(); c.fillStyle = c.strokeStyle = F[3]; c.lineWidth = 0.9; c.lineJoin = 'round'; c.lineCap = 'round';
+  if (AR !== undefined) { c.save(); c.translate(mx, my); c.rotate(AR); c.beginPath(); c.moveTo(3, 0); c.lineTo(0.3, -2.5); c.lineTo(0.3, -0.8); c.lineTo(-3, -0.8); c.lineTo(-3, 0.8); c.lineTo(0.3, 0.8); c.lineTo(0.3, 2.5); c.closePath(); c.fill(); c.restore(); }
+  else if (lab === 'SP') { c.beginPath(); c.moveTo(mx - 3, my); c.lineTo(mx - 3, my + 2); c.lineTo(mx + 3, my + 2); c.lineTo(mx + 3, my); c.stroke(); }
+  else if (lab === 'EN') { c.beginPath(); c.moveTo(mx + 2.6, my - 2.6); c.lineTo(mx + 2.6, my + 1); c.lineTo(mx - 1.4, my + 1); c.stroke(); c.beginPath(); c.moveTo(mx - 3.2, my + 1); c.lineTo(mx - 1, my - 1); c.lineTo(mx - 1, my + 3); c.closePath(); c.fill(); }
+  else if (lab === 'SK') { c.beginPath(); c.moveTo(mx, my - 3.1); c.lineTo(mx + 3, my); c.lineTo(mx + 1.3, my); c.lineTo(mx + 1.3, my + 2.7); c.lineTo(mx - 1.3, my + 2.7); c.lineTo(mx - 1.3, my); c.lineTo(mx - 3, my); c.closePath(); c.fill(); }
+  else if (lab === '.' || lab === ',') { c.beginPath(); c.arc(mx, my + 1.6, 1, 0, PI * 2); c.fill(); if (lab === ',') { c.beginPath(); c.moveTo(mx + 0.9, my + 1.8); c.lineTo(mx - 0.6, my + 3.9); c.stroke(); } }
+  else if (lab === '-' || lab === '+') { c.lineWidth = 1.2; c.beginPath(); c.moveTo(mx - 2.4, my); c.lineTo(mx + 2.4, my); if (lab === '+') { c.moveTo(mx, my - 2.4); c.lineTo(mx, my + 2.4); } c.stroke(); }
+  else uiText(c, lab, mx, my + (lab.length > 1 ? 1.9 : 2.65), lab.length > 1 ? 5.2 : 7.6, F[3], { al: 1, b: 1, sh: 0 }); }
+/* the hero's own face: the 3D figure at rest, drawn once large in a private picture, and the head cut out of it round the eye the figure reports */
+function hhdFace(h, sl, cls, wr) { const n = HIRES_NOW, key = cls + '|' + (wr ? 1 : 0) + '|' + n + '|' + (window.W3D ? 1 : 0); let F = HHD.face[sl]; if (F && F.key === key) return F.c; F = HHD.face[sl] = { key, c: null };
+  try { const API = cls ? (typeof P3D_API !== 'undefined' ? P3D_API : null) : (typeof W3D_API !== 'undefined' ? W3D_API : null); if (!API || !API.mem || !window.W3D || typeof drawHero !== 'function' || typeof HB_W === 'undefined') return null;
+    const Z = HHD.fz, O = Math.ceil(Z * n), big = HHD.big && HHD.big.width === HB_W * O ? HHD.big : (HHD.big = mk(HB_W * O, HB_H * O)), x = big.getContext('2d'), d = Object.assign({}, h, { st: 'idle', t: 0.4, face: 1, vx: 0, vy: 0, x: 0, y: GY, hp: h.mhp || 100, wrath: wr ? 5 : 0, inv: 0, hurt: 0, flash: 0 });
+    const og = g, oc = camX, oh = H0, w0 = window.W3D_OUT, a0 = window.W3D_AA; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, big.width, big.height); x.imageSmoothingEnabled = false; x.setTransform(O, 0, 0, O, 0, (HB_Y - round(d.y)) * O); g = x; camX = d.x - HB_X; window.W3D_OUT = O; window.W3D_AA = 2;
+    try { drawHero(d, true); } finally { g = og; camX = oc; H0 = oh; window.W3D_OUT = w0; window.W3D_AA = a0; x.setTransform(1, 0, 0, 1, 0, 0); }
+    const m = API.mem(d), e = m && m.eye; if (!e || !isFinite(e[0] + e[1])) return null; const sz = 16 / Z, hx = HB_X + e[0] + HHD.fo[cls][0], hy = HB_Y + e[1] + HHD.fo[cls][1], out = mk(16 * n, 16 * n), o = out.getContext('2d'); o.imageSmoothingEnabled = true; try { o.imageSmoothingQuality = 'high'; } catch (er) { }
+    o.drawImage(big, (hx - sz / 2) * O, (hy - sz / 2) * O, sz * O, sz * O, 0, 0, 16 * n, 16 * n); F.c = out; return out; }
+  catch (er) { if (!HHD.ferr) { HHD.ferr = er; console.error('hhdFace:', er); } return null; } }
+HHD.fz = 1.42; HHD.fo = [[-2.4, -0.4], [-2.6, -0.9]];   // units per game pixel; from the eye to the middle of the head, in game pixels
+
+function hudHeroHD(h, sl, dt, S, V) { if (HHD.err > 3) return false; const c = main; c.save(); try {
+    const { p, cls, dead, hp, mn, mhp, SK, remote, guest, wr, low, pulse, warn, won, wfr, tick, jx, jy, right } = V, M = HHDM[cls], FL = HUDFL[cls][wr ? 1 : 0], cx = HUDCX + 0.5, A = hudBuild(cls);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; c.save(); c.translate(HUD.ox, HUD.oy);
+    /* in wrath: flames stand on the slab's upper corners and sink as the time runs out */
+    if (won) { for (const sd of [0, 1]) { const x0 = sd ? 135.5 : 28.5, dir = sd ? -1 : 1, top = 4 + wfr * 7; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(x0, 8); for (let i = 0; i <= 24; i += 2) c.lineTo(x0 + dir * i, 8 - max(0, (top - k * 2.4) * (1 - i / 24) + sin(time * 9 + i * 0.8 + sd * 2 + k) * 1.4 * (1 - i / 24))); c.lineTo(x0 + dir * 24, 8); c.closePath(); c.fillStyle = FL[k]; c.globalAlpha = k ? 0.95 : 0.7; c.fill(); } } c.globalAlpha = 1; }
+    /* a blow rims the vial and the face plate in white, then red; under 30 per cent the vial throbs red with the heart */
+    { const rim = S.hit > 0.4 ? '#ffffff' : S.hit > 0.26 || pulse ? '#e02a2a' : null; if (rim) { c.fillStyle = rim; hhdArch(c, 15, 0.2, 38.5, 16.2); c.fill(); if (S.hit > 0.26) { uiRR(c, 28.9, 11.9, 22.2, 22.2, 2); c.fill(); } } }
+    hhdPut(hhdBase(cls), 0, 0);
+    /* blood and mana behind glass */
+    const BC = pulse ? HUDBP : HUDBL; hhdVial(c, 15, hp, dead ? 0 : clamp(h.hpLag / mhp, 0, 1), S.sl, BC, 0);
+    c.globalAlpha = 0.7; c.fillStyle = BC[0]; for (let i = 0; i < 5; i++) { const b = HUD.bub[i], r = (time * b[1] * (won ? 2.5 : 1) + b[2]) % 30, y = 36.5 - r * 0.977, bx = b[0] * 0.9 + sin(time * 0.9 + i * 2.3); if (r < hp * 30 - 3 && abs(bx) < HUD.vh[round(y)] - 1.5) { c.beginPath(); c.arc(15 + bx, y, 0.55, 0, PI * 2); c.fill(); } } c.globalAlpha = 1;
+    hhdVial(c, HUDMX, mn, 0, S.ml, HUDMN, 2);
+    for (let i = 0; i < 4; i++) { const r = (time * (5 + i * 2.3) + i * 9) % 30, y = 36.5 - r * 0.977, mx = sin(time * 1.7 + i * 2.1) * 6; if (r < mn * 30 - 2 && abs(mx) < HUD.vh[round(y)] - 1.5) { c.globalAlpha = 0.85 * (1 - r / 34); c.fillStyle = i & 1 ? '#ffffff' : '#c8d4ff'; c.beginPath(); c.arc(HUDMX + mx, y, 0.5, 0, PI * 2); c.fill(); } } c.globalAlpha = 1;
+    hhdPut(hhdGlass(), 0, 0);
+    /* stamina, which flashes when it is spent; experience */
+    const bar = (x, y, w, c0, c1) => { if (w <= 0.2) return; uiRR(c, x, y, max(w, 1.8), 2, 1); c.fillStyle = uiLG(c, 0, y, 0, y + 2, [0, c0, 1, c1]); c.fill(); };
+    if (!dead && h.stam < 12 && tick % 2) bar(52, 40, 81, '#8e1420', '#5a0810'); bar(52, 40, 81 * clamp(h.stam / 100, 0, 1), '#e6eeb0', '#7e9048');
+    { const xf = clamp(p.xp / xpNeed(p.lvl), 0, 1) * 62, c1 = h.xpPop > 0.45 && !dead ? '#ffffff' : '#ffe6a0'; bar(52, 10, min(31, xf), c1, '#c8963c'); if (xf > 31) bar(102, 10, xf - 31, c1, '#c8963c'); }
+    /* the figures on the vials' feet */
+    if (!dead) { uiText(c, hudDg(Math.ceil(h.hp)), 15, 44.75, 6.3, low ? (pulse ? '#ffffff' : '#ff6a5a') : '#ffe6a0', { al: 1, b: 1, sh: 0 }); uiText(c, hudDg(floor(h.mana)), HUDMX, 44.75, 6.3, '#a8bcff', { al: 1, b: 1, sh: 0 }); }
+    /* the face */
+    { c.save(); uiRR(c, 32, 15, 16, 16, 0.5); c.clip(); c.fillStyle = uiLG(c, 0, 15, 0, 31, [0, M.dk[0], 1, M.dk[1]]); c.fillRect(32, 15, 16, 16); const F = hhdFace(h, sl, cls, wr), jf = S.hit > 0.3 ? 0.7 : 0;
+      if (F) c.drawImage(F, 32 + jf, 15, 16, 16); else c.drawImage(A.face, S.hit > 0 || dead ? 16 : 0, 0, 16, 16, 32 + jf, 15, 16, 16);
+      if (S.hit > 0.4) { c.fillStyle = 'rgba(224,42,42,0.55)'; c.fillRect(32, 15, 16, 16); } else if (pulse || S.hit > 0.26) { c.fillStyle = 'rgba(150,10,22,0.22)'; c.fillRect(32, 15, 16, 16); }
+      c.fillStyle = uiLG(c, 0, 15, 0, 31, [0, 'rgba(0,0,0,0.3)', 0.2, 'rgba(0,0,0,0)', 0.7, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.45)']); c.fillRect(32, 15, 16, 16); c.restore();
+      uiText(c, sl ? 'P2' : 'P1', 40, 40.55, 5.6, '#ffe6a0', { al: 1, b: 1, sh: 0 }); }
+    /* the rune device: a ring that closes with the rage round the warrior's dark flame or the paladin's sun; in wrath it burns down with the seconds written on it */
+    const full = h.rage >= 100 && !wr && !dead, fr = dead ? 0 : wr ? (won ? wfr : 0) : clamp(h.rage / 100, 0, 1), blink = full && tick % 2;
+    c.lineCap = 'butt'; c.beginPath(); c.arc(cx, 19.5, 5.25, 0, PI * 2); c.strokeStyle = 'rgba(5,3,8,0.8)'; c.lineWidth = 1.5; c.stroke();
+    if (fr > 0.01) { c.beginPath(); c.arc(cx, 19.5, 5.25, -PI / 2, -PI / 2 + PI * 2 * fr); c.strokeStyle = blink ? '#ffffff' : FL[1]; c.lineWidth = 1.1; c.stroke(); }
+    if (!cls) { const s = 0.4 + fr * 0.6; for (let k = 0; k < 3; k++) { const q = s * (1 - k * 0.27), hh = 7.2 * q + sin(time * 11 + k) * 0.3 * (fr > 0.01 ? 1 : 0), w = 3 * q, by = 23.1 - k * 0.2; c.beginPath(); c.moveTo(cx, by - hh); c.bezierCurveTo(cx + w * 0.3, by - hh * 0.6, cx + w, by - hh * 0.45, cx + w * 0.85, by - hh * 0.16); c.quadraticCurveTo(cx, by + w * 0.5, cx - w * 0.85, by - hh * 0.16); c.bezierCurveTo(cx - w, by - hh * 0.45, cx - w * 0.3, by - hh * 0.6, cx, by - hh); c.fillStyle = fr <= 0.01 ? ['#2e0c3c', '#3a1048', '#48145a'][k] : blink ? ['#ffb0d0', '#ffffff', '#ffffff'][k] : FL[k]; c.fill(); } }
+    else { const rays = round(fr * 8), on = fr >= 0.5 || wr; c.strokeStyle = FL[1]; c.lineWidth = 0.75; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < rays; i++) { const a = i * PI / 4 - PI / 2, r1 = 3.5 + ((full || wr) && (tick + i) % 2 ? 0.5 : 0); c.moveTo(cx + cos(a) * 2.6, 19.5 + sin(a) * 2.6); c.lineTo(cx + cos(a) * r1, 19.5 + sin(a) * r1); } c.stroke();
+      c.beginPath(); c.arc(cx, 19.5, 1.9, 0, PI * 2); c.fillStyle = fr > 0.01 ? (on ? FL[1] : FL[0]) : '#6a4e1c'; c.fill(); if (fr > 0.01) { c.beginPath(); c.arc(cx - 0.3, 19.2, 1, 0, PI * 2); c.fillStyle = blink ? '#ffffff' : FL[2]; c.fill(); } }
+    if (S.wrT > 0.46) { const u = (0.7 - S.wrT) / 0.24; c.beginPath(); c.arc(cx, 19.5, 6 + u * 16, 0, PI * 2); c.strokeStyle = S.wrT > 0.58 ? '#ffffff' : FL[1]; c.globalAlpha = 1 - u * 0.8; c.lineWidth = 1.4; c.stroke(); c.globalAlpha = 1; }
+    if (wr) uiText(c, hudDg(Math.ceil(h.wrath)), cx, 21.9, 7, warn ? (tick % 2 ? '#ffffff' : '#ff3a2a') : '#ffffff', { al: 1, b: 1, sh: 0, st: ['rgba(5,3,8,0.9)', 1.5] });
+    if (!remote) hhdCap(c, HUDKX, 26, S.kb, full ? (tick % 2 ? 1 : 0) : keys[S.kbc] ? 1 : 2);
+    /* abilities: lit when they can be paid for; when they cannot, the sign fills clockwise as its cost gathers; absent while locked; each blinks as it comes back and answers its key */
+    const NM = ['atk', 'heavy', 'roll', 'cast', SK[0], SK[1]];
+    for (let i = 0; i < 6; i++) { const sx = HUDSX[i], own = !dead && (i < 4 || has(h, SK[i - 4])), CO = HUDCOST[i < 4 ? i : SK[i - 4]], fq = !CO ? 1 : clamp((CO[1] === 1 ? h.stam : h.mana) / CO[0], 0, 1), o = own && fq >= 1 ? 1 : 0;
+      if (own && o && S.ok[i] === 0) S.bl[i] = 0.45; S.ok[i] = own ? o : -1; S.bl[i] = max(0, S.bl[i] - dt); const bl = (S.bl[i] > 0 && floor(S.bl[i] * 14) % 2 === 0) || (own && o && !remote && keys[S.kc[i]]);
+      if (own) { const lit = i < 3 ? '#efe8d2' : M.ic; if (o || bl) { uiRR(c, sx + 0.8, 14.8, 9.4, 9.4, 0.6); c.fillStyle = bl ? 'rgba(255,255,255,0.28)' : i < 3 ? 'rgba(96,34,44,0.5)' : M.sl; c.fill(); }
+        hhdIcon(c, NM[i], sx + 2, 16, bl ? '#ffffff' : o ? lit : '#4a4858');
+        if (!o && fq > 0.02) { c.save(); c.beginPath(); c.moveTo(sx + 5.5, 19.5); c.arc(sx + 5.5, 19.5, 8, -PI / 2, -PI / 2 + PI * 2 * fq); c.closePath(); c.clip(); hhdIcon(c, NM[i], sx + 2, 16, lit); c.restore(); }
+        if (bl) { uiRR(c, sx + 0.5, 14.5, 10, 10, 0.9); c.strokeStyle = '#ffffff'; c.lineWidth = 0.7; c.stroke(); } }
+      if (!remote) hhdCap(c, sx, 26, S.kl[i], bl ? 1 : o ? 0 : own ? 2 : 3); }
+    /* level on the shield */
+    uiText(c, hudDg(p.lvl), cx, 9.2, 7, h.lvlT > 0 && floor(time * 10) % 2 ? '#ffffff' : '#ffe6a0', { al: 1, b: 1, sh: 0 });
+    if (dead) { c.globalAlpha = 0.62; hhdPut(hhdSil(cls), 0, 0); c.globalAlpha = 1; }
+    /* a new level: the shield and its channels flash, gold bursts from the shield */
+    const la = h.lvlT > 0 && !dead ? 2.4 - h.lvlT : 9;
+    if (la < 0.07) { c.fillStyle = '#ffffff'; uiRR(c, 51, 0.5, 83, 13, 2); c.fill(); }
+    if (la < 1.1) { for (let i = 0; i < 14; i++) { const a = -PI * (i + 0.5) / 14, sp = 40 + hash(i, sl + 20) * 50, life = 0.5 + hash(i, sl + 30) * 0.6; if (la > life) continue; c.globalAlpha = clamp((life - la) * 5, 0, 1); uiDia(c, cx + cos(a) * sp * la, 5 + sin(a) * sp * la + 70 * la * la, la < 0.25 ? 1.3 : 0.8, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe6a0' : '#c8963c'); } c.globalAlpha = 1;
+      if (la < 0.4) { const L = 6 + la * 70; c.globalAlpha = 1 - la / 0.4; c.fillStyle = '#ffe6a0'; c.fillRect(cx - L, 5.2, L * 2, 0.6); c.fillRect(cx - 0.3, 5.5 - L, 0.6, L); c.globalAlpha = 1; } }
+    /* the line beside the bar: wrath, a new level, or points waiting to be spent */
+    const lx = right ? -5 - jx : HUDW + 5 - jx, al = right ? 2 : 0, ly = -jy;
+    if (wr) { if (won || !warn) uiText(c, 'VREDE', lx, ly + (S.wrT > 0.58 ? 20 : 18), S.wrT > 0.58 ? 15 : 10.5, warn ? '#ffffff' : cls ? '#ffe6a0' : '#ffb0d0', { al, b: 1, tr: 0.14, st: [cls ? 'rgba(42,18,4,0.9)' : 'rgba(42,4,24,0.9)', 1.6] }); }
+    else if (la < 2.4) uiText(c, 'NY NIVÅ', lx, ly + 18 - (la < 0.12 ? 2 : 0), 10.5, floor(time * 10) % 2 && la < 1 ? '#ffffff' : '#ffe6a0', { al, b: 1, tr: 0.14, st: ['rgba(42,18,4,0.9)', 1.6] });
+    else if ((p.ap || p.tp) && !dead && !remote) { const kn = twoP && sl && !guest ? 'Backsteg' : 'Tab', kw = uiW(c, kn, 5.6, { b: 1 }) + 6, on = floor(time * 2.5) % 2; uiKey(c, right ? lx - kw : lx, ly + 5, kw, 8.6, kn, 5.6); uiText(c, 'Nya poäng', right ? lx - kw - 4 : lx + kw + 4, ly + 11.6, 7.2, on ? '#ffffff' : '#ffe6a0', { al, i: 1, st: ['rgba(5,3,8,0.85)', 1.4] }); }
+    c.restore();
+    /* hit chain: big figures that punch in, the rank beneath, and a fuse that burns down */
+    if (h.chain >= 3 && h.chainT > 0 && !dead) { let ri = -1; for (let i = 0; i < RANKS.length; i++) if (h.chain >= RANKS[i][0]) ri = i; if (ri > S.rk) S.rkT = 0.4; S.rk = ri;
+      const al = right ? 2 : 0, rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, x0 = right ? W - 8 : 8, y0 = HUDH + 33, col = rk ? rk[2] : '#8a8474', px = pop ? 17 : h.chainPop > 0.2 ? 15.5 : 15, ink = ['rgba(5,3,8,0.92)', 2.2];
+      const wn = uiText(c, s, x0, y0 + 10, px, h.chainPop > 0.2 ? '#ffffff' : '#f0e0d0', { al, b: 1, st: ri >= 2 ? ['rgba(90,8,16,0.95)', 2.2] : ink });
+      uiText(c, 'TRÄFFAR', right ? x0 - wn - 4 : x0 + wn + 4, y0 + 9.5, 5.2, '#b8b09a', { al, tr: 0.16, st: ['rgba(5,3,8,0.85)', 1.2] });
+      if (rk) uiText(c, rk[1], x0, y0 + 21 - (S.rkT > 0.3 ? 1 : 0), 8.4, S.rkT > 0.2 && floor(time * 14) % 2 ? '#ffffff' : rk[2], { al, b: 1, tr: 0.12, st: ink });
+      const tw = 58 * clamp(h.chainT / 2.8, 0, 1), bx = right ? W - 70 : 7, by = y0 + 24; uiRR(c, bx, by, 62, 3, 1.5); c.fillStyle = '#050308'; c.fill(); uiRR(c, bx + 1, by + 0.8, 60, 1.4, 0.7); c.fillStyle = '#2a0a10'; c.fill(); if (tw > 0.5) { uiRR(c, right ? bx + 61 - tw : bx + 1, by + 0.8, tw, 1.4, 0.7); c.fillStyle = col; c.fill(); c.beginPath(); c.arc(right ? bx + 61 - tw : bx + 1 + tw, by + 1.5, 1, 0, PI * 2); c.fillStyle = '#ffffff'; c.fill(); } }
+    else S.rk = -1;
+    c.restore(); return true; }
+  catch (e) { HHD.err++; if (HHD.err === 1) console.error('hudHeroHD:', e); try { c.restore(); c.restore(); } catch (x) { } c.globalAlpha = 1; return false; } }
+
+/* ---------- the dialogue box at display resolution: the same plate, place and size; the heroes speak with their own 3D heads, the other speakers'
+   32x32 portraits are edge-smoothed (two passes of the scale2x rule) so no screen pixel block is left ---------- */
+function hhdPort(name, pt) { const hi = name === 'KRIGAREN' || name === 'KRIGARE' ? 0 : name === 'PALADINEN' || name === 'PALADIN' ? 1 : -1; if (hi >= 0) for (const h of heroes) if (h && (h.id ? 1 : 0) === hi) { const F = hhdFace(h, (h.slot ? 1 : 0), hi, false); if (F) return F; }
+  if (!pt) return null; if (pt.hd) return pt.hd; let w = 32, src = new Uint32Array(pt.getContext('2d').getImageData(0, 0, 32, 32).data.buffer);
+  for (let pass = 0; pass < 2; pass++) { const W2 = w * 2, d = new Uint32Array(W2 * W2), at = (x, y) => src[clamp(y, 0, w - 1) * w + clamp(x, 0, w - 1)];
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const P = src[y * w + x], A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1), o = y * 2 * W2 + x * 2; d[o] = C === A && C !== D && A !== B ? A : P; d[o + 1] = A === B && A !== C && B !== D ? B : P; d[o + W2] = D === C && D !== B && C !== A ? C : P; d[o + W2 + 1] = B === D && B !== A && D !== C ? D : P; }
+    src = d; w = W2; }
+  const c = mk(w, w), x = c.getContext('2d'), im = x.createImageData(w, w); new Uint32Array(im.data.buffer).set(src); x.putImageData(im, 0, 0); return pt.hd = c; }
+function hudDlgHD(V) { if (HHD.err > 3) return false; const c = main; c.save(); try { const { name, full, n, pt, tab, L, lh, bw, bh, x0, y0, tx, nw } = V, ink = '#050308', P = HUDPT[name] || HUDPT._; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    uiRR(c, x0 - 1, y0 - 1, bw + 2, bh + 2, 2.4); c.fillStyle = ink; c.fill(); uiRR(c, x0, y0, bw, bh, 1.8); c.fillStyle = uiLG(c, 0, y0, 0, y0 + bh, [0, '#1a1522', 1, '#0c0912']); c.fill(); c.strokeStyle = 'rgba(110,106,136,0.7)'; c.lineWidth = 0.5; c.stroke();
+    uiRR(c, x0 + 2.2, y0 + 2.2, bw - 4.4, bh - 4.4, 1); c.strokeStyle = 'rgba(200,150,60,0.32)'; c.lineWidth = 0.4; c.stroke();
+    uiRR(c, x0 + 1.2, y0 + 4, 1.6, bh - 8, 0.8); c.fillStyle = uiLG(c, 0, y0, 0, y0 + bh, [0, '#e02a2a', 1, '#7a0c14']); c.fill();
+    for (const [qx, qy] of [[x0, y0], [x0 + bw, y0], [x0, y0 + bh], [x0 + bw, y0 + bh]]) { uiDia(c, qx, qy, 2.9, ink); uiDia(c, qx, qy, 1.9, '#c8963c'); uiDia(c, qx - 0.3, qy - 0.4, 0.8, '#ffe6a0'); }
+    if (pt) { const fx = x0 + 8, fy = y0 + ((bh - 36) >> 1), im = hhdPort(name, pt); uiRR(c, fx - 1, fy - 1, 38, 38, 2.4); c.fillStyle = ink; c.fill(); uiRR(c, fx, fy, 36, 36, 1.8); c.fillStyle = uiLG(c, fx, fy, fx + 36, fy + 36, [0, '#ffe6a0', 0.45, '#c8963c', 1, '#7a5a20']); c.fill(); uiRR(c, fx + 1.3, fy + 1.3, 33.4, 33.4, 1.2); c.fillStyle = ink; c.fill();
+      c.save(); uiRR(c, fx + 2, fy + 2, 32, 32, 0.8); c.clip(); c.fillStyle = uiRG(c, fx + 18, fy + 14, 2, 26, [0, tab[0], 1, P.bg || '#0c0a12']); c.fillRect(fx + 2, fy + 2, 32, 32); if (im) { c.imageSmoothingEnabled = true; try { c.imageSmoothingQuality = 'high'; } catch (e) { } c.drawImage(im, fx + 2, fy + 2, 32, 32); c.imageSmoothingEnabled = false; }
+      c.fillStyle = uiLG(c, 0, fy + 2, 0, fy + 34, [0, 'rgba(0,0,0,0.25)', 0.2, 'rgba(0,0,0,0)', 0.75, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.4)']); c.fillRect(fx + 2, fy + 2, 32, 32); c.restore(); }
+    if (name) { const ty = y0 - 9; uiRR(c, tx - 5, ty - 1, nw + 14, 14, 1.8); c.fillStyle = ink; c.fill(); uiRR(c, tx - 4, ty, nw + 12, 12, 1.2); c.fillStyle = uiLG(c, 0, ty, 0, ty + 12, [0, tab[0], 1, ink]); c.fill(); c.strokeStyle = tab[1]; c.lineWidth = 0.6; c.stroke(); hfText(HF5, name, tx + 2, ty + 3, '#ffe6a0', 0, 3); }
+    let left = n; for (let i = 0; i < L.length && left > 0; i++) { const ln = L[i], t = left >= ln.length ? ln : ln.slice(0, left); hfText(HFL, t, tx, y0 + 12 + i * lh, '#e8dcd0', 0, 3); left -= ln.length + 1; }
+    if (n >= full.length && floor(time * 2.5) % 2) uiKey(c, x0 + bw - 30, y0 + bh - 11.5, 24, 8, 'Enter', 5.4);
+    c.restore(); return true; }
+  catch (e) { HHD.err++; if (HHD.err === 1) console.error('hudDlgHD:', e); try { c.restore(); c.restore(); } catch (x) { } c.globalAlpha = 1; return false; } }
 /* ---------- hook-up: this file draws the whole status display, the boss bar included ---------- */
 { drawHud = function () { HUDBY = H - 18 - hudCut(); const sm = g.imageSmoothingEnabled, dt = clamp(time - HUD.t, 0, 0.05); HUD.t = time; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     hudNums();

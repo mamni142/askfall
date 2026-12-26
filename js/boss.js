@@ -353,6 +353,22 @@ function gbWl(k) { const sp = GB.def.spr, S = GB.S; return sp[k + (GB.stage === 
 /* words at a phase change: the story file may supply its own as T.boss.p2 and T.boss.p3 */
 function gbLine(n, d) { try { const v = T.boss && T.boss['p' + n]; return typeof v === 'string' && v ? v : d; } catch (x) { return d; } }
 
+/* ---------- the arena panel carried out to the edges of the frame ----------
+   The baked scene is the width of the locked arena. Whatever the screen size, its surroundings are grown from it once: the
+   outer columns are carried on to both sides as a reflection (walls, roofs and boughs continue without a seam) and the top is
+   carried up into the dark in hard dithered steps. Sized from W, H and VY, nothing fixed. */
+const gbVY = () => (typeof VY === 'number' ? VY : 0);
+function gbExtBake(p) { const ey = gbVY() + 12, ex = max(0, Math.ceil((W - p.width) / 2)) + 16, w = p.width + ex * 2, h = p.height + ey, c = mk(w, h), X = c.getContext('2d'); X.imageSmoothingEnabled = false;
+  for (let k = 0; k * p.width < ex; k++) { const n = min(p.width, ex - k * p.width); X.save(); X.translate(ex - k * p.width, ey); X.scale(-1, 1); X.drawImage(p, k & 1 ? p.width - n : 0, 0, n, p.height, k & 1 ? p.width - n - p.width + n : 0, 0, n, p.height); X.restore(); X.save(); X.translate(ex + p.width + k * p.width + n, ey); X.scale(-1, 1); X.drawImage(p, k & 1 ? 0 : p.width - n, 0, n, p.height, 0, 0, n, p.height); X.restore(); }
+  X.drawImage(p, ex, ey);
+  /* the top row of everything is drawn on upward, then sinks into the dark in four steps */
+  X.drawImage(c, 0, ey, w, 1, 0, 0, w, ey); const st = Math.ceil(ey / 4); X.fillStyle = '#020206'; for (let y = 0; y < ey; y++) { const lvl = 3 + (3 - floor(y / st)) * 4, r = (y & 3) * 4; for (let x = 0; x < w; x++) if (BAYER[(x & 3) + r] < lvl) X.fillRect(x, y, 1, 1); }
+  /* the sides fall back a step so the arena stays the lit stage */
+  for (let y = ey; y < h; y++) { const r = (y & 3) * 4; for (let x = 0; x < ex; x++) { const lvl = 2 + floor((ex - x) / ex * 9); if (BAYER[(x & 3) + r] < lvl) { X.fillRect(x, y, 1, 1); } if (BAYER[((w - 1 - x) & 3) + r] < lvl) X.fillRect(w - 1 - x, y, 1, 1); } }
+  X.clearRect(ex, ey, p.width, p.height); return { c, ex, ey }; }
+function gbExtDraw(sp, key, X0, off) { const p = sp[key]; if (!p) return; const e = sp[key + 'X'] || (sp[key + 'X'] = gbExtBake(p)); g.drawImage(e.c, X0 - e.ex, (off || 0) - e.ey); }
+function gbExtClip(X0) { const ex = max(0, Math.ceil((W - 472) / 2)) + 16; g.beginPath(); g.rect(X0 - ex, -gbVY() - 12, 472 + ex * 2, GY + gbVY() + 12); g.clip(); }
+
 /* ================= GRAVVAKTEN: the fight ================= */
 const GBC = { EYE: ['#ffd27a', '#ffa03a', '#ff5a2a'], EYE2: ['#fff6d8', '#ffe08a', '#ffd0a0'], DK: ['#b8480e', '#a8300c', '#8a140a'], DECK: [['slam', 'sweepLo', 'debris', 'slam', 'sweepLo', 'beam'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'debris', 'slam', 'sweepHi', 'sweepLo'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'slam', 'debris', 'sweepLo', 'sweepHi']],
   GAP: [1.2, 0.9, 0.55], TK: [1, 0.85, 0.7], REST: [1.6, 1.4, 1.15], HY: 86 };
@@ -497,7 +513,7 @@ function gbcRing(X, Y, r, c0, c1, n) { for (let i = 0; i < n; i++) { const a = i
 function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt;
   if (!C) { if (!sp.cr2) return; g.globalCompositeOperation = 'lighter'; g.globalAlpha = floor(t * 6) & 1 ? 0.5 : 0.3; g.drawImage(sp.cr2, round(zx - 160 - cx), 58); return; }
   const S = GB.S, ph = S.phase - 1, rv = GB.stage === 'intro' ? C.reveal : 1, St = GBR[0];
-  g.beginPath(); g.rect(X0, 0, 472, GY); g.clip();
+  gbExtClip(X0); gbExtDraw(sp, 'vault', X0, 0);
   if (rv >= 1) g.drawImage(sp.vault, X0, 0); else for (let c = 0; c < 59; c++) { const hh = round(214 * clamp((rv * 1.7 - abs(c * 8 + 4 - 236) / 236 * 0.55 - hash(c, 1) * 0.22) * 2.6, 0, 1)); if (hh > 0) g.drawImage(sp.vault, c * 8, 0, 8, hh, X0 + c * 8, 0, 8, hh); }
   if (rv < 0.4) return;
   /* the beam throws its light up the pillars nearest to where it lands */
@@ -880,8 +896,8 @@ function gbmBolt(x0, y0, x1, y1, f, big) { let x = x0, y = y0; const n = 9, pts 
   for (let i = 2; i < n; i += 3) { const p = pts[i], d = hash(i + 20, f) < 0.5 ? -1 : 1, q = [p[0] + d * (14 + hash(i, f + 3) * 16), p[1] + 12 + hash(i, f + 5) * 14]; line(g, p[0], p[1], q[0], q[1], '#bfe8ff', 2); line(g, q[0], q[1], q[0] + d * 8, q[1] + 12, '#ffffff', 1); } }
 function gbmBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt; if (!C || !sp.scene) return;
   const S = GB.S, ph = S.phase - 1, rv = GB.stage === 'intro' ? C.reveal : 1, f30 = floor(t * 30), fl = floor(t * 14) & 1;
-  g.beginPath(); g.rect(X0, 0, 472, GY); g.clip();
-  const off = round((1 - rv) * 120); g.drawImage(sp.scene, X0, off);
+  gbExtClip(X0);
+  const off = round((1 - rv) * 120); gbExtDraw(sp, 'scene', X0, off); g.drawImage(sp.scene, X0, off);
   /* the hanged that still sway, the fire in the boughs once the lightning has been */
   sp.ropes.forEach((r, i) => { const L = [58, 44, 50, 66][i], an = sin(t * 1.1 + i * 1.7) * 0.11 + sin(t * 0.37 + i) * 0.06 + C.sv * 0.0008, x0 = X0 + 236 + r[0], y0 = r[1] + off, x1 = x0 + sin(an) * L, y1 = y0 + cos(an) * L; line(g, x0, y0, x1, y1, GBM[2][3], 1); g.drawImage(sp.hang[i & 1], round(x1) - 8, round(y1) - 2); });
   if (C.burn > 0) { const n = min(sp.pts.length, 26), k = floor(n * C.burn); for (let i = 0; i < k; i++) { const p = sp.pts[floor(i * sp.pts.length / n)], h1 = hash(i, 3); if (C.burn < 1 && hash(i, f30 >> 1) < 0.3) continue; flame(X0 + p[0], p[1] + off - 2, round(1 + h1 * 2.5), '#a8300c', '#ffa03a', '#fff6d8'); } }
@@ -1088,8 +1104,8 @@ function gbdHead() { const c = mk(130, 118), X = c.getContext('2d'), C = GP.C, L
   gbPx(X, 57, 78, 2, 1, L[0]); gbPx(X, 57, 82, 2, 1, L[0]); gbPx(X, 71, 80, 2, 1, L[0]);
   gpPoly(X, B[1], [61, 101, 69, 101, 67, 110, 65, 114, 63, 110]); gpPoly(X, B[2], [61, 101, 65, 101, 65, 112, 63, 110]); gbPx(X, 62, 102, 1, 3, B[3]); gbPx(X, 61, 100, 8, 1, B[0]);
   /* goggles: tarnished rings with a broken highlight, deep glass */
-  gbPx(X, 58, 48, 14, 3, B[1]); gbPx(X, 58, 48, 14, 1, B[2]);
-  for (const ex of [48, 82]) { gpDisc(X, B[0], ex, 50, 12); gpDisc(X, B[1], ex, 50, 11); X.save(); X.beginPath(); X.rect(ex - 12, 38, 14, 14); X.clip(); gpDisc(X, B[2], ex, 50, 11); X.restore(); gbPx(X, ex - 8, 41, 4, 1, B[3]); gbPx(X, ex - 10, 44, 1, 3, B[3]); gbPx(X, ex - 7, 42, 1, 1, B[4]); gpDisc(X, B[0], ex, 50, 8); gpDisc(X, '#0a0612', ex, 50, 7); gbPx(X, ex + 9, 55, 2, 2, B[0]); gbPx(X, ex - 11, 52, 2, 2, B[1]); }
+  gpPoly(X, L[1], [57, 46, 73, 47, 73, 52, 57, 52]); gbPx(X, 57, 46, 16, 1, L[3]); gbPx(X, 63, 49, 1, 2, L[4]); gbPx(X, 68, 49, 1, 2, L[4]);
+  for (const ex of [48, 82]) { gpDisc(X, L[0], ex, 50, 15); gpDisc(X, L[1], ex, 50, 14); gpDisc(X, L[2], ex - 1, 49, 13); for (const a of [0.4, 1.3, 2.0, 2.9, 3.7, 4.4, 5.5]) gbPx(X, round(ex + cos(a + ex) * 13), round(50 + sin(a + ex) * 13), 1, 1, L[4]); gpDisc(X, B[0], ex, 50, 12); gpDisc(X, B[1], ex, 50, 11); X.save(); X.beginPath(); X.rect(ex - 12, 38, 14, 14); X.clip(); gpDisc(X, B[2], ex, 50, 11); X.restore(); gbPx(X, ex - 8, 41, 4, 1, B[3]); gbPx(X, ex - 10, 44, 1, 3, B[3]); gbPx(X, ex - 7, 42, 1, 1, B[4]); gpDisc(X, B[0], ex, 50, 8); gpDisc(X, '#0a0612', ex, 50, 7); gbPx(X, ex + 9, 55, 2, 2, B[0]); gbPx(X, ex - 11, 52, 2, 2, B[1]); }
   /* the hat: crown knocked askew, a wide brim that sags on the dark side */
   gpPoly(X, C[2], [43, 7, 79, 3, 88, 8, 91, 31, 39, 32, 40, 13]); gpPoly(X, C[3], [43, 7, 58, 5, 55, 31, 39, 32, 40, 13]); gpPoly(X, C[1], [77, 4, 88, 8, 91, 31, 80, 31]); gpPoly(X, C[1], [60, 5, 70, 10, 77, 4]); gpPoly(X, C[4], [43, 7, 48, 6, 46, 20, 42, 20]);
   gpPoly(X, L[2], [39, 25, 91, 24, 91, 31, 39, 32]); gpPoly(X, L[3], [39, 25, 56, 25, 56, 27, 39, 27]); gpPoly(X, L[1], [78, 24, 91, 24, 91, 31, 78, 31]); gpBuckle(X, 60, 22, 9, 11);
@@ -1285,16 +1301,18 @@ function gbdHeadDraw(cx, front) { const C = GB.c, sp = GB.def.spr, t = GB.rt, S 
   const tl = abs(C.head.tilt) > 0.012 ? C.head.tilt : 0; g.save(); if (tl) { g.translate(hx, hy - 10); g.rotate(tl); g.translate(-hx, -(hy - 10)); }
   const wl = GB.stage === 'death' ? 2 : ph, hsp = sp['head' + wl] || sp.head; g.drawImage(hsp, hx - 65, hy - 52); if (P.head.flash > 0) gbcAdd(() => { g.globalAlpha = 0.5; g.drawImage(hsp, hx - 65, hy - 52); });
   { const nh = alive().length ? near({ x: hp[0] }) : null, look = nh ? clamp((nh.x - hp[0]) / 50, -3, 3) : 0, e = C.eye, k = C.eyeK, c0 = hot ? '#ffffff' : col, c1 = hot ? '#ffffff' : GBDC.EYE2[ph];
-    for (const s of [-1, 1]) { const ex = hx + s * 17, ey = hy - 2, lk = round(look * 0.7); if (e <= 0.02) continue; const r = k < -0.3 ? 2 : k > 0.5 ? 5 : 4, lo = e < 0.5 || k < -0.85;
-      if (!lo) { g.fillStyle = GBDC.DK[ph]; g.fillRect(ex - 5, ey + 1, 11, 5); g.fillRect(ex - 3, ey + 5, 7, 2); g.fillStyle = c0; g.fillRect(ex - 4 + lk, ey + 6 - r, 8, r - 1); g.fillRect(ex - 2 + lk, ey + 5, 5, 1); g.fillStyle = c1; g.fillRect(ex - 1 + lk * 2, ey + 3, 3, 2); if (k > 0.5) { g.fillStyle = '#ffffff'; g.fillRect(ex + lk * 2, ey + 3, 1, 1); } }
-      else { g.fillStyle = GBDC.DK[ph]; g.fillRect(ex - 3, ey + 4, 7, 1); }
-      g.fillStyle = '#d8e0c0'; g.fillRect(ex - 4 - lk, ey - 5, 2, 1); g.fillRect(ex - 5 - lk, ey - 4, 1, 2); if (!lo) glow(ex, ey + 2, 9 + ph * 2 + (k > 0.5 ? 5 : 0), ph > 1 ? 'rgba(255,140,60,0.9)' : 'rgba(220,240,110,0.9)', k > 0.5 ? 0.3 : 0.14); } }
+    for (const s of [-1, 1]) { const ex = hx + s * 17, ey = hy - 2, lk = round(look * 0.8), sl = round(clamp(C.sway * 0.12 + sin(t * 0.7) * 0.8, -1, 1));
+      /* domed glass: a dim crescent low in it for depth, one small light far back, a curved reflection that slides as he sways */
+      if (e > 0.02) { g.fillStyle = GBDC.DK[ph]; g.fillRect(ex - 3, ey + 5, 7, 1); g.fillRect(ex + 3, ey + 3, 2, 2); g.fillRect(ex - 5, ey + 3, 2, 2);
+        const dim = e < 0.5 || k < -0.85 || (s < 0 && k <= 0.5), big = k > 0.5, w = big ? 5 : dim ? 2 : 3, hh = big ? 4 : dim ? 1 : 2, px = ex - (w >> 1) + lk, py = ey + 1 - (hh >> 1); g.fillStyle = dim ? GBDC.DK[ph] : c0; g.fillRect(px, py, w, hh); if (!dim) { g.fillStyle = c1; g.fillRect(px + 1, py + (big ? 1 : 0), w - 2, big ? 2 : 1); } if (big) { g.fillStyle = c0; g.fillRect(px - 1, py + 1, w + 2, 2); g.fillStyle = '#ffffff'; g.fillRect(px + 2, py + 1, 1, 2); } }
+      g.fillStyle = '#aab292'; for (const [x, y] of [[-5, -1], [-5, -2], [-4, -3], [-4, -4], [-3, -5], [-2, -5]]) g.fillRect(ex + x + sl, ey + y, 1, 1); g.fillStyle = '#f4f8e0'; g.fillRect(ex - 4 + sl, ey - 4, 1, 2); g.fillStyle = '#5a6448'; g.fillRect(ex + 4 - sl, ey + 4, 1, 1); g.fillRect(ex + 3 - sl, ey + 5, 1, 1);
+      if (s < 0) { g.fillStyle = '#5c6248'; for (let y = 0; y < 6; y++) for (let x = -5; x < 6; x++) if (x * x + (y + 1) * (y + 1) < 40 && BAYER[((x + 8) & 3) + ((y & 3) << 2)] < 2 + y * 2) g.fillRect(ex + x, ey + y, 1, 1); g.fillStyle = '#d8e0c0'; g.fillRect(ex + 2, ey - 5, 1, 3); g.fillRect(ex + 1, ey - 2, 1, 2); g.fillRect(ex + 2, ey, 1, 2); } } }
   /* the lenses: one cracks, then the other breaks out of its ring */
   if (wl > 0) { const ex = hx - 17, ey = hy - 2; g.fillStyle = '#eef8e0'; for (const [x, y, w, h] of [[-6, -5, 1, 3], [-5, -2, 3, 1], [-2, -1, 1, 3], [-1, 2, 3, 1], [2, 3, 1, 3], [-3, -1, 1, 1], [-4, 1, 1, 2], [0, -4, 1, 2], [1, -5, 2, 1]]) g.fillRect(ex + x, ey + y, w, h); }
   if (wl > 1) { const ex = hx + 17, ey = hy - 2, Br = GBD[2]; g.fillStyle = '#05070a'; g.fillRect(ex - 2, ey - 9, 10, 8); g.fillRect(ex + 3, ey - 2, 6, 7); g.fillStyle = Br[1]; g.fillRect(ex + 7, ey - 10, 3, 2); g.fillRect(ex + 9, ey - 3, 2, 4); g.fillStyle = '#eef8e0'; g.fillRect(ex - 3, ey - 7, 1, 3); g.fillRect(ex - 2, ey - 4, 2, 1); g.fillRect(ex + 2, ey + 1, 1, 3); g.fillRect(ex + 4, ey - 6, 2, 1); g.fillRect(ex - 6, ey + 2, 3, 1); }
   g.restore(); }
 function gbdBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt; if (!C || !sp.scene) return; const S = GB.S, ph = S.phase - 1, rv = GB.stage === 'intro' ? C.reveal : 1, P = GB.pn, PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0];
-  g.beginPath(); g.rect(X0, 0, 472, GY); g.clip();
+  gbExtClip(X0); gbExtDraw(sp, 'scene', X0, 0);
   if (rv >= 1) g.drawImage(sp.scene, X0, 0); else for (let c = 0; c < 59; c++) { const hh = round(214 * clamp((rv * 1.7 - hash(c, 1) * 0.5) * 2, 0, 1)); if (hh > 0) g.drawImage(sp.scene, c * 8, 214 - hh, 8, hh, X0 + c * 8, 214 - hh, 8, hh); }
   if (rv < 0.4) return;
   const cp = gbdCorePos(C), tx = round(zx - 160 + C.sway - cx), ty = round(70 + C.rise + C.dip + gbdBreath(C, 0) * 1.6), lit = C.eye > 0.5, col = GBDC.EYE[ph];

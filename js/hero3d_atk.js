@@ -113,5 +113,22 @@
       else { const e = ez(cl((h.vy - 20) / 200, 0, 1)); a = D[1].a0 + (D[1].a1 - D[1].a0) * e;
         o = { rx: 2 * e, ry: 2 - 5 * e, yaw: -0.65 + 0.4 * e, pB: -0.1 + 0.35 * e, sB: -0.1 + 0.3 * e, cB: -0.4 + 0.85 * e, cT: -0.35 + 0.5 * e, hB: -0.25 + 0.4 * e, hT: 0.2 - 0.3 * e, fLx: -3 - 7 * e, fLy: 9 - 3 * e, fLp: 0.5, fRx: 3 + 6 * e, fRy: 11 - 7 * e, fRp: 0.5 - 0.6 * e, trail: 1, glow: 0.5 + 0.5 * e }; }
       set(P, I, o); set(P, I, { sa: -a, sb: 0.12, sr: 0.1, sx: 2 + 7.5 * cos(a), sy: 5.5 - 8.5 * sin(a), sz: 3.5, grip: 2 }); } };
-  if (typeof W3D_ATK !== 'undefined' && W3D_ATK.cont) for (const n of ['virvel', 'fall']) { const c = C[n], f0 = c.fn; c.fn = (h, t, P, I) => { f0(h, t, P, I); W3D_ATK.cont(h, t, P, I); }; c._w3c = 1; }
+  /* ASKFALLETS DOM (the ultimate): five cuts on the five beats (0.66 0.78 0.9 1.02 1.14), then the blade driven into the floor on the sixth (1.4, the floor breaks).
+     1 down across the front · 2 back up the same side · 3 a low level turn · 4 a second turn standing up into a tilted plane (same numbers as ultAt in js/hero.js) · 5 a rising cut that lifts him off the ground */
+  { const k = (t, pose, ease) => ease ? { t, pose, ease } : { t, pose },
+      chg = { rx: -2, ry: -5, yaw: -0.7, pB: 0.12, cB: 0.3, cT: -0.3, pT: -0.2, hT: 0.4, fLx: -9, fRx: 8, sx: -4, sy: -3, sz: 6.5, sa: 3.4, sb: 0.4, sr: 0.5, grip: 2, glow: 0.4 },
+      up = { rx: 0, ry: 1, yaw: -0.3, cT: -0.1, cB: -0.1, fLx: -5, fRx: 5, sx: 3, sy: 12, sz: 4, sa: 1.57, sb: 0, sr: 0.3, grip: 2, glow: 1 },
+      w1 = { ...up, yaw: -0.75, pT: -0.2, cT: -0.5, hT: 0.45, fRx: 3, fRy: 2.2, fLx: -6, sx: 0.5, sy: 10, sz: 6.5, sa: 2.6, sb: 0.5, sr: 0.35 },
+      c1 = { rx: 3, ry: -3.6, yaw: -0.15, pB: 0.1, pT: 0.3, sB: 0.12, cB: 0.3, cT: 0.55, hT: -0.3, hB: 0.1, fRx: 11, fLx: -8, fLp: 0.5, sx: 9, sy: -6, sz: -2.5, sa: -0.42, sb: -0.45, sr: -0.3, grip: 2, trail: 1, glow: 1 },
+      c2 = { rx: 1.5, ry: 1.4, yaw: -0.7, pT: -0.2, cT: -0.45, cB: -0.16, sB: -0.06, hT: 0.4, hB: -0.1, fLx: -2, fLy: 0.6, fLp: 0.4, fRx: 9, sx: 4.5, sy: 10.5, sz: 6, sa: 2.3, sb: 0.45, sr: 0.3, grip: 2, trail: 1, glow: 1 },
+      tn = { rx: 1, ry: -5.5, yaw: -0.5, pB: 0.12, sB: 0.08, cB: 0.24, fLx: -8, fRx: 8, sx: 8, sy: -2, sz: 1.5, sa: 0, sb: 0, sr: 1.1, grip: 2, trail: 1, glow: 1 },
+      lo = { rx: 2, ry: -5.5, yaw: -0.2, pB: 0.16, sB: 0.1, cB: 0.34, cT: 0.4, pT: 0.2, hB: 0.1, fLx: -9, fRx: 10, fLp: 0.3, sx: 8, sy: -7, sz: 1, sa: -0.45, sb: -0.2, sr: 0.2, grip: 2, glow: 1 },
+      hop = { rx: 1, ry: 7, yaw: -0.45, cT: -0.35, cB: -0.16, pT: -0.15, hT: 0.25, hB: -0.15, fLx: -3, fLy: 5, fLp: 0.5, fRx: 4, fRy: 8, fRp: 0.3, sx: 4, sy: 12, sz: 5, sa: 1.75, sb: 0.2, sr: 0.3, grip: 2, trail: 1, glow: 1 },
+      apx = { ...hop, ry: 10.5, yaw: -0.65, cT: -0.5, cB: -0.22, pT: -0.25, fLy: 8, fRy: 11, sx: 0.5, sy: 12.5, sz: 6, sa: 2.5, trail: 0.3 },
+      drv = { rx: 3, ry: -7.5, yaw: -0.1, pB: 0.3, sB: 0.2, cB: 0.44, cT: 0.3, hB: 0.2, fLx: -10, fLp: 0.6, fRx: 12, sx: 8, sy: -1, sz: 0.5, sa: -1.1, sb: 0, sr: 0.1, grip: 2, trail: 1, glow: 1 };
+    C.burst = { dur: 2.0, keys: [k(0, { grip: 2 }), k(0.14, chg, 'out'), k(0.34, { ...chg, ry: -5.6, cB: 0.34, glow: 0.8 }), k(0.4, up, 'snap'), k(0.6, { ...up, ry: 1.6, sy: 12.6 }), k(0.64, w1, 'out'), k(0.69, c1, 'snap'), k(0.76, { ...c1, ry: -4.4, cB: 0.36, sa: -0.48, trail: 0.4 }),
+        k(0.81, c2, 'snap'), k(0.87, { ...c2, sa: 2.45, ry: 0.6, trail: 0.4 }), k(0.9, tn), k(1.11, tn), k(1.135, lo, 'out'), k(1.18, hop, 'snap'), k(1.3, apx, 'out'), k(1.36, { ...apx, sa: 2.6, ry: 10 }), k(1.41, drv, 'snap'), k(1.66, { ...drv, trail: 0 }), k(1.9, { ...drv, ry: -6, cB: 0.36, trail: 0, glow: 0.5 }, 'out'), k(2.0, { grip: 2 }, 'out')],
+      fn(h, t, P, I) { if (t >= 0.87 && t < 1.11) { const u = (t - 0.87) / 0.24, sg = PI * 4 * u, th = 0.5 - sg, q = typeof ultAt === 'function' ? ultAt(th) : [-22, 0, 6], kk = (q[2] - 6) / -4, ry = -6 + 4.5 * kk;
+          set(P, I, { rx: 1, ry, yaw: -0.5 - sg, tilt: 0, pB: 0.12 - 0.06 * kk, sB: 0.08, cB: 0.26 - 0.14 * kk, pT: 0, cT: 0.15, hT: 0.34, hB: 0, fLx: -8, fRx: 8, fLy: max(0, sin(sg)) * 2.5, fRy: max(0, -sin(sg)) * 2.5, fLp: 0, fRp: 0, sa: kk * (0.1 - 0.5 * cos(sg)), sb: sg, sr: 1.1, sx: 1 + cos(sg) * 7, sz: 1.5 + sin(sg) * 6, sy: -2.5 + 4.5 * kk, grip: 2, trail: 1, glow: 1 }); } } }; }
+  if (typeof W3D_ATK !== 'undefined' && W3D_ATK.cont) for (const n of ['virvel', 'fall', 'burst']) { const c = C[n], f0 = c.fn; c.fn = (h, t, P, I) => { f0(h, t, P, I); W3D_ATK.cont(h, t, P, I); }; c._w3c = 1; }
 })();

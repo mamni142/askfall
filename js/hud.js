@@ -177,8 +177,8 @@ function hudHero(h, sl, dt) {
   else if ((p.ap || p.tp) && !dead) { hfText(HF3, twoP && sl ? 'BACKSTEG' : 'TAB', lx, oy - jy + 8, floor(time * 2.5) % 2 ? '#ffffff' : '#ffe6a0', lal); hfText(HF3, 'NYA POÄNG', lx, oy - jy + 16, floor(time * 2.5) % 2 ? '#ffe6a0' : '#c8963c', lal); }
   /* hit chain in the top corner: big numerals that punch in, the rank beneath, and a fuse of blood that burns down */
   if (h.chain >= 3 && h.chainT > 0 && !dead) { let ri = -1; for (let i = 0; i < RANKS.length; i++) if (h.chain >= RANKS[i][0]) ri = i; if (ri > S.rk) S.rkT = 0.4; S.rk = ri;
-    const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = pop ? 2 : 1, wn = hfW(HF7, s) * sc, al = right ? 2 : 0, x0 = right ? W - 8 : 8, y0 = HUDH + 21, col = rk ? rk[2] : '#8a8474';
-    hfText(HF7, s, x0, y0 - (pop ? 9 : h.chainPop > 0.2 ? 1 : 0), h.chainPop > 0.2 ? '#ffffff' : '#f0e0d0', al, ri >= 2 ? 1 : 0, 0, sc);
+    const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = 1, wn = hfW(HF7, s) * sc, al = right ? 2 : 0, x0 = right ? W - 8 : 8, y0 = HUDH + 21, col = rk ? rk[2] : '#8a8474';
+    hfText(HF7, s, x0, y0 - (pop ? 3 : h.chainPop > 0.2 ? 1 : 0), h.chainPop > 0.2 ? '#ffffff' : '#f0e0d0', al, ri >= 2 ? 1 : 0, 0, sc);
     hfText(HF3, 'TRÄFFAR', right ? x0 - wn - 3 : x0 + wn + 3, y0 + 4, '#b8b09a', al);
     if (rk) hfText(HF5, rk[1], x0, y0 + 14 - (S.rkT > 0.3 ? 1 : 0), S.rkT > 0.2 && floor(time * 14) % 2 ? '#ffffff' : rk[2], al);
     const tw = round(58 * clamp(h.chainT / 2.8, 0, 1)), bx = right ? W - 70 : 7, by = y0 + 24; g.fillStyle = '#050308'; g.fillRect(bx, by, 62, 3); g.fillStyle = '#2a0a10'; g.fillRect(bx + 1, by + 1, 60, 1); g.fillStyle = col; g.fillRect(right ? bx + 60 - tw : bx + 2, by + 1, tw, 1); g.fillStyle = '#ffffff'; if (tw > 1) g.fillRect(right ? bx + 60 - tw : bx + 1 + tw, by + 1, 1, 1); g.fillStyle = '#8a8474'; g.fillRect(bx, by, 1, 3); g.fillRect(bx + 61, by, 1, 3); }
@@ -193,7 +193,7 @@ function hudNums() {
   const rc = HUD.rc || (HUD.rc = []); rc.length = 0;
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N.length; i++) { const n = N[i]; let s = n._s; if (s === undefined) { s = n._s = String(n.v).toUpperCase(); n._k = s.indexOf('XP') >= 0 ? 2 : /^[0-9+\-!]+$/.test(s) ? 1 : 0; }
     if ((n._k === 2) !== (pass === 1)) continue; const age = n.max - n.life, u = age / n.max, xp = n._k === 2, big = !!n.big, f = xp ? HF3 : big && n._k === 1 && u < 0.76 ? HF7 : HF5, st = xp ? 0 : big ? (n.c === '#ffe08a' || n.c === '#ffd060' ? 2 : 1) : 0;
-    const sc = !xp && !big && age < 0.04 && s.length <= 3 ? 2 : 1, d = u > 0.9 ? 3 : u > 0.8 ? 2 : u > 0.7 ? 1 : 0, col = age < (big ? 0.13 : 0.08) ? '#ffffff' : n.c;
+    const sc = 1, d = u > 0.9 ? 3 : u > 0.8 ? 2 : u > 0.7 ? 1 : 0, col = age < (big ? 0.13 : 0.08) ? '#ffffff' : n.c;
     const X = round((n.x - cx) * zoom) + zx; let Y = round(n.y * zoom) + zy - f.h * sc - (sc === 1 && age < 0.14 ? (big ? 2 : 1) : 0); if (X < -40 || X > W + 40 || Y < -20 || Y > H + 10) continue;
     const bw = hfW(f, s) * sc + 2, bh = f.h * sc + 3; if (pass) for (let t = 0; t < 7; t++) { let hit = false; for (let j = 0; j < rc.length; j += 4) if (abs(X - rc[j]) * 2 < bw + rc[j + 2] && abs(Y + bh / 2 - rc[j + 1]) * 2 < bh + rc[j + 3]) { hit = true; break; } if (!hit) break; Y -= 8; }
     rc.push(X, Y + bh / 2, bw, bh);

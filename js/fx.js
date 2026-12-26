@@ -7,10 +7,10 @@ const FIN = { sp: new Map(), cols: new Map(), lm: null, lx: null, acts: {}, fl: 
 const FINBAY = BAYER.map(v => (v + 0.5) / 16);
 /* per act: sh = what the unlit picture is multiplied by (the shadow hue), lit = the same at full light, grade = the overlay tint */
 const FINACT = {
-  moor: { sh: [150, 180, 188], lit: [255, 252, 240], grade: 'rgba(92,140,132,0.14)' },
+  moor: { sh: [160, 188, 194], lit: [255, 252, 240], grade: 'rgba(92,140,132,0.14)' },
   plague: { sh: [170, 168, 190], lit: [255, 255, 232], grade: 'rgba(150,146,86,0.14)' },
   fortress: { sh: [150, 172, 214], lit: [255, 248, 236], grade: 'rgba(96,124,170,0.14)' },
-  cathedral: { sh: [196, 150, 160], lit: [255, 246, 232], grade: 'rgba(170,92,80,0.12)' },
+  cathedral: { sh: [216, 172, 176], lit: [255, 246, 232], grade: 'rgba(170,92,80,0.12)' },
   crypt: { sh: [146, 158, 208], lit: [244, 252, 255], grade: 'rgba(84,112,176,0.14)' },
 };
 const finQ = r => { r = r < 3 ? 3 : r; return r < 16 ? round(r) : r < 40 ? round(r / 2) * 2 : r < 96 ? round(r / 4) * 4 : round(r / 8) * 8; };
@@ -25,14 +25,15 @@ function finDisc(rx, ry, c, lv, pw) {
   const key = rx + '|' + ry + '|' + c.k + '|' + lv + '|' + pw; let s = FIN.sp.get(key); if (s) return s; if (FIN.sp.size > 700) FIN.sp.clear();
   const w = rx * 2 + 1, h = ry * 2 + 1; s = mk(w, h); const x = s.getContext('2d'), im = x.createImageData(w, h), d = im.data, Z = 0.36;
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) { const dx = (px - rx) / (rx + 0.5), dy = (py - ry) / (ry + 0.5), dd = sqrt(dx * dx + dy * dy); if (dd >= 1) continue;
-    const q = (1 - dd) ** pw * lv, b = floor(q), f = q - b, L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (py & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)); if (L <= 0) continue;
+    const q = (1 - dd) ** pw * lv, b = floor(q), f = q - b, /* the outermost step dissolves into the picture as a pattern over its whole width; the inner steps meet in narrow dithered bands */
+      L = min(lv, b + (b === 0 ? (FINBAY[(px & 3) + (py & 3) * 4] < f * 1.15 - 0.08 ? 1 : 0) : f > 1 - Z && FINBAY[(px & 3) + (py & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)); if (L <= 0) continue;
     const i = (py * w + px) * 4; d[i] = c.r; d[i + 1] = c.g; d[i + 2] = c.b; d[i + 3] = round(255 * L / lv); }
   x.putImageData(im, 0, 0); FIN.sp.set(key, s); return s;
 }
 /* the game's glow(), redrawn: a stepped pixel glow in three bands instead of a smooth gradient */
 glow = function (x, y, r, col, a) {
   if (!(a > 0) || !(r >= 1) || x !== x || y !== y) return; const c = finCol(col), R = finQ(r), A = min(1, a * c.a * 0.78); if (A < 0.02) return;
-  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; g.globalAlpha = A; g.drawImage(finDisc(R, R, c, 3, 1.5), round(x) - R, round(y) - R); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = sm;
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; g.globalAlpha = A; g.drawImage(finDisc(R, R, c, 4, 1.6), round(x) - R, round(y) - R); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = sm;
 };
 /* the act's light set-up, built once: the shadow map every light is added to (darker towards the top of the picture and in the
    ground below the play line, in dithered steps), the colour a light adds, and a slanting window shaft */
@@ -41,7 +42,7 @@ function finAct() {
   const D = FINACT[T.key] || FINACT[['moor', 'cathedral', 'crypt'][act] || 'moor'], sh = D.sh, lit = D.lit, add = { r: lit[0] - sh[0], g: lit[1] - sh[1], b: lit[2] - sh[2] }; add.k = add.r + ',' + add.g + ',' + add.b;
   const base = mk(W, H), x = base.getContext('2d'), im = x.createImageData(W, H), d = im.data, lv = 3, Z = 0.4;
   for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + 8)) / 52, 0, 1)) * lv, b = floor(v), f = v - b;
-    for (let px = 0; px < W; px++) { const L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (y & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)), k = 1 - 0.34 * L / lv, i = (y * W + px) * 4; d[i] = sh[0] * k; d[i + 1] = sh[1] * k; d[i + 2] = sh[2] * k; d[i + 3] = 255; } }
+    for (let px = 0; px < W; px++) { const L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (y & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)), k = 1 - 0.26 * L / lv, i = (y * W + px) * 4; d[i] = sh[0] * k; d[i + 1] = sh[1] * k; d[i + 2] = sh[2] * k; d[i + 3] = 255; } }
   x.putImageData(im, 0, 0);
   /* window shaft: runs from the window down to the right, the way the hall's own shafts fall; two steps with dithered flanks */
   const sw = 150, shh = GY - 58, shaft = mk(sw, shh), sx = shaft.getContext('2d'), si = sx.createImageData(sw, shh), sd = si.data;
@@ -79,9 +80,7 @@ function lightPass(cx) {
     for (const h of heroes) if (h.st !== 'dead') sh(h.x, h.y, 11, 0.62);
     for (const e of ens) if (!e.dead && e.st !== 'spawn' && e.type !== 'boss' && !e.gb) { const D = typeof EDEF !== 'undefined' && EDEF[e.type], fly = D && D.fly; sh(e.x, fly ? min(e.y, GY - 40) : e.y, clamp(round((e.w || (e.h || 30) * 0.5) * 0.6), 6, 18), fly ? 0.4 : 0.58); } }
   x.globalAlpha = 1; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.drawImage(FIN.lm, 0, 0); g.globalCompositeOperation = 'source-over';
-  /* the warm touch of each flame on what stands near it: a small stepped glow in the act's fire colour */
-  const wc = 'rgba(' + A.warm.k + ',1)';
-  for (let k = 0; k < ACC.length; k++) { const a = ACC[k], X = a[0] - cx; if (X > -60 && X < W + 60) glow(X, a[1], a[2] * 1.3 * fk(k), wc, 0.15 * a[3]); }
+  /* wrath and the weapons carry a small stepped tint of their own; the flames need none: taking the shadow off is their light */
   for (const h of heroes) if (h.st !== 'dead' && h.wrath > 0) glow(h.x - cx, h.y - 22, 34 + (tq & 1) * 2, h.id ? 'rgba(255,215,130,1)' : 'rgba(255,80,50,1)', 0.16);
   for (const h of heroes) { const tp = h.tp; if (h.st !== 'dead' && tp && tp[0] === tp[0] && tp[1] === tp[1] && abs(tp[0] - h.x) < 140 && abs(tp[1] - h.y) < 140) glow(tp[0] - cx, tp[1], 15 + (tq & 1), h.id ? 'rgba(255,205,110,1)' : 'rgba(200,44,110,1)', h.wrath > 0 ? 0.26 : 0.17); }
   g.imageSmoothingEnabled = sm;

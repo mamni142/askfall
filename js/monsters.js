@@ -2,8 +2,14 @@
    stat tables and wraps spawn / update / damage / kill / drawEnemy / render, so the five original kinds are untouched.
    Every sprite is drawn in local space like js/enemies.js: feet at (0,0), facing +x, light from the upper front. */
 
-/* ---------- switch: mix the new monsters into the later waves of acts that were authored without them ---------- */
-var MON_MIX = true;
+/* Since the encounter pass this file also owns WHAT fights you and HOW it takes turns:
+   - ENC (further down) is the encounter plan: every zone of every act, wave by wave, who comes from which side and when;
+   - the director (monAsk, monRanks, monUpdate) hands out attack tokens, keeps the pack spaced out and gives every spawn a tell;
+   - the four original kinds (husk, lancer, wraith, brute) keep their stock wind-up, strike and recovery in js/game.js,
+     but what they decide to do between attacks is decided here (state 'mv'), by the same rules as the six new kinds. */
+
+/* kept only so older test scripts that set it still run: the waves are no longer mixed at random, they are planned in ENC */
+var MON_MIX = false;
 
 /* ---------- bestiary: read by the level builder. places: moor, cathedral, crypt, plague, fortress ---------- */
 const MONSTERS = [
@@ -21,7 +27,9 @@ const MONSTERS = [
     desc: 'Fästningens skarprättare. Lätta hugg rubbar honom inte. Hoppa över eller rulla genom hans långa snurr och slå medan han vacklar.' }];
 
 /* real numbers of each kind. EDEF gets an inert copy (no speed, no range, endless phases) so the stock AI never moves them. */
-const MON = { fx: [], errs: {}, rend: false, atkN: 0,
+const MON = { fx: [], fxDef: {}, errs: {}, rend: false, atkN: 0,
+  /* live state of the director and of the running encounter: plain numbers only, so the net code can carry it */
+  dir: { last: -9, hit: [-9, -9], hp: [0, 0], blk: [0, 0], rkT: 0 }, enc: { on: 0, a: -1, z: -1, w: -1, t: 0, r0: 0, tok: [1, 1], fl: 0 },
   def: {
     hund: { hp: 4, spd: 84, w: 13, h: 17, range: 30, dmg: 9, reach: 19, xp: 12, eye: [15, -15],
       atk: { bett: { wind: 0.34, st: 0.2, rec: 0.5 }, bak: { wind: 0.3, st: 0.2, rec: 0.55 }, hopp: { wind: 0.42, st: 9, rec: 0.4 }, sprang: { wind: 0.44, st: 9, rec: 0.6 } } },
@@ -80,6 +88,10 @@ function monCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn) {
   R(x0 - n, y0 + round(n * (0.8 - stream * 0.5)), 1, max(2, round(len - n * taper - stream * len * 0.3) - 3), MON.pal.ol);
 }
 const monFast = e => e.elite === 'snabb' ? 1.6 : 1;
+/* a STORMJAGARE moves and recovers 1.6 times as fast, but its wind-up is only shortened to 1/1.25: every attack keeps a readable tell */
+const monWF = e => e.elite === 'snabb' ? 1.25 : 1;
+/* seeded choice: every enemy carries its own little generator in e.rs (a plain integer), so what the pack decides is the same on every run and on both machines */
+function monR(e, a, b) { e.rs = (Math.imul(e.rs | 0, 1664525) + 1013904223) | 0; return a + ((e.rs >>> 8) / 16777216) * (b - a); }
 
 /* ---------- shared sprite frame: shadow, spawn, elite fire, hit flash, crown, tell glint, eye glows ---------- */
 /* a thin cold rim on the lit side (up and forward) so the dark hides read against dark places */
@@ -92,7 +104,7 @@ function monRim(e, q, M) { let ok = false; const old = g;
   return ok; }
 function monDraw(e, raw) {
   const M = MON.def[e.type], st = MON.rend && e._st ? e._st : e.st, t = e.t, a = e.atk || '', A = M.atk[a], fast = monFast(e);
-  const wd = (A ? A.wind : 0.5) / fast, sd = A ? min(A.st, 0.6) : 0.2, rd = (A ? A.rec : 0.5) / fast;
+  const wd = (A ? A.wind : 0.5) / monWF(e), sd = A ? min(A.st, 0.6) : 0.2, rd = (A ? A.rec : 0.5) / fast;
   const vl = clamp(e.vx * e.face / 40, -3, 3), mov = st === 'mv' && abs(e.vx) > 4, ph = (time * (M.rate || 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp(t / wd, 0, 1) : 0;
   const q = { st, t, a, raw, mov, ph, vl, wl, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: ease(wl), su: st === 'strike' ? clamp(t / sd, 0, 1) : 0, hu: raw ? 1 : st === 'hurt' ? 1 - min(1, t / 0.32) : 0, rec: st === 'rec', ru: st === 'rec' ? clamp(t / rd, 0, 1) : 0,
     sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [], TG: null };
@@ -178,25 +190,24 @@ function monHundAI(e, dt, h, X) {
   switch (e.st) {
     case 'mv': {
       e.cd -= dt; e.sp -= dt; e.face = dx >= 0 ? 1 : -1; e.upT = h.y < GY - 30 ? (e.upT || 0) + dt : 0; if (e.flee > 0) e.flee -= dt;
-      e.rt -= dt; if (!(e.rt > 0)) { e.rt = rnd(1.2, 2.4); let l = 0, r = 0; for (const o of ens) if (!o.dead && o !== e && o.type === 'hund') { if (o.x < h.x) l++; else r++; } const mine = e.x < h.x ? -1 : 1; e.slot = (mine < 0 ? l - r : r - l) >= 1 && random() < 0.7 ? -mine : mine; }
+      /* prowls at its place in the ring (monSlot), pacing a few steps to and fro; only the hound that holds a token runs in */
       let tx = e.x, k = 1;
       if (X.ok) { if (e.flee > 0) { tx = e.x - e.face * 60; k = 1.15; } else if (e.go > 0) { tx = h.x - e.face * 22; k = 1.1; }
-        else { tx = h.x + (e.slot || 1) * (58 + (e.ph % 1) * 26) + sin(time * 1.1 + e.ph * 3) * 16; if ((e.x < h.x ? -1 : 1) !== e.slot) k = 1.2; else if (abs(tx - e.x) < 30) k = 0.45; } }
+        else { tx = monSlot(e, h, X) + sin(time * 1.1 + e.ph * 3) * 9; if (abs(tx - e.x) < 30) k = 0.45; } }
       tx = clamp(tx, X.lo + 4, X.hi - 4); const want = abs(tx - e.x) > 4 ? sign(tx - e.x) : 0;
       e.vx += (want * M.spd * X.fast * k - e.vx) * min(1, dt * 9);
       if (X.ok && !(e.flee > 0) && e.y >= GY - 1) {
-        const free = MON.atkN < X.atkMax;
-        if (e.go > 0) { e.go -= dt;
-          if (e.upT > 0.3) { if (ad < 110 && free) monBegin(e, 'sprang'); }
-          else if (ad < M.range && abs(h.y - e.y) < 30) { if (free) monBegin(e, 'bett'); else { e.go = 0; e.cd = rnd(0.3, 0.7); } }
-          if (e.st === 'mv' && e.go <= 0) { e.go = 0; e.cd = rnd(0.4, 1); } }
-        else if (e.cd <= 0 && free) { const land = h.x + (dx >= 0 ? 1 : -1) * 46;
-          if (e.upT > 0.4) { if (ad < 120) monBegin(e, 'sprang'); else e.go = 1.5; }
+        if (e.go > 0) { e.go -= dt;                                            // token in hand: run in and bite, or leap at a hero on a ledge
+          if (e.upT > 0.3) { if (ad < 110) monBegin(e, 'sprang'); }
+          else if (ad < M.range && abs(h.y - e.y) < 30) monBegin(e, 'bett');
+          if (e.st === 'mv' && e.go <= 0) { e.go = 0; e.tk = ''; e.cd = monR(e, 0.5, 0.9); } }
+        else if (e.cd <= 0) { const land = h.x + (dx >= 0 ? 1 : -1) * 46;
+          if (e.upT > 0.4) { if (ad < 120) { if (monAsk(e, h, 'm')) monBegin(e, 'sprang'); else e.cd = 0.25; } else if (monAsk(e, h, 'm')) e.go = 1.5; else e.cd = 0.25; }
           else if (h.y < GY - 12) e.cd = 0.25;
-          else if (e.sp <= 0 && ad > 40 && ad < 130 && land > X.lo + 6 && land < X.hi - 6) { e.sp = rnd(2.5, 5); monBegin(e, 'hopp'); }
-          else e.go = 1.6; } }
+          else if (e.sp <= 0 && ad > 40 && ad < 130 && land > X.lo + 6 && land < X.hi - 6) { if (monAsk(e, h, 'm')) { e.sp = monR(e, 3.5, 5.5); monBegin(e, 'hopp'); } else e.cd = 0.25; }
+          else if (monAsk(e, h, 'm')) e.go = 1.6; else e.cd = 0.25; } }
       break; }
-    case 'wind': if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; e.snap = 0;
+    case 'wind': if (e.t > A.wind / X.wf) { e.st = 'strike'; e.t = 0; e.did = false; e.snap = 0;
         if (e.atk === 'hopp') { const tx = clamp(h.x + (dx >= 0 ? 1 : -1) * 46, X.lo + 4, X.hi - 4), T = 2 * 275 / 760; e.vy = -275; e.y = min(e.y, GY - 1); e.vx = clamp((tx - e.x) / T, -300, 300); e.face = sign(e.vx) || e.face; noise(0.12, 700, 0.14, 0.8, 0, 1600); }
         else if (e.atk === 'sprang') { const hgt = clamp(e.y - (h.y - 14) + 12, 26, 110); e.vy = -sqrt(2 * 760 * hgt); e.y = min(e.y, GY - 1); e.vx = clamp(dx / (-e.vy / 760 * 1.5), -240, 240); e.face = dx >= 0 ? 1 : -1; noise(0.12, 700, 0.14, 0.8, 0, 1600); }
         else { e.vx = e.face * 215; noise(0.1, 1100, 0.14, 0.8, 0, 2200); } } break;
@@ -210,7 +221,7 @@ function monHundAI(e, dt, h, X) {
         if (!e.snap && e.t > A.st * 0.55) { e.snap = 1; noise(0.04, 2600, 0.2, 3); }
         if (e.t > A.st) { e.st = 'rec'; e.t = 0; } }
       break; }
-    case 'rec': e.go = 0; if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.9, 2) / X.fast; if (!e.elite && e.hp < e.max * 0.5 && random() < 0.5) e.flee = rnd(0.5, 0.9); } break;
+    case 'rec': e.go = 0; if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 1.3, 2.2) / X.fast; if (!e.elite && !e.fl1 && e.hp < e.max * 0.5) { e.fl1 = 1; e.flee = 0.75; } } break; // a wounded hound yelps and backs off, once
   }
 }
 
@@ -284,12 +295,12 @@ function monRiddAI(e, dt, h, X) {
     case 'mv': { e.cd -= dt; e.upT = h.y < GY - 30 ? (e.upT || 0) + dt : 0;
       if (e.gb > 0 || !X.ok) { e.vx -= e.vx * min(1, dt * 8); e.turn = 0; break; }
       if (want !== e.face) { e.turn = (e.turn || 0) + dt * X.fast; e.vx -= e.vx * min(1, dt * 8); if (e.turn > M.turn) { e.face = want; e.turn = 0; noise(0.08, 500, 0.08); } break; }
-      e.turn = 0; e.vx += ((ad > 110 ? e.face * 1.7 : ad > 32 ? e.face : ad < 20 ? -e.face * 0.5 : 0) * M.spd * X.fast - e.vx) * min(1, dt * 6);
-      if (e.cd <= 0 && MON.atkN < X.atkMax && e.y >= GY - 1) {
-        if (h.y > GY - 30 && ad < 30 && abs(h.y - e.y) < 30 && (e.blkN >= 2 || random() < 0.4)) { e.blkN = 0; monBegin(e, 'stot'); noise(0.2, 300, 0.12, 1, 0, 700); }
-        else if (ad < M.range && h.y > e.y - 64) { monBegin(e, 'hugg'); noise(0.5, 1800, 0.05, 4, 0, 3200); } }
+      { const stop = e.rd || 32; e.turn = 0; e.vx += ((ad > stop + 78 ? e.face * 1.7 : ad > stop ? e.face : ad < stop - 12 ? -e.face * 0.5 : 0) * M.spd * X.fast - e.vx) * min(1, dt * 6); }
+      if (e.cd <= 0 && e.y >= GY - 1) {
+        if (h.y > GY - 30 && ad < 30 && abs(h.y - e.y) < 30 && (e.blkN >= 2 || (e.an & 1))) { if (monAsk(e, h, 'm')) { e.blkN = 0; monBegin(e, 'stot'); noise(0.2, 300, 0.12, 1, 0, 700); } else e.cd = 0.25; }
+        else if (ad < M.range && h.y > e.y - 64) { if (monAsk(e, h, 'm')) { monBegin(e, 'hugg'); noise(0.5, 1800, 0.05, 4, 0, 3200); } else e.cd = 0.25; } }
       break; }
-    case 'wind': e.turn = 0; if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; if (e.atk === 'stot') { e.vx = e.face * 210; noise(0.14, 500, 0.25, 0.8, 0, 1400); } else noise(0.16, 800, 0.25, 0.8, 0, 2400); } break;
+    case 'wind': e.turn = 0; if (e.t > A.wind / X.wf) { e.st = 'strike'; e.t = 0; e.did = false; if (e.atk === 'stot') { e.vx = e.face * 210; noise(0.14, 500, 0.25, 0.8, 0, 1400); } else noise(0.16, 800, 0.25, 0.8, 0, 2400); } break;
     case 'strike': {
       if (e.atk === 'stot') { if (e.t > 0.1) e.vx *= 1 - min(1, dt * 12);
         if (!e.did && e.t > 0.03 && e.t < 0.15) { const f = dx * e.face; if (f > -4 && f < 27 && abs(h.y - e.y) < 30) { e.did = true; if (monHit(e, h, M.dmg2, e.face)) { h.vx = e.face * 270; sfx.clang(); shake = max(shake, 5); kickX += e.face * 4; } } } }
@@ -298,7 +309,7 @@ function monRiddAI(e, dt, h, X) {
         for (const p of props) if (!p.dead && abs(p.x - ix) < 16) hitProp(p, 5, e.face, true);
         if (e.elite === 'skold') shots.push({ x: e.x + e.face * 26, y: GY - 6, vx: e.face * 130, vy: 0, life: 0.6, wave: 1 }); }
       if (e.t > A.st) { e.st = 'rec'; e.t = 0; } break; }
-    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.6, 1.3) / X.fast; } break;
+    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 1.0, 1.7) / X.fast; } break;
   }
 }
 /* frontal light blows ring off the lid; a heavy one from the front lands at half strength but breaks the guard */
@@ -356,7 +367,7 @@ function monHang(e, q) {
   { const [ex, ey, hx, hy] = monIK(xo(29) + 3, -29, H1[0], H1[1], 9, 9, 1); monSeg(xo(29) + 3, -29, ex, ey, 2, v1, v2); monSeg(ex, ey, hx, hy, 2, v1, v3); for (let i = 0; i < 3; i++) monLn(hx, hy, hx + i, hy + 3, b1, 1); }
   if (strike && sl && !WH && !raw) for (let i = 0; i < 4; i++) R(lx(0) - 14 - i * 2, -3 - i * 7, 10 - i, 1, i & 1 ? 'rgba(190,230,90,0.3)' : 'rgba(215,205,180,0.28)');
 }
-function monHangInit(e) { e.ax = e.x; e.ang = 0; e.av = 0; e.len = -20; e.y = -20; e.sd = 1; e.sp = rnd(1, 3); }
+function monHangInit(e) { e.ax = e.x; e.ang = 0; e.av = 0; e.len = -20; e.y = -20; e.sd = 1; e.sp = 1.5; }
 function monHangHi(h) { return min(GY - 52, clamp(h.y, GY - 90, GY) - 44); }
 function monHangPhys(e, dt, h, X) {
   if (!isFinite(e.len)) e.len = e.y; if (!isFinite(e.ang)) e.ang = 0; if (!isFinite(e.av)) e.av = 0; if (!isFinite(e.ax)) e.ax = e.x;
@@ -373,28 +384,30 @@ function monHangAI(e, dt, h, X) {
   const M = MON.def.hangd, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.slang;
   switch (e.st) {
     case 'mv': { e.cd -= dt; e.sp -= dt; e.face = dx >= 0 ? 1 : -1; if (!X.ok) break;
-      const tx = clamp(h.x, X.lo + 40, X.hi - 40); e.ax += clamp(tx - e.ax, -M.spd * X.fast * dt, M.spd * X.fast * dt);
-      if (e.cd <= 0 && MON.atkN < X.atkMax && e.len < monHangHi(h) + 14) {
-        if (abs(h.x - e.ax) < 44 && abs(e.ang) < 0.2) { e.sd = e.x > h.x ? 1 : e.x < h.x ? -1 : (random() < 0.5 ? 1 : -1); if (e.ax + e.sd * 80 > X.hi - 4 || e.ax + e.sd * 80 < X.lo + 4) e.sd = -e.sd; monBegin(e, 'slang'); tone(160, 90, 0.5, 0.1, 'sawtooth'); noise(0.5, 300, 0.1, 6, 0, 180); }
-        else if (e.sp <= 0 && ad > 40 && ad < 200) { e.sp = rnd(3, 5); monBegin(e, 'spott'); noise(0.5, 500, 0.12, 5, 0, 260); }
+      /* the first of them hangs over the hero; a second keeps its rope a good step to one side and spits from there, so two never share a rope */
+      const rk = e.rk || 0, tx = clamp(h.x + (rk ? (rk & 1 ? 1 : -1) * 52 * ((rk + 1) >> 1) : 0), X.lo + 40, X.hi - 40); e.ax += clamp(tx - e.ax, -M.spd * X.fast * dt, M.spd * X.fast * dt);
+      if (e.cd <= 0 && e.len < monHangHi(h) + 14) {
+        if (abs(h.x - e.ax) < 44 && abs(e.ang) < 0.2) { if (monAsk(e, h, 'm')) { e.sd = e.x > h.x ? 1 : e.x < h.x ? -1 : (e.an & 1 ? 1 : -1); if (e.ax + e.sd * 80 > X.hi - 4 || e.ax + e.sd * 80 < X.lo + 4) e.sd = -e.sd; monBegin(e, 'slang'); tone(160, 90, 0.5, 0.1, 'sawtooth'); noise(0.5, 300, 0.1, 6, 0, 180); } else e.cd = 0.25; }
+        else if (e.sp <= 0 && ad > 40 && ad < 200) { if (monAsk(e, h, 'r')) { e.sp = monR(e, 3.2, 4.6); monBegin(e, 'spott'); noise(0.5, 500, 0.12, 5, 0, 260); } else e.cd = 0.25; }
         else if (e.sp <= -3) e.sp = 0; }
       break; }
     case 'wind': if (e.atk === 'slang') e.face = -e.sd; else e.face = dx >= 0 ? 1 : -1;
-      if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false;
+      if (e.t > A.wind / X.wf) { e.st = 'strike'; e.t = 0; e.did = false;
         if (e.atk === 'spott') { const sx = e.x + e.face * 5, sy = e.y - 35, tt = clamp(ad / 220, 0.4, 0.85); monGlob(sx, sy, (h.x - sx) / tt, (h.y - 18 - sy) / tt - 210 * tt, M.dmg2); noise(0.18, 900, 0.3, 3, 0, 300); tone(240, 90, 0.18, 0.12, 'sawtooth'); }
         else noise(0.4, 500, 0.3, 0.8, 0, 1500); } break;
     case 'strike': if (e.atk === 'slang') { if (!e.did && e.t > 0.1 && e.t < 0.5 && ad < 18 && h.y > e.y - 46 && h.y - 40 < e.y + 4) { e.did = true; if (monHit(e, h, M.dmg, -e.sd)) { kickX -= e.sd * 3; shake = max(shake, 4); } } if (e.t > 0.58) { e.st = 'rec'; e.t = 0; e.av = e.sd * 1.2; } }
       else if (e.t > A.st) { e.st = 'rec'; e.t = 0; } break;
-    case 'rec': e.face = dx >= 0 ? 1 : -1; if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(1.2, 2.2) / X.fast; } break;
+    case 'rec': e.face = dx >= 0 ? 1 : -1; if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 1.3, 2.1) / X.fast; } break;
   }
 }
 /* bile: an arcing glob that bursts on the first hero or on the floor */
-function monGlob(x, y, vx, vy, dmg) { MON.fx.push({ t: 0, life: 2.6, x, y, vx, vy, dmg, type: 'hangd', st: 'strike', atk: 'galla',
+function monGlob(x, y, vx, vy, dmg) { MON.fx.push({ k: 'glob', t: 0, life: 2.6, x, y, vx, vy, dmg, type: 'hangd', st: 'strike', atk: 'galla' }); }
+MON.fxDef.glob = {
   upd(f, dt) { f.vy += 420 * dt; f.x += f.vx * dt; f.y += f.vy * dt; let hit = f.y >= GY - 2 || (lock && (f.x < lock[0] || f.x > lock[1]));
     for (const h of heroes) if (!hit && h.st !== 'dead' && abs(h.x - f.x) < 8 && abs(f.y - (h.y - 18)) < 18) { hit = true; monHit(f, h, f.dmg, sign(f.vx) || 1); }
     if (random() < dt * 40) part(f.x, f.y, rnd(-10, 10), rnd(0, 30), 0.35, '#9ac83c', { g: 200 });
-    if (hit) { f.life = 0; for (let i = 0; i < 10; i++) part(f.x, min(f.y, GY - 2), rnd(-70, 70), -rnd(20, 130), rnd(0.3, 0.7), i & 1 ? '#9ac83c' : '#d8f070', { g: 420 }); noise(0.1, 600, 0.2, 4, 0, 200); } },
-  draw(f) { const X = round(f.x), Y = round(f.y), sx = sign(f.vx) || 1; R(X - 3, Y - 3, 6, 6, '#1c2a10'); R(X - 2, Y - 2, 4, 4, '#9ac83c'); R(X - 1, Y - 2, 2, 2, '#d8f070'); R(X - sx * 4, Y - 1 - sign(f.vy), 2, 2, '#5a7a24'); R(X - sx * 6, Y - 2 * sign(f.vy), 1, 1, '#5a7a24'); glow(X, Y, 10, 'rgba(170,220,70,0.9)', 0.5); } }); }
+    if (hit && f.life > 0) { f.life = 0; for (let i = 0; i < 10; i++) part(f.x, min(f.y, GY - 2), rnd(-70, 70), -rnd(20, 130), rnd(0.3, 0.7), i & 1 ? '#9ac83c' : '#d8f070', { g: 420 }); noise(0.1, 600, 0.2, 4, 0, 200); } },
+  draw(f) { const X = round(f.x), Y = round(f.y), sx = sign(f.vx) || 1; R(X - 3, Y - 3, 6, 6, '#1c2a10'); R(X - 2, Y - 2, 4, 4, '#9ac83c'); R(X - 1, Y - 2, 2, 2, '#d8f070'); R(X - sx * 4, Y - 1 - sign(f.vy), 2, 2, '#5a7a24'); R(X - sx * 6, Y - 2 * sign(f.vy), 1, 1, '#5a7a24'); glow(X, Y, 10, 'rgba(170,220,70,0.9)', 0.5); } };
 
 /* ================= PESTBÄRARE: a drowned, gas-swollen corpse that still rings its bell =================
    slow and soft, it retches a short cone of bile. Killing it bursts it into a cloud that hangs for seconds; badly hurt it lights its own fuse and waddles at you. */
@@ -433,32 +446,33 @@ function monPestAI(e, dt, h, X) {
   const M = MON.def.pest, dx = h.x - e.x, ad = abs(dx), A = M.atk.spy;
   switch (e.st) {
     case 'mv': { e.cd -= dt; e.face = dx >= 0 ? 1 : -1; const k = e.fuse > 0 ? 2.8 : ad > 120 ? 1.5 : 1;
-      e.vx += ((X.ok && ad > (e.fuse > 0 ? 6 : 26) ? e.face : 0) * M.spd * X.fast * k - e.vx) * min(1, dt * 6);
+      e.vx += ((X.ok && ad > (e.fuse > 0 ? 6 : e.rd || 26) ? e.face : 0) * M.spd * X.fast * k - e.vx) * min(1, dt * 6);
       e.bt = (e.bt || 0) - dt * (abs(e.vx) > 4 ? 1 : 0); if (e.bt <= 0) { e.bt = 0.9; if (abs(e.x - camX - W / 2) < W / 2 + 40) { tone(1320, 1300, 0.5, 0.035, 'triangle'); tone(1975, 1960, 0.3, 0.015, 'sine'); } }
-      if (X.ok && !(e.fuse > 0) && e.cd <= 0 && MON.atkN < X.atkMax && ad < M.range && abs(h.y - e.y) < 30 && e.y >= GY - 1) { monBegin(e, 'spy'); noise(0.55, 300, 0.14, 5, 0, 500); }
+      if (X.ok && !(e.fuse > 0) && e.cd <= 0 && ad < M.range && abs(h.y - e.y) < 30 && e.y >= GY - 1) { if (monAsk(e, h, 'm')) { monBegin(e, 'spy'); noise(0.55, 300, 0.14, 5, 0, 500); } else e.cd = 0.25; }
       break; }
-    case 'wind': if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; noise(0.35, 700, 0.3, 2, 0, 250); } break;
+    case 'wind': if (e.t > A.wind / X.wf) { e.st = 'strike'; e.t = 0; e.did = false; noise(0.35, 700, 0.3, 2, 0, 250); } break;
     case 'strike': if (!e.did && e.t > 0.06 && e.t < 0.3) { const f = dx * e.face; if (f > -2 && f < M.reach && abs(h.y - e.y) < 28) { e.did = true; monHit(e, h, M.dmg, e.face); } }
       if (random() < dt * 60) part(e.x + e.face * rnd(12, 38), e.y - rnd(8, 24), e.face * rnd(20, 80), rnd(10, 60), 0.4, random() < 0.5 ? '#9ac83c' : '#d8f070', { g: 300 });
       if (e.t > A.st) { e.st = 'rec'; e.t = 0; } break;
-    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.8, 1.6) / X.fast; } break;
+    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 1.2, 1.9) / X.fast; } break;
   }
 }
 function monPestPhys(e, dt, h, X) {
   const M = MON.def.pest; if (!(e.fuse > 0)) { if (!e.fused && !e.elite && e.hp < e.max * 0.4 && e.st !== 'spawn') { e.fused = 1; e.fuse = 1.8; e.bp = 0; } return; }
   e.fuse -= dt; e.bp -= dt; if (e.bp <= 0) { e.bp = 0.08 + e.fuse * 0.14; tone(500 + (1.8 - e.fuse) * 500, 400, 0.05, 0.08, 'square'); }
-  if (e.st === 'wind' || e.st === 'strike' || e.st === 'rec') { e.st = 'mv'; e.t = 0; }
+  if (e.st === 'wind' || e.st === 'strike' || e.st === 'rec') { e.st = 'mv'; e.t = 0; e.tk = ''; }
   if (e.fuse <= 0) { e.fuse = 0; for (const x of heroes) if (abs(x.x - e.x) < 38 && abs(x.y - e.y) < 46) monHit({ type: 'pest', st: 'strike', atk: 'small' }, x, M.dmg2, sign(x.x - e.x) || 1); H0 = h; e.inv = 0; kill(e, e.face, true); }
 }
 /* the cloud a burst plague-bearer leaves: half a second of swelling warning, then it hurts whoever stands in it */
-function monCloud(x) { MON.fx.push({ t: 0, life: 4.6, x, tk: 0.6, type: 'pest', st: 'strike', atk: 'moln', _wn: 0,
-  upd(f, dt) { f.tk -= dt; if (f.tk <= 0 && f.life > 0.5) { f.tk = 0.5; f._wn++; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - f.x) < 34 && h.y > GY - 44) monHit(f, h, 4, sign(h.x - f.x) || 1); }
+function monCloud(x) { MON.fx.push({ k: 'cloud', t: 0, life: 4.6, x, tk: 0.6, type: 'pest', st: 'strike', atk: 'moln' }); }
+MON.fxDef.cloud = {
+  upd(f, dt) { f.tk -= dt; if (f.tk <= 0 && f.life > 0.5) { f.tk = 0.5; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - f.x) < 34 && h.y > GY - 44) monHit(f, h, 4, sign(h.x - f.x) || 1); }
     if (random() < dt * 26) part(f.x + rnd(-32, 32), GY - rnd(0, 30), rnd(-8, 8), -rnd(8, 30), rnd(0.5, 1.1), random() < 0.5 ? '#9ac83c' : '#5a7a24', { s: 2, a: 0.5, dr: 1, g: -8 }); },
   draw(f) { const u = min(1, f.t / 0.6) * min(1, f.life / 0.8), X = round(f.x), al = g.globalAlpha;
     for (let i = 0; i < 9; i++) { const an = time * (0.5 + i * 0.07) + i * 2.4, r = 34 * u, px = X + cos(an) * r * (0.35 + (i % 3) * 0.3), py = GY - 9 - (i % 4) * 7 * u + sin(an * 1.7) * 3, w = round((7 + (i * 5) % 6) * u); if (w < 1) continue;
       g.globalAlpha = al * 0.34; R(px - w, py - (w >> 1), w * 2, w, i & 1 ? '#5a7a24' : '#3c5418'); g.globalAlpha = al * 0.4; R(px - w + 2, py - (w >> 1) - 1, max(1, w * 2 - 4), 1, '#9ac83c'); }
     g.globalAlpha = al; for (let i = 0; i < 5; i++) { const k = (time * 0.6 + i * 0.23) % 1; R(X + round(sin(i * 4.1) * 28 * u), GY - 2 - round(k * 30), 1, 1, k < 0.5 ? '#d8f070' : '#9ac83c'); }
-    for (const sx of [-1, 1]) R(X + sx * 34 * u - 1, GY - 1, 3, 1, f.t < 0.6 ? '#d8f070' : '#5a7a24'); glow(X, GY - 12, 40 * u + 2, 'rgba(150,210,60,0.9)', 0.3 * u); } }); }
+    for (const sx of [-1, 1]) R(X + sx * 34 * u - 1, GY - 1, 3, 1, f.t < 0.6 ? '#d8f070' : '#5a7a24'); glow(X, GY - 12, 40 * u + 2, 'rgba(150,210,60,0.9)', 0.3 * u); } };
 
 /* ================= STENGAST: a waterspout imp that wakes when something warm walks under it =================
    it circles out of reach, stoops in a long arc through the hero and out the other side, and after two stoops it must land and turn back to stone for a breath */
@@ -502,19 +516,20 @@ function monGargAI(e, dt, h, X) {
   const M = MON.def.garg, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.dyk, hov = min(GY - 50, h.y - 42) + sin(time * 2 + e.ph) * 5;
   switch (e.st) {
     case 'mv': { e.cd -= dt; e.face = dx >= 0 ? 1 : -1;
-      e.rt -= dt; if (!(e.rt > 0)) { e.rt = rnd(1.5, 3); e.slot = random() < 0.3 ? -(e.slot || 1) : (e.x < h.x ? -1 : 1); }
-      const tx = clamp(h.x + (e.slot || 1) * (84 + (e.ph % 1) * 24), X.lo + 6, X.hi - 6), want = X.ok && abs(tx - e.x) > 6 ? sign(tx - e.x) : 0;
+      /* circles on the side it is on (a stoop always carries it across), a wing-width further out for every other gargoyle already there */
+      e.slot = e.x < h.x ? -1 : 1; let tx = h.x + e.slot * (84 + (e.rk || 0) * 26); if (tx < X.lo + 6 || tx > X.hi - 6) tx = h.x - e.slot * (84 + (e.rk || 0) * 26);
+      tx = clamp(tx, X.lo + 6, X.hi - 6); const want = X.ok && abs(tx - e.x) > 6 ? sign(tx - e.x) : 0;
       e.vx += (want * M.spd * X.fast - e.vx) * min(1, dt * 5); e.y += (hov - e.y) * min(1, dt * 3);
-      if (X.ok && e.cd <= 0 && MON.atkN < X.atkMax && abs(e.y - hov) < 14) {
+      if (X.ok && e.cd <= 0 && abs(e.y - hov) < 14) {
         if (e.dn >= 2) { e.dn = 0; e.st = 'rec'; e.t = 0; e.atk = 'sitta'; e.py = e.y; e.vx *= 0.3; }
-        else if (ad > 46 && ad < 170) { monBegin(e, 'dyk'); tone(300, 520, 0.4, 0.08, 'sawtooth'); noise(0.4, 1400, 0.08, 6, 0, 2600); } }
+        else if (ad > 46 && ad < 170) { if (monAsk(e, h, 'r')) { monBegin(e, 'dyk'); tone(300, 520, 0.4, 0.08, 'sawtooth'); noise(0.4, 1400, 0.08, 6, 0, 2600); } else e.cd = 0.25; } }
       break; }
-    case 'wind': e.vx -= e.vx * min(1, dt * 8); e.y -= 12 * dt; if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; const sd = dx >= 0 ? 1 : -1; e.face = sd; e.x0 = e.x; e.y0 = e.y; e.px = h.x; e.py = min(GY - 6, h.y - 8); e.x1 = clamp(e.x + 2 * (h.x - e.x), X.lo + 4, X.hi - 4); e.y1 = min(GY - 40, h.y - 30); if (abs(e.x1 - e.x0) < 40) e.x1 = clamp(e.x0 + sd * 90, X.lo + 4, X.hi - 4); noise(0.5, 900, 0.22, 0.8, 0, 2600); } break;
+    case 'wind': e.vx -= e.vx * min(1, dt * 8); e.y -= 12 * dt; if (e.t > A.wind / X.wf) { e.st = 'strike'; e.t = 0; e.did = false; const sd = dx >= 0 ? 1 : -1; e.face = sd; e.x0 = e.x; e.y0 = e.y; e.px = h.x; e.py = min(GY - 6, h.y - 8); e.x1 = clamp(e.x + 2 * (h.x - e.x), X.lo + 4, X.hi - 4); e.y1 = min(GY - 40, h.y - 30); if (abs(e.x1 - e.x0) < 40) e.x1 = clamp(e.x0 + sd * 90, X.lo + 4, X.hi - 4); noise(0.5, 900, 0.22, 0.8, 0, 2600); } break;
     case 'strike': { const u = clamp(e.t / A.st, 0, 1), v = 1 - u; e.vx = 0; e.x = e.x0 + (e.x1 - e.x0) * u; e.y = min(GY - 2, v * v * e.y0 + 2 * u * v * (2 * e.py - (e.y0 + e.y1) / 2) + u * u * e.y1);
       if (!e.did && e.t > 0.12 && ad < 14 && abs((e.y - 10) - (h.y - 18)) < 22) { e.did = true; if (monHit(e, h, M.dmg, e.face)) kickX += e.face * 3; }
       if (u >= 1) { e.st = 'rec'; e.t = 0; e.atk = 'dyk'; e.dn = (e.dn || 0) + 1; } break; }
-    case 'rec': if (e.atk === 'sitta') { const fl = GY; e.vx -= e.vx * min(1, dt * 8); if (e.t < 0.4) e.y = e.py + (fl - e.py) * ease(e.t / 0.4); else { if (e.y < fl) { e.y = fl; dust(e.x, 5); noise(0.1, 240, 0.3); } } if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.5, 1); for (let i = 0; i < 6; i++) part(e.x + rnd(-8, 8), e.y - rnd(2, 20), rnd(-40, 40), -rnd(20, 80), 0.5, '#767c8c', { g: 400 }); } }
-      else { e.vx -= e.vx * min(1, dt * 4); if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.7, 1.5) / X.fast; } } break;
+    case 'rec': if (e.atk === 'sitta') { const fl = GY; e.vx -= e.vx * min(1, dt * 8); if (e.t < 0.4) e.y = e.py + (fl - e.py) * ease(e.t / 0.4); else { if (e.y < fl) { e.y = fl; dust(e.x, 5); noise(0.1, 240, 0.3); } } if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 0.6, 1); for (let i = 0; i < 6; i++) part(e.x + rnd(-8, 8), e.y - rnd(2, 20), rnd(-40, 40), -rnd(20, 80), 0.5, '#767c8c', { g: 400 }); } }
+      else { e.vx -= e.vx * min(1, dt * 4); if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 1.0, 1.7) / X.fast; } } break;
   }
 }
 
@@ -570,12 +585,12 @@ function monBodelAI(e, dt, h, X) {
   const M = MON.def.bodel, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.klyv;
   switch (e.st) {
     case 'mv': { e.cd -= dt; e.sp -= dt; e.face = dx >= 0 ? 1 : -1;
-      e.vx += ((X.ok && ad > 34 ? e.face : 0) * M.spd * X.fast * (ad > 120 ? 1.6 : 1) - e.vx) * min(1, dt * 6);
-      if (X.ok && e.cd <= 0 && MON.atkN < X.atkMax && e.y >= GY - 1) {
-        if (e.sp <= 0 && ad < 120 && h.y > GY - 30) { e.sp = rnd(5, 8); monBegin(e, 'snurr'); tone(70, 110, 0.9, 0.3, 'sawtooth'); noise(0.9, 200, 0.14, 2, 0, 900); }
-        else if (ad < M.range && h.y > e.y - 70) { monBegin(e, 'klyv'); tone(90, 60, 0.6, 0.2, 'sawtooth'); } }
+      e.vx += ((X.ok && ad > (e.rd || 34) ? e.face : 0) * M.spd * X.fast * (ad > 120 ? 1.6 : 1) - e.vx) * min(1, dt * 6);
+      if (X.ok && e.cd <= 0 && e.y >= GY - 1) {                                 // the spin takes the whole floor: nobody else may strike while it turns (cost 2)
+        if (e.sp <= 0 && ad < 120 && h.y > GY - 30) { if (monAsk(e, h, 'm', 2)) { e.sp = monR(e, 6, 8); monBegin(e, 'snurr'); tone(70, 110, 0.9, 0.3, 'sawtooth'); noise(0.9, 200, 0.14, 2, 0, 900); } else e.cd = 0.25; }
+        else if (ad < M.range && h.y > e.y - 70) { if (monAsk(e, h, 'm')) { monBegin(e, 'klyv'); tone(90, 60, 0.6, 0.2, 'sawtooth'); } else e.cd = 0.25; } }
       break; }
-    case 'wind': if (e.t > A.wind / X.fast) { e.st = 'strike'; e.t = 0; e.did = false; e.lh = -9; e.nh = 0; e.wh = 0; noise(0.2, 600, 0.3, 0.8, 0, 2000); } break;
+    case 'wind': if (e.t > A.wind / X.wf) { e.st = 'strike'; e.t = 0; e.did = false; e.lh = -9; e.nh = 0; e.wh = 0; noise(0.2, 600, 0.3, 0.8, 0, 2000); } break;
     case 'strike': if (e.atk === 'snurr') { const dir = dx >= 0 ? 1 : -1; e.vx += ((X.ok && ad > 8 ? dir : 0) * 64 * X.fast - e.vx) * min(1, dt * 3);
         e.wh -= dt; if (e.wh <= 0) { e.wh = 0.225; noise(0.16, 700, 0.2, 0.8, 0, 2200); if (e.y >= GY - 1) dust(e.x + rnd(-30, 30), 2); }
         if (e.t > 0.12 && e.t - e.lh > 0.8 && e.nh < 1 && ad < M.reach2 && h.y > GY - 20 && e.y >= GY - 6) { if (monHit(e, h, M.dmg2, sign(h.x - e.x) || 1)) { e.lh = e.t; e.nh++; shake = max(shake, 5); } }
@@ -584,7 +599,7 @@ function monBodelAI(e, dt, h, X) {
           dust(ix, 12); sparks(ix, GY - 2, 10); shake = max(shake, 8); kickY += 4; sfx.boom(); star(ix, GY - 4, 40, 1); shockRing(ix, GY - 1, 40, 1); for (const p of props) if (!p.dead && abs(p.x - ix) < 22) hitProp(p, 9, e.face, true);
           if (e.elite === 'skold') shots.push({ x: e.x + e.face * 30, y: GY - 6, vx: e.face * 130, vy: 0, life: 0.6, wave: 1 }); }
         if (e.t > A.st) { e.st = 'rec'; e.t = 0; } } break;
-    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = rnd(0.6, 1.3) / X.fast; } break;
+    case 'rec': if (e.t > A.rec / X.fast) { e.st = 'mv'; e.t = 0; e.cd = monR(e, 1.0, 1.6) / X.fast; } break;
   }
 }
 /* poise: only a heavy blow staggers him, and nothing stops the spin once it turns */
@@ -605,67 +620,302 @@ MON.def.garg.gibs = (e, dir) => { for (let i = 0; i < 6; i++) gibs.push({ x: e.x
 MON.def.bodel.draw = monBodel; MON.def.bodel.ai = monBodelAI; MON.def.bodel.rate = 5; MON.def.bodel.pre = monBodelPre; MON.def.bodel.post = monBodelPost;
 MON.def.bodel.gibs = (e, dir) => { for (let i = 0; i < 2; i++) mkGib('plate', e, dir, { bl: 0, bnc: 0.45 }); mkGib('limb', e, dir, { len: 12, bnc: 0.3 }); };
 
+/* =====================================================================================================================
+   ROLES. Every kind has one job in a fight, and the plan below is written in these jobs.
+     cls   which attack budget its normal attack draws on: 'm' close combat, 'r' ranged or from the air
+     hold  where it waits while it has no token, in pixels from the hero (0 for kinds that are not kept in the ring)
+     near  how close the one holding the token walks before it winds up
+     adv   1: a body that keeps coming and stands in its own range (it still needs a token to strike)
+     w     weight: when two stand on the same spot the lighter one makes room
+     wx    seconds added to the stock wind-up of the original kinds, so the shortest tell in the game is 0.42 s
+   ===================================================================================================================== */
+MON.role = {
+  husk:    { job: 'rusher',  cls: 'm', hold: 66, near: 26, w: 1, wx: 0.05 },   // ASKHAMN: runs in for one slash, or pounces from the ring
+  hund:    { job: 'flanker', cls: 'm', hold: 80, near: 22, w: 1 },             // LIKHUND: prowls, darts in, vaults over you and bites from behind
+  lancer:  { job: 'poker',   cls: 'm', hold: 94, near: 52, w: 2 },             // BENLANSIÄR: shield up while it walks; long thrust, or a thrown spear from range
+  wraith:  { job: 'ranged',  cls: 'r', hold: 126, w: 0 },                      // TÖRNESKUGGA: floats out of reach and shoots
+  hangd:   { job: 'denial',  cls: 'r', hold: 0, w: 0 },                        // HÄNGLING: owns the air over one spot; swings through it or spits at you
+  pest:    { job: 'denial',  cls: 'm', hold: 28, near: 26, adv: 1, w: 3 },     // PESTBÄRARE: slow, bursts into a cloud that takes floor away
+  riddare: { job: 'blocker', cls: 'm', hold: 32, near: 32, adv: 1, w: 3 },     // GRAVRIDDARE: a wall that walks; heavy blow or his back
+  garg:    { job: 'flyer',   cls: 'r', hold: 84, w: 0 },                       // STENGAST: circles, stoops twice, then has to land
+  brute:   { job: 'heavy',   cls: 'm', hold: 38, near: 40, adv: 1, w: 4 },     // SLAKTAREN: slow chop, long charge, quake against ledges
+  bodel:   { job: 'heavy',   cls: 'm', hold: 40, near: 44, adv: 1, w: 4 } };   // BÖDEL: cannot be staggered by light blows; long spin
+for (const m of MONSTERS) if (MON.role[m.key]) m.job = MON.role[m.key].job;
+
+/* =====================================================================================================================
+   THE DIRECTOR
+   Attack tokens. An enemy may only begin an attack (or begin walking in for one) after monAsk() says yes. The rules:
+     1. budget: [close, ranged] attackers at once, set by the wave (default 1 + 1; two players get one more close attacker);
+        a floor-filling move (the headsman's spin, the butcher's charge and quake) costs 2 and so runs alone;
+     2. turn gap: at least 0.45 s (0.3 s with two players) between two attacks beginning, so two blows never land together;
+     3. mercy: nobody begins an attack on a hero for 1 s after that hero was hurt, 1.5 s when that hero is below a third of
+        its life (no stun-locks; the hero without a shield is the one who needs the longer breath);
+     4. only what is on screen may begin an attack; nothing begins while someone is talking;
+     5. one close attacker per hero while the two heroes stand apart;
+     6. the flood: nothing that walks begins an attack while it stands in rising water (the water is the attacker then).
+   The token is e.tk ('m' or 'r', '' when it has none), its cost e.tc and its target e.tg (hero index): plain fields.
+   ===================================================================================================================== */
+function monOnScr(x) { return x > camX + 8 && x < camX + W - 8; }
+function monWet(x) { try { const X = typeof WX !== 'undefined' ? WX : null; return X && X.k === 'flood' && typeof wFloodAt === 'function' ? wFloodAt(X, x) || 0 : 0; } catch (_) { return 0; } }
+function monBudget() { const t = MON.enc.on ? MON.enc.tok : [1, 1]; return twoP && alive().length > 1 ? [min(2, t[0] + 1), t[1]] : t; }
+function monAsk(e, h, cls, cost) {
+  const D = MON.dir; cost = cost || 1; if (!h || h.st === 'dead' || dlgQ.length || !monOnScr(e.x)) return false;
+  const hi = max(0, heroes.indexOf(h)); if (time - D.hit[hi] < (h.hp < (h.mhp || 100) * 0.34 ? 1.5 : 1) || time - D.last < (twoP ? 0.3 : 0.45)) return false;
+  if (!EDEF[e.type].fly && monWet(e.x) > 0.45) return false;
+  const B = monBudget(); let nm = 0, nr = 0, onH = 0;
+  for (const o of ens) { if (o === e || o.dead || !o.tk) continue; if (o.tk === 'm') { nm += o.tc || 1; if (o.tg === hi) onH++; } else nr++; }
+  if (cls === 'm') { if (B[0] < 1 || nm + cost > max(B[0], cost)) return false; if (onH > 0 && B[0] > 1 && heroes.length > 1 && abs(heroes[0].x - heroes[1].x) > 70) return false; }
+  else if (nr >= B[1]) return false;
+  e.tk = cls; e.tc = cost; e.tg = hi; D.last = time; return true;
+}
+/* The ring. Every 0.35 s the walking enemies around each hero are ranked on each side by distance, and each gets a
+   place: e.rd pixels from the hero, never closer than 24 px to the one in front of it. Flyers are ranked per kind. */
+function monRanks() {
+  const fl = {}; for (let hi = 0; hi < heroes.length; hi++) { const h = heroes[hi]; if (h.st === 'dead') continue;
+    for (const sd of [-1, 1]) { const L = []; for (let i = 0; i < ens.length; i++) { const e = ens[i], R = MON.role[e.type]; if (!R || e.dead || e.st === 'spawn' || EDEF[e.type].fly || near(e) !== h || (e.x < h.x ? -1 : 1) !== sd) continue; L.push(e); }
+      L.sort((a, b) => abs(a.x - h.x) - abs(b.x - h.x) || ens.indexOf(a) - ens.indexOf(b)); let prev = -99;
+      for (let k = 0; k < L.length; k++) { const e = L[k], R = MON.role[e.type]; e.rk = k; e.rd = max(R.hold, prev + 24); prev = e.rd; } } }
+  for (const e of ens) { const R = MON.role[e.type]; if (!R || e.dead || !EDEF[e.type].fly) continue; const h = near(e), k = e.type + heroes.indexOf(h); e.rk = fl[k] | 0; fl[k] = e.rk + 1; }
+}
+/* where a waiting walker wants to stand. Against a wall there is no room behind the hero: then it takes the open side. */
+function monSlot(e, h, X) {
+  const R = MON.role[e.type], sd = e.x < h.x ? -1 : 1, d = e.rd || R.hold; let tx = h.x + sd * d;
+  if (tx < X.lo + 6 || tx > X.hi - 6) { const room = sd > 0 ? X.hi - 6 - h.x : h.x - X.lo - 6; tx = room >= (R.near || 30) + 16 ? clamp(tx, X.lo + 6, X.hi - 6) : clamp(h.x - sd * d, X.lo + 6, X.hi - 6); }
+  return tx;
+}
+
+/* =====================================================================================================================
+   THE ORIGINAL FOUR between attacks. js/game.js still plays their wind-up, strike and recovery (those are tied frame for
+   frame to the sprites in js/enemies.js); here is only what they do in between, in state 'mv', under the same director.
+   ===================================================================================================================== */
+function monBaseBegin(e, a, cls, cost) { const D = EDEF[e.type], R = MON.role[e.type], f = monFast(e);
+  e.wo = (R.wx || 0) + (f > 1 ? D.wind / monWF(e) - D.wind / f : 0); e.st = 'wind'; e.t = -e.wo; e.atk = a; e.did = false; e.go = 0; e.an = (e.an | 0) + 1; if (!e.tk) { e.tk = cls || R.cls; e.tc = cost || 1; } }
+function monBaseAI(e, dt, h, X) {
+  const ty = e.type, D = EDEF[ty], R = MON.role[ty], dx = h.x - e.x, ad = abs(dx), up = h.y < GY - 30;
+  e.face = dx >= 0 ? 1 : -1; e.cd -= dt; e.sp -= dt; e.upT = up ? (e.upT || 0) + dt : 0; e.flee = 0;
+  if (D.fly) {                                                                   // the thorn shade: keeps its distance and its height, one above the other
+    const sd = e.x < h.x ? -1 : 1, d = R.hold + (e.rk || 0) * 28; let tx = h.x + sd * d; if (tx < X.lo + 8 || tx > X.hi - 8) { tx = clamp(tx, X.lo + 8, X.hi - 8); if (abs(tx - h.x) < 84) tx = clamp(h.x - sd * d, X.lo + 8, X.hi - 8); }
+    const want = X.ok && abs(tx - e.x) > 8 ? sign(tx - e.x) : 0; e.vx += (want * D.spd * X.fast - e.vx) * min(1, dt * 5);
+    e.y += (min(GY - 40, h.y - 26) - (e.rk || 0) * 11 + sin(time * 2 + e.ph) * 6 - e.y) * min(1, dt * 3);
+    if (X.ok && e.cd <= 0 && ad < D.range + 8) { if (monAsk(e, h, 'r')) monBaseBegin(e, e.elite || (e.an | 0) % 3 === 2 ? 'volley' : '', 'r'); else e.cd = 0.25; }
+    return; }
+  let tx = R.adv ? h.x - e.face * (e.rd || R.hold) : monSlot(e, h, X), k = 1; const inR = ad < D.range + 8 && abs(h.y - e.y) < 34, gnd = e.y >= GY - 1;
+  if (e.go > 0) { e.go -= dt; tx = h.x - e.face * (R.near - 4); k = 1.3;          // token in hand: walk in and strike
+    if (inR && gnd) { monBaseBegin(e, ''); return; }
+    if (e.go <= 0 || up) { e.go = 0; e.tk = ''; e.cd = monR(e, 0.4, 0.8); } }
+  else if (X.ok && e.cd <= 0 && gnd) { let ok = false;
+    if (ty === 'husk') { if (up) { if (e.upT > 0.4 && ad < 125 && monAsk(e, h, 'm')) { monBaseBegin(e, 'pounce'); return; } }
+      else if (inR) { if (monAsk(e, h, 'm')) { monBaseBegin(e, ''); return; } }
+      else if (e.sp <= 0 && ad > 54 && ad < 125) { if (monAsk(e, h, 'm')) { e.sp = monR(e, 4, 6); monBaseBegin(e, 'pounce'); return; } }
+      else if (monAsk(e, h, 'm')) { e.go = 1.6; ok = true; } }
+    else if (ty === 'lancer') { if (ad > 66 && ad < 240 && (up ? e.upT > 0.4 : e.sp <= 0) && monAsk(e, h, 'r')) { e.sp = monR(e, 3.5, 5); monBaseBegin(e, 'throw', 'r'); return; }
+      if (up) { }
+      else if (inR) { if (monAsk(e, h, 'm')) { monBaseBegin(e, ''); return; } }
+      else if (monAsk(e, h, 'm')) { e.go = 1.8; ok = true; } }
+    else { if (up) { if (e.upT > 0.5 && ad < 160 && monAsk(e, h, 'm', 2)) { monBaseBegin(e, 'quake'); return; } }
+      else if (inR) { if (monAsk(e, h, 'm')) { monBaseBegin(e, ''); return; } }
+      else if (e.sp <= 0 && ad > 80 && ad < 230) { if (monAsk(e, h, 'm', 2)) { e.sp = monR(e, 5.5, 7.5); monBaseBegin(e, 'charge'); return; } } }
+    if (!ok) e.cd = 0.25; }
+  let want = abs(tx - e.x) > 5 ? sign(tx - e.x) : 0; if (ty === 'lancer' && ad < 38 && !(e.go > 0)) want = -e.face;
+  e.vx += ((X.ok ? want : 0) * D.spd * X.fast * k - e.vx) * min(1, dt * 6);
+}
+
 /* ---------- shared AI plumbing ---------- */
-function monBegin(e, a) { e.st = 'wind'; e.t = 0; e.atk = a; e.did = false; e.go = 0; MON.atkN++; }
+function monBegin(e, a) { e.st = 'wind'; e.t = 0; e.atk = a; e.did = false; e.go = 0; e.an = (e.an | 0) + 1; MON.atkN++; if (!e.tk) { e.tk = MON.role[e.type] ? MON.role[e.type].cls : 'm'; e.tc = 1; } }
 /* the only way a monster hurts a hero: never a dead, rolling or invulnerable one */
 function monHit(e, h, d, dir) { if (!h || h.st === 'dead' || h.st === 'roll' || h.inv > 0) return false; const hp0 = h.hp; H0 = h; hurtHero(d, dir || 1); return h.hp < hp0; }
 const MON_ST = { spawn: 1, hurt: 1, mv: 1, wind: 1, strike: 1, rec: 1 };
 function monUpdate(dt) {
-  let any = false, n = 0; for (const e of ens) { if (MON.def[e.type]) any = true; if (!e.dead && e.type !== 'boss' && (e.st === 'wind' || e.st === 'strike')) n++; }
-  monFxUpd(dt); if (!any) return;
-  MON.atkN = n; const H = H0, lo = (lock ? lock[0] : 0) + 10, hi = (lock ? lock[1] : L) - 10, atkMax = twoP ? 3 : 2;
-  for (const e of ens) { const M = MON.def[e.type]; if (!M || e.dead) continue;
+  const D = MON.dir, E = MON.enc, H = H0, lo = (lock ? lock[0] : 0) + 10, hi = (lock ? lock[1] : L) - 10;
+  monFxUpd(dt); monEncTick(dt);
+  /* what happened to the heroes this frame: a hit starts the mercy second; a blocked blow (the paladin's shield) throws the attacker back */
+  for (let i = 0; i < heroes.length && i < 2; i++) { const h = heroes[i]; if (h.hp < D.hp[i] - 0.01) D.hit[i] = time; D.hp[i] = h.hp;
+    if ((h.blk || 0) > D.blk[i] + 0.05) { let b = null, bd = 80; for (const e of ens) { const R = MON.role[e.type]; if (!R || e.dead || e.st !== 'strike' || R.w >= 4 || EDEF[e.type].fly || e.y < GY - 2) continue; const d = (e.x - h.x) * h.face; if (d > -6 && d < bd) { bd = d; b = e; } }
+      if (b) { b.st = 'rec'; b.t = -0.45; b.did = true; b.tk = ''; b.vx = -b.face * 90; } }
+    D.blk[i] = h.blk || 0; }
+  if (time < D.last) D.last = time - 1; for (let i = 0; i < 2; i++) if (time < D.hit[i]) D.hit[i] = time - 2;
+  D.rkT -= dt; if (D.rkT <= 0) { D.rkT = 0.35; monRanks(); }
+  let n = 0; for (const e of ens) if (!e.dead && e.type !== 'boss' && (e.st === 'wind' || e.st === 'strike')) n++; MON.atkN = n;
+  for (let i = 0; i < ens.length; i++) { const e = ens[i], M = MON.def[e.type], R = MON.role[e.type]; if (!R || e.dead) continue;
     try {
-      if (!isFinite(e.x)) e.x = clamp(H && isFinite(H.x) ? H.x + 60 : lo + 20, lo, hi); if (!isFinite(e.y)) e.y = GY; if (!isFinite(e.vx)) e.vx = 0; if (!isFinite(e.vy)) e.vy = 0; if (!isFinite(e.t)) e.t = 0; if (!isFinite(e.cd)) e.cd = 0.5;
-      e.x = clamp(e.x, lo, hi); if (e.y > GY) { e.y = GY; e.vy = 0; } if (!M.fly && e.y < GY - 170) { e.y = GY - 170; e.vy = max(0, e.vy); }
-      const h = near(e) || H; if (!h) continue; const X = { fast: monFast(e), ok: h.st !== 'dead', lo, hi, atkMax };
-      if (M.phys) { M.phys(e, dt, h, X); if (e.dead) continue; }
-      if (e.st === 'walk') { e.st = 'mv'; e.t = 0; e.go = 0; }                                   // the stock states hand back to 'walk': that is ours to take
-      else if (e.st === 'hurt') { if (e.t > 1.4 && e.y >= GY - 1) { e.st = 'mv'; e.t = 0; } }    // staggers are driven by game.js; this is only a net under it
-      else if (!MON_ST[e.st]) { e.fT = (e.fT || 0) + dt; if (e.fT > 3) { e.fT = 0; e.st = 'mv'; e.t = 0; } continue; } // a state we do not know (a launch, a stun): leave it alone, but never for ever
-      e.fT = 0; if (e.st === 'spawn' || e.st === 'hurt') continue;
-      M.ai(e, dt, h, X);
-    } catch (x) { monErr(x); e.st = 'mv'; e.t = 0; }
+      if (M) { if (!isFinite(e.x)) e.x = clamp(H && isFinite(H.x) ? H.x + 60 : lo + 20, lo, hi); if (!isFinite(e.y)) e.y = GY; if (!isFinite(e.vx)) e.vx = 0; if (!isFinite(e.vy)) e.vy = 0; if (!isFinite(e.t)) e.t = 0; if (!isFinite(e.cd)) e.cd = 0.5;
+        e.x = clamp(e.x, lo, hi); if (e.y > GY) { e.y = GY; e.vy = 0; } if (!M.fly && e.y < GY - 170) { e.y = GY - 170; e.vy = max(0, e.vy); } }
+      const h = near(e) || H; if (!h) continue; const X = { fast: monFast(e), wf: monWF(e), ok: h.st !== 'dead' && !dlgQ.length, lo, hi, atkMax: 2 };
+      if (e.st === 'spawn') { e.ps = 'spawn';
+        if (e.t < 0) { if (!e.tl && e.t > -0.85) { if (!EDEF[e.type].fly && monWet(e.x) > 0.25) e.t = -0.85; else { e.tl = 1; monTellFx(e); } } continue; } // waiting its turn, then 0.8 s of tell
+        if (M && M.phys) M.phys(e, dt, h, X); continue; }
+      if (M && M.phys) { M.phys(e, dt, h, X); if (e.dead) continue; }
+      if (e.st === 'walk') {                                                      // the stock states hand back to 'walk': from there on the enemy is ours
+        e.cd = e.ps === 'rec' ? monR(e, 1.3, 2.2) / X.fast : e.ps === 'spawn' ? (e.cd0 > 0 ? e.cd0 : 0.6) : max(e.cd || 0, 0.45); e.st = 'mv'; e.t = 0; e.go = 0; e.tk = ''; e.wo = 0; }
+      else if (e.st === 'hurt') { e.tk = ''; e.go = 0; e.wo = 0; if (M && e.t > 1.4 && e.y >= GY - 1) { e.st = 'mv'; e.t = 0; } } // staggers are driven by game.js; this is only a net under it
+      else if (e.st === 'rec') e.tk = '';                                          // the blow is over: the next one may begin while this one recovers
+      else if (!MON_ST[e.st]) { e.fT = (e.fT || 0) + dt; if (e.fT > 3) { e.fT = 0; e.st = 'mv'; e.t = 0; e.tk = ''; } e.ps = e.st; continue; } // a state we do not know (a launch, a stun): leave it alone, but never for ever
+      e.fT = 0; e.ps = e.st; if (e.st === 'hurt') continue;
+      if (M) M.ai(e, dt, h, X); else if (e.st === 'mv') monBaseAI(e, dt, h, X);
+      if (e.st === 'mv') {
+        if (!(e.go > 0) && e.tk) e.tk = '';
+        if (!EDEF[e.type].fly) { const wet = monWet(e.x); if (wet > 0.3) { const lim = (M ? M.spd : EDEF[e.type].spd) * 0.5; e.vx = clamp(e.vx, -lim, lim); } // wading
+          /* two bodies never share a spot: the lighter one (or the later one) steps aside */
+          if (!(e.go > 0)) for (let j = 0; j < ens.length; j++) { const o = ens[j], Q = MON.role[o.type]; if (j === i || !Q || o.dead || o.st === 'spawn' || EDEF[o.type].fly || abs(o.x - e.x) >= 13 || abs(o.y - e.y) > 20) continue;
+            if (Q.w > R.w || (Q.w === R.w && j < i)) { e.x = clamp(e.x + (e.x > o.x || (e.x === o.x && i > j) ? 1 : -1) * 34 * dt, lo, hi); break; } } } }
+    } catch (x) { monErr(x); e.st = 'mv'; e.t = 0; e.tk = ''; }
   }
   H0 = H;
 }
 
-/* ---------- things monsters leave in the world (clouds, sigils, spit); all of it dies with the act and with its owner ---------- */
-function monFxUpd(dt) { if (!MON.fx.length) return; for (const f of MON.fx) { f.t += dt; f.life -= dt; if (f.own && (f.own.dead || ens.indexOf(f.own) < 0) && f.tied) f.life = min(f.life, 0.3); try { if (f.upd) f.upd(f, dt); } catch (x) { monErr(x); f.life = 0; } } MON.fx = MON.fx.filter(f => f.life > 0); if (MON.fx.length > 60) MON.fx.splice(0, MON.fx.length - 60); }
+/* ---------- things monsters leave in the world (clouds, spit). Each is a plain record { k, t, life, x, ... }; what it
+   does and how it looks is looked up in MON.fxDef[k], so the list itself holds no functions and can be sent as it is ---------- */
+function monFxUpd(dt) { if (!MON.fx.length) return; for (const f of MON.fx) { f.t += dt; f.life -= dt; const F = MON.fxDef[f.k]; try { if (F && F.upd) F.upd(f, dt); else if (!F) f.life = 0; } catch (x) { monErr(x); f.life = 0; } } MON.fx = MON.fx.filter(f => f.life > 0); if (MON.fx.length > 60) MON.fx.splice(0, MON.fx.length - 60); }
+/* the spawn tell: for 0.8 s before anything rises, the place it will rise from shows it */
+function monTellFx(e) { if (!monOnScr(e.x) && abs(e.x - camX - W / 2) > W) return; const fly = EDEF[e.type].fly;
+  if (!fly) { for (let i = 0; i < 5; i++) part(e.x + rnd(-6, 6), GY - 1, rnd(-26, 26), -rnd(20, 70), rnd(0.3, 0.6), T.ramp[i & 1 ? 5 : 7], { g: 300 }); noise(0.5, 140, 0.16, 1.2, 0, 60); }
+  else if (e.type === 'hangd') noise(0.5, 420, 0.07, 7, 0, 160); else tone(520, 760, 0.5, 0.035, 'triangle'); }
+function monTellDraw(e) { const u = clamp((e.t + 0.8) / 0.8, 0, 1), X = round(e.x), ty = e.type, w = MON.def[ty] ? MON.def[ty].w : EDEF[ty].w;
+  if (ty === 'hangd') { const n = round(8 + u * 30), sw = round(sin(time * 5 + e.ph) * (1 + u * 2)); R(X - 1, 0, 3, n, '#1a140c'); R(X, 0, 1, n, '#6a5a3a'); R(X + sw, n, 1, 3, '#9a8a5a'); R(X + sw - 1, n + 3, 3, 1, '#1a140c'); if (u > 0.4) R(X + sw, n + 5 + round((time * 30) % 9), 1, 2, '#9ac83c'); return; }
+  if (EDEF[ty].fly) { const cy = (ty === 'garg' ? GY - 64 : GY - 34) - 16, c0 = ty === 'garg' ? '#767c8c' : '#c880ff', c1 = ty === 'garg' ? '#c8ccd8' : '#ffd0ff'; for (let i = 0; i < 6; i++) { const an = time * 6 + i * 1.05, r = 22 - 16 * u; R(X + cos(an) * r, cy + sin(an) * r * 0.8, 1, 1, i & 1 ? c0 : c1); } if (u > 0.5) R(X - 1, cy - 1, 2, 2, c1); return; }
+  /* the ground heaves and splits where it will come up: a crack that widens, loose stones jumping, a little dirt */
+  const hw = round(3 + u * (w - 1)), sh = sin(time * 44 + e.ph) > 0 ? 1 : 0; R(X - hw - 1, GY - 1, hw * 2 + 2, 2, '#07050a'); R(X - hw + 1, GY, max(1, hw * 2 - 2), 1, '#16121a');
+  for (let i = 0; i < 4; i++) { const px = X + round((i - 1.5) * hw * 0.6), py = GY - 2 - (((i * 3 + (sh ? 1 : 0)) % 3) * (u > 0.3 ? 1 : 0)) - round(u * 2 * (i & 1)); R(px, py, 2, 2, i & 1 ? '#241c22' : '#16121a'); R(px, py, 1, 1, '#3a3038'); }
+  if (u > 0.55) { const k = (time * 3 + e.ph) % 1; R(X - 2 + round(k * 4), GY - 4 - round(k * 7), 1, 1, T.ramp[7]); R(X + 3 - round(k * 5), GY - 3 - round(k * 5), 1, 1, T.ramp[5]); }
+}
 function monFront(cx) {
-  let any = MON.fx.length > 0; if (!any) for (const e of ens) if (MON.def[e.type] && !e.dead && e.elite) { any = true; break; } if (!any) return;
+  let any = MON.fx.length > 0; if (!any) for (const e of ens) if (!e.dead && ((MON.def[e.type] && e.elite) || ((e._st || e.st) === 'spawn' && e.t < 0 && e.tl))) { any = true; break; } if (!any) return;
   g.save();
   try { g.translate(-cx, 0);
-    for (const f of MON.fx) if (f.draw) f.draw(f);
+    for (const e of ens) if (!e.dead && (e._st || e.st) === 'spawn' && e.t < 0 && e.tl && MON.role[e.type] && e.x > cx - 40 && e.x < cx + W + 40) monTellDraw(e);
+    for (const f of MON.fx) { const F = MON.fxDef[f.k]; if (F && F.draw) F.draw(f); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.font = '8px monospace'; g.textAlign = 'center';
     for (const e of ens) if (MON.def[e.type] && !e.dead && e.elite && (e._st || e.st) !== 'spawn' && AFX[e.elite]) { const y = round(e.y - e.h - 12), n = AFX[e.elite].n, c = AFX[e.elite].p, f = round(28 * clamp(e.hp / e.max, 0, 1)); g.fillStyle = '#000'; g.fillText(n, round(e.x) + 1, y + 1); g.fillStyle = c; g.fillText(n, round(e.x), y);
       R(e.x - 15, y + 1, 30, 5, '#050308'); R(e.x - 14, y + 2, 28, 3, '#1a0a10'); R(e.x - 14, y + 2, f, 3, c); R(e.x - 14, y + 2, f, 1, '#ffffff'); R(e.x - 16, y, 1, 7, '#c8963c'); R(e.x + 15, y, 1, 7, '#c8963c'); }
   } finally { g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 }
 
-/* ---------- MON_MIX: a few of the new monsters in the later waves of acts authored without them ----------
-   Zone counts, positions and boss zones are never touched; the authored waves are kept in z.w0 and restored when the flag is off. */
-function monMix(i) {
-  const Z = typeof ACTS !== 'undefined' && ACTS[i] && ACTS[i].zones; if (!Z) return;
-  for (const z of Z) if (z.w0) z.w = z.w0;
-  if (!MON_MIX || Z.some(z => z.w.some(wv => wv.some(p => MON.def[p[0]])))) return;
-  Z.forEach((z, zi) => { if (z.boss || (i === 0 && zi === 0)) return; z.w0 = z.w;
-    z.w = z.w0.map((wv, wi) => { if (wi < z.w0.length - 1 && !(i > 0 && zi > 0)) return wv; const out = wv.map(p => p.slice()); let ch = false;
-      for (const p of out) { if (p[0] === 'husk' && p[1] >= 3) { p[1] -= 2; out.push(['hund', 2]); ch = true; break; } }
-      for (const p of out) { if (p[0] === 'lancer' && p[1] >= 2 && i > 0) { p[1] -= 1; out.push(['riddare', 1]); ch = true; break; } }
-      for (const p of out) { if (p[0] === 'wraith' && p[1] >= 2) { p[1] -= 1; out.push([zi % 2 ? 'hangd' : 'garg', 1]); ch = true; break; } }
-      if (!ch) out.push(['hund', 2]); if (zi === Z.length - 1 || (Z[zi + 1] && Z[zi + 1].boss)) { if (wi === z.w0.length - 1) out.push(['pest', 1]); } return out; }); });
+/* =====================================================================================================================
+   THE ENCOUNTER PLAN. One entry per zone of every act, in the order of ACTS[..].zones (null: the zone belongs to a boss
+   or to a set piece of the level). Zone positions are the level's own and are not touched; only what fights there is.
+   A wave:  { why, tok: [close, ranged], rest, g: [...], g2: [...], el: [affix, group, member] }
+     g    groups: [kind, count, side, at, d, gap]
+            side 'E' ahead (east) or 'W' behind (west) · at seconds after the wave begins · d pixels from the middle of the
+            arena · gap pixels between the members of the group (they rise 0.35 s apart, nearest first)
+     g2   groups added when two heroes play: another JOB for the second hero to answer, not just more of the same
+     tok  how many may attack at once (see the director); two players get one more close attacker
+     rest seconds of quiet before the wave (the first wave of a zone starts at once)
+     el   the one elite of the wave and its affix, always the same one
+   Every act teaches, then tests: a new kind first appears alone, then beside a kind you know, then in the mix before the boss.
+   ===================================================================================================================== */
+const ENC = {
+  /* AKT I, heden: askhamnar (rusher), likhundar (flanker), en hängling (air). Budget 1 until the last wave. */
+  moor: [
+    { name: 'DE FÖRSTA SOM RESTE SIG', beat: 'HEDEN TIGER. FÖR EN STUND.', waves: [
+      { why: 'teach the basic turn: one husk at a time, wind-up, slash, recovery', tok: [1, 0], g: [['husk', 1, 'E', 0, 150], ['husk', 1, 'E', 3, 175]], g2: [['husk', 1, 'W', 1.5, 160]] },
+      { why: 'test it: three husks, one of them from behind', tok: [1, 0], g: [['husk', 2, 'E', 0, 140, 34], ['husk', 1, 'W', 1.6, 170]], g2: [['husk', 1, 'W', 2.4, 200]] },
+      { why: 'NEW likhund, alone: learn the vault and the bite from behind', tok: [1, 0], rest: 1.6, g: [['hund', 1, 'E', 0, 170]], g2: [['hund', 1, 'W', 1, 170]] }] },
+    { name: 'HÄNGTRÄDET', beat: 'TRÄDET VÄNTAR LÄNGRE FRAM.', waves: [
+      { why: 'combine: hounds ahead, husks rising behind', tok: [1, 0], g: [['hund', 2, 'E', 0, 150, 40], ['husk', 2, 'W', 1.4, 160, 34]], g2: [['husk', 1, 'E', 2.5, 200]] },
+      { why: 'NEW hängling, alone: learn the swing and the spit, cut it down while it climbs', tok: [1, 1], rest: 1.6, g: [['hangd', 1, 'E', 0, 60]], g2: [['hangd', 1, 'W', 1.5, 90]] },
+      { why: 'the test before the boss: all three kinds, led by a burning husk', tok: [1, 1], rest: 2, el: ['eld', 1, 0], g: [['hangd', 1, 'E', 0, 40], ['husk', 2, 'E', 0.6, 150, 34], ['hund', 2, 'W', 2.2, 170, 40]], g2: [['hangd', 1, 'W', 3, 100]] }] },
+    null],
+  /* AKT II, den dränkta staden: pestbärare (area denial) among what you know; the last fight stands in the flood. */
+  plague: [
+    { name: 'KLOCKGRÄNDEN', beat: 'PESTKLOCKAN TYSTNAR.', waves: [
+      { why: 'warm-up with known kinds', tok: [1, 0], g: [['husk', 2, 'E', 0, 140, 34], ['hund', 1, 'W', 1.5, 170]], g2: [['hund', 1, 'W', 2.2, 200]] },
+      { why: 'NEW pestbärare, alone: learn the cone, the cloud it leaves and the lit fuse', tok: [1, 0], rest: 1.6, g: [['pest', 1, 'E', 0, 170]], g2: [['pest', 1, 'W', 2.5, 180]] }] },
+    { name: 'NEDRE TORGET', beat: 'VATTNET STIGER I GRÄNDERNA.', waves: [
+      { why: 'combine: husks behind you herd you toward the bearer ahead', tok: [1, 0], g: [['pest', 1, 'E', 0, 120], ['husk', 3, 'W', 1, 150, 32]], g2: [['hund', 2, 'E', 3, 190, 40]] },
+      { why: 'the test: bearers closing from both sides take the floor, a fast pack leader hunts across it, a hängling takes the air', tok: [1, 1], rest: 2, el: ['snabb', 2, 0],
+        g: [['pest', 1, 'E', 0, 150], ['pest', 1, 'W', 0.8, 150], ['hund', 2, 'E', 2.5, 190, 40], ['hangd', 1, 'E', 4.5, 10]], g2: [['husk', 2, 'W', 3.5, 200, 32]] }] },
+    { name: 'SLUSSGATAN', beat: 'SLUSSEN LIGGER FRAMFÖR ER.', flood: 1, waves: [
+      { why: 'built on the flood: what walks cannot strike from rising water, what hangs can reach the landings', tok: [1, 1], g: [['hangd', 1, 'E', 0, 70], ['hund', 2, 'W', 1.2, 180, 40]], g2: [['hangd', 1, 'W', 2.5, 120]] },
+      { why: 'the same lesson, harder: two ropes over the landings, a bearer wading in below', tok: [1, 1], rest: 1.5, g: [['hangd', 1, 'E', 0, 110], ['hangd', 1, 'W', 1, 110], ['pest', 1, 'E', 0.5, 190], ['husk', 2, 'W', 3, 170, 34]], g2: [['hund', 2, 'E', 4, 200, 40]] }] },
+    null],
+  /* AKT III, frostfästet: the watch. Lansiärer (shield and spear), gravriddare (blocker), stengastar (flyer), and the headsman. */
+  fortress: [
+    { name: 'PORTVAKTEN', beat: 'PORTVAKTEN HAR FALLIT.', waves: [
+      { why: 'NEW lansiär: one, then a second. Its shield turns light blows while it walks; strike after the thrust', tok: [1, 1], g: [['lancer', 1, 'E', 0, 150], ['lancer', 1, 'E', 3, 190]], g2: [['lancer', 1, 'W', 2, 180]] },
+      { why: 'NEW gravriddare, alone: break the guard with a heavy blow or get behind him', tok: [1, 0], rest: 1.6, g: [['riddare', 1, 'E', 0, 150]], g2: [['riddare', 1, 'W', 2, 170]] },
+      { why: 'combine: the knight walls you in from the front, spears come from behind, led by a stone-skinned captain', tok: [1, 1], rest: 1.6, el: ['skold', 1, 0], g: [['riddare', 1, 'E', 0, 110], ['lancer', 2, 'W', 1.2, 170, 36]], g2: [['husk', 2, 'E', 3, 200, 32]] }] },
+    { name: 'BORGGÅRDEN', beat: 'VÅRDKASEN STÅR OTÄND.', waves: [
+      { why: 'NEW stengast, two of them and nothing else: they stoop one at a time and must land after two stoops', tok: [0, 1], g: [['garg', 1, 'E', 0, 120], ['garg', 1, 'W', 1, 120]], g2: [['garg', 1, 'E', 2.5, 180]] },
+      { why: 'combine air and ground: a gargoyle over a knight and two husks', tok: [1, 1], rest: 1.4, g: [['garg', 1, 'W', 0, 130], ['riddare', 1, 'E', 0.5, 140], ['husk', 2, 'E', 1.5, 190, 30]], g2: [['lancer', 1, 'W', 3, 190]] },
+      { why: 'NEW bödel, the test of the act: read the spin while two spears wait their turn', tok: [1, 1], rest: 2.2, g: [['bodel', 1, 'E', 0, 150], ['lancer', 2, 'W', 2.5, 180, 36]], g2: [['riddare', 1, 'W', 4, 200]] }] },
+    null],
+  /* AKT IV, den röda katedralen: törneskuggor (ranged) and the butcher (heavy); knights and gargoyles return. Then the tower. */
+  cathedral: [
+    { name: 'LÅNGHUSET', beat: 'LÅNGHUSET ÄR TYST.', waves: [
+      { why: 'NEW törneskugga, two of them alone: they shoot one at a time, every third cast is a fan of three', tok: [0, 1], g: [['wraith', 1, 'E', 0, 150], ['wraith', 1, 'E', 1.5, 200]], g2: [['wraith', 1, 'W', 2.5, 170]] },
+      { why: 'combine: the congregation keeps you busy while one shade shoots from behind', tok: [1, 1], rest: 1.4, g: [['husk', 3, 'E', 0, 120, 30], ['wraith', 1, 'W', 1.5, 170]], g2: [['wraith', 1, 'E', 3, 200]] }] },
+    { name: 'KORSMITTEN', beat: 'KORET LIGGER ÖPPET.', waves: [
+      { why: 'NEW slaktaren, alone: learn the chop, the charge and the quake', tok: [1, 0], g: [['brute', 1, 'E', 0, 160]], g2: [['husk', 2, 'W', 2, 170, 32]] },
+      { why: 'combine: a knight shields two shades', tok: [1, 1], rest: 2, g: [['riddare', 1, 'E', 0, 100], ['wraith', 2, 'E', 0.8, 180, 34]], g2: [['riddare', 1, 'W', 3, 150]] }] },
+    { name: 'KORET', beat: 'TORNET VÄNTAR.', waves: [
+      { why: 'air and floor together: two gargoyles over three husks', tok: [1, 1], g: [['garg', 1, 'E', 0, 130], ['garg', 1, 'W', 1, 130], ['husk', 3, 'E', 1.8, 150, 30]], g2: [['lancer', 1, 'W', 3.5, 190]] },
+      { why: 'the test before the tower: the burning butcher and his flock, one shade over them', tok: [1, 1], rest: 2.2, el: ['eld', 0, 0], g: [['brute', 1, 'E', 0, 150], ['husk', 3, 'W', 1.5, 150, 30], ['wraith', 1, 'E', 3.5, 200]], g2: [['riddare', 1, 'W', 4.5, 200]] }] },
+    null, null],
+  /* AKT V, kryptan: no new kinds. The last guard, four waves in one hall: executioners and elites. */
+  crypt: [
+    { name: 'DEN SISTA VAKTEN', beat: 'GRAVVAKTEN ÄR ENSAM NU.', waves: [
+      { why: 'a fast opening with kinds from the first acts', tok: [1, 1], g: [['hund', 2, 'E', 0, 150, 40], ['hund', 1, 'W', 1.2, 170], ['lancer', 1, 'E', 2, 200]], g2: [['lancer', 1, 'W', 3, 200]] },
+      { why: 'the headsman with two shades behind you: read the spin and the bolts together', tok: [1, 1], rest: 1.6, g: [['bodel', 1, 'E', 0, 150], ['wraith', 2, 'W', 2, 170, 40]], g2: [['garg', 1, 'E', 3, 150]] },
+      { why: 'walled in: knights on both sides (one stone-skinned), gargoyles above', tok: [1, 1], rest: 2, el: ['skold', 0, 0], g: [['riddare', 1, 'E', 0, 130], ['riddare', 1, 'W', 0.8, 130], ['garg', 2, 'E', 2.5, 100, 60]], g2: [['wraith', 1, 'W', 4, 200]] },
+      { why: 'the last test of the game before the grave warden: the burning headsman, hounds at your back, a shade above', tok: [1, 1], rest: 2.4, el: ['eld', 0, 0], g: [['bodel', 1, 'E', 0, 140], ['hund', 2, 'W', 2, 170, 40], ['wraith', 1, 'E', 4, 200]], g2: [['riddare', 1, 'W', 5, 200]] }] },
+    null] };
+function encPlan(a, zi) { try { const A = ACTS[a], P = A && ENC[A.key], z = A && A.zones[zi]; return P && z && !z.boss && !z.climb && P[zi] || null; } catch (_) { return null; } }
+/* write the plan into the acts: the level only needs to know how many waves a zone has (and older code reads kind and count) */
+function encApply() { if (typeof ACTS === 'undefined') return; ACTS.forEach((A, a) => A.zones.forEach((z, zi) => { const P = encPlan(a, zi); if (!P) return; const w = P.waves.map(wv => wv.g.map(q => [q[0], q[1]])); z.wA = w; z.w = w; })); }
+/* begin wave waveI of the zone the arena has locked on: everything is placed by the plan, nothing by chance */
+function encWave() {
+  const z = T && T.zones[zoneI], P = encPlan(act, zoneI), wv = P && P.waves[waveI]; if (!wv || !lock) return false;
+  const E = MON.enc, rest = waveI === 0 ? 0.2 : max(0.2, (wv.rest != null ? wv.rest : 1.2) - 1.1), G = wv.g.concat(twoP && wv.g2 ? wv.g2 : []), lo = lock[0] + 16, hi = lock[1] - 16, made = []; let n = 0;
+  E.on = 1; E.a = act; E.z = zoneI; E.w = waveI; E.t = 0; E.r0 = rest + 0.8; E.tok = wv.tok || [1, 1]; E.fl = P.flood ? 1 : 0; if (waveI === 0) E.cof = 0;
+  G.forEach((q, gi) => { const kind = EDEF[q[0]] ? q[0] : typeof WFALL !== 'undefined' && WFALL[q[0]] || 'husk', cnt = q[1], at = q[3] || 0, d = q[4] == null ? 150 : q[4], gap = q[5] || 30;
+    for (let i = 0; i < cnt; i++) { let sg = q[2] === 'W' ? -1 : 1, x = clamp(z.x + sg * (d + i * gap), lo, hi);
+      for (let k = 0; k < 8 && heroes.some(h => h.st !== 'dead' && abs(h.x - x) < 84); k++) { x += sg * 28; if (x > hi || x < lo) { sg = -sg; x = clamp(H0.x + sg * (96 + k * 12), lo, hi); } }   // never rise beside a hero
+      for (let k = 0; k < 6 && made.some(m => abs(m.x - x) < 18 && !!EDEF[m.type].fly === !!EDEF[kind].fly); k++) x = x + sg * 20 > hi || x + sg * 20 < lo ? x - sg * 20 * (k + 1) : x + sg * 20;                                         // nor on top of each other
+      const p0 = parts.length, r0 = fxRings.length, e = spawn(kind, x); parts.length = min(parts.length, p0); fxRings.length = min(fxRings.length, r0);                                  // the burst comes with the tell, not now
+      e.t = -(rest + 0.8 + at + i * 0.35); e.tl = 0; e.cd = e.cd0 = 0.5 + (n % 4) * 0.5; e.wv = 1; e.gi = gi; e.mi = i; if (e.ax != null) e.ax = e.x; made.push(e); n++; } });
+  if (wv.el && AFX[wv.el[0]]) { const k = wv.el[0], e = made.find(m => m.gi === wv.el[1] && m.mi === wv.el[2]) || made[0];
+    if (e) { e.elite = k; e.hp = e.max = e.max * 2.6; for (const m of made) if (m !== e && (m.type === 'husk' || m.type === 'hund')) m.pack = k; banner('', 'ELITFLOCK: ' + AFX[k].n); sfx.bell(); } }
+  return made.length > 0;
 }
+/* once a frame: keep the running encounter in step with the engine */
+function monEncTick(dt) { const E = MON.enc; if (!E.on) return;
+  if (state !== 'play' || act !== E.a || !T) { E.on = 0; return; }
+  if (!lock || zoneI !== E.z) { E.on = 0; if (zoneI > E.z) encClear(E.a, E.z); return; }
+  E.t += dt; if (typeof rockT === 'number') rockT = max(rockT, 2);                   // no loose rocks fall into a planned fight
+  /* reinforcements do not keep an empty floor waiting: when the last one standing falls, the next group begins its tell at once */
+  let live = 0, mx = -1e9; for (const e of ens) { if (e.dead) continue; if (e.st === 'spawn' && e.t < -0.8) mx = max(mx, e.t); else live++; }
+  if (!live && mx > -1e9 && E.t > E.r0 + 0.4) { const sh = -0.8 - mx; for (const e of ens) if (!e.dead && e.st === 'spawn' && e.t < -0.8) e.t += sh; }
+}
+/* a zone is won: a breath, a little life back, one line. E.cl is left for whoever wants to hang a story beat on it */
+function encClear(a, zi) { const P = encPlan(a, zi), E = MON.enc; E.cl = [a, zi, round(time * 10) / 10]; if (!P) return;
+  for (const h of heroes) if (h.st !== 'dead') { h.hp = min(h.mhp || 100, h.hp + 12); star(h.x, h.y - 18, 26, 3); dmgNum(h.x, h.y - 46, '+12', '#9ad88a'); }
+  if (P.beat && !dlgQ.length) banner('', P.beat); }
 
 /* ---------- hooks ---------- */
 if (typeof spawn === 'function') { const s0 = spawn; spawn = function (type, x) { const e = s0.apply(this, arguments);
-    try { const M = e && MON.def[e.type]; if (M) { e.mon = 1; e.y = M.fly ? e.y : GY; e.go = 0; e.turn = 0; e.gb = 0; e.blk = 0; e.blkN = 0; e.snap = 0; e.fT = 0; e.blkT = 0; if (M.init) M.init(e); if (e.type === 'hund') e.sp = rnd(0.3, 2.5); if (!isFinite(e.x)) e.x = H0 ? H0.x + 80 : 100; } } catch (x) { monErr(x); } return e; }; }
+    try { const M = e && MON.def[e.type], R = e && MON.role[e.type];
+      if (R) { /* nothing an enemy decides is left to Math.random: its own seed comes from where and when it was made */
+        e.rs = (((act | 0) + 1) * 7919 + ((zoneI | 0) + 1) * 613 + ((waveI | 0) + 1) * 97 + ens.length * 31 + round(x)) | 0; monR(e, 0, 1);
+        e.ph = monR(e, 0, 6); e.cd = 0.6 + (ens.length % 3) * 0.45; e.cd0 = e.cd; e.sp = monR(e, 1.5, 3.5); e.rt = 1e9; e.an = 0; e.tk = ''; e.tc = 1; e.tg = 0; e.rk = 0; e.rd = R.hold; e.ps = 'spawn'; e.tl = 0; e.wo = 0; e.go = 0; e.fl1 = 0; }
+      if (M) { e.mon = 1; e.y = M.fly ? e.y : GY; e.go = 0; e.turn = 0; e.gb = 0; e.blk = 0; e.blkN = 0; e.snap = 0; e.fT = 0; e.blkT = 0; if (M.init) M.init(e); if (e.type === 'hund') e.sp = monR(e, 0.8, 2.5); if (!isFinite(e.x)) e.x = H0 ? H0.x + 80 : 100; } } catch (x) { monErr(x); } return e; }; }
+if (typeof spawnWave === 'function') { const w0 = spawnWave; spawnWave = function () { let did = false; try { did = encWave(); } catch (x) { monErr(x); did = ens.some(e => !e.dead); } if (did) return; return w0.apply(this, arguments); }; }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments); try { monUpdate(dt); } catch (x) { monErr(x); } return r; }; }
 if (typeof damage === 'function') { const d0 = damage; damage = function (e, d, dir, heavy) {
+    /* the lancer's shield: up while it walks (state 'mv'), open while it winds up, strikes and recovers. The stock rule also parried during recovery, which closed the one opening the thrust leaves */
+    try { if (e && e.type === 'lancer' && !e.dead && !(e.inv > 0)) {
+        if (!heavy && e.face === -dir && e.st === 'mv') { const hx = e.x - dir * 3, hy = e.y - e.h * 0.55, h = H0; critF = false; hitM = null; sparks(hx, hy, 12); impact(hx, hy, 12, 3); sfx.clang(); e.vx = dir * 60; hs = max(hs, 0.05); if (h) h.vx = -dir * 80; shake = max(shake, 2); kickX -= dir * 2; dmgNum(hx, hy - 12, 'PARERAD', '#b8b6d0'); return; }
+        if (e.st === 'rec') { e.st = 'rec_'; try { return d0.apply(this, arguments); } finally { if (e.st === 'rec_') e.st = 'rec'; } } } } catch (x) { monErr(x); }
     let M = null; try { M = e && !e.dead && !(e.inv > 0) && MON.def[e.type]; } catch (_) { } if (!M) return d0.apply(this, arguments);
     const args = Array.prototype.slice.call(arguments), hp0 = e.hp;
     try { if (M.pre) { const r = M.pre(e, d, dir, heavy); if (r === false) return; if (typeof r === 'number' && isFinite(r)) args[1] = r; } } catch (x) { monErr(x); }
     const r = d0.apply(this, args); try { if (M.post) M.post(e, hp0, dir, heavy); } catch (x) { monErr(x); } return r; }; }
+/* the STORMJAGARE's blink behind the hero was a coin toss on every hit: now it is every third hit it survives */
+if (typeof damage === 'function') { const d1 = damage; damage = function (e, d, dir, heavy) { const sn = e && e.elite === 'snabb' && !e.dead, hp0 = sn ? e.hp : 0, r = d1.apply(this, arguments);
+    if (sn) { if (e.hp < hp0 && e.hp > 0) { e.bn = (e.bn | 0) + 1; e.blink = e.bn % 3 === 0 ? 1 : 0; } else if (e.hp >= hp0) e.blink = 0; } return r; }; }
+/* a coffin smashed inside a locked arena let a husk out three times in ten, by dice. Now it is a rule the player can learn:
+   the first coffin broken in each planned zone holds one, and it rises with the same tell as everything else */
+if (typeof breakProp === 'function') { const b0 = breakProp; breakProp = function (p, dir) { const n0 = ens.length, r = b0.apply(this, arguments);
+    try { if (ens.length > n0) ens.length = n0; const E = MON.enc; if (p && p.type === 'coffin' && lock && E.on && !E.cof) { E.cof = 1; const p0 = parts.length, e = spawn('husk', p.x); parts.length = min(parts.length, p0); e.t = -0.85; e.cd = e.cd0 = 0.8; } } catch (x) { monErr(x); } return r; }; }
 if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy); } catch (x) { monErr(x); } return r; }; }
 if (typeof drawEnemy === 'function') { const d0 = drawEnemy; drawEnemy = function (e, raw) { if (e && MON.def[e.type]) { try { monDraw(e, raw); } catch (x) { monErr(x); } return; } return d0.apply(this, arguments); }; }
 /* render() looks every living enemy up in a fixed table of eye glows; while it runs, ours wear the one state it skips */
@@ -673,4 +923,5 @@ if (typeof render === 'function') { const r0 = render; render = function () { le
     try { for (const e of ens) if (MON.def[e.type] && !e.dead) { (m || (m = [])).push(e); e._st = e.st; e.st = 'spawn'; } } catch (x) { monErr(x); }
     MON.rend = !!m; try { return r0.apply(this, arguments); } finally { MON.rend = false; if (m) for (const e of m) { e.st = e._st; e._st = null; } } }; }
 if (typeof drawFrontFx === 'function') { const f0 = drawFrontFx; drawFrontFx = function (cx) { try { monFront(cx); } catch (x) { monErr(x); } return f0.apply(this, arguments); }; }
-if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { MON.fx = []; monMix(i); } catch (x) { monErr(x); } return a0.apply(this, arguments); }; }
+if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { MON.fx = []; MON.enc.on = 0; MON.enc.a = -1; MON.dir.last = -9; MON.dir.hit = [-9, -9]; encApply(); } catch (x) { monErr(x); } return a0.apply(this, arguments); }; }
+try { encApply(); } catch (x) { monErr(x); }

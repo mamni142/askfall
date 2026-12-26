@@ -57,7 +57,8 @@ function drawEnemy(e, raw) {
   // the same speed-up the AI applies to wind-up and recovery, so the pose always lands on the frame the hit does
   const fast = (boss ? [1, 1.15, 1.4][(e.phase || 1) - 1] : 1) * (e.elite === 'snabb' ? 1.6 : 1);
   const wd = a === 'roar' ? 0.8 : a === 'pillars' ? 0.6 : D.wind / fast, sd = a === 'charge' ? 0.62 : a === 'pillars' ? 0.5 : a === 'roar' ? 0.6 : D.st;
-  const vl = clamp(e.vx * e.face / 40, -3, 3), mov = st === 'walk' && abs(e.vx) > 4, ph = (time * (boss ? 5 : ty === 'brute' ? 6 : 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp(t / wd, 0, 1) : 0;
+  // 'mv' is the walking state the director in js/monsters.js keeps the four original kinds in; e.wo is wind-up time it added in front of the stock one
+  const wo = boss ? 0 : e.wo || 0, vl = clamp(e.vx * e.face / 40, -3, 3), mov = (st === 'walk' || st === 'mv') && abs(e.vx) > 4, ph = (time * (boss ? 5 : ty === 'brute' ? 6 : 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp((t + wo) / (wd + wo), 0, 1) : 0;
   const q = { st, t, a, raw, mov, ph, vl, wl, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: ease(wl), su: st === 'strike' ? clamp(t / sd, 0, 1) : 0, hu: raw ? 1 : st === 'hurt' ? 1 - min(1, t / 0.32) : 0, rec: st === 'rec', ru: st === 'rec' ? clamp(t / (D.rec / fast), 0, 1) : 0,
     sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [] };
   let X = 0;

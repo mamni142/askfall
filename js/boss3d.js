@@ -247,7 +247,7 @@ else {
   float au = abs(u), vm = v - floor(v * 0.125) * 8.0;
   if (dc == 2 || dc == 3) {
     if (vm < 1.5) al = 1.3; else if (vm < 2.0) al = 0.45;
-    else if (vm < 6.0) { al = 1.04 - 0.03 * vm; float cu = (fract(u / 7.0) - 0.5) * 7.0, cv = vm - 3.9, dd = cu * cu + cv * cv; if (dd < 1.7) { if (cu + cv < -0.2) hl = 0.75; else al = 0.5; } else if (dd < 2.6) al = 0.6; }
+    else if (vm < 6.0) { al = 1.04 - 0.03 * vm; float cu = (fract(u / 7.0) - 0.5) * 7.0, cv = vm - 3.9, dd = cu * cu + cv * cv; if (dd < 3.0) { float hx = cu + 0.55, hy = cv + 0.55; if (hx * hx + hy * hy < 0.75) hl = 0.75; else al = 0.55; } else if (dd < 4.3) al = 0.6; }
     else { if (fract(u * 0.06 + vm * 0.2) < 0.05) al = 1.25; }
     if (dc == 3) spk = 1.3; }
   else if (dc == 4) { float f = fract(u * 0.36 + v * 0.42); al = f < 0.12 ? 0.5 : (f < 0.62 ? 0.84 + 0.5 * (f - 0.12) : 1.12 - 0.5 * (f - 0.62)); }
@@ -622,7 +622,7 @@ const HC = [ // dx*s, dy (game, + down), finger x*s y z, palm x*s y z
 const V3 = new Float64Array(12);
 function handPose(i, h, C, dt, cxs) { const H = RS.hs[i], s = h.s, GYv = GY, up = !h.floor && h.y < GYv - 50, cat = h.floor ? (h.pose === 'fist' ? 3 : 2) : up ? 0 : (h.y > GYv - 12 ? 2 : 1), k = H.ok ? min(1, dt * 10) : 1;
   let fx = 0, fy = 0, fz = 0, nx = 0, ny = 0, nz = 0, ox = 0, oy = 0; for (let c = 0; c < 4; c++) { H.w[c] += ((c === cat ? 1 : 0) - H.w[c]) * k; const w = H.w[c], q = HC[c]; ox += q[0] * w; oy += q[1] * w; fx += q[2] * w; fy += q[3] * w; fz += q[4] * w; nx += q[5] * w; ny += q[6] * w; nz += q[7] * w; }
-  { const f_ = GB.pn[h.pn] && GB.pn[h.pn].flash > 0 ? 1 : 0; if (f_ && !H.pf && H.ok) { H.axV += s * 190; H.ayV -= 110; H.sqv += 5; } H.pf = f_; H.ft = h.fell && GB.stage === 'death' ? H.ft + dt : 0; }
+  { const f_ = GB.pn[h.pn] && GB.pn[h.pn].flash > 0 ? 1 : 0; if (f_ && !H.pf && H.ok) { H.axV += s * 460; H.ayV -= 260; H.sqv += 8; } H.pf = f_; H.ft = h.fell && GB.stage === 'death' ? H.ft + dt : 0; }
   const flex = h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(GB.rt * 0.9 + s) > 0.9);
   { const fr = cat === 0 && !h.ctrl ? 1 : 0; if (!H.ok) { H.ax = H.tax * fr; H.ay = H.tay * fr; H.axV = H.ayV = 0; } else { spg(H, 'ax', 'axV', H.tax * fr, dt, 170, 15); spg(H, 'ay', 'ayV', H.tay * fr, dt, 170, 15); } }
   const tc = cat === 0 ? (h.pose === 'fist' || H.grip || H.G > 0.3 ? 1 : h.pose === 'curl' || flex ? 0.5 : (s < 0 ? 0.3 : 0.06) + 0.04 * sin(GB.rt * 1.3 + s * 2)) : cat === 1 ? 0.3 : cat === 2 ? 0.34 : 1;

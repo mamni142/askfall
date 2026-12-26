@@ -681,8 +681,8 @@ function rigUpdate(cxs) { const C = GB.c, t = GB.rt, zx = GB.zx, S = GB.S, ph = 
     /* dying: struck, he reels; the light goes; one arm, then the other; then the whole of him */
     { const dead = GB.stage === 'death'; if (dead && !RS.wasD && !fresh) RS.flV += 13; RS.wasD = dead;
       if (dead) { const B0 = typeof GBD3 !== 'undefined' ? GBD3.blow : 0.45, B1 = B0 + (typeof GBD3 !== 'undefined' ? GBD3.hold : 1.5), tD = GB.t - B1, u = clamp((GB.t - B0) / max(0.01, B1 - B0), 0, 1);
-        if (tD < 0) { const u3 = st3(u); sh = 34 * u3 + sin(t * 2.6) * 3 * u - 12 * exp(-max(0, GB.t - B0) * 4); for (let i = 0; i < 2; i++) { HS[i].tay = (i ? 50 : 30) * u3 + sin(t * 3.1 + i * 2) * 4 * u - 16 * exp(-max(0, GB.t - B0) * 4); HS[i].tax = sin(t * 29 + i * 2) * 2 * u - C.hands[i].s * 14 * u; } }
-        else { const j = tD > 2 && tD < 4.2 ? abs(sin((tD - 2) * 5)) * (1 - (tD - 2) / 2.2) : 0; const hv = tD < 0.5 ? sin(tD / 0.5 * PI) : 0; sh = 34 - 30 * hv + (C.hands[1].fell ? 10 : 0) - 12 * j; for (let i = 0; i < 2; i++) { if (!C.hands[i].fell) { HS[i].tay = (i ? 50 : 30) - 46 * hv + sin(t * 3.1) * 4; HS[i].tax = sin(t * 29) * 2.4 - C.hands[i].s * 14; } else { HS[i].tay = 66; HS[i].tax = -C.hands[i].s * 20; } } } }
+        if (tD < 0) { const u3 = st3(u); sh = 34 * u3 + sin(t * 2.6) * 3 * u - 12 * exp(-max(0, GB.t - B0) * 4) + sin(t * 33) * 1.8 * u * u + 5 * u * u; for (let i = 0; i < 2; i++) { HS[i].tay = (i ? 50 : 30) * u3 + sin(t * 3.1 + i * 2) * 4 * u - 16 * exp(-max(0, GB.t - B0) * 4); HS[i].tax = sin(t * 29 + i * 2) * 2 * u - C.hands[i].s * 14 * u; } }
+        else { const j = tD > 2 && tD < 4.2 ? abs(sin((tD - 2) * 5)) * (1 - (tD - 2) / 2.2) : 0; const hv = tD < 0.7 ? sin(ez(tD / 0.7) * PI) : 0; sh = 34 - 30 * hv + (C.hands[1].fell ? 10 : 0) - 12 * j; for (let i = 0; i < 2; i++) { if (!C.hands[i].fell) { HS[i].tay = (i ? 50 : 30) - 46 * hv + sin(t * 3.1) * 4; HS[i].tax = sin(t * 29) * 2.4 - C.hands[i].s * 14; } else { HS[i].tay = 66; HS[i].tax = -C.hands[i].s * 20; } } } }
       if (GB.stage === 'intro') { gr = GB.t > 3 ? 1 : 0; sh = GB.t > 3 ? -9 * min(1, (GB.t - 3) * 3) : min(1, C.rise / 60) * (6 + sin(GB.t * 4.6) * 5); if (GB.t > 3) { H0.tay = H1.tay = -14; H0.tax = -8; H1.tax = 8; } } }
     { let lit = 0; for (const f of C.F) if (f.k === 'b' && f.pl && !(f.warn > 0) && f.t < 0.16) lit = 1; if (C.zap > 0) lit = max(lit, 0.6); RS.lit += (lit - RS.lit) * (lit > RS.lit ? 1 : min(1, dt * 9)); } if (C.stagT > 0 && live) sh += sin(t * 3.4) * 3.5;
     H0.grip = H1.grip = gr; RS.strain += (strain - RS.strain) * min(1, dt * 8); RS.q = q; RS.tsh = sh;
@@ -702,8 +702,8 @@ function rigUpdate(cxs) { const C = GB.c, t = GB.rt, zx = GB.zx, S = GB.S, ph = 
   else if (a) { tpit += a.st === 'tele' ? -0.09 * min(1, a.t / a.T * 1.6) : 0.1; }
   if (C.trans) tpit -= C.trans.t < 0.9 ? 0.1 * C.trans.t : 0.12;
   if (GB.stage === 'death') { const B0 = typeof GBD3 !== 'undefined' ? GBD3.blow : 0.45, B1 = B0 + (typeof GBD3 !== 'undefined' ? GBD3.hold : 1.5), tD = GB.t - B1, u = clamp((GB.t - B0) / max(0.01, B1 - B0), 0, 1);
-    if (tD < 0) { const u3 = st3(u); troll += sin(t * 2.1) * 0.1 * u + 0.1 * u3; tpit += 0.34 * u3 + sin(t * 1.7) * 0.04 * u - 0.34 * exp(-max(0, GB.t - B0) * 3.2); }
-    else { const f0 = C.hands[0].fell ? 1 : 0, f1 = C.hands[1].fell ? 1 : 0, k = sst(2, 3.6, tD), j = tD > 2 && tD < 4.2 ? abs(sin((tD - 2) * 5)) * (1 - (tD - 2) / 2.2) : 0, hv = tD < 0.5 ? sin(tD / 0.5 * PI) : 0; troll += 0.1 * (1 - hv) + 0.3 * f0 - 0.52 * f1 * (1 - k * 0.7) + sin(t * 2.1) * 0.05 * (1 - k); tpit += 0.34 - 0.44 * hv + 0.1 * f1 + 0.26 * k - 0.14 * j; } }
+    if (tD < 0) { const u3 = st3(u); troll += sin(t * 2.1) * 0.1 * u + 0.1 * u3; tpit += 0.34 * u3 + sin(t * 1.7) * 0.04 * u - 0.34 * exp(-max(0, GB.t - B0) * 3.2) + sin(t * 29) * 0.014 * u * u + 0.05 * u * u; troll += sin(t * 23) * 0.012 * u * u; }
+    else { const f0 = C.hands[0].fell ? 1 : 0, f1 = C.hands[1].fell ? 1 : 0, k = sst(2, 3.6, tD), j = tD > 2 && tD < 4.2 ? abs(sin((tD - 2) * 5)) * (1 - (tD - 2) / 2.2) : 0, hv = tD < 0.7 ? sin(ez(tD / 0.7) * PI) : 0; troll += 0.1 * (1 - hv) + 0.3 * f0 - 0.52 * f1 * (1 - k * 0.7) + sin(t * 2.1) * 0.05 * (1 - k); tpit += 0.34 - 0.44 * hv + 0.1 * f1 + 0.26 * k - 0.14 * j; } }
   if (GB.stage === 'intro') { const lo = min(1, C.rise / 90); tpit += 0.4 * lo - (GB.t > 3 ? 0.16 * min(1, (GB.t - 3) * 3) : 0); troll += sin(GB.t * 2.3) * 0.075 * lo; tyaw += sin(GB.t * 1.15) * 0.16 * lo; }
   tpit -= clamp(RS.fl, -0.3, 0.3) * 0.55; troll += RS.strain * RS.q * 0.014 * sin(t * 37) + (RS.hs[1].ay - RS.hs[0].ay) * 0.0024;
   if (fresh) { RS.tyaw = tyaw; RS.tpit = tpit; RS.troll = troll; } else { spg(RS, 'tyaw', 'tyawV', tyaw, dt, 46, 11); spg(RS, 'tpit', 'tpitV', tpit, dt, a && a.type === 'drop' && a.st === 'fall' ? 420 : 60, a && a.type === 'drop' && a.st === 'fall' ? 30 : 12); spg(RS, 'troll', 'trollV', troll, dt, 60, 12); }
@@ -841,7 +841,7 @@ function scene3() { const K = hiK(); if (A3.sc && A3.sk === K) return A3.sc;
     sLine(X, gx + 0.5, y0, gx + 0.5, y0 - 9, 1.1, MO[4]); if (t) sLine(X, gx - 2.6, y0 - 6.6, gx + 4, y0 - 6.6, 1, MO[4]); }
   /* ground mist */
   for (let b = 0; b < 3; b++) { X.beginPath(); X.moveTo(-1, h + 1); for (let x = 0; x <= w; x += 4) X.lineTo(x, 186 + b * 9 - (fbm(x * 0.03, 5 + b * 3) - 0.5) * 16); X.lineTo(w + 1, h + 1); X.closePath(); X.globalAlpha = 0.34; X.fillStyle = b === 2 ? MO[4] : MO[3]; X.fill(); } X.globalAlpha = 1;
-  A3.sc = c; A3.sk = K; return c; }
+  A3.pts = pts.filter((p, i) => i % 2 === 0 && abs(p[0] - 236) > 30); A3.ropes = [-178, -122, 118, 184].map(rx => { let best = null; for (const p of pts) if (!best || abs(p[0] - 236 - rx) < abs(best[0] - 236 - rx)) best = p; return [best[0] - 236, best[1]]; }); A3.sc = c; A3.sk = K; return c; }
 function sceneDraw(X0, off) { const c = scene3(), K = A3.sk, sm = g.imageSmoothingEnabled, ex = max(0, ceil((W - 472) / 2)) + 16, ey = gbVY() + 12; g.imageSmoothingEnabled = true;
   g.drawImage(c, X0, off, 472, 214);
   g.save(); g.translate(X0, off); g.scale(-1, 1); g.drawImage(c, 0, 0, ex * K, c.height, 0, 0, ex, 214); g.restore();
@@ -851,7 +851,7 @@ function sceneDraw(X0, off) { const c = scene3(), K = A3.sk, sm = g.imageSmoothi
   g.imageSmoothingEnabled = sm; }
 /* rope, a loop of rope, an impact ring, the mark on a part that can be hurt */
 function rope3(x0, y0, x1, y1, w) { g.save(); g.lineCap = 'round'; g.strokeStyle = '#120a06'; g.lineWidth = w + 1.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = '#86703f'; g.lineWidth = w; g.stroke(); g.lineCap = 'butt'; g.strokeStyle = '#d2bc82'; g.lineWidth = w * 0.4; g.setLineDash([w * 0.9, w * 1.1]); g.beginPath(); g.moveTo(x0 - w * 0.2, y0); g.lineTo(x1 - w * 0.2, y1); g.stroke(); g.restore(); }
-function loop3(X, Y, rx, ry, w, hot) { g.save(); g.strokeStyle = '#120a06'; g.lineWidth = w + 1.4; g.beginPath(); g.ellipse(X, Y, rx, ry, 0, 0, TAU); g.stroke(); g.strokeStyle = hot ? '#fff2c8' : '#a89058'; g.lineWidth = w; g.stroke(); g.restore(); }
+function loop3(X, Y, rx, ry, w, hot, a0, a1) { if (a0 == null) { a0 = 0; a1 = TAU; } g.save(); g.strokeStyle = '#120a06'; g.lineWidth = w + 1.4; g.beginPath(); g.ellipse(X, Y, rx, ry, 0, a0, a1); g.stroke(); g.strokeStyle = hot ? '#fff2c8' : '#a89058'; g.lineWidth = w; g.stroke(); g.restore(); }
 function ring3(X, Y, r, u) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - u) * 0.8; g.strokeStyle = '#ffe9b8'; g.lineWidth = 1 + 3 * (1 - u); g.beginPath(); g.ellipse(X, Y, r, r * 0.2, 0, 0, TAU); g.stroke(); g.globalAlpha = (1 - u) * 0.35; g.lineWidth = 5 + 4 * (1 - u); g.stroke(); g.restore(); }
 function weak3(X, Y, w, h) { const t = GB.rt, pu = 0.5 + 0.5 * sin(t * 7), cy = Y - h * 0.5, rx = w + 7 + pu * 2, ry = h * 0.5 + 7 + pu * 2; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = '#ffcf7a'; g.globalAlpha = 0.25 + 0.2 * pu; g.lineWidth = 5; g.beginPath(); g.ellipse(X, cy, rx, ry, 0, 0, TAU); g.stroke(); g.globalAlpha = 0.75; g.lineWidth = 1.4; g.setLineDash([rx * 0.5, rx * 0.28]); g.lineDashOffset = -t * 26; g.beginPath(); g.ellipse(X, cy, rx, ry, 0, 0, TAU); g.stroke(); g.restore(); }
 /* fire: three tongues inside one another */
@@ -928,7 +928,10 @@ const ST = { back: 0, front: 0, n: 0, mode: '' };
 function fail(e) { broken++; if (!warned) { warned = 1; try { console.warn('boss3d: falling back to the drawn giant: ' + (e && e.stack || e)); } catch (x) { } } win.B3D_ERR = String(e && e.message || e); }
 function eyeCols(ph, hot) { const E = GBMC.EYE[ph] || GBMC.EYE[0], E2 = GBMC.EYE2[ph] || GBMC.EYE2[0]; if (hot) setMatCol(11, '#ffffff', '#ffffff', '#ffffff'); else setMatCol(11, E, E, ph > 1 ? '#ffd08a' : ph > 0 ? '#f4ffb0' : '#c8ffe0'); RIMC = ph > 1 ? [255, 150, 70] : ph > 0 ? [240, 130, 84] : [226, 112, 78]; }   /* the rim is the eclipse behind him: ember, hotter as the tree burns */
 const SHO = { sh: 1 };
-function back3(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt; if (!C || !sp.scene) return true;
+function galM() { const ex = max(0, ceil((W - 472) / 2)) + 16; return { ex, width: 472 + ex * 2 }; }
+/* the noose that holds a hero: the rope and the far half of the loop are drawn behind him, the near arc in front, so the loop goes round his neck */
+function hangAt() { const C = GB.c, h = C && C.hang && heroes[C.hang.i]; if (!h) return null; const sw = sin(GB.rt * 2.3) * 1.5; return [h.x + 1.5 + sw * 0.3, round(h.y) - 30.5, h.x + 1]; }
+function back3(cx) { const C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt; if (!C) return true; scene3(); const sp = { pts: A3.pts, ropes: A3.ropes, gal: galM() };
   const S = GB.S, ph = S.phase - 1, rv = GB.stage === 'intro' ? C.reveal : 1, f30 = floor(t * 30), t0 = NOW();
   gbExtClip(X0);
   const off = round((1 - rv) * 120); sceneDraw(X0, off);
@@ -951,9 +954,10 @@ function back3(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = ro
   /* behind the lane the heroes fight in he falls back two steps */
   g.fillStyle = 'rgba(2,5,7,0.12)'; g.fillRect(X0 - sp.gal.ex, 150, sp.gal.width, 14); g.fillStyle = 'rgba(2,5,7,0.24)'; g.fillRect(X0 - sp.gal.ex, 164, sp.gal.width, GY - 164);
   for (const d of C.decals) decal3(zx + d.x - cx, d);
+  { const hg = hangAt(); if (hg) { rope3(hg[2] - cx, -4 - gbVY(), hg[0] - cx, hg[1] - 2.6, 3.2); loop3(hg[0] - cx, hg[1], 6.2, 2.9, 2.6, 0, PI, TAU); } }
   ST.back = NOW() - t0; return true; }
-function front3(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C || !sp.gal) return true; const t0 = NOW(); if (C.hcut) cut3(cx, C);
-  if (C.hang && heroes[C.hang.i]) { const h = heroes[C.hang.i], X = round(h.x - cx), Y = round(h.y) - 30; { const sw = sin(GB.rt * 2.3) * 1.5; rope3(X + 1, -4 - gbVY(), X + sw * 0.3, Y, 3.2); loop3(X + sw * 0.3, Y + 3, 6.5, 3.4, 2.6, 0); } if (floor(GB.rt * 6) & 1) try { if (typeof hfText === 'function') hfText(HF5, 'SLÅ', X, Y - 22, '#ffe08a', 1, 3); } catch (e) { } }
+function front3(cx) { const C = GB.c; if (!C) return true; const sp = { gal: galM() }; const t0 = NOW(); if (C.hcut) cut3(cx, C);
+  if (C.hang && heroes[C.hang.i]) { const h = heroes[C.hang.i], X = round(h.x - cx), Y = round(h.y) - 30; { const hg = hangAt(); loop3(hg[0] - cx, hg[1], 6.2, 2.9, 2.6, 0, 0, PI); } if (floor(GB.rt * 6) & 1) try { if (typeof hfText === 'function') hfText(HF5, 'SLÅ', X, Y - 22, '#ffe08a', 1, 3); } catch (e) { } }
   const zx = GB.zx, t = GB.rt, S = GB.S, ph = S.phase - 1, X0 = round(zx - 236 - cx), a = GB.stage === 'fight' ? C.atk : null, on = floor(t * 12) & 1, f30 = floor(t * 30), bl = C.bl, rv = GB.stage === 'intro' ? C.reveal : 1;
   if (a && a.type === 'pend') { const X = round(zx + a.px - cx), tele = a.st === 'tele', dir = tele ? -a.side : (sign(-sin((2.9 + ph * 0.25) * a.t)) * a.side || 1), u = tele ? a.t / a.T : 1, rem = tele ? a.T - a.t : 9;
     if (!a.hi) rake3(X - 76, X + 76, GY, dir, u, rem, 0, 5); else { wind3(X - 92, X + 92, GY - 108, GY - 62, dir, u, rem, 0, 5); for (const p of gbPL()) if (p.gb) ember3(p.x - p.w / 2 - cx, p.y, p.w, 0); } }
@@ -988,9 +992,9 @@ const NOBAKE = [];
 function lazy3(D) { const o = D && G3.get(D); if (!o || !o.lazy || !D.bake) return 0; if (!D.spr) { D.spr = {}; D.bi = 0; } if (!D.bk3) D.bk3 = D.bake;
   if (D.bake === D.bk3 && D.bi >= D.bk3.length) return 0;                                    /* really baked: nothing to manage */
   const m = win.B3D_MODE, k = win.B3D && broken < 3 && m !== 'old' && (m === 'sw' || GLST !== -1 || win.B3D_SW) ? 1 : 2; D.bake = k === 1 ? NOBAKE : D.bk3; return k; }
-try { if (typeof gbPreBake === 'function') { const oPB = gbPreBake; gbPreBake = function () { try { lazy3(GBDEF[gbKey()]); } catch (e) { } return oPB.apply(this, arguments); }; }
+try { if (typeof gbPreBake === 'function') { const oPB = gbPreBake; gbPreBake = function () { try { const D0 = GBDEF[gbKey()]; if (D0 && G3.has(D0) && GLST === 0 && win.B3D && win.B3D_MODE !== 'sw' && win.B3D_MODE !== 'old' && (typeof state === 'undefined' || state === 'play')) glInit(); lazy3(D0); } catch (e) { } return oPB.apply(this, arguments); }; }
   if (typeof gbBakeStep === 'function') { const oBS = gbBakeStep; gbBakeStep = function () { try { const D = GB.def; if (lazy3(D) === 2 && GB.stage !== 'intro') while (D.bi < D.bake.length) D.bake[D.bi++](D.spr); } catch (e) { } return oBS.apply(this, arguments); }; } } catch (e) { }
-if (typeof GBDEF !== 'undefined' && GBDEF.hangman) giant3(GBDEF.hangman, { back: back3, front: front3, plat: plat3, barrier: barrier3, clip: 1, reset() { RS.rt = -1; } });
+if (typeof GBDEF !== 'undefined' && GBDEF.hangman) giant3(GBDEF.hangman, { back: back3, front: front3, plat: plat3, barrier: barrier3, clip: 1, lazy: 1, reset() { RS.rt = -1; } });
 /* F6: the new figure or the old drawing */
 let labT = 0;
 function setB3D(v) { win.B3D = !!v; try { win.localStorage.setItem('askfall.b3d', v ? '1' : '0'); } catch (e) { } labT = NOW(); broken = 0; for (const o of G3.values()) if (o.reset) o.reset(); }
@@ -1231,7 +1235,7 @@ function docScene() { const K = hiK(), ex = gbEx(), vy = gbVY() + 12, w = 472 + 
     poly(PL[0], [xt - 7.5, top + 1, mxx, top - rh - 1.5, xt + wd + 7.5, top + 1]); poly(PL[1], [xt - 6, top + 1, mxx, top - rh, xt + wd + 6, top + 1]); sLine(X, xt - 6, top, mxx, top - rh, 1.6, PL[4]); for (let k = 1; k < 4; k++) { const u = k / 4; sLine(X, xt - 6 + (wd / 2 + 6) * u + 2, top - rh * u + 3, xt + wd + 6 - (wd / 2 + 6) * u - 2, top - rh * u + 3, 0.6, PL[0]); }
     for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) { const wx = x0 + (H0 - top - 16 - r * 28) * lean + 8 + k * (wd - 26), wy = top + 14 + r * 28, on = lit && (r + k) % 2 === 0; if (wy > WL - 14) continue; X.fillStyle = PL[0]; X.beginPath(); rr(X, wx - 1, wy - 1, 12, 14, 1); X.fill(); X.fillStyle = on ? PL[7] : PL[1]; X.fillRect(wx, wy, 10, 12);
         if (on) { X.fillStyle = PL[9]; X.fillRect(wx + 1, wy + 1, 8, 10); X.fillStyle = PL[10]; X.fillRect(wx + 1, wy + 1, 3, 4); X.fillStyle = PL[0]; X.fillRect(wx + 4.2, wy, 1.6, 12); X.fillRect(wx, wy + 5.2, 10, 1.2); } else { sLine(X, wx + 0.5, wy + 0.5, wx + 9.5, wy + 11.5, 0.9, PL[3]); sLine(X, wx + 9.5, wy + 0.5, wx + 0.5, wy + 11.5, 0.9, PL[3]); } }
-    X.fillStyle = PL[0]; X.beginPath(); rr(X, x0 + wd / 2 - 6 + (H0 - WL) * lean, WL - 26, 12, 26, [3, 3, 0, 0]); X.fill(); sLine(X, x0 + wd / 2 - 4.5, WL - 23, x0 + wd / 2 + 4.5, WL - 6, 1.3, PL[10]); sLine(X, x0 + wd / 2 + 4.5, WL - 23, x0 + wd / 2 - 4.5, WL - 6, 1.3, PL[10]); };
+    X.fillStyle = PL[0]; X.beginPath(); rr(X, x0 + wd / 2 - 6 + (H0 - WL) * lean, WL - 26, 12, 26, [3, 3, 0, 0]); X.fill(); { const dxx = x0 + wd / 2 + (H0 - WL) * lean; for (const sg of [1, -1]) { sLine(X, dxx - sg * 4.5, WL - 23, dxx + sg * 4.5, WL - 6, 3.2, PL[1]); sLine(X, dxx - sg * 4.5, WL - 23, dxx + sg * 4.5, WL - 6, 1.9, sg > 0 ? PL[9] : PL[8]); } } };
   house(-ex - 30, 70, 52, 0.03, 0); house(-ex + 34, 60, 80, -0.03, 1); house(-14, 78, 64, 0.04, 1); house(70, 62, 92, -0.03, 0); house(138, 66, 76, 0.02, 0); house(268, 68, 70, -0.02, 0); house(340, 64, 86, 0.03, 1); house(408, 80, 58, -0.04, 0); house(494, 62, 84, 0.03, 1); house(472 + ex - 36, 74, 50, -0.03, 0);
   /* black water with a hard shine */
   X.fillStyle = PL[1]; X.fillRect(-ex, WL, w, H0 - WL); X.fillStyle = PL[5]; X.fillRect(-ex, WL, w, 1.6);
@@ -1241,16 +1245,24 @@ function docSceneDraw(X0, rv) { const c = docScene(), K = D3.sk, sm = g.imageSmo
   if (rv >= 1) g.drawImage(c, sx, sy, w, h); else for (let q = 0; q * 8 < w; q++) { const hh = h * clamp((rv * 1.7 - hash(q, 1) * 0.5) * 2, 0, 1); if (hh > 0) g.drawImage(c, q * 8 * K, (h - hh) * K, 8 * K, hh * K, sx + q * 8, sy + h - hh, 8.05, hh); }
   g.imageSmoothingEnabled = sm; }
 /* the roof of a drowned shed, or a sluice walkway hung on chains */
-function docPlat(p, x0, y) { const PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0], X = x0 - 2; g.save(); g.lineCap = 'round';
-  if (p.y > GY - 50) { const b = GY - y; g.fillStyle = PL[0]; g.fillRect(X + 5, y + 10, 66, b - 10); g.fillStyle = PL[3]; g.fillRect(X + 6, y + 10, 64, b - 10); g.fillStyle = PL[5]; g.fillRect(X + 6, y + 10, 2.6, b - 10); g.fillStyle = PL[2]; g.fillRect(X + 62, y + 10, 8, b - 10);
-    for (let yy = y + 15, r = 0; yy < GY; yy += 6, r++) { g.fillStyle = PL[1]; g.fillRect(X + 6, yy, 64, 0.8); for (let x = X + 10 + (r & 1) * 6; x < X + 68; x += 12) g.fillRect(x, yy - 5.2, 0.8, 5.2); }
-    g.fillStyle = PL[0]; g.beginPath(); rr(g, X + 28, y + 18, 20, GY - y - 18, [2, 2, 0, 0]); g.fill(); g.fillStyle = PL[1]; g.fillRect(X + 30, y + 20, 16, GY - y - 20); sLine(g, X + 31, y + 21, X + 45, GY - 2, 1.2, PL[4]); sLine(g, X + 45, y + 21, X + 31, GY - 2, 1.2, PL[4]);
-    g.fillStyle = PL[2]; g.fillRect(X + 54, y - 3, 9, 4); g.fillStyle = PL[6]; g.fillRect(X + 55, y - 3, 7, 1); }
-  else { for (const s of [8, 66]) { g.fillStyle = PL[0]; g.fillRect(X + s - 1, y + 10, 5, GY - y - 10); g.fillStyle = PL[5]; g.fillRect(X + s, y + 10, 3, GY - y - 10); g.fillStyle = PL[8]; g.fillRect(X + s, y + 10, 0.9, GY - y - 10); } sLine(g, X + 10, y + 14, X + 66, y + 36, 3, PL[0]); sLine(g, X + 10, y + 14, X + 66, y + 36, 1.2, PL[5]); sLine(g, X + 66, y + 14, X + 10, y + 36, 3, PL[0]); sLine(g, X + 66, y + 14, X + 10, y + 36, 1.2, PL[4]);
-    for (const x of [3, 70]) { g.fillStyle = PL[0]; g.fillRect(X + x, y - 2, 3, 14); g.fillStyle = PL[8]; g.fillRect(X + x + 1, y - 1, 1, 12); } }
-  /* the slab everyone stands on: slate with a lit lip */
-  g.fillStyle = PL[0]; g.beginPath(); rr(g, X, y - 1, 76, 12, 1.4); g.fill(); g.fillStyle = PL[4]; g.fillRect(X + 1, y + 4, 74, 6); g.fillStyle = PL[7]; g.fillRect(X + 1, y, 74, 4); g.fillStyle = PL[10]; g.fillRect(X + 1, y, 74, 0.9); g.fillStyle = PL[1]; g.fillRect(X + 1, y + 9.2, 74, 0.8);
-  for (let x = 2; x < 74; x += 9) { g.fillStyle = PL[5]; g.fillRect(X + x, y + 1, 0.8, 3); g.fillStyle = PL[2]; g.fillRect(X + x + 4, y + 4, 0.8, 6); g.fillStyle = PL[6]; g.fillRect(X + x + 5, y + 4, 3, 0.8); }
+function docPlat(p, x0, y) { const PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0], X = x0 - 2, b = GY - y; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  const blk = (x, yy, w, h, r, c) => { g.fillStyle = c; g.beginPath(); rr(g, x, yy, w, h, r); g.fill(); };
+  if (p.y > GY - 50) { /* a dressed stone table: big rounded blocks in three tones, a boarded hatch in its front */
+    blk(X + 3.6, y + 8, 68.8, b - 6, 1.6, PL[0]); blk(X + 5, y + 9, 66, b - 9, 1, PL[2]);
+    for (let yy = y + 11.4, r = 0; yy < GY - 2; yy += 7.4, r++) { const hh = min(6.4, GY - yy - 0.6); for (let x = X + 6 - (r & 1) * 7, k = 0; x < X + 70; x += 14.6, k++) { const xa = max(X + 6, x), xb = min(X + 70, x + 13.6); if (xb - xa < 3) continue; const q = hash(r * 7 + k, 31 + (p.x | 0)); blk(xa, yy, xb - xa, hh, 1.5, PL[q < 0.3 ? 3 : q < 0.75 ? 4 : 5]); g.fillStyle = PL[6]; g.globalAlpha = 0.55; g.beginPath(); rr(g, xa + 0.8, yy + 0.5, xb - xa - 1.6, 1.3, 0.6); g.fill(); g.globalAlpha = 1; } }
+    g.fillStyle = 'rgba(4,5,2,0.5)'; g.fillRect(X + 5, y + 9, 66, 3.4); g.fillStyle = 'rgba(4,5,2,0.34)'; g.fillRect(X + 60, y + 12, 11, b - 12); g.fillStyle = PL[7]; g.globalAlpha = 0.5; g.fillRect(X + 5, y + 12, 1.6, b - 12); g.globalAlpha = 1;
+    blk(X + 26.4, y + 16.4, 23.2, b - 16.4, [5, 5, 0, 0], PL[0]); blk(X + 28, y + 18, 20, b - 18, [4, 4, 0, 0], PL[1]); for (let x = X + 32; x < X + 47; x += 5) sLine(g, x, y + 19, x, GY - 1, 1.1, PL[2]);
+    for (const sg of [1, -1]) { sLine(g, X + 38 - sg * 8.5, y + 21, X + 38 + sg * 8.5, GY - 3, 4.2, PL[0]); sLine(g, X + 38 - sg * 8.5, y + 21, X + 38 + sg * 8.5, GY - 3, 2.4, sg > 0 ? PL[5] : PL[4]); sLine(g, X + 38 - sg * 8.2, y + 20.6, X + 38 + sg * 7.6, GY - 4.4, 0.8, PL[7]); }
+    sEll(g, X + 38, y + 21 + (b - 24) / 2, 1.5, 1.5, PL[0]); sEll(g, X + 37.7, y + 20.7 + (b - 24) / 2, 0.8, 0.8, PL[8]);
+    blk(X + 52.4, y - 4.6, 12.2, 6.6, 1.6, PL[0]); blk(X + 53.6, y - 3.4, 9.8, 4.6, 1, PL[3]); blk(X + 54.2, y - 3.2, 8.6, 1.4, 0.7, PL[6]); }
+  else { /* the scaffold: two posts, crossed braces pinned with iron */
+    for (const sg of [1, -1]) { sLine(g, X + 38 - sg * 28, y + 13, X + 38 + sg * 28, y + 37, 5, PL[0]); sLine(g, X + 38 - sg * 28, y + 13, X + 38 + sg * 28, y + 37, 3, sg > 0 ? PL[5] : PL[4]); sLine(g, X + 38 - sg * 27.4, y + 12.4, X + 38 + sg * 27.4, y + 36, 0.9, PL[7]); }
+    sEll(g, X + 38, y + 25, 2.3, 2.3, PL[0]); sEll(g, X + 37.7, y + 24.7, 1.3, 1.3, PL[8]);
+    for (const s of [7, 64]) { blk(X + s - 1.4, y + 8, 7.8, b - 7, 1.2, PL[0]); g.fillStyle = PL[5]; g.fillRect(X + s, y + 9, 5, b - 9); g.fillStyle = PL[8]; g.fillRect(X + s + 0.2, y + 9, 1.3, b - 9); g.fillStyle = PL[2]; g.fillRect(X + s + 3.4, y + 9, 1.6, b - 9); g.fillStyle = 'rgba(4,5,2,0.5)'; g.fillRect(X + s, y + 9, 5, 3.4);
+      for (const yy of [y + 14, y + 36]) { sEll(g, X + s + 2.5, yy, 1.7, 1.7, PL[0]); sEll(g, X + s + 2.3, yy - 0.2, 0.9, 0.9, PL[9]); } blk(X + s - 2.6, GY - 4.4, 10.2, 4.8, 1.2, PL[0]); blk(X + s - 1.4, GY - 3.4, 7.8, 3, 0.8, PL[3]); } }
+  /* the slab everyone stands on: thick boards, lit along the top, the ends rounded by wear */
+  blk(X - 1.4, y - 1.6, 78.8, 12.8, 2.4, PL[0]); blk(X, y - 0.2, 76, 10, 1.6, PL[4]); blk(X, y - 0.2, 76, 4.6, [1.6, 1.6, 0, 0], PL[7]); blk(X + 1.5, y + 0.1, 73, 1.3, 0.65, PL[10]); g.fillStyle = PL[2]; g.fillRect(X + 0.6, y + 8.2, 74.8, 1.5);
+  for (let k = 0, x = 11; x < 70; k++, x += 13 + hash(k, 5 + (p.x | 0)) * 9) { sLine(g, X + x, y + 0.6, X + x, y + 9, 1.3, PL[0]); sLine(g, X + x + 1.1, y + 1, X + x + 1.1, y + 3.8, 0.8, PL[9]); sEll(g, X + x - 2.6, y + 6.4, 0.9, 0.9, PL[1]); sEll(g, X + x + 3.2, y + 6.4, 0.9, 0.9, PL[1]); }
   g.restore(); }
 /* the water he stands in, behind the lane: black, with hard bright lines sliding across it and rings where his coat breaks it */
 function docWaterBack(C, X0, bx) { const sc = D3.sc, ex = sc ? sc.ex : gbEx(), xa = X0 - ex, wd = 472 + ex * 2, t = GB.rt, PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0], y0 = 176 - C.wl * 6;

@@ -277,7 +277,7 @@ function gbBegin() { const z = gbZone(); if (!z || GB.on) return; gbReset(); con
   if (!D.spr) { D.spr = {}; D.bi = 0; }
   const a = z.x - 236, b = z.x + 236; plats = plats.filter(p => p.x + p.w < a || p.x > b).concat((D.plats || []).map(p => ({ x: z.x + p[0], y: GY - p[1], w: p[2], gb: 1, noch: 1 }))); traps = traps.filter(t => t.x < a || t.x > b); rocks = []; rockT = 99;
   try { T = Object.assign({}, T, { lights: T.lights.filter(l => l[0] < a - 40 || l[0] > b + 40) }); } catch (x) { gbErr(x); }
-  try { const off = (z.x - 236) * 1.6 + 60, fw = fore.width, c = mk(fw, fore.height), X = c.getContext('2d'); X.drawImage(fore, 0, 0); for (let sx = 20; sx < 460; sx++) X.clearRect(((floor(sx + off) % fw) + fw) % fw, 0, 1, GY + 6); GB.fore0 = fore; GB.fore1 = c; fore = c; } catch (x) { gbErr(x); }
+  try { const off = clamp(z.x - W / 2, 0, L - W) * 1.6 + 60, fw = fore.width, c = mk(fw, fore.height), X = c.getContext('2d'); X.drawImage(fore, 0, 0); for (let sx = 20; sx < W - 20; sx++) X.clearRect(((floor(sx + off) % fw) + fw) % fw, 0, 1, GY + 6 + VY); GB.fore0 = fore; GB.fore1 = c; fore = c; } catch (x) { gbErr(x); }
   if (!BLD.boss) { BLD.boss = D.dust || ['#6f7ea0', '#c6d0e2', '#222b4c']; GB.bld = 1; } }
 function gbBakeStep() { const D = GB.def; if (!D || D.bi >= D.bake.length) return true; const t0 = Date.now(); do { D.bake[D.bi++](D.spr); } while (D.bi < D.bake.length && Date.now() - t0 < 3); return D.bi >= D.bake.length; }
 function gbStart() { const D = GB.def, hp = D.hp * (twoP ? 1.5 : 1), S = gbMkEnt('self', 20, 40, 0); S.hp = S.max = hp; S.phase = 1; GB.S = S; GB.parts = []; GB.pn = {}; ens.push(S); bossRef = S; bossLag = 1; GB.stage = 'intro'; GB.t = 0; cineT = D.introT + 0.2; rockT = 99;

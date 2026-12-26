@@ -41,7 +41,7 @@ function finAct() {
   const key = T.key || 'k' + act; let A = FIN.acts[key]; if (A) { if (T.grade !== A.grade) T.grade = A.grade; return A; }
   const D = FINACT[T.key] || FINACT[['moor', 'cathedral', 'crypt'][act] || 'moor'], sh = D.sh, lit = D.lit, add = { r: lit[0] - sh[0], g: lit[1] - sh[1], b: lit[2] - sh[2] }; add.k = add.r + ',' + add.g + ',' + add.b;
   const base = mk(W, H), x = base.getContext('2d'), im = x.createImageData(W, H), d = im.data, lv = 3, Z = 0.4;
-  for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + 8)) / 52, 0, 1)) * lv, b = floor(v), f = v - b;
+  for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + VY + 8)) / 52, 0, 1)) * lv, b = floor(v), f = v - b;
     for (let px = 0; px < W; px++) { const L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (y & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)), k = 1 - 0.26 * L / lv, i = (y * W + px) * 4; d[i] = sh[0] * k; d[i + 1] = sh[1] * k; d[i + 2] = sh[2] * k; d[i + 3] = 255; } }
   x.putImageData(im, 0, 0);
   /* window shaft: runs from the window down to the right, the way the hall's own shafts fall; two steps with dithered flanks */
@@ -65,7 +65,7 @@ const FINK = { r: 0, g: 0, b: 0, k: '0,0,0' }, FINW = { r: 255, g: 255, b: 255, 
 function lightPass(cx) {
   if (!T) return; if (!FIN.lm) { FIN.lm = mk(W, H); FIN.lx = FIN.lm.getContext('2d'); }
   const A = finAct(); finAir(A); const x = FIN.lx, tq = floor(time * 8), fk = k => 1 + (hash(tq, k) - 0.5) * 0.12, play = state === 'play';
-  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(A.base, 0, 0); x.globalCompositeOperation = 'lighter';
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(A.base, 0, 0); x.globalCompositeOperation = 'lighter'; x.setTransform(1, 0, 0, 1, 0, VY);
   const L = (wx, y, rx, ry, a, c, pw) => { const X = round(wx - cx); rx = finQ(rx); ry = finQ(ry); if (X < -rx || X > W + rx || !(a > 0) || y !== y) return; x.globalAlpha = min(1, a); x.drawImage(finDisc(rx, ry, c || A.add, 4, pw || 1.2), X - rx, round(y) - ry); };
   for (let k = 0; k < ACC.length; k++) { const a = ACC[k], r = a[2] * 2.7 * fk(k); L(a[0], a[1], r, r, a[3] * 1.1); }
   const TL = T.lights || []; for (let k = 0; k < TL.length; k++) { const a = TL[k], r = (a[2] || 30) * 2.3 * fk(k + 40); L(a[0], a[1] - 10, r, r, 0.95); L(a[0], GY + 2, r * 0.8, 9, 0.5); }
@@ -81,7 +81,7 @@ function lightPass(cx) {
   for (const b of beams) { const u = clamp(b.life / (b.max || 0.5), 0, 1); L(b.x, GY - 60, 70, 150, u * 1.5); }
   for (const z of holyZ) L(z.x, z.y - 6, z.r * 1.3, z.r * 0.7, min(1, z.life) * 0.9);
   for (const q of ufx) if (q.k === 'pil' || q.k === 'sky' || q.k === 'ring') L(q.x, GY - 50, q.k === 'ring' ? 150 : 60, q.k === 'ring' ? 60 : 150, clamp(q.life / q.max, 0, 1) * 1.6);
-  const big = max(FIN.fl.a || 0, lightning > 0.66 ? 0.5 : lightning > 0.3 ? 0.25 : 0); if (big > 0) { x.globalAlpha = min(1, big * 1.6); x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); }
+  const big = max(FIN.fl.a || 0, lightning > 0.66 ? 0.5 : lightning > 0.3 ? 0.25 : 0); if (big > 0) { x.globalAlpha = min(1, big * 1.6); x.fillStyle = '#ffffff'; x.fillRect(0, -VY, W, H); }
   /* contact shadows: a small stepped ellipse on the floor under every hero and creature, shrinking as they leave the ground */
   if (play) { x.globalCompositeOperation = 'source-over'; const PL = (typeof WPL !== 'undefined' && WPL) || plats;
     const LX = []; for (const a of ACC) LX.push(a[0]); for (const a of TL) LX.push(a[0]); for (const f of fires) LX.push(f.x); for (const wx of T.wins) LX.push(wx);
@@ -90,9 +90,9 @@ function lightPass(cx) {
       const lift = clamp((fy - y) / 64, 0, 1), r0 = max(3, round(w * (1 - 0.55 * lift))), rx = round(r0 * (1 + 0.9 * lk)); x.globalAlpha = k * (1 - 0.65 * lift); x.drawImage(finDisc(rx, 2, FINK, 2, 0.7), X - rx + round(ld * (rx - r0)), fy - 1); };
     for (const h of heroes) if (h.st !== 'dead') sh(h.x, h.y, 11, 0.62);
     for (const e of ens) if (!e.dead && e.st !== 'spawn' && e.type !== 'boss' && !e.gb) { const D = typeof EDEF !== 'undefined' && EDEF[e.type], fly = D && D.fly; sh(e.x, fly ? min(e.y, GY - 40) : e.y, clamp(round((e.w || (e.h || 30) * 0.5) * 0.6), 6, 18), fly ? 0.4 : 0.58); } }
-  x.globalAlpha = 1; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.drawImage(FIN.lm, 0, 0); g.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.drawImage(FIN.lm, 0, -VY); g.globalCompositeOperation = 'source-over';
   /* wet ground: the lit scene just above the ground line stands mirrored in thin puddle streaks */
-  if (A.wet && g.canvas && play) { const R = FIN.rf || (FIN.rf = mk(W, 22)), rx = R.getContext('2d'); rx.setTransform(1, 0, 0, -1, 0, 22); rx.globalCompositeOperation = 'copy'; rx.imageSmoothingEnabled = false; rx.drawImage(g.canvas, 0, GY - 22, W, 22, 0, 0, W, 22); rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = 'destination-in'; rx.drawImage(A.wet, -(((cx % 256) + 256) % 256), 0); g.globalAlpha = 0.42; g.drawImage(R, 0, GY + 3); g.globalAlpha = 1; }
+  if (A.wet && g.canvas && play) { const R = FIN.rf || (FIN.rf = mk(W, 22)), rx = R.getContext('2d'); rx.setTransform(1, 0, 0, -1, 0, 22); rx.globalCompositeOperation = 'copy'; rx.imageSmoothingEnabled = false; rx.drawImage(g.canvas, 0, GY - 22 + VY, W, 22, 0, 0, W, 22); rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = 'destination-in'; rx.drawImage(A.wet, -(((cx % 256) + 256) % 256), 0); g.globalAlpha = 0.42; g.drawImage(R, 0, GY + 3); g.globalAlpha = 1; }
   /* bounce: the ground under a fire takes the fire's colour */
   if (fires.length) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16; const bd = finDisc(36, 5, A.warm, 3, 1.2); for (const f of fires) { const X = round(f.x - cx); if (X > -40 && X < W + 40) g.drawImage(bd, X - 36, GY - 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   /* a hard glint runs out on the weapon's tip now and then while it is held still */

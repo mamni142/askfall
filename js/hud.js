@@ -188,7 +188,7 @@ function hudHero(h, sl, dt) {
 /* ---------- damage numbers: pixel numerals that punch in, drift, and dissolve by dithering ---------- */
 function hudNums() {
   HUD.numsDone = true; const N = HUD.nums; if (!N || !N.length) return;
-  const cx = round(camX) + round(kickX), zx = round(W / 2 * (1 - zoom)), zy = round(H * 0.7 * (1 - zoom)) + round(kickY);
+  const cx = round(camX) + round(kickX), zx = round(W / 2 * (1 - zoom)), zy = round(H * 0.7 * (1 - zoom)) + round(kickY) + VY;
   /* hits first, then the experience labels, each label stepping up out of the way of whatever is already written there */
   const rc = HUD.rc || (HUD.rc = []); rc.length = 0;
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N.length; i++) { const n = N[i]; let s = n._s; if (s === undefined) { s = n._s = String(n.v).toUpperCase(); n._k = s.indexOf('XP') >= 0 ? 2 : /^[0-9+\-!]+$/.test(s) ? 1 : 0; }
@@ -202,7 +202,7 @@ function hudNums() {
 }
 
 /* ---------- the boss: a long trough of blood under its name, with gold studs at the phase marks that shatter when a phase breaks ---------- */
-const HUDBY = 252;
+const HUDBY = H - 18;
 function hudBoss(dt) {
   const b = typeof bossRef === 'undefined' ? null : bossRef; if (!b || b.dead) { HUD.bph = 0; HUD.bT = 0; return; } if (typeof cineT === 'number' && cineT >= 1.2) return;
   if (!HUD.bfr) { const c = HUD.bfr = mk(240, 16), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };

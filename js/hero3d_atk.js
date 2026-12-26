@@ -91,3 +91,26 @@
   for (const n in C) { const c = C[n]; if (!c || c._w3c) continue; const f0 = c.fn; c.fn = f0 ? (h, t, P, I) => { f0(h, t, P, I); cont(h, t, P, I); } : cont; c._w3c = 1; }
   if (typeof window !== 'undefined') window.W3D_ATK = { cont, S1, S2, S3, S4 };
 })();
+/* ---------- the two skills (w3datk round 2). Both are written as one-key clips whose fn lays the pose out from the same numbers the hit test uses (spinAng, virvAt, WDIVE in
+   js/hero.js), so the blade on screen is where the blade that hits is. ---------- */
+(function () {
+  if (typeof W3D_CLIPS === 'undefined' || typeof spinAng !== 'function' || typeof virvAt !== 'function') return;
+  const PI = Math.PI, C = W3D_CLIPS, { sin, cos, min, max, exp } = Math, cl = (v, a, b) => max(a, min(b, v)), ez = u => u * u * (3 - 2 * u), lerp = (a, b, u) => a + (b - a) * u;
+  const set = (P, I, o) => { for (const k in o) if (I[k] != null) P[I[k]] = o[k]; }, mix = (P, I, o, u) => { for (const k in o) if (I[k] != null) P[I[k]] += (o[k] - P[I[k]]) * u; };
+  /* VIRVELHUGG: coil, low pass, level pass, rising pass, the last turn falls into the ground ahead, planted stop */
+  const PLANT = { rx: 4, ry: -8.5, pB: 0.3, sB: 0.2, cB: 0.42, cT: 0.2, cS: 0, pT: 0.1, hB: 0.15, hT: -0.1, fLx: -11, fLy: 0, fLp: 0.6, fRx: 13, fRy: 0, sx: 9.5, sy: -6.5, sz: 0.5, sa: -0.46, sr: 0.2, grip: 2 };
+  C.virvel = { dur: 1.02, keys: [{ t: 0, pose: { grip: 2 } }], fn(h, t, P, I) { const V = VIRV, w = ez(min(1, t / V.coil)), sp = t >= V.coil ? 1 : 0, th = spinAng(t), q = virvAt(th), cr = q[2], lo = cl((cr - 3) / 6, 0, 1), fin = th > 14.14 ? ez(cl((th - 15.7) / 3.15, 0, 1)) : 0;
+      if (t < V.end) { const k = sp ? 1 : w, ry = -cr * 0.9 * k - 1.5 * (1 - k) * w;
+        set(P, I, { rx: 1.5 * sp, ry, yaw: -0.5 - (sp ? th + 0.55 : 0.9 * w + (th + 0) * 1), pB: 0.06 + 0.2 * lo * k, sB: 0.05 + 0.12 * lo * k, cB: (0.14 + 0.3 * lo - 0.3 * max(0, q[1])) * k, cT: sp ? 0.35 : -0.5 * w, pT: sp ? -0.1 : -0.25 * w, hT: sp ? -0.5 : 0.6 * w, hB: 0.1 * lo,
+          fLx: -7 - 2 * lo, fRx: 7 + 2 * lo, fLy: max(0, sin(th)) * 2.5 * sp, fRy: max(0, -sin(th)) * 2.5 * sp, sa: q[1], sb: th, sr: 1.45, sx: 1 + cos(th) * 7, sz: 1.5 + sin(th) * 6, sy: lerp(-3.5, -q[0] - (28 + ry) + 2, k), grip: 2, trail: sp, glow: 0.25 + 0.6 * fin });
+        if (fin > 0) { const o = { ...PLANT, yaw: -0.25 - PI * 6, sb: PI * 6 }; delete o.sa; delete o.sx; delete o.sy; delete o.sz; mix(P, I, o, fin * fin); P[I.sr] = lerp(1.45, 0.2, fin); } }
+      else { const s = t - V.end, e = ez(cl((s - 0.1) / 0.12, 0, 1)), bo = exp(-s * 14) * cos(s * 28); set(P, I, { ...PLANT, yaw: -0.25 - PI * 6, sb: PI * 6 }); P[I.ry] += 3.5 * e - 1.2 * bo; P[I.cB] += 0.05 * bo - 0.2 * e; P[I.sa] += 0.06 * bo + 0.3 * e; P[I.sy] += 2.5 * e; P[I.sx] -= 1.5 * e; P[I.fRx] -= 3 * e; P[I.fLx] += 2 * e; P[I.trail] = s < 0.05 ? 1 : 0; P[I.glow] = 1 - e; } } };
+  /* FALLHUGG: a rising cut off the ground, the blade wheels back over the head, a falling cleave in front, the landing (the idle state's own landing pose takes over there) */
+  C.fall = { dur: 1.6, keys: [{ t: 0, pose: { grip: 2 } }], fn(h, t, P, I) { const D = WDIVE; let a, o;
+      if (h.vy <= 20 && !(h.onG && t > 0.12)) { const e = ez(cl((t - 0.04) / 0.12, 0, 1)), w = ez(cl(t / 0.04, 0, 1)), tv = ez(cl((t - 0.16) / 0.1, 0, 1)); a = D[0].a0 + 0.15 * w * (1 - e) + (D[0].a1 - D[0].a0) * e - 0.3 * tv;
+        o = { rx: -1 * e, ry: -5 * (1 - e) * w + 2 * e, yaw: -0.3 - 0.35 * e, pB: 0.2 * (1 - e) - 0.1 * e, sB: 0.1 * (1 - e) - 0.1 * e, cB: 0.35 * (1 - e) * w - 0.3 * e - 0.1 * tv, cT: 0.3 * (1 - e) - 0.35 * e, hB: -0.25 * e, hT: 0.2 * e, fLx: -7 + 3 * e, fLy: 6 * e + 3 * tv, fLp: 0.5 * e, fRx: 7 - 3 * e, fRy: 4 * e + 7 * tv, fRp: 0.5 * e, trail: e > 0 && e < 1 ? 1 : 0.3 * (1 - tv), glow: 0.5 }; }
+      else { const e = ez(cl((h.vy - 20) / 200, 0, 1)); a = D[1].a0 + (D[1].a1 - D[1].a0) * e;
+        o = { rx: 2 * e, ry: 2 - 5 * e, yaw: -0.65 + 0.4 * e, pB: -0.1 + 0.35 * e, sB: -0.1 + 0.3 * e, cB: -0.4 + 0.85 * e, cT: -0.35 + 0.5 * e, hB: -0.25 + 0.4 * e, hT: 0.2 - 0.3 * e, fLx: -3 - 7 * e, fLy: 9 - 3 * e, fLp: 0.5, fRx: 3 + 6 * e, fRy: 11 - 7 * e, fRp: 0.5 - 0.6 * e, trail: 1, glow: 0.5 + 0.5 * e }; }
+      set(P, I, o); set(P, I, { sa: -a, sb: 0.12, sr: 0.1, sx: 2 + 7.5 * cos(a), sy: 5.5 - 8.5 * sin(a), sz: 3.5, grip: 2 }); } };
+  if (typeof W3D_ATK !== 'undefined' && W3D_ATK.cont) for (const n of ['virvel', 'fall']) { const c = C[n], f0 = c.fn; c.fn = (h, t, P, I) => { f0(h, t, P, I); W3D_ATK.cont(h, t, P, I); }; c._w3c = 1; }
+})();

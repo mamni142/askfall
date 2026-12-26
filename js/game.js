@@ -167,6 +167,7 @@ function advance() {
   if (state === 'title') { audio(); PROG = [mkProg(), mkProg()]; for (const id of ['title', 'sub', 'start', 'keys']) $(id).classList.add('hide'); card('ASKFALL', ACTS[0].card, () => startAct(0, true)); return; }
   if (state === 'card' && performance.now() - cardT0 < 700) return; /* a key meant for the fight must not throw the card away */
   if (state === 'card' && typeof WHD_READY === 'function' && !WHD_READY()) return; /* the hi-res world behind the card is still being built */
+  if (state === 'card' && typeof E3D_READY === 'function' && !E3D_READY() && performance.now() - cardT0 < 6000) return; /* the first wave's smooth enemies are still being baked */
   if (state === 'card') { const c = $('card'), n = cardNext; cardNext = null; c.style.opacity = 0; clearTimeout(cardTm); cardTm = setTimeout(() => c.classList.add('hide'), 900); if (n) n(); return; }
   if (allDead()) { dlgDrop(); if (deadT > 1.2) startAct(act, true, true); return; }
   if (dlgQ.length) { const full = dlgQ[0][1]; if (dlgT * 46 < full.length) { dlgT = 99; $('dlg').querySelector('span').textContent = full; return; } /* a skipped line is written out whole at once */ dlgQ.shift(); if (dlgQ.length) showDlg(); else { $('dlg').classList.add('hide'); const f = dlgDone; dlgDone = null; if (f) f(); } return; }

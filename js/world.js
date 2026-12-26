@@ -1035,8 +1035,8 @@ function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
    it with any width. */
 const WFB = ['#1c0408', '#4a0a0c', '#7a140c', '#a82a0e', '#c8481a', '#d86a24'], WFM = ['#3a0608', '#8a120c', '#d02c12', '#ff6a1e', '#ffb030', '#ffe890', '#fffbe0'], WFN = ['#4a0808', '#a81c0c', '#e8441a', '#ff8a2a', '#ffc848', '#fff0a8', '#ffffff'];
 let WFIRE = null;
-function wFlames(w, h, n, cols, sd, dens) { const out = [], tg = [], top = cols.length - 1, pk = cols.map(c => { const p = hex(c); return (0xff000000 | p[2] << 16 | p[1] << 8 | p[0]) >>> 0; });
-  for (let k = 0; k < floor(w / dens); k++) { const big = hash(k, sd + 6) < 0.3; tg.push({ x: (k + 0.15 + hash(k, sd) * 0.7) * dens, w: (big ? 7 : 3.5) + hash(k, sd + 1) * 5, h: (h - 12) * (big ? 0.7 + hash(k, sd + 2) * 0.3 : 0.3 + hash(k, sd + 2) * 0.4), p: hash(k, sd + 3) * 6.283, m: 1 + floor(hash(k, sd + 4) * 2), s: (hash(k, sd + 5) - 0.5) * 22, c: (hash(k, sd + 7) - 0.5) * 9 }); }
+function wFlames(w, h, n, cols, sd, dens, ws = 1) { const out = [], tg = [], top = cols.length - 1, pk = cols.map(c => { const p = hex(c); return (0xff000000 | p[2] << 16 | p[1] << 8 | p[0]) >>> 0; });
+  for (let k = 0; k < floor(w / dens); k++) { const big = hash(k, sd + 6) < 0.3; tg.push({ x: (k + 0.15 + hash(k, sd) * 0.7) * dens, w: ((big ? 7 : 3.5) + hash(k, sd + 1) * 5) * ws, h: (h - 12) * (big ? 0.7 + hash(k, sd + 2) * 0.3 : 0.3 + hash(k, sd + 2) * 0.4), p: hash(k, sd + 3) * 6.283, m: 1 + floor(hash(k, sd + 4) * 2), s: (hash(k, sd + 5) - 0.5) * 22, c: (hash(k, sd + 7) - 0.5) * 9 }); }
   for (let f = 0; f < n; f++) { const a = f / n * 6.283, v = new Float32Array(w * h), set = (x, y, b) => { x = round(x); y = h - 1 - floor(y); if (x >= 0 && x < w && y >= 0 && y < h && b > v[y * w + x]) v[y * w + x] = b; };
     for (const t of tg) { const ph = t.p + a * t.m, hh = t.h * (0.58 + 0.42 * sin(ph)), sw = t.s * sin(t.p * 1.7 + a), wide = t.w * (0.85 + 0.15 * cos(ph));
       for (let y = 0; y < hh; y += 0.5) { const u = y / hh, cx = t.x + sw * u * u + t.c * sin(u * 4.2 + a * 2 + t.p) * u, hw = wide * (1 - u) ** 0.8 * (1 + 0.25 * sin(u * 9 - a * 3 + t.p) * u) + 0.4; for (let x = floor(cx - hw); x <= cx + hw; x++) { const e = abs(x - cx) / (hw + 0.5); set(x, y + 3, (1 - u) ** 0.9 * (1 - e * e) * min(1, wide / 6) + 0.08); } }
@@ -1051,6 +1051,28 @@ function wFireInit() { if (!WFIRE) WFIRE = { back: wFlames(520, 84, 8, WFB, 31, 
    far it has risen (a function of the slice, so a fire can spread), and the surface heaves slice by slice */
 function wFireRow(row, X0, yb, wd, sx0, li, ph) { const fr = floor(time * 11), h = row[0].height; for (let sl = 0; sl * 26 < wd; sl++) { const l = typeof li === 'function' ? li(sl * 26 / wd) : li; if (l <= 0.02) continue;
     const sg = round(3 * sin(time * 2.3 + sl * 0.7 + ph) + 2 * sin(time * 4.1 - sl * 1.9 + ph)), vis = max(2, round(h * l) + sg), ww = min(26, wd - sl * 26); g.drawImage(row[(fr + ((sl * 5 + (ph | 0)) >> 2)) & 7], (sx0 + sl * 26) % (520 - 26), 0, ww, min(h, vis), X0 + sl * 26, yb - min(h, vis), ww, min(h, vis)); } }
+
+/* ---------- the tower fire (round 18) ----------
+   One wall of fire across the whole picture, built back to front: a dim tall row behind the climbers (the dark under-shape),
+   then in front of them the wall itself (a row of large tongues standing on a body whose cells rise and whose tone falls
+   from pale yellow under the tongues to near black at the bottom of the frame), then a few big bright tongues nearest the
+   eye. All of it is baked FW wide (the picture plus a margin, FO to the left of the shaft) so it never shows an end, and it
+   is baked a piece per frame while the heroes walk to the tower (F.tw.fq), so the act start does not pay for it. */
+const WB4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function wFireBody(w, h, n, st) { const out = [], BP = ['#1c0408', '#4a0a0c', '#8a120c', '#d02c12', '#ff6a1e', '#ffb030', '#ffe890'].map(c => { const p = hex(c); return (0xff000000 | p[2] << 16 | p[1] << 8 | p[0]) >>> 0; }), P = n * st, fh = h + 2 * P, fld = new Float32Array(w * fh);
+  for (let y = 0; y < fh; y++) for (let x = 0; x < w; x++) fld[y * w + x] = fbm(x * 0.05 + 7, y * 0.031 + 3) - 0.5;
+  for (let f = 0; f < n; f++) { const s = f / n, nm = 1 / sqrt((1 - s) * (1 - s) + s * s), c = mk(w, h), cx2 = c.getContext('2d'), im = cx2.createImageData(w, h), u32 = new Uint32Array(im.data.buffer);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const tp = round(6 + 3.5 * sin(x * 0.13 + s * 6.283) + 2.5 * sin(x * 0.31 - s * 12.566 + 1) + 2 * sin(x * 0.047 + 2)), dt = y - tp; if (dt < 0) continue; const nn = (fld[(y + f * st + P) * w + x] * (1 - s) + fld[(y + f * st) * w + x] * s) * nm, v = (0.97 - 0.86 * (max(0, y - 12) / h) ** 0.8 + nn * 1.5) * 6; let q = min(floor(v), 2 + dt); const fr = v - q; if (fr > 0.72 && WB4[(x & 3) + (y & 3) * 4] < (fr - 0.72) * 57) q++; u32[y * w + x] = BP[clamp(q, dt < 1 ? 1 : 0, 6)]; }
+    cx2.putImageData(im, 0, 0); out.push(c); } return out; }
+/* smoke: a hard-edged clump, near black, its underside lit by the fire; lv thins it by ordered dither as it climbs */
+function wSmokeSpr(r, lv) { const w = r * 4 + 4, h = r * 3 + 2, c = mk(w, h), x2 = c.getContext('2d'), bl = [[0.3, 0.6, 1], [0.55, 0.42, 1.15], [0.74, 0.62, 0.9], [0.45, 0.74, 0.8]], dd = (x, y) => { let m = 9; for (const [bx, by, br] of bl) m = min(m, hypot(x - bx * w, (y - by * h) * 1.15) / (br * r)); return m; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const m = dd(x, y); if (m >= 1) continue; if (lv && WB4[(x & 3) + (y & 3) * 4] < (lv === 1 ? 5 : 10)) continue;
+      x2.fillStyle = dd(x, y + 1) >= 1 ? (lv ? '#3a0c0c' : '#6a1a0e') : dd(x, y + 3) >= 1 ? '#2a090b' : dd(x - 2, y - 2) >= 1 ? '#070205' : '#13060a'; x2.fillRect(x, y, 1, 1); } return c; }
+/* draw one baked layer with its top at yt; where the fire has not risen yet (li < 1) it stands D lower. a..b: source columns */
+function wFireLay(im, X0, yt, li, D, a, b, F0) { a = a || 0; b = b || im.width; if (typeof li !== 'function') { if (li <= 0.02) return; g.drawImage(im, a, 0, b - a, im.height, X0 + a, yt + round((1 - li) * D), b - a, im.height); return; }
+  for (let x = a; x < b; x += 4) { const l = li((x + 2 - F0) / 520); if (l <= 0.02) continue; const ww = min(4, b - x); g.drawImage(im, x, 0, ww, im.height, X0 + x, yt + round((1 - l) * D), ww, im.height); } }
+function wTwFire(all) { const tw = WF.tw; if (!tw) return; if (!tw.fq) { const FW = tw.FW = 704; tw.FO = 92; tw.fq = [() => { tw.fb = wFlames(FW, 84, 8, WFB, 31, 12, 1.2); }, () => { tw.fw = wFlames(FW, 85, 8, WFM, 57, 13, 1.5).map(c => { const d = mk(FW, 80); d.getContext('2d').drawImage(c, 0, 0); return d; }); /* without the flat bed at its foot: the body is its foot */ }, () => { tw.ff = wFlames(FW, 72, 8, WFN, 83, 27, 1.5); }, () => { tw.body = wFireBody(FW, HW - GY - 2, 16, 3); }, () => { tw.smk = [wSmokeSpr(5, 0), wSmokeSpr(8, 0), wSmokeSpr(11, 0), wSmokeSpr(11, 2)]; }]; }
+  while (tw.fq.length) { tw.fq.shift()(); if (!all) break; } }
 
 /* a landing of scaffold timber: deck planks on a heavy beam, iron straps, rope lashings, knee braces into the wall.
    v: 0 sound, 1 charred and smoking, 2 alight (embers in the cracks) */
@@ -1102,12 +1124,12 @@ function wTowerInit() {
   T.zones[zi + 1].x = XT; wFireInit();
   const puff = [1, 2, 3].map(t => w_obj(22, 16, S => { S.e(7, 9, 6, 5, MDRK + t); S.e(14, 7, 6, 6, MDRK + t); S.e(11, 11, 8, 4, MDRK + max(1, t - 1)); S.e(15, 4, 3, 2, MDRK + min(4, t + 1)); S.e(5, 6, 2, 2, MDRK + min(4, t + 1)); }).cv());
   /* either side of the shaft: the tower wall cut through, heavy ashlar in shade with a string course and a slit now and then */
-  const SW = 72, sB = WPB(SW, GY + RS + VY); sB.f(0, 0, SW, GY + RS + VY, (x, y) => { const q = SW - 1 - x; if (q < 2) return MSTONE + (q ? 2 : 1); if (q < 5) return MWALL; const yy = y + 7, cs = yy % 380; if (cs < 4) return MSTONE + (cs === 0 ? 4 : cs === 3 ? 1 : 2);
+  const SW = 72, SH = RS + H, sB = WPB(SW, SH); sB.f(0, 0, SW, SH, (x, y) => { const q = SW - 1 - x; if (q < 2) return MSTONE + (q ? 2 : 1); if (q < 5) return MWALL; const yy = y + 7, cs = yy % 380; if (cs < 4) return MSTONE + (cs === 0 ? 4 : cs === 3 ? 1 : 2);
     const row = floor(yy / 20), qq = q + (row % 2) * 18, bx = qq % 36, by = yy % 20, sl = yy % 190; if (q > 25 && q < 32 && sl > 58 && sl < 86) return q === 26 || q === 31 || sl === 59 || sl === 85 ? MSTONE + (sl === 85 ? 4 : 2) : MDRK; if (by === 0 || bx === 0) return MWALL;
     const h = hash(row, floor(qq / 36) + 900); return MWALL + (by === 1 ? (h < 0.5 ? 3 : 2) : h < 0.22 ? 1 : by > 16 ? 1 : 2); });
-  const sideL = sB.cv(), sideR = mk(SW, GY + RS + VY); { const c = sideR.getContext('2d'); c.translate(SW, 0); c.scale(-1, 1); c.drawImage(sideL, 0, 0); }
+  const sideL = sB.cv(), sideR = mk(SW, SH); { const c = sideR.getContext('2d'); c.translate(SW, 0); c.scale(-1, 1); c.drawImage(sideL, 0, 0); }
   F.tw = { strip, sideL, sideR, SW, led: wLedgeDefs(XT, RS), lsp: {}, puff, lit: null, rt: 0 };
-  F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0 };
+  F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0, fy: GY + 2 }; // fy: the flame line (world y), for whoever lights the shaft
 }
 /* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
 function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 80 : 62; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if ((twoP ? k % 2 === 1 : k % 3 === 1) && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); } return led; }
@@ -1118,11 +1140,12 @@ function wClimbSync() { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw
   for (let k = 0; k < D.length; k++) { const d = D[k], y = GY - d.h + X.s, want = on && y > -14 - VY && y < GY - 9; let q = d.q && plats.includes(d.q) ? d.q : null;
     if (want) { if (!q) { q = d.q = { x: d.x, y, w: d.w, noch: 1, led: k + 1 }; plats.push(q); } q.y = y; }
     else if (q) { d.q = null; plats = plats.filter(p => p !== q); if (X.st === 3) { wFireBurst(q.x - 14, 9); wFireBurst(q.x + 14, 9); for (let n = 0; n < 5; n++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y, rnd(-40, 40), -rnd(0, 60), rnd(0.8, 1.4), '#2a1416', { g: 300, s: 2 }); } } }
-  const lit = X.st === 2 || X.st === 3; if (lit && !F.tw.lit) { F.tw.lit = [[X.XT - 150, GY + 40, 90, 0.5], [X.XT, GY + 40, 90, 0.5], [X.XT + 150, GY + 40, 90, 0.5]]; ACC.push(...F.tw.lit); } else if (!lit && F.tw.lit) { const l = F.tw.lit; ACC = ACC.filter(a => !l.includes(a)); F.tw.lit = null; }
+  const lit = X.st === 2 || X.st === 3; if (lit && !F.tw.lit) { F.tw.lit = [-232, -116, 0, 116, 232].map(d => [X.XT + d, GY + 6, 74, 0]); ACC.push(...F.tw.lit); } if (lit) for (const a of F.tw.lit) a[3] = 0.95 * clamp(X.fire, 0, 1); if (lit && !F.tw.lit) { } else if (!lit && F.tw.lit) { const l = F.tw.lit; ACC = ACC.filter(a => !l.includes(a)); F.tw.lit = null; }
   T.rain = on ? null : T.rain0;
   /* the level's foreground dressing has no place in front of the shaft */
   const hide = X.st >= 1 && X.st <= 3; if (hide && fore !== F.tw.nofore) { F.tw.fore0 = fore; fore = F.tw.nofore || (F.tw.nofore = mk(fore.width, fore.height)); } else if (!hide && F.tw.fore0 && fore === F.tw.nofore) fore = F.tw.fore0; }
 function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 = H0, F = WF;
+  if ((F.tw.fq === undefined || F.tw.fq.length) && (X.st > 0 || (heroes.some(h => h.x > X.XT - 900) && (F.tw.fc = (F.tw.fc | 0) + 1) % 12 === 1))) wTwFire(X.st > 0); // baked a piece at a time on the way to the tower
   if (X.st === 0) { if (lock && zoneI === X.zi) { X.st = 1; clearTimeout(talkTm); WCKP = act; wClimbSync(); say(T.tower.talk, () => { X.st = 2; X.t = 0; banner('KLOCKTORNET', 'KLÄTTRA. ELDEN STIGER'); if (typeof noise === 'function') noise(1.2, 300, 0.4, 0.6, 0, 80); }); } return; }
   wClimbSync(); if (X.st === 1 || X.st > 4) return;
   if (X.st === 4) { X.fire = max(0, X.fire - dt * 1.5); return; }
@@ -1144,37 +1167,36 @@ function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 =
   F.tw.rt -= dt; if (F.tw.rt <= 0 && f > 0.2) { F.tw.rt = rnd(0.45, 0.8); if (typeof noise === 'function') noise(0.8, 110 + 160 * p, (0.05 + 0.13 * p) * f, 0.5, 0, 60);
     for (const q of plats) if (q.led && q.y > GY - 40 && !q.crk) { q.crk = 1; if (typeof tone === 'function') tone(140, 70, 0.3, 0.12, 'sawtooth'); } }
 }
-function wMechBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const tw = F.tw, x0 = round(X.x0 - cx), f = X.fire, FI = WFIRE, li = X.st === 2 ? u => clamp(f * 2.2 - (1 - abs(u - 0.5) * 2), 0, 1) : f;
-  if (X.s > 0) { g.drawImage(tw.strip, 0, X.R - X.s, 520, GY + VY, x0, -VY, 520, GY + VY); for (let k = 1; k <= 3 && x0 - tw.SW * (k - 1) > 0; k++) { g.drawImage(tw.sideL, 0, X.R - X.s, tw.SW, GY + VY, x0 - tw.SW * k, -VY, tw.SW, GY + VY); g.drawImage(tw.sideR, 0, X.R - X.s, tw.SW, GY + VY, x0 + 520 + tw.SW * (k - 1), -VY, tw.SW, GY + VY); } }
+function wMechBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const tw = F.tw, x0 = round(X.x0 - cx), f = X.fire, FI = WFIRE, li = f /* the fire rises as one sea, level from wall to wall */;
+  if (X.s > 0) g.drawImage(tw.strip, 0, X.R - X.s, 520, GY + VY, x0, -VY, 520, GY + VY);
+  /* the tower wall in section either side of the shaft, solid to the edges and to the bottom of the picture, from the moment the door shuts */
+  if (X.st >= 1) for (let k = 1; k <= 3 && x0 - tw.SW * (k - 1) > 0; k++) { g.drawImage(tw.sideL, 0, X.R - X.s, tw.SW, H, x0 - tw.SW * k, -VY, tw.SW, H); g.drawImage(tw.sideR, 0, X.R - X.s, tw.SW, H, x0 + 520 + tw.SW * (k - 1), -VY, tw.SW, H); }
   if (X.st >= 4 && gateOpen) { const gx = round(L - 46 - cx); for (let i = -14; i <= 14; i += 2) { const hh = round(40 + sin(time * 6 + i) * 14); R(gx + i, GY - hh, 2, hh, i % 4 ? T.ramp[9] : T.ramp[11]); } }
-  if (f > 0) {
-    /* the fire throws its light up the wall in hard-edged bands that jump with the flames */
-    const fl = 0.75 + 0.25 * sin(time * 17) * sin(time * 7.3); g.globalCompositeOperation = 'lighter';
-    for (const [hh, a] of [[150, 0.05], [96, 0.07], [54, 0.1], [26, 0.13]]) { g.fillStyle = `rgba(255,110,40,${a * f * fl})`; const top = GY - round(hh * (0.9 + 0.1 * sin(time * 9 + hh))); g.fillRect(x0 + 26, top, 468, GY - top); }
-    g.globalCompositeOperation = 'source-over';
+  if (f > 0) { if (!tw.smk) wTwFire(1); const fr = floor(time * 11), jt = floor(time * 9);
+    /* the piers take the fire on their inner faces: three stepped tones that jump with the flames, hottest low down */
+    if (f > 0.3) for (const [px, ex] of [[x0 + 23, x0 + 25], [x0 + 494, x0 + 494]]) { const h1 = round((50 + 10 * hash(jt, px)) * f), h2 = round((104 + 12 * hash(jt, px + 1)) * f), h3 = round((170 + 14 * hash(jt, px + 2)) * f);
+      R(px, GY - h3, 3, h3 - h2, '#600e22'); R(px, GY - h2, 3, h2 - h1, '#821426'); R(px, GY - h1, 3, h1, '#a82a0e'); R(ex, GY - h1, 1, h1, '#d86a24'); }
+    /* heat on the masonry: four flat warm steps up the wall between the piers, their edges cut in 4 px stairs that roll with the flames */
+    g.globalCompositeOperation = 'lighter'; for (const [hh, a] of [[190, 0.06], [140, 0.07], [96, 0.08], [60, 0.1]]) { g.fillStyle = 'rgba(255,96,32,' + (a * f).toFixed(3) + ')'; const jp = hash(jt, hh) < 0.3 ? 4 : 0; for (let c = 26; c < 494; c += 12) { const hc2 = (round(hh * (0.72 + 0.2 * sin(c * 0.027 + time * 1.3 + hh) + 0.08 * sin(c * 0.11 - time * 2.1 + hh)) / 4) * 4 + jp) * f | 0; g.fillRect(x0 + c, GY - hc2, 12, hc2); } } g.globalCompositeOperation = 'source-over';
     /* birds that roosted in the shaft, fleeing upward past the climbers */
     if (X.st === 3 && F.spr.up) for (let k = 0; k < 5; k++) { const ph = k * 1.9 + X.seed, cyc = (time * 0.11 + k * 0.23) % 1; if (cyc > 0.55) continue; const y = round(GY - 30 - cyc / 0.55 * 230), x = x0 + 70 + round(hash(k + floor(time * 0.11 + k * 0.23), 5) * 380 + sin(time * 3 + ph) * 16); g.drawImage(F.spr[sin(time * 24 + ph) > 0 ? 'up' : 'dn'][k & 1], x - 6, y - 6); }
-    /* smoke rolling up the shaft in three stepped tones, small and dense low down, big and thin higher */
-    for (let k = 0; k < 14; k++) { const cyc = (time * (0.13 + (k % 3) * 0.035) + k * 0.37) % 1, y = round(GY - 30 - cyc * 200), x = x0 + 40 + round(hash(k, 9) * 440 + sin(time * 0.8 + k * 2) * 16 + cyc * 20), sc = cyc < 0.35 ? 1 : 2; g.globalAlpha = (cyc < 0.3 ? 0.7 : cyc < 0.65 ? 0.45 : 0.22) * f; g.drawImage(tw.puff[cyc < 0.3 ? 0 : cyc < 0.65 ? 1 : 2], x - 11 * sc, y - 8 * sc, 22 * sc, 16 * sc); } g.globalAlpha = 1;
-    /* the far row of the fire, dim and tall, behind everyone */
-    wFireRow(FI.back, x0, GY + 3, 520, 0, li, 0); }
+    /* smoke: dense clumps leaving the tips, larger and thinner (dithered, never faded) as they climb the shaft */
+    for (let k = 0; k < 12; k++) { const c0 = time * (0.1 + (k % 3) * 0.03) + k * 0.37, cyc = c0 % 1; if (cyc > f) continue; const sm = tw.smk[cyc < 0.25 ? 0 : cyc < 0.55 ? 1 : cyc < 0.86 ? 2 : 3], y = round(GY - 40 - cyc * 215), x = x0 + 46 + round(hash(k, floor(c0) + 9) * 420 + sin(time * 0.8 + k * 2) * 10 + cyc * 24); g.drawImage(sm, x - (sm.width >> 1), y - (sm.height >> 1)); }
+    /* the far row of the fire, dim and tall, behind everyone and between the piers */
+    wFireLay(tw.fb[fr & 7], x0 - tw.FO, GY + 3 - 84, li, 150, tw.FO + 26, tw.FO + 494, tw.FO); }
   /* the ledges: sound, then charred, then alight and shaking before they go */
   for (const q of WPL || plats) { if (!q.led) continue; const v = f > 0 && q.y > GY - 36 ? 2 : f > 0 && q.y > GY - 62 ? 1 : 0, key = q.w * 4 + v, s = tw.lsp[key] || (tw.lsp[key] = wLedgeSpr(q.w, v)), X1 = round(q.x - q.w / 2 - cx) + (v === 2 ? round(sin(time * 43 + q.x)) : 0), y = round(q.y);
     g.drawImage(s, X1 - 1, y);
     if (f > 0) { const ul = 0.5 + 0.5 * sin(time * 13 + q.x); R(X1 + 2, y + 9, q.w - 4, 1, ul > 0.6 ? '#ff8a2a' : '#c8481a'); if (q.y > GY - 110) R(X1 + 8, y + 10, q.w - 16, 1, '#a82a0e'); }
     if (v === 2) wFireRow(FI.main, X1 + 2, y + 2, q.w - 4, q.led * 53, 0.55, q.led); } }
-function wMechFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const f = X.fire, x0 = round(X.x0 - cx), FI = WFIRE, fr = floor(time * 11), li = X.st === 2 ? u => clamp(f * 2.2 - (1 - abs(u - 0.5) * 2), 0, 1) : f;
-  if (f > 0) {
-    /* heat: the air above the flames wavers, two rows at a time, a pixel either way */
-    const cv = g.canvas, hb = F.tw.heat || (F.tw.heat = mk(W, 56)); if (cv) { const hx = hb.getContext('2d'); hx.globalCompositeOperation = 'copy'; hx.drawImage(cv, 0, GY - 96 + VY, W, 56, 0, 0, W, 56); for (let y = 0; y < 56; y += 2) { const o = round(sin(time * 9 + y * 0.45) * (0.4 + y / 56) * f); if (o) g.drawImage(hb, 0, y, W, 2, o, GY - 96 + y, W, 2); } }
-    /* fire light from below on whoever is in the shaft: a hard warm rim under them */
-    g.globalCompositeOperation = 'lighter'; const rim = o => { const X1 = round(o.x - cx), a = clamp(1 - (GY - o.y) / 190, 0.15, 1) * f * (0.75 + 0.25 * sin(time * 15 + o.x)); g.fillStyle = `rgba(255,120,40,${0.3 * a})`; g.fillRect(X1 - 7, round(o.y) - 14, 14, 14); g.fillStyle = `rgba(255,170,70,${0.34 * a})`; g.fillRect(X1 - 6, round(o.y) - 5, 12, 5); };
-    for (const h of heroes) if (h.st !== 'dead') rim(h); for (const e of ens) if (!e.dead) rim(e); g.globalCompositeOperation = 'source-over';
-    /* the sea of fire: the main row at the floor in front of the feet, the glowing bed under it, and big bright tongues at the very front */
-    if (f > 0.5) { g.fillStyle = '#e04a12'; g.fillRect(x0, GY + 12, 520, HW - GY - 12); } else { g.globalAlpha = 0.92 * f; g.fillStyle = '#3a0608'; g.fillRect(x0, GY + 4, 520, HW - GY - 4); g.globalAlpha = 1; }
-    wFireRow(FI.main, x0, GY + 15, 520, 0, li, 1); wFireRow(FI.main, x0, GY + 40, 520, 130, li, 3); wFireRow(FI.main, x0, HW - 6, 520, 260, li, 5); wFireRow(FI.fore, x0, HW + 6, 520, 60, li, 7);
+function wMechFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const f = X.fire, x0 = round(X.x0 - cx), FI = WFIRE, fr = floor(time * 11), li = f /* the fire rises as one sea, level from wall to wall */;
+  /* the foot of the tower wall, over the nave floor either side */
+  if (X.st >= 1) for (let k = 1; k <= 3 && x0 - F.tw.SW * (k - 1) > 0; k++) { g.drawImage(F.tw.sideL, 0, X.R - X.s + GY + VY, F.tw.SW, HW - GY, x0 - F.tw.SW * k, GY, F.tw.SW, HW - GY); g.drawImage(F.tw.sideR, 0, X.R - X.s + GY + VY, F.tw.SW, HW - GY, x0 + 520 + F.tw.SW * (k - 1), GY, F.tw.SW, HW - GY); }
+  if (f > 0) { const tw = F.tw, o = x0 - tw.FO; if (!tw.smk) wTwFire(1);
+    /* the wall of fire in front of the feet, from edge to edge of the picture: body, tongues, and the big near tongues */
+    wFireLay(tw.fw[fr & 7], o, GY + 18 - 80, li, 136, 0, 0, tw.FO); wFireLay(tw.body[floor(time * 7) & 15], o, GY + 2, li, 136, 0, 0, tw.FO); wFireLay(tw.ff[(fr + 3) & 7], o, HW + 8 - 72, li, 136, 0, 0, tw.FO);
     /* embers streaming up on curved paths: white-hot as they leave the fire, orange, then a dull red before they go out */
-    for (let k = 0; k < 34; k++) { const sp = 0.22 + hash(k, 71) * 0.3, cyc = (time * sp + hash(k, 72)) % 1; if (cyc > f) continue; const bx = hash(k + floor(time * sp + hash(k, 72)), 73) * 470 + 24, y = round(GY - 4 - cyc * (120 + hash(k, 74) * 110)), x = x0 + round(bx + sin(cyc * (5 + hash(k, 75) * 6) + k) * (6 + 22 * cyc) + cyc * cyc * (hash(k, 76) - 0.5) * 60);
+    for (let k = 0; k < 40; k++) { const sp = 0.22 + hash(k, 71) * 0.3, cyc = (time * sp + hash(k, 72)) % 1; if (cyc > f) continue; const bx = hash(k + floor(time * sp + hash(k, 72)), 73) * (W - 12) + 6, y = round(GY - 16 - cyc * (120 + hash(k, 74) * 110)), x = round(bx + sin(cyc * (5 + hash(k, 75) * 6) + k) * (6 + 22 * cyc) + cyc * cyc * (hash(k, 76) - 0.5) * 60);
       if (cyc > 0.7 && ((fr + k) & 1)) continue; R(x, y, cyc < 0.25 && k % 3 === 0 ? 2 : 1, 1, cyc < 0.22 ? '#fff0a8' : cyc < 0.5 ? '#ffb030' : cyc < 0.75 ? '#ff6a1e' : '#a81c0c'); if (cyc < 0.4 && k % 4 === 0) R(x, y + 1, 1, 1, '#ff6a1e'); }
     /* glowing ash, drifting down slowly through it all */
     for (let k = 0; k < 10; k++) { const cyc = (time * 0.09 + hash(k, 81)) % 1, x = x0 + 30 + round(hash(k, 82) * 460 + sin(time * 0.9 + k) * 10), y = round(cyc * GY); if ((fr + k * 3) % 5) R(x, y, 1, 1, k % 2 ? '#d02c12' : '#ffb030'); }
@@ -1441,7 +1463,7 @@ function wPlagueInit(A) { const F = WF;
   A.sh = (F.shut || []).filter((s, k) => k % 2 === 0); A.ch = F.chim || []; A.sg = F.signs || []; A.gp = F.gaps || []; }
 function wPlagueBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'plague') return; const on = (x, m) => x > cx - m && x < cx + W + m, C = WFLC, fr8 = floor(time * 8);
   /* carrion birds wheeling over the roofs */
-  for (let k = 0; k < 7; k++) { const a = time * (0.5 + (k % 3) * 0.07) + k * 0.9, wxc = ((floor((cx + 240) / 700) * 700 + 350) | 0), x = round(wxc - cx * 0.7 - (wxc * 0.3) + cos(a) * (70 + k * 9)), y = round(34 + sin(a) * (12 + k * 2) + k * 2), f = floor(time * 6 + k * 1.7) % 4, wy = f === 0 ? -2 : f === 2 ? 2 : 0; if (x < -8 || x > W + 8) continue; R(x - 1, y, 3, 1, '#0a0c08'); R(x - 4, y + wy, 3, 1, '#0a0c08'); R(x + 2, y + wy, 3, 1, '#0a0c08'); if (wy) { R(x - 5, y + wy * 2, 2, 1, '#0a0c08'); R(x + 4, y + wy * 2, 2, 1, '#0a0c08'); } }
+  for (let k = 0; k < 7; k++) { const a = time * (0.5 + (k % 3) * 0.07) + k * 0.9, wxc = ((floor((cx + W / 2) / 700) * 700 + 350) | 0), x = round(wxc - cx * 0.7 - (wxc * 0.3) + cos(a) * (70 + k * 9)), y = round(34 + sin(a) * (12 + k * 2) + k * 2), f = floor(time * 6 + k * 1.7) % 4, wy = f === 0 ? -2 : f === 2 ? 2 : 0; if (x < -8 || x > W + 8) continue; R(x - 1, y, 3, 1, '#0a0c08'); R(x - 4, y + wy, 3, 1, '#0a0c08'); R(x + 2, y + wy, 3, 1, '#0a0c08'); if (wy) { R(x - 5, y + wy * 2, 2, 1, '#0a0c08'); R(x + 4, y + wy * 2, 2, 1, '#0a0c08'); } }
   /* the canal in the alleys: dark water behind the parapet, lapping, with the sulphur light lying broken on it and something floating by */
   for (const [gx, gw, k] of A.gp) { if (!on(gx, gw + 10)) continue; const X = round(gx - cx); R(X, 170, gw, 14, C[1]); R(X, 170, gw, 1, C[3]);
     for (let r = 0; r < 5; r++) { const y = 172 + r * 2 + (r > 2 ? 1 : 0); for (let q = 0; q < 3; q++) { const sx = (((q * 17 + r * 7 + floor(time * (5 + r * 2))) % (gw + 8)) + gw + 8) % (gw + 8) - 4, ln = 4 + ((q + r) % 3) * 2, a = max(0, sx), b = min(gw, sx + ln); if (b > a) R(X + a, y, b - a, 1, r < 2 ? C[4] : C[3]); } }

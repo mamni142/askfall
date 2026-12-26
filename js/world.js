@@ -690,7 +690,7 @@ function drawBackFx(cx) {
 }
 function drawFrontFx(cx) {
   const F = WF; if (!F || !T) return; const AC = T.ac; wMechFront(cx);
-  if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; g.drawImage(m.s > 1 ? F.wisp2 : F.wisp, X, round(m.y - (m.s > 1 ? 22 : 15) + sin(time * 0.4 + m.x * 0.01) * 3)); } g.globalAlpha = 1;
+  if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; /* the old scaled mist bitmaps are gone: every act has its own fog banks with a lit edge now */ } g.globalAlpha = 1;
   if (WS !== 1 && WS !== 4) { g.globalCompositeOperation = 'source-over'; /* light through the cloud breaks: hard-stepped bands falling down and to the right, the same way as the engine's window light */
   if (WS === 0 || WS === 3) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = round((((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 340), ph = sin(time * 0.35 + k * 2.1), a = ph > 0.3 ? 0.05 : ph > -0.5 ? 0.035 : 0, w = 22 + k * 7; if (!a || x > W + 20 || x < -200) continue; g.fillStyle = T.glowc + a + ')'; for (let y = 0; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o, y, w + round(y * 26 / GY / 4) * 4, 6); } g.fillStyle = T.glowc + (a * 0.8) + ')'; for (let y = 0; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o + 6, y, max(4, (w >> 1) - 2), 6); } } g.globalCompositeOperation = 'source-over'; } }
   const n = WS === 1 ? 16 : WS === 4 ? 46 : 12;
@@ -1264,7 +1264,7 @@ let WLT = 0;
 const wGust = wx => sin(wx * 0.012 - time * 1.6) + 0.5 * sin(wx * 0.031 - time * 2.7) + 0.3 * sin(time * 0.37);
 function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; /* the story team's found texts stand at fixed spots: nudge the level's loose props aside so nothing lands on them */
   try { const S = typeof stS === 'function' ? stS(T.key) : null; for (const f of (S && S.found) || []) for (const q of props) { const d = q.x - f.x; if (abs(d) < 32) q.x = clamp(f.x + (d >= 0 ? 32 : -32), 20, L - 20); } } catch (e) {}
-  if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); else if (T.key === 'cathedral') wCathInit(A); else if (T.key === 'crypt') wCryptInit(A); return A; }
+  if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); else if (T.key === 'cathedral') wCathInit(A); else if (T.key === 'crypt') wCryptInit(A); wDepthInit(A); return A; }
 function wMoorInit(A) { const F = WF;
   /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
      and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
@@ -1331,8 +1331,7 @@ function wAmbFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor')
   /* low fog in front of the feet, thin and quick */
   for (let k = 0; k < 6; k++) { const wx = ((k * 397 + time * (16 + (k % 2) * 7)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.fogF[(k + 1) % 3], 0, 6, 150, 12, X, GY + 4 + (k % 3) * 9, 150, 12); } }
 { const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wAmb(dt); }; wMechBack = function (cx) { wAmbBack(cx); wPlagueBack(cx); wFrostBack(cx); wCathBack(cx); wCryptBack(cx); b0(cx); }; wMechFront = function (cx) { f0(cx); wAmbFront(cx); wPlagueFront(cx); wFrostFront(cx); wCathFront(cx); wCryptFront(cx); };
-  const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || !A.ring || state === 'title') return r0.apply(this, arguments);
-    const s0 = sky, f0 = far, east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sky = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; if (A.far) far = A.far[floor(time * 5) & 3]; if (A.cl) { const x = A.skx; x.drawImage(sky, 0, 0); for (const [c, v, y] of A.cl) { const o = floor(((time * v + camX * 0.04) % c.width + c.width) % c.width); x.drawImage(c, -o, y); x.drawImage(c, c.width - o, y); } sky = A.skc; } try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; lightning = lt; } }; }
+ }
 /* low fog banks for any act: body, a clearly lit upper edge, a shadow foot */
 function wFogs(body, top, foot) { return [0, 1, 2].map(v => { const w = 150, c = mk(w, 18), x = c.getContext('2d'); for (let px = 0; px < w; px++) { const e = min(1, px / 26, (w - px) / 26), hh = round((6 + 4 * sin(px * 0.09 + v * 2) + 3 * sin(px * 0.23 + v) + 2 * sin(px * 0.51 + v * 5)) * e); if (hh < 1) continue; x.fillStyle = body; x.fillRect(px, 18 - hh, 1, hh); x.fillStyle = top; x.fillRect(px, 18 - hh, 1, hh > 6 ? 2 : 1); if (hh > 6 && (px + v * 3) % 11 < 6) x.fillRect(px, 18 - hh + 5, 1, 1); if (hh > 3) { x.fillStyle = foot; x.fillRect(px, 16, 1, 2); } } return c; }); }
 /* ---------- the plague town ---------- */
@@ -1344,7 +1343,7 @@ function wPlagueInit(A) { const F = WF;
   A.fog = wFogs('#4c5632', '#a4ac60', '#2c3420');
   /* the sky moves: two decks of miasma in hard bands, the low one quicker, lit from under by the town's sulphur light */
   const deck = (w, h, n, sd, t) => { const c = mk(w, h), x = c.getContext('2d'); for (let k = 0; k < n; k++) { const cx0 = floor(hash(k, sd) * w), cy = 6 + floor(hash(k, sd + 1) * (h - 14)), hw = 22 + floor(hash(k, sd + 2) * 44), hh = 3 + floor(hash(k, sd + 3) * 5); for (let px = -hw; px <= hw; px++) { const u = px / hw, e = round(hh * sqrt(1 - u * u) * (0.7 + 0.3 * sin(px * 0.35 + k))), up = round(e * 0.6); if (e < 1) continue; for (const ox of [0, -w, w]) { const X = cx0 + px + ox; if (X < 0 || X >= w) continue; x.fillStyle = WCT[MSKYM + t]; x.fillRect(X, cy - up, 1, up + e); x.fillStyle = WCT[MSKYM + t + 2]; x.fillRect(X, cy + e - 1, 1, 1); if ((px + k) % 5 < 3) x.fillRect(X, cy + e - 2, 1, 1); x.fillStyle = WCT[MSKYM + max(0, t - 1)]; x.fillRect(X, cy - up, 1, max(1, up >> 1)); } } } return c; };
-  A.cl = [[deck(480, 70, 9, 861, 2), 3, 4], [deck(480, 60, 7, 871, 3), 7, 44]]; A.skc = mk(W, H); A.skx = A.skc.getContext('2d'); A.ring = [[sky, sky, sky, sky], [sky, sky, sky, sky]]; A.lit = [sky, sky];
+  A.cl = [[deck(480, 70, 9, 861, 2), 3, 4], [deck(480, 60, 7, 871, 3), 7, 44]]; A.ring = [[sky, sky, sky, sky], [sky, sky, sky, sky]]; A.lit = [sky, sky];
   /* the far town, alive: two pyres burning on the far bank with their smoke standing up in the still air, windows that go dark and light, the water catching it */
   A.far = [0, 1, 2, 3].map(k => { const c = mk(far.width, far.height), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); }; x.drawImage(far, 0, 0);
     for (const [fx, fy, s] of [[96, 197, 0], [318, 196, 1], [470, 197, 3]]) { const f = (k + s) & 3; P(fx - 4, fy, 9, 2, '#8a2c0c'); P(fx - 3, fy - 2 - (f & 1), 6, 3, '#ff6a1e'); P(fx - 1 - (f > 1 ? 1 : 0), fy - 5 - (f >> 1), 3, 4, '#ffb040'); P(fx, fy - 2, 2, 2, '#fff0a0'); P(fx + (f & 1 ? 3 : -4), fy - 7 - f, 1, 1, '#ff6a1e'); P(fx - 6, fy + 2, 13, 1, '#1a1c10');
@@ -1501,3 +1500,41 @@ function wCryptFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'cryp
   for (let k = 0; k < 4; k++) { const wx = ((k * 371 + time * (9 + (k % 2) * 5)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.fog[(k + 1) % 3], 0, 6, 150, 12, X, GY + 5 + (k % 3) * 9, 150, 12); } }
 /* underground there is no window light: keep the list from the engine's slanting shafts and from the light map's window shafts while the frame is drawn */
 { const r1 = render; render = function () { if (!T || T.key !== 'crypt' || !T.wins.length || state === 'title') return r1.apply(this, arguments); const w = T.wins; T.wins = []; try { return r1.apply(this, arguments); } finally { T.wins = w; } }; }
+/* ---------- depth: extra parallax planes composed behind the hall ----------
+   The engine draws sky, far (0.15), fog, mid (0.5), fog. While a frame is drawn this file hands the engine one composed
+   picture as its sky and blank far, mid and fog tiles; the picture holds sky, clouds and every plane of A.dp, each at
+   its own rate, with dithered fog bands between them instead of the engine's translucent fog. */
+function wMix(a, b, t) { const p = hex(a), q = hex(b), h = v => ('0' + round(v).toString(16)).slice(-2); return '#' + h(p[0] + (q[0] - p[0]) * t) + h(p[1] + (q[1] - p[1]) * t) + h(p[2] + (q[2] - p[2]) * t); }
+/* a silhouette plane: top(x) gives the skyline; three flat tones (body, the edge that faces the light at upper left, shade) */
+function wSil(w, top, cols, deco) { const c = mk(w, H), x = c.getContext('2d'), tp = new Int16Array(w); for (let px = 0; px < w; px++) tp[px] = round(top(px));
+  for (let px = 0; px < w; px++) { const t = tp[px], l = tp[(px + w - 1) % w], r = tp[(px + 1) % w]; if (t >= H) continue; x.fillStyle = cols[0]; x.fillRect(px, t, 1, H - t); if (l > t) { x.fillStyle = cols[1]; x.fillRect(px, t, 1, min(H - t, l - t + 1)); } else if (r > t + 1) { x.fillStyle = cols[2]; x.fillRect(px, t + 1, 1, min(H - t, r - t)); } x.fillStyle = cols[1]; x.fillRect(px, t, 1, 1); }
+  if (deco) deco(x, tp); return c; }
+/* a fog band: ordered dither, thin at its waving top and solid at the foot, never translucent */
+function wFogBand(col, sd, hh = 46) { const w = 256, c = mk(w, hh), x = c.getContext('2d'), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; x.fillStyle = col; for (let px = 0; px < w; px++) { const t0 = 6 + 4 * sin(px / w * 6.283 * 2 + sd) + 3 * sin(px / w * 6.283 * 5 + sd * 2); for (let y = max(0, floor(t0)); y < hh; y++) { const d = (y - t0) / (hh - t0) * 1.25; if (d * 16 > B[(px & 3) + (y & 3) * 4] + 0.5) x.fillRect(px, y, 1, 1); } } return c; }
+function wTileTo(x, c, off, y) { const w = c.width; let X = -(((round(off) % w) + w) % w); for (; X < W; X += w) x.drawImage(c, X, y); }
+function wDepthInit(A) { A.skc = A.skc || mk(W, H); A.skx = A.skc.getContext('2d'); A.blank = mk(W, 2); const Hz = WCT[MSKYM + 5], D = T.ramp[0], tone = (t) => [wMix(Hz, D, t), wMix(Hz, D, max(0, t - 0.2)), wMix(Hz, D, min(1, t + 0.14))];
+  const P = (x, px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); };
+  if (A.k === 'moor') {
+    /* the city of Askfall on its ridge, far off: the wall, the roofs, and the cathedral whose bell tower stands the whole height of the sky */
+    const w1 = 640, city = wSil(w1, px => { let t = 176 + 5 * sin(px / w1 * 6.283) + 3 * sin(px / w1 * 6.283 * 3 + 1); const u = px - 250;
+        if (px > 120 && px < 500) { t = min(t, 160 - ((px >> 3) % 2) * 2); const hx = (px - 120) % 26, hk = floor((px - 120) / 26); t = min(t, 150 - (hash(hk, 1101) * 16 | 0) - max(0, 7 - abs(hx - 13) * (0.6 + hash(hk, 1102) * 0.5))); }
+        if (u > -46 && u < 46) t = min(t, 122 - max(0, 14 - abs(u) * 0.5)); /* nave */
+        if (abs(u) < 13) t = min(t, 44 + (abs(u) > 10 ? 4 : 0) - max(0, (7 - abs(u)) * 4)); /* the bell tower and its spire */
+        if (abs(u - 34) < 5) t = min(t, 96 - max(0, (5 - abs(u - 34)) * 5)); if (abs(u + 34) < 5) t = min(t, 100 - max(0, (5 - abs(u + 34)) * 5));
+        if (abs(px - 150) < 7) t = min(t, 128 - max(0, (5 - abs(px - 150)) * 3)); if (abs(px - 452) < 8) t = min(t, 120 - max(0, (6 - abs(px - 452)) * 3)); return t; }, tone(0.34), (x, tp) => { const sk = WCT[MSKYM + 6];
+        for (let y = 56; y < 70; y++) { P(x, 244, y, 3, 1, sk); P(x, 253, y, 3, 1, sk); } P(x, 245, 55, 1, 1, sk); P(x, 254, 55, 1, 1, sk); /* the belfry: sky through the openings */
+        for (let y = 78; y < 118; y += 9) P(x, 249, y, 2, 5, wMix(Hz, D, 0.62)); for (let k = 0; k < 26; k++) { const lx = 126 + floor(hash(k, 1111) * 370), ly = tp[lx] + 5 + floor(hash(k, 1112) * 14); if (ly < 172) P(x, lx, ly, 1, 2, k % 3 ? '#c8843a' : '#8a5a2a'); }
+        for (let px = 120; px < 500; px += 4) P(x, px, 160, 2, 2, wMix(Hz, D, 0.56)); });
+    /* near background: standing stones, a broken arch and far gallows with their dead, sparse, on a low rise */
+    const w2 = 760, near = wSil(w2, px => { let t = 200 + 4 * sin(px / w2 * 6.283 * 2) + 2 * sin(px / w2 * 6.283 * 5 + 2); for (let k = 0; k < 6; k++) { const sx = 60 + k * 124 + (hash(k, 1121) * 30 | 0), sw = 7 + (hash(k, 1122) * 6 | 0), sh = 40 + (hash(k, 1123) * 44 | 0), d = abs(px - sx); if (d < sw) t = min(t, 200 - sh + (d > sw - 3 ? (d - sw + 3) * 3 : 0) + (px > sx ? 4 : 0)); }
+  return t; }, [wMix(Hz, D, 0.62), wMix(Hz, D, 0.3), wMix(Hz, D, 0.76)], (x, tp) => { for (let px = 0; px < w2; px++) { const t = tp[px]; if (t < 190) { for (let y = t + 6 + (px * 7) % 5; y < 198; y += 11) if ((px + y) % 9 < 6) P(x, px, y, 1, 1, wMix(Hz, D, 0.76)); if (tp[(px + w2 - 1) % w2] > t + 6) P(x, px + 1, t + 2, 1, 196 - t, wMix(Hz, D, 0.44)); } else if (px % 3 === 0 && hash(px, 1131) < 0.5) P(x, px, t - 2 - (px % 2), 1, 3, wMix(Hz, D, 0.5)); }
+        
+        const b = wMix(Hz, D, 0.66); for (const gx of [236, 440, 610, 700]) { P(x, gx, 128, 2, 76, b); P(x, gx, 128, 22, 2, b); P(x, gx + 2, 134, 1, 1, b); P(x, gx + 3, 133, 1, 1, b); P(x, gx + 4, 132, 1, 1, b); P(x, gx + 17, 130, 1, 9, wMix(Hz, D, 0.6)); P(x, gx + 16, 139, 3, 4, b); P(x, gx + 16, 143, 3, 9, b); P(x, gx + 15, 144, 1, 5, b); P(x, gx + 19, 144, 1, 5, b); } });
+    A.fb = [wFogBand(wMix(Hz, D, 0.2), 1), wFogBand(wMix(Hz, D, 0.4), 4)];
+    A.dp = [{ c: 'far', r: 0.07, y: 0 }, { c: city, r: 0.16, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.36, y: 0 }, { c: A.fb[1], r: 0.5, v: -5, y: 168 }, { c: near, r: 0.66, y: 0 }]; } }
+/* the frame: compose, hand over, give back */
+{ const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || state === 'title' || !(A.ring || A.dp || A.cl || A.far)) return r0.apply(this, arguments);
+    const s0 = sky, f0 = far, m0 = mid, g0 = fog; let sk = sky, fr = far; if (A.ring) { const east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sk = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; } if (A.far) fr = A.far[floor(time * 5) & 3];
+    if (A.cl || A.dp) { const x = A.skx; if (sk) x.drawImage(sk, 0, 0); else { x.fillStyle = T.ramp[0]; x.fillRect(0, 0, W, H); } if (A.cl) for (const [c, v, y] of A.cl) wTileTo(x, c, time * v + camX * 0.04, y);
+      if (A.dp) { for (const p of A.dp) { const c = p.c === 'far' ? fr : p.c === 'mid' ? m0 : p.c; if (c) wTileTo(x, c, camX * p.r + (p.v ? time * p.v : 0), p.y); } far = mid = fog = A.blank; } else far = fr; sky = A.skc; } else { sky = sk; far = fr; }
+    try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; mid = m0; fog = g0; lightning = lt; } }; }

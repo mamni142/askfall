@@ -1,6 +1,6 @@
 // Enemy and NPC sprites. Everything is drawn in local space: feet at (0,0), facing +x.
 // ol outline, b* bone, f* dead flesh, g* gore, s* iron, z* bell bronze
-const ENM = { ol: '#07050a', b0: '#474236', b1: '#746d5a', b2: '#a0987f', f0: '#33222a', f1: '#553a40', f2: '#7c5652', f3: '#a67c6c', b3: '#d8d0b8', c0: '#120e14', c1: '#221a22', c2: '#3a2e38', g0: '#3a0810', g1: '#74101a', g2: '#b3202a', s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', z0: '#1e1a12', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650', au: '#8a6a2c' };
+const ENM = { ol: '#07050a', b0: '#474236', b1: '#746d5a', b2: '#a0987f', f0: '#33222a', f1: '#553a40', f2: '#7c5652', f3: '#a67c6c', b3: '#d8d0b8', c0: '#120e14', c1: '#221a22', c2: '#3a2e38', g0: '#3a0810', g1: '#74101a', g2: '#b3202a', s0: '#191822', s1: '#33313f', s2: '#565468', s3: '#9896b2', z0: '#1e1a12', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650', au: '#8a6a2c' };
 // two-bone IK: returns [jointX, jointY, endX, endY]; dir -1 bends towards +x for a hanging limb
 function enmIK(ax, ay, bx, by, l1, l2, dir) {
   let dx = bx - ax, dy = by - ay, d = max(0.01, hypot(dx, dy)); const m = l1 + l2 - 0.05;

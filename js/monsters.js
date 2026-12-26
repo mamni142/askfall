@@ -877,7 +877,8 @@ function encWave() {
   const z = T && T.zones[zoneI], P = encPlan(act, zoneI), wv = P && P.waves[waveI]; if (!wv || !lock) return false;
   const E = MON.enc, rest = waveI === 0 ? 0.2 : max(0.2, (wv.rest != null ? wv.rest : 1.2) - 1.1), G = wv.g.concat(twoP && wv.g2 ? wv.g2 : []), lo = lock[0] + 16, hi = lock[1] - 16, made = []; let n = 0;
   E.on = 1; E.a = act; E.z = zoneI; E.w = waveI; E.t = 0; E.r0 = rest + 1.2; E.tok = wv.tok || [1, 1]; E.fl = P.flood ? 1 : 0; if (waveI === 0) E.cof = 0;
-  G.forEach((q, gi) => { const kind = EDEF[q[0]] ? q[0] : typeof WFALL !== 'undefined' && WFALL[q[0]] || 'husk', cnt = q[1], at = q[3] || 0, d = q[4] == null ? 150 : q[4], gap = q[5] || 30;
+  const wide = clamp((lock[1] - lock[0]) / 472, 1, 1.6);
+  G.forEach((q, gi) => { const kind = EDEF[q[0]] ? q[0] : typeof WFALL !== 'undefined' && WFALL[q[0]] || 'husk', cnt = q[1], at = q[3] || 0, d = round((q[4] == null ? 150 : q[4]) * (q[0] === 'hangd' ? 1 : wide)), gap = q[5] || 30;
     for (let i = 0; i < cnt; i++) { let sg = q[2] === 'W' ? -1 : 1, x = clamp(z.x + sg * (d + i * gap), lo, hi);
       for (let k = 0; k < 8 && heroes.some(h => h.st !== 'dead' && abs(h.x - x) < 84); k++) { x += sg * 28; if (x > hi || x < lo) { sg = -sg; x = clamp(H0.x + sg * (96 + k * 12), lo, hi); } }   // never rise beside a hero
       for (let k = 0; k < 6 && made.some(m => abs(m.x - x) < 18 && !!EDEF[m.type].fly === !!EDEF[kind].fly); k++) x = x + sg * 20 > hi || x + sg * 20 < lo ? x - sg * 20 * (k + 1) : x + sg * 20;                                         // nor on top of each other
@@ -891,7 +892,7 @@ function encWave() {
 function monEncTick(dt) { const E = MON.enc; if (!E.on) return;
   if (state !== 'play' || act !== E.a || !T) { E.on = 0; return; }
   if (!lock || zoneI !== E.z) { E.on = 0; if (zoneI > E.z) encClear(E.a, E.z); return; }
-  E.t += dt; if (typeof rockT === 'number') rockT = max(rockT, 2);                   // no loose rocks fall into a planned fight
+  E.t += dt;
   /* reinforcements do not keep an empty floor waiting: when the last one standing falls, the next group begins its tell at once */
   let live = 0, mx = -1e9; for (const e of ens) { if (e.dead) continue; if (e.st === 'spawn' && e.t < -1.2) mx = max(mx, e.t); else live++; }
   if (!live && mx > -1e9 && E.t > E.r0 + 0.4) { const sh = -1.2 - mx; for (const e of ens) if (!e.dead && e.st === 'spawn' && e.t < -1.2) e.t += sh; }
@@ -935,3 +936,7 @@ if (typeof render === 'function') { const r0 = render; render = function () { le
 if (typeof drawFrontFx === 'function') { const f0 = drawFrontFx; drawFrontFx = function (cx) { try { monFront(cx); } catch (x) { monErr(x); } return f0.apply(this, arguments); }; }
 if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) { try { MON.fx = []; MON.enc.on = 0; MON.enc.a = -1; MON.dir.last = -9; MON.dir.hit = [-9, -9]; encApply(); } catch (x) { monErr(x); } return a0.apply(this, arguments); }; }
 try { encApply(); } catch (x) { monErr(x); }
+
+(function () { const up = c => { if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c)) return c; const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); if (max(v[0], v[1], v[2]) < 0x1c) return c;
+    return '#' + v.map(x => min(255, round(x * 1.14 + 14)).toString(16).padStart(2, '0')).join(''); };
+  try { for (const k in MON.pal) if (k !== 'ol') MON.pal[k] = up(MON.pal[k]); if (typeof ENM !== 'undefined') for (const k in ENM) if (k !== 'ol') ENM[k] = up(ENM[k]); } catch (x) { monErr(x); } })();

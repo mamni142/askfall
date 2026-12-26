@@ -97,6 +97,7 @@ function wCut(h, M, u0, u1) { const f = h.face, R = M.r + 2, circ = M.ty === 'ci
     const air = e.y < GY - 3; critF = crit; hitM = M.trip && light ? WTRIP : M; hitMelee = true; damage(e, d, dir, heavy); hitM = null; hitMelee = false; if (has(h, 'blod') && h.st !== 'dead') h.hp = min(h.mhp, h.hp + 1);
     if (M.dn && air && !e.dead && D && !D.fly && e.type !== 'brute' && e.type !== 'boss' && e.elite !== 'skold') e.vy = M.dn; /* struck out of the air: driven into the ground */ }
   for (const p of props) { if (p.dead || p.hitId === h.sw) continue; const dx = (p.x - h.x) * f; if (dx > -10 && dx < R + 2 + p.w && h.y > GY - p.h - 30) { p.hitId = h.sw; any = true; hitProp(p, M.dmg, f, !!M.hv); } } return any; }
+const WPLF = { n: 'falling point', ty: 'arc', a0: PI / 2, a1: PI / 2, r: 50, top: -30, bot: 30, dmg: 5, hv: 0, hs: 0.04, sk: 5, kx: 0, kb: 40, up: 0, rg: 6, cut: 1.57, dn: 420, act: [0, 1], d: 1 };
 const WTRIP = { n: 'trip', hs: 0.055, sk: 3, kx: 2, kb: 30, up: 130, rg: 6, cut: 0.08, stag: 1 };
 /* the smear of a light cut, for the old figure: a crescent along the blade's own line, its head keeping pace with the blade (it runs on the strike's own clock, so a hit stop holds it
    too), white on the cutting edge; then it thins, breaks into shards and the last slivers lift off. kind 'arc'; a thrust ('thr') leaves straight streaks instead. */
@@ -208,7 +209,7 @@ function updHero(dt) {
   switch (h.st) {
     case 'idle': case 'run': h.vx += (mv * spd - h.vx) * min(1, dt * (h.onG ? 20 : 11)); if (mv) h.face = mv; if (h.onG) { const r = abs(h.vx) > 12; if (r !== (h.st === 'run')) h.st = r ? 'run' : 'idle'; if (r) { h.ph += dt * 14; if (floor(h.ph / PI) !== floor((h.ph - dt * 14) / PI)) { dust(h.x, 1); noise(0.05, 300, 0.08); } } } break;
     case 'atk': { const M = MV(h), A0 = M.act[0], A1 = M.act[1];
-      if (M.plg) { if (!h.onG) { h.plT = (h.plT || 0) + dt; if (h.plT > 2.5) { setSt('idle'); break; } h.t = min(h.t, A0 - 0.01); if (h.t > 0.09) h.vy = max(h.vy, 470); else h.vy = min(h.vy, -30); h.vx *= 1 - min(1, dt * 6); break; } else if (h.t < A0) { h.t = A0; h.vx = 0; } } // the plunge hangs a beat, then drops; it strikes when it lands
+      if (M.plg) { if (!h.onG) { h.plT = (h.plT || 0) + dt; if (h.plT > 2.5) { setSt('idle'); break; } h.t = min(h.t, A0 - 0.01); if (h.t > 0.09) { h.vy = max(h.vy, 470); if (!h.id) wCut(h, WPLF, 0, 1); /* the falling point strikes what it meets on the way down */ } else h.vy = min(h.vy, -30); h.vx *= 1 - min(1, dt * 6); break; } else if (h.t < A0) { h.t = A0; h.vx = 0; } } // the plunge hangs a beat, then drops; it strikes when it lands
       h.vx += ((h.t < A1 ? h.face * M.lunge * (h.t < A0 * 0.6 ? 0.25 : 1) : 0) - h.vx) * min(1, dt * 16);
       if (M.grd && h.t < M.grd) h.guard = 0.05;
       if (h.t > A0 && !h.did) { h.did = true; strikeFx(h, M); }

@@ -743,7 +743,7 @@ const WLV = {
       return B.cv(); },
     fore() { const w = 1400, B = WPB(w, H), m = MDRK;
       for (const tx of [90, 640, 1180]) { for (let y = 60; y < H; y++) B.row(tx - 7 - (y > 250 ? 3 : 0), tx + 7 + (y > 250 ? 3 : 0), y, m + 2); B.r(tx - 10, 56, 20, 5, m + 2); B.r(tx - 4, 30, 2, 26, m + 2); B.r(tx - 9, 16, 12, 15, m + 2); B.r(tx - 6, 12, 6, 4, m + 2); for (let k = 0; k < 30; k++) B.p(tx + 8 + k, 80 + round(k * k * 0.03), m + 2); }
-      for (const [a, b] of [[230, 520], [800, 1060]]) { for (let x = a; x < b; x++) { const q = (x - a) / (b - a), y = 6 + round(sin(q * PI) * 16); B.p(x, y, m + 2); B.p(x, y + 1, m + 2); } for (let x = a + 14; x < b - 20; x += 34) { const q = (x - a) / (b - a), y = 8 + round(sin(q * PI) * 16), cw = 16 + (x % 3) * 4, ch = 26 + (x % 5) * 6; for (let yy = 0; yy < ch; yy++) B.row(x, x + cw - (yy > ch - 6 && hash(x, yy) < 0.5 ? 4 : 0), y + yy, m + 2); } }
+      /* (the lines of square shrouds that hung across the top are gone: in front of the sky they read as a crenellated bar) */
       for (let fx = 0; fx < w; fx += 5) { const hh = 10 + floor(hash(fx, 351) * 22); if (hash(fx, 352) < 0.55) { B.l(fx, H, fx + round((hash(fx, 353) - 0.5) * 8), H - hh, m + 2); if (hh > 22) B.r(fx + round((hash(fx, 353) - 0.5) * 8) - 1, H - hh - 4, 2, 6, m + 2); } }
       for (let fx = 0; fx < w; fx++) B.r(fx, H - 4 - round(sin(fx / w * 6.283 * 11) * 1.5 + 1), 1, 8, m + 2);
       return w_foreFin(B, m); },
@@ -1039,12 +1039,12 @@ function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 =
   wClimbSync(); if (X.st === 1 || X.st > 4) return;
   if (X.st === 4) { X.fire = max(0, X.fire - dt * 1.5); return; }
   if (X.st === 2) { X.t += dt; X.fire = min(1, X.t / 3.5); if (X.t >= 3.5) X.st = 3; }
-  else { const v = 15 + 7 * min(1, X.s / X.R); X.acc += v * dt; let n = floor(X.acc); X.acc -= n; n = min(n, X.R - X.s);
+  else { const v = 13 + 5 * min(1, X.s / X.R); X.acc += v * dt; let n = floor(X.acc); X.acc -= n; n = min(n, X.R - X.s);
     if (n > 0) { for (const q of plats) if (q.led) for (const h of heroes) if (h.st !== 'dead' && h.onG && abs(h.y - q.y) < 0.6 && abs(h.x - q.x) < q.w / 2 + 3) h.y = q.y + n; X.s += n; wClimbSync(); }
     X.fire = min(1, (X.R - X.s) / 40);
     if (X.drop < 2 && X.s > [200, 500][X.drop]) { X.drop++; for (let i = 0; i < (twoP ? 2 : 1); i++) spawn(X.drop === 2 && EDEF.garg ? 'garg' : 'wraith', X.XT + (i ? -150 : 150)); }
     if (X.fire >= 0.9) for (const h of heroes) if (h.st !== 'dead' && h.y > GY - 9 && !(h.inv > 0)) { /* burnt, and thrown up by the heat toward the nearest low ledge, with a moment's grace to get back on */
-        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(6, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp) { wFireBurst(h.x, 16); if (h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.3); } } } H0 = h0;
+        let nx = X.XT, bd = 1e9; for (const q of plats) if (q.led && q.y > GY - 76 && abs(q.x - h.x) < bd) { bd = abs(q.x - h.x); nx = q.x; } const hp = h.hp; H0 = h; hurtHero(5, bd < 10 ? 0 : nx > h.x ? 1 : -1); if (h.hp < hp) { wFireBurst(h.x, 16); if (h.st !== 'dead') { h.vy = -320; h.vx = clamp((nx - h.x) * 1.3, -170, 170); h.inv = max(h.inv, 1.7); } } } H0 = h0;
     if (X.s >= X.R) { /* the top: the fire is shut out under the belfry floor, the fallen rise, and the boss zone takes the same arena */
       X.st = 4; banner('KLOCKSTAPELN', 'UNDER DEN STORA KLOCKAN'); if (typeof sfx !== 'undefined' && sfx.bell) sfx.bell();
       for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); }
@@ -1510,7 +1510,11 @@ function wSil(w, top, cols, deco) { const c = mk(w, H), x = c.getContext('2d'), 
   for (let px = 0; px < w; px++) { const t = tp[px], l = tp[(px + w - 1) % w], r = tp[(px + 1) % w]; if (t >= H) continue; x.fillStyle = cols[0]; x.fillRect(px, t, 1, H - t); if (l > t) { x.fillStyle = cols[1]; x.fillRect(px, t, 1, min(H - t, l - t + 1)); } else if (r > t + 1) { x.fillStyle = cols[2]; x.fillRect(px, t + 1, 1, min(H - t, r - t)); } x.fillStyle = cols[1]; x.fillRect(px, t, 1, 1); }
   if (deco) deco(x, tp); return c; }
 /* a fog band: ordered dither, thin at its waving top and solid at the foot, never translucent */
-function wFogBand(col, sd, hh = 46) { const w = 256, c = mk(w, hh), x = c.getContext('2d'), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; x.fillStyle = col; for (let px = 0; px < w; px++) { const t0 = 6 + 4 * sin(px / w * 6.283 * 2 + sd) + 3 * sin(px / w * 6.283 * 5 + sd * 2); for (let y = max(0, floor(t0)); y < hh; y++) { const d = (y - t0) / (hh - t0) * 1.25; if (d * 16 > B[(px & 3) + (y & 3) * 4] + 0.5) x.fillRect(px, y, 1, 1); } } return c; }
+function wFogBand(col, sd, hh = 46) { const w = 256, c = mk(w, hh), x = c.getContext('2d'), rim = wMix(col, '#ffffff', 0.14), TAU = 6.283, top = px => 12 + 5 * sin(px / w * TAU * 2 + sd) + 3 * sin(px / w * TAU * 5 + sd * 2) - 4 * max(0, sin(px / w * TAU * 9 + sd * 3)) ** 2 - 2 * max(0, sin(px / w * TAU * 17 + sd));
+  for (let px = 0; px < w; px++) { const t0 = round(top(px)), tl = round(top((px + w - 1) % w)), tr = round(top((px + 1) % w)); x.fillStyle = col; x.fillRect(px, t0, 1, hh - t0); x.fillStyle = rim; x.fillRect(px, t0, 1, 1 + max(0, tl - t0, tr - t0)); }
+  /* a few loose banks riding above the main one */
+  for (let k = 0; k < 5; k++) { const cx0 = floor(hash(k, sd * 7 + 1) * w), hw = 8 + floor(hash(k, sd * 7 + 2) * 12), cy = 3 + floor(hash(k, sd * 7 + 3) * 5); for (let d = -hw; d <= hw; d++) { const e = round(2.5 * sqrt(1 - (d / hw) ** 2)); if (e < 1) continue; const X = ((cx0 + d) % w + w) % w; x.fillStyle = col; x.fillRect(X, cy - e + 1, 1, e * 2 - 1); x.fillStyle = rim; x.fillRect(X, cy - e + 1, 1, 1); } }
+  return c; }
 function wTileTo(x, c, off, y) { const w = c.width; let X = -(((round(off) % w) + w) % w); for (; X < W; X += w) x.drawImage(c, X, y); }
 function wDepthInit(A) { A.skc = A.skc || mk(W, H); A.skx = A.skc.getContext('2d'); A.blank = mk(W, 2); const Hz = WCT[MSKYM + 5], D = T.ramp[0], tone = (t) => [wMix(Hz, D, t), wMix(Hz, D, max(0, t - 0.2)), wMix(Hz, D, min(1, t + 0.14))];
   const P = (x, px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); };
@@ -1531,7 +1535,42 @@ function wDepthInit(A) { A.skc = A.skc || mk(W, H); A.skx = A.skc.getContext('2d
         
         const b = wMix(Hz, D, 0.66); for (const gx of [236, 440, 610, 700]) { P(x, gx, 128, 2, 76, b); P(x, gx, 128, 22, 2, b); P(x, gx + 2, 134, 1, 1, b); P(x, gx + 3, 133, 1, 1, b); P(x, gx + 4, 132, 1, 1, b); P(x, gx + 17, 130, 1, 9, wMix(Hz, D, 0.6)); P(x, gx + 16, 139, 3, 4, b); P(x, gx + 16, 143, 3, 9, b); P(x, gx + 15, 144, 1, 5, b); P(x, gx + 19, 144, 1, 5, b); } });
     A.fb = [wFogBand(wMix(Hz, D, 0.2), 1), wFogBand(wMix(Hz, D, 0.4), 4)];
-    A.dp = [{ c: 'far', r: 0.07, y: 0 }, { c: city, r: 0.16, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.36, y: 0 }, { c: A.fb[1], r: 0.5, v: -5, y: 168 }, { c: near, r: 0.66, y: 0 }]; } }
+    A.dp = [{ c: 'far', r: 0.07, y: 0 }, { c: city, r: 0.16, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.36, y: 0 }, { c: A.fb[1], r: 0.5, v: -5, y: 168 }, { c: near, r: 0.66, y: 0 }]; }
+  wDepthActs(A, Hz, D, tone, P);
+  /* every other case: the two old layers with dithered fog bands between them, so no act keeps the translucent fog */
+  if (!A.dp && far && mid) { A.fb = [wFogBand(wMix(Hz, D, 0.25), 1), wFogBand(wMix(Hz, D, 0.45), 4)]; A.dp = [{ c: 'far', r: 0.1, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 168 }]; } }
+function wDepthActs(A, Hz, D, tone, P) { const fb = (a, b) => (A.fb = [wFogBand(wMix(Hz, D, a), 1), wFogBand(wMix(Hz, D, b), 4)]), TAU = 6.283;
+  if (A.k === 'fortress') {
+    /* behind the old peaks: a range twice as high and paler, so the pass has a far side */
+    const w1 = 600, giant = wSil(w1, px => { const u = px / w1 * TAU; return 122 + 18 * sin(u + 1) + 10 * sin(u * 2 + 4) - abs(sin(u * 5 + 2)) * 18 - abs(sin(u * 11 + 1)) * 8 - abs(sin(u * 23)) * 4; }, [wMix(Hz, '#a8b8d0', 0.2), wMix(Hz, '#e8f0ff', 0.5), wMix(Hz, '#a8b8d0', 0.08)], (x, tp) => { for (let px = 0; px < w1; px++) { const t = tp[px]; if (tp[(px + w1 - 1) % w1] >= t && hash(px >> 1, 1201) < 0.55) P(x, px, t + 1, 1, 3 + (hash(px, 1202) * 9 | 0), wMix(Hz, '#e8f0ff', 0.3)); if (px % 4 === 1) P(x, px, t + 8 + (hash(px, 1203) * 20 | 0), 1, 14, wMix(Hz, '#a8b8d0', 0.12)); } });
+    /* the valley below the wall: black pine ridges, a village with a few lamps still lit, and a watch tower on a crag standing against the peaks */
+    const w2 = 700, valley = wSil(w2, px => { const u = px / w2 * TAU; let t = 172 + 8 * sin(u * 2 + 1) + 4 * sin(u * 5) - ((px * 7) % 6 < 3 ? ((px * 7) % 6) * 1.6 : (6 - (px * 7) % 6) * 1.6); const d = abs(px - 470); if (d < 46) t = min(t, 118 + d * 1.2 + 4 * sin(px * 0.4)); if (d < 7) t = min(t, 72 + (d > 5 ? 3 : 0)); if (d < 9 && d >= 7) t = min(t, 80); return t; }, tone(0.52), (x, tp) => {
+        P(x, 462, 70, 2, 3, tone(0.52)[0]); P(x, 468, 70, 2, 3, tone(0.52)[0]); P(x, 474, 70, 2, 3, tone(0.52)[0]); P(x, 469, 84, 2, 4, '#ffb040'); P(x, 469, 96, 1, 3, wMix(Hz, D, 0.7)); P(x, 472, 104, 1, 3, wMix(Hz, D, 0.7));
+        for (let k = 0; k < 9; k++) { const hx = 150 + k * 17 + (hash(k, 1211) * 8 | 0), hy = tp[hx] - 2; P(x, hx, hy, 9, 8, tone(0.6)[0]); for (let q = 0; q < 5; q++) P(x, hx - 1 + q, hy - q, 11 - q * 2, 1, wMix(Hz, '#e8f0ff', 0.25)); if (k % 3 !== 1) P(x, hx + 3, hy + 3, 2, 2, k % 2 ? '#ffb040' : '#c8843a'); if (k === 4) { P(x, hx + 3, hy - 16, 3, 16, tone(0.6)[0]); P(x, hx + 4, hy - 20, 1, 4, tone(0.6)[0]); } } });
+    fb(0.22, 0.42); A.dp = [{ c: giant, r: 0.04, y: 0 }, { c: 'far', r: 0.09, y: 0 }, { c: A.fb[0], r: 0.12, v: 2, y: 132 }, { c: valley, r: 0.2, y: 0 }, { c: A.fb[1], r: 0.26, v: -4, y: 158 }, { c: 'mid', r: 0.42, y: 0 }]; }
+  else if (A.k === 'cathedral') {
+    /* outside the nave, seen wherever the wall is down: the bell tower, as wide as a house and taller than the picture, with its flying buttresses */
+    const w1 = 900, tower = wSil(w1, px => { const d = abs(px - 520); let t = H + 4; if (d < 34) t = -2; else if (d < 40) t = 30 + (d - 34) * 3; else if (d < 120) { const a = (d - 40) / 80; t = 96 + a * a * 110 - (abs(d - 80) < 5 ? 40 - abs(d - 80) * 5 : 0); } const d2 = abs(px - 170); if (d2 < 16) t = min(t, 60 - max(0, (9 - d2) * 5)); else if (d2 < 60) t = min(t, 150 + (d2 - 16) * 0.5); return t; }, tone(0.5), (x, tp) => { const dk = wMix(Hz, D, 0.72), lt = wMix(Hz, D, 0.3);
+        for (let y = 10; y < 200; y += 34) { for (const ox of [-18, 0, 18]) { P(x, 516 + ox, y, 8, 20, dk); P(x, 518 + ox, y - 2, 4, 2, dk); P(x, 516 + ox, y, 1, 20, lt); } P(x, 486, y + 26, 68, 2, lt); P(x, 486, y + 28, 68, 1, dk); }
+        for (let y = 20; y < 150; y += 44) { P(x, 520, y + 6, 2, 3, '#ff8a2a'); } for (let d = 44; d < 118; d += 6) { const a = (d - 40) / 80, yy = 104 + a * a * 110; P(x, 520 + d, yy + 6, 2, 10, dk); P(x, 520 - d, yy + 6, 2, 10, dk); }
+        for (let y = 80; y < 140; y += 20) P(x, 167, y, 6, 10, dk); });
+    fb(0.3, 0.5); A.dp = [{ c: 'far', r: 0.08, y: 0 }, { c: A.fb[0], r: 0.12, v: 2, y: 150 }, { c: tower, r: 0.2, y: 0 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 170 }]; }
+  else if (A.k === 'plague') {
+    /* over the roofs: the old aqueduct that fed the town, broken in one place, and the mill of Kvarngränd with its dead sails */
+    const w1 = 820, aq = wSil(w1, px => { let t = H + 4; const sp = px % 82, k = floor(px / 82); if (k !== 6) { t = 96; if (sp > 12 && sp < 70) { const a = (sp - 12) / 58; t = 96 + 14; t = 110 + 0; t = min(H + 4, 110 + (1 - sin(a * 3.1416)) * 0 ); } } if (k !== 6 && sp > 12 && sp < 70) { const a = (sp - 12) / 58; t = 96; } if (k === 6) t = sp < 20 ? 96 + sp * 2 : sp > 66 ? 96 + (82 - sp) * 3 : H + 4; const d = abs(px - 300); if (d < 12) t = min(t, 40 + (d > 9 ? 4 : 0)); return t; }, tone(0.3), (x, tp) => { const dk = wMix(Hz, D, 0.5), lt = wMix(Hz, D, 0.12);
+        /* cut the arches out */
+        x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (let k = 0; k < 10; k++) { if (k === 6) continue; for (let sp = 14; sp < 68; sp++) { const a = (sp - 14) / 54, yt = 116 + round((1 - sin(a * 3.1416)) * 26); x.fillRect(k * 82 + sp, yt, 1, H - yt); } } x.globalCompositeOperation = 'source-over';
+        for (let px = 0; px < w1; px += 1) if (tp[px] === 96) { P(x, px, 100, 1, 1, dk); if (px % 9 === 0) P(x, px, 97, 1, 3, dk); } for (let k = 0; k < 10; k++) if (k !== 6) P(x, k * 82 + 2, 104, 1, H, lt);
+        /* the mill: cap and four sails, two of them stripped to the ribs */
+        for (let q = 0; q < 10; q++) P(x, 290 + q, 40 - q, 20 - q * 2, 1, tone(0.3)[0]); for (const [dx, dy, full] of [[1, -1, 1], [1, 1, 0], [-1, 1, 1], [-1, -1, 0]]) for (let r = 2; r < 34; r++) { P(x, 300 + dx * r, 46 + dy * r * 0.8, 2, 2, dk); if (full && r > 8 && r % 2) P(x, 300 + dx * r + (dx > 0 ? 0 : -5 * dy) , 46 + dy * r * 0.8 + (dy > 0 ? 0 : 0), 5, 2, tone(0.3)[0]); else if (!full && r % 6 === 0) P(x, 300 + dx * r - 3, 46 + dy * r * 0.8, 7, 1, dk); }
+        P(x, 299, 60, 3, 4, '#c8b450'); P(x, 296, 78, 2, 3, dk); P(x, 303, 90, 2, 3, dk); });
+    fb(0.25, 0.45); A.dp = [{ c: 'far', r: 0.08, y: 0 }, { c: A.fb[0], r: 0.12, v: 2, y: 150 }, { c: aq, r: 0.22, y: 0 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 170 }]; }
+  else if (A.k === 'crypt') {
+    /* the vault goes on: a second row of piers and arches far back, pale with distance, and the feet of something enormous between them */
+    const Hc = WCT[MWALL + 4] || Hz, w1 = 660, back = wSil(w1, px => { const sp = px % 110, a = (sp - 18) / 92; return sp < 18 ? 0 : 30 + (1 - sin(a * 3.1416)) * 70 > 100 ? 0 : 0; }, [wMix(Hc, D, 0.55), wMix(Hc, D, 0.35), wMix(Hc, D, 0.7)], (x, tp) => { x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; for (let k = 0; k < 6; k++) for (let sp = 20; sp < 108; sp++) { const a = (sp - 20) / 88, yt = 44 + round((1 - sin(a * 3.1416)) ** 0.6 * 60); x.fillRect(k * 110 + sp, yt, 1, 196 - yt); } x.globalCompositeOperation = 'source-over';
+        const lt = wMix(Hc, D, 0.35), dk = wMix(Hc, D, 0.7); for (let k = 0; k < 6; k++) { P(x, k * 110 + 1, 30, 1, H, lt); P(x, k * 110 + 16, 30, 2, H, dk); for (let y = 36; y < 196; y += 16) P(x, k * 110 + 2, y, 14, 1, dk); P(x, k * 110 - 2, 26, 24, 4, lt); P(x, k * 110 - 2, 30, 24, 1, dk); } P(x, 0, 196, w1, H - 196, wMix(Hc, D, 0.6)); P(x, 0, 196, w1, 1, lt); });
+    const w0 = 520, deep = wSil(w0, px => { const sp = px % 65; return sp < 9 ? 20 : 200; }, [wMix(Hc, D, 0.3), wMix(Hc, D, 0.18), wMix(Hc, D, 0.4)], (x, tp) => { x.fillStyle = wMix(Hc, D, 0.3); for (let k = 0; k < 8; k++) for (let sp = 9; sp < 65; sp++) { const a = (sp - 9) / 56, yb = 20 + round((1 - sin(a * 3.1416)) ** 0.6 * 30); x.fillRect(k * 65 + sp, 0, 1, yb); } for (let k = 0; k < 8; k += 3) { P(x, k * 65 + 34, 150, 3, 4, '#5ab8f0'); P(x, k * 65 + 35, 148, 1, 2, '#a8e8ff'); } });
+    A.fb = [wFogBand(wMix(Hc, D, 0.3), 1), wFogBand(wMix(Hc, D, 0.5), 4)]; A.dp = [{ c: deep, r: 0.1, y: 0 }, { c: A.fb[0], r: 0.14, v: 2, y: 160 }, { c: back, r: 0.3, y: 0 }]; } }
 /* the frame: compose, hand over, give back */
 { const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || state === 'title' || !(A.ring || A.dp || A.cl || A.far)) return r0.apply(this, arguments);
     const s0 = sky, f0 = far, m0 = mid, g0 = fog; let sk = sky, fr = far; if (A.ring) { const east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sk = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; } if (A.far) fr = A.far[floor(time * 5) & 3];

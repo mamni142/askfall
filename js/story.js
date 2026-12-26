@@ -6,13 +6,13 @@
    fell at the milestone on the first night. Every text has a form for the warrior (w), the paladin (p) and two players (d).
    Story state (ST) is plain data and nothing here is random: what is said depends only on act, zone, class and death count.
    Online: say() and banner() go through the host as before; the found texts are drawn by each machine from hero positions. */
-const ST = { deaths: 0, actDeaths: 0, calm: 0, sum: '', beat: {}, died: -1, seen: {}, pan: { id: '', t: 0, last: 0, ban: 0, key: '', rows: [], said: '' }, dbg: null };
+const ST = { deaths: 0, actDeaths: 0, calm: 0, sum: '', beat: {}, died: -1, seen: {}, pan: { id: '', ban: 0, key: '' }, dbg: null };
 const stWho = () => { try { return twoP ? 'd' : (typeof SEL !== 'undefined' && SEL.pick && SEL.pick[0]) ? 'p' : 'w'; } catch (e) { return 'w'; } };
 const stV = (x, who) => x == null ? null : typeof x === 'string' ? x : (x[who] !== undefined ? x[who] : x.w);
 const stL = (lines, who) => { const out = []; for (const l of lines || []) { const t = stV(l[1], who); if (t) out.push([l[0], t]); } return out; };
 const K = 'KLOCKAREN';
 /* the acts whose script is installed (the rest keep the game's older lines until their round is in) */
-const STLIVE = ['moor'];
+const STLIVE = ['moor', 'plague', 'fortress', 'cathedral', 'crypt'];
 const stS = key => STLIVE.indexOf(key) >= 0 ? STORY.acts[key] || null : null;
 
 const STORY = {
@@ -198,7 +198,6 @@ function stUpdate(dt) { if (state !== 'play' || !T) return; const S = stS(T.key)
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments); try { stUpdate(dt); } catch (e) { } return r; }; }
 
 /* ---------- found texts: a small thing in the world, and its words in a panel while a hero stands by it ---------- */
-const STF = (() => { try { let d = ''; for (const ch in HF5.g) { const G = HF5.g[ch]; if (G.acc) continue; d += ch + G.w + G.rows.map(v => (v < 16 ? '0' : '') + v.toString(16)).join('') + ' '; } return hfMake(7, d + ',200000000010102 ?50e110102040004'); } catch (e) { return null; } })();
 const stP = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(round(x), round(y), w, h); };
 const STSTONE = { moor: ['#16241f', '#2e463e', '#55756a', '#8fb0a0'], plague: ['#1c200e', '#3c4218', '#6c7228', '#aaa846'], fortress: ['#1a2436', '#32445c', '#5c7690', '#a8c0d2'], cathedral: ['#241016', '#4a2228', '#74383c', '#b0605a'], crypt: ['#141c38', '#2c3450', '#4a5a80', '#8a9cc0'] };
 const STINK = '#050308', STPAPER = ['#f0e6c8', '#cdbf98', '#8a7c5c'];
@@ -237,19 +236,19 @@ function stWorld(cx) { if (!T || state !== 'play') return; const S = stS(T.key);
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   for (const f of S.found) { const X = round(stX(f) - cx); if (X < -40 || X > W + 40) continue; stProp(f, X, A, who);
     if (!ST.seen[T.key + ':' + f.id] && stQuiet(f) && !stNear(f)) { const tw = (time * 1.6 + f.x * 0.13) % 1, top = f.k === 'note' ? 52 : f.k === 'chalk' ? 46 : f.k === 'grave' ? 32 : 28; if (tw < 0.5) { const yy = GY - top - (tw < 0.25 ? 1 : 0); stP(X, yy - 2, 1, 5, STINK); stP(X - 2, yy, 5, 1, STINK); stP(X, yy - 1, 1, 3, '#ffe6a0'); stP(X - 1, yy, 3, 1, '#ffe6a0'); stP(X, yy, 1, 1, '#ffffff'); } } } }
-function stWrap1(s, wmax) { const out = []; let ln = ''; for (const w of s.split(' ')) { const t = ln ? ln + ' ' + w : w; if (ln && hfW(STF, t) > wmax) { out.push(ln); ln = w; } else ln = t; } if (ln) out.push(ln); return out; }
-/* as few rows as the width allows, and then as even as they can be, so no word is left alone on the last row */
-function stWrap(s, wmax) { const a = stWrap1(s, wmax); if (a.length < 2) return a; for (let w = (wmax >> 1); w < wmax; w += 6) { const b = stWrap1(s, w); if (b.length === a.length) return b; } return a; }
-function stPanel() { if (!T || state !== 'play' || !STF) return; const S = stS(T.key), P = ST.pan, dtp = clamp(time - P.last, 0, 0.05); P.last = time; let cur = null;
-  if (S && S.found && time - (P.ban || 0) > 3.6) for (const f of S.found) if (stNear(f) && stQuiet(f)) { cur = f; break; }
-  if (cur) { if (P.id !== cur.id) { P.id = cur.id; P.t = 0; } P.t = min(1, P.t + dtp * 4); ST.seen[T.key + ':' + cur.id] = 1; if (ST.dbg && !P.said) { P.said = cur.id; try { ST.dbg('found', cur); } catch (e) { } } }
-  else { P.t = max(0, P.t - dtp * 5); P.said = ''; if (P.t <= 0) { P.id = ''; return; } cur = S && S.found && S.found.find(f => f.id === P.id); if (!cur) return; }
-  const who = stWho(), WM = 236; if (P.key !== cur.id + who) { P.key = cur.id + who; P.rows = []; for (const t of cur.text) { const v = stV(t, who); if (v) { for (const r of stWrap(v, WM)) P.rows.push(r); P.rows.push(''); } } P.rows.pop(); } const rows = P.rows;
-  let bh = 22; for (const r of rows) bh += r ? 10 : 4; const bw = WM + 24, x = (W - bw) >> 1, y = 30, d = P.t >= 1 ? 0 : P.t > 0.66 ? 1 : P.t > 0.33 ? 2 : 3, sm = g.imageSmoothingEnabled;
-  g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  if (d < 3) { stP(x - 2, y - 2, bw + 4, bh + 4, '#000000'); stP(x - 1, y - 1, bw + 2, bh + 2, '#a87a2c'); stP(x, y, bw, bh, '#0a0608'); stP(x + 1, y + 1, bw - 2, bh - 2, '#5a0c14'); stP(x + 2, y + 2, bw - 4, bh - 4, '#0e080b'); stP(x + 2, y + 2, bw - 4, 13, '#1a0a10'); stP(x + 2, y + 15, bw - 4, 1, '#3a1418');
-    for (const sx of [x - 1, x + bw]) { const my = y + (bh >> 1); for (let q = 0; q < 4; q++) { stP(sx - 3 + q, my - q - 1, 7 - q * 2, 1, '#000000'); stP(sx - 3 + q, my + q, 7 - q * 2, 1, '#000000'); } for (let q = 0; q < 3; q++) { stP(sx - 2 + q, my - q - 1, 5 - q * 2, 1, q ? '#e8c060' : '#7a1420'); stP(sx - 2 + q, my + q, 5 - q * 2, 1, q === 2 ? '#e8c060' : '#7a1420'); } stP(sx - 2, my - 1, 1, 2, '#e8c060'); stP(sx + 2, my - 1, 1, 2, '#e8c060'); } }
-  hfText(STF, cur.head, W >> 1, y + 5, '#e8c070', 1, 0, d); let ty = y + 21; for (const r of rows) { if (r) { hfText(STF, r, x + 12, ty, '#e8dcd0', 0, 0, d); ty += 10; } else ty += 4; }
-  g.imageSmoothingEnabled = sm; }
+/* the panel is a DOM box in the dialogue box's own style and type, so it stays sharp at any window size; it never takes input */
+const STEL = (() => { try { const st = document.createElement('style');
+    st.textContent = '#stf{top:7%;left:23%;right:23%;text-align:center;background:radial-gradient(ellipse at 50% 0,#3a0810cc,transparent 60%),linear-gradient(#120a0ef2,#050306f2);border:.15rem solid #a87a2c;box-shadow:inset 0 0 0 .3rem #0a0608,inset 0 0 0 .42rem #5a0c14,inset 0 0 4rem #000,0 0 0 .3rem #000,0 0 4rem #000;padding:1.2rem 2.4rem 1.5rem;transition:opacity .22s;opacity:0}' +
+      "#stf b{display:block;font:normal 2.5rem 'Old English Text MT',Georgia,serif;letter-spacing:.06em;color:#e8c070;text-shadow:0 0 1.2rem #c02020aa,0 .2rem 0 #3a0608;border-bottom:.12rem solid #5a0c14;padding-bottom:.5rem;margin-bottom:.8rem}" +
+      '#stf p{margin:.55rem 0 0;font:2.1rem/1.4 Georgia,serif;letter-spacing:.03em;font-style:italic;color:#e8dcd0;text-shadow:0 .15rem 0 #000}';
+    document.head.appendChild(st); const e = document.createElement('div'); e.id = 'stf'; e.className = 'ov hide'; const dl = $('dlg'); if (dl && dl.before) dl.before(e); else document.body.appendChild(e); return e; } catch (e) { return null; } })();
+/* the texts are kept in capitals in the script; on the panel they are set as written sentences */
+function stCase(v) { let t = v.toLowerCase().replace(/(^|[.:!?] )([a-zåäö])/g, (m, p, c) => p + c.toUpperCase()); for (const n of ['Askfall', 'Kvarngränd', 'INTE ÄN']) t = t.split(n.toLowerCase()).join(n); return t; }
+function stPanel() { const E = STEL; if (!E) return; const P = ST.pan, S = T && state === 'play' ? stS(T.key) : null; let cur = null;
+  if (S && S.found && !dlgQ.length && !charUI && time - (P.ban || 0) > 3.6) for (const f of S.found) if (stNear(f) && stQuiet(f)) { cur = f; break; }
+  if (cur) { const who = stWho(), key = T.key + ':' + cur.id + who; ST.seen[T.key + ':' + cur.id] = 1;
+    if (P.key !== key) { P.key = key; const b = document.createElement('b'); b.textContent = cur.head; E.textContent = ''; E.appendChild(b); for (const t of cur.text) { const v = stV(t, who); if (v) { const p = document.createElement('p'); p.textContent = stCase(v); E.appendChild(p); } } }
+    if (P.id !== cur.id) { P.id = cur.id; E.classList.remove('hide'); E.style.opacity = 1; if (ST.dbg) try { ST.dbg('found', cur); } catch (e) { } } }
+  else if (P.id) { P.id = ''; E.style.opacity = 0; E.classList.add('hide'); } }
 if (typeof drawBackFx === 'function') { const b0 = drawBackFx; drawBackFx = function (cx) { const r = b0.apply(this, arguments); try { stWorld(cx); } catch (e) { } return r; }; }
-if (typeof drawHud === 'function') { const h0 = drawHud; drawHud = function () { const r = h0.apply(this, arguments); try { stPanel(); } catch (e) { } return r; }; }
+if (typeof render === 'function') { const r0 = render; render = function () { const r = r0.apply(this, arguments); try { stPanel(); } catch (e) { } return r; }; }

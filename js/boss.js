@@ -69,6 +69,22 @@ function gbFlame(x, y, s, ph, c0 = '#ff8a2a', c1 = '#ffd27a', c2 = '#fff6d8') { 
 /* a sprite drawn from one joint to another, stretched to fit and optionally mirrored across its length */
 function gbLimb(img, ax, ay, bx, by, flip, pad) { const dx = bx - ax, dy = by - ay, d = hypot(dx, dy) || 1, len = img.width - pad * 2; g.save(); g.translate(round(ax), round(ay)); g.rotate(Math.atan2(dy, dx)); g.scale(d / len, flip ? -1 : 1); g.drawImage(img, -pad, -img.height / 2); g.restore(); }
 
+/* ---------- wear: a damaged copy of a baked part. Everything is painted inside the part's own outline; bites take the outline with them ---------- */
+function gbWreck(img, fn) { const c = mk(img.width, img.height), X = c.getContext('2d'); X.drawImage(img, 0, 0); X.globalCompositeOperation = 'source-atop'; fn(X); X.globalCompositeOperation = 'source-over'; return c; }
+/* a jagged crack with a lit lip and side branches */
+function gbwCrack(X, x0, y0, x1, y1, seed, dark, lite, br) { const d = hypot(x1 - x0, y1 - y0), n = max(2, round(d / 5)), nx = -(y1 - y0) / d, ny = (x1 - x0) / d; let px = x0, py = y0; for (let i = 1; i <= n; i++) { const u = i / n, j = i < n ? (hash(i, seed) - 0.5) * 5 : 0, x = x0 + (x1 - x0) * u + nx * j, y = y0 + (y1 - y0) * u + ny * j; if (lite) line(X, px + 1, py + 1, x + 1, y + 1, lite, 1); line(X, px, py, x, y, dark, i < n * 0.6 ? 2 : 1);
+    if (br !== 0 && i % 3 === 1 && i < n) { const s = hash(i, seed + 9) < 0.5 ? -1 : 1, l = 4 + hash(i, seed + 5) * 7; line(X, x, y, x + nx * s * l + (x1 - x0) / d * 3, y + ny * s * l + (y1 - y0) / d * 3, dark, 1); } px = x; py = y; } }
+/* a tear in cloth or hide: a dark gash of uneven width, a pale frayed lip, loose threads */
+function gbwRip(X, pts, w, dark, lip, seed) { for (let k = 1; k < pts.length; k++) { const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], d = hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d, ny = (x1 - x0) / d; for (let i = 0; i <= d; i++) { const u = i / d, tt = (k - 1 + u) / (pts.length - 1), ww = max(1, round(w * sin(tt * PI) * (0.7 + hash(i + k * 31, seed) * 0.6))), x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u;
+      gbPx(X, x - nx * ww * 0.5 - 1, y - ny * ww * 0.5 - 1, 1, 1, lip); gbPx(X, x - nx * ww * 0.5, y - ny * ww * 0.5, max(1, abs(nx) * ww), max(1, abs(ny) * ww), dark); if (hash(i, seed + k) < 0.14) { const s = hash(i, seed + 2) < 0.5 ? -1 : 1; gbPx(X, x + nx * s * (ww * 0.5 + 1), y + ny * s * (ww * 0.5 + 1), 1, 1, lip); gbPx(X, x + nx * s * (ww * 0.5 + 2), y + ny * s * (ww * 0.5 + 2) + 1, 1, 1, lip); } } } }
+function gbwBlob(X, x, y, rx, ry, seed, col) { X.fillStyle = col; for (let py = floor(y - ry - 2); py <= y + ry + 2; py++) for (let px = floor(x - rx - 2); px <= x + rx + 2; px++) { const a = Math.atan2(py - y, px - x), k = 0.74 + 0.36 * hash(floor((a + PI) * 2.6), seed); if (hypot((px - x) / rx, (py - y) / ry) < k) X.fillRect(px, py, 1, 1); } }
+/* a hole worn through to what is underneath, with a lit upper rim */
+function gbwHole(X, x, y, rx, ry, seed, dark, rim) { gbwBlob(X, x - 1, y - 1, rx + 1, ry + 1, seed, rim); gbwBlob(X, x, y, rx, ry, seed, dark); }
+/* a piece broken clean off the edge */
+function gbwBite(X, x, y, rx, ry, seed, edge) { gbwBlob(X, x, y, rx + 1.6, ry + 1.6, seed, edge); X.globalCompositeOperation = 'destination-out'; gbwBlob(X, x, y, rx, ry, seed, '#000'); X.globalCompositeOperation = 'source-atop'; }
+/* cuts that pile up on a weak point with every hit: n of them, at fixed places inside the box (cx, cy, hw, hh) */
+function gbwCuts(n, cx, cy, hw, hh, seed, dark, lite) { for (let i = 0; i < n; i++) { const x = round(cx + (hash(i, seed) - 0.5) * 2 * hw), y = round(cy + (hash(i, seed + 3) - 0.5) * 2 * hh), l = 3 + (i * 5) % 5, s = hash(i, seed + 6) < 0.5 ? -1 : 1; for (let k = 0; k < l; k++) { g.fillStyle = dark; g.fillRect(x + k * s, y + k, 2, 2); g.fillStyle = lite; g.fillRect(x + k * s + (s > 0 ? 2 : -1), y + k + 1, 1, 1); } g.fillStyle = lite; g.fillRect(x + s * (l - 1), y + l, 1, 1); g.fillRect(x - s, y - 1, 1, 1); } }
+
 /* ================= GRAVVAKTEN: the bound bell-saint under the crypt =================
    The back wall of the last hall breaks away onto a burial vault, and the brother stands chest-deep in the pit behind the
    floor: a titan of tomb slabs and bone with a cracked bronze bell for a head, chapels for shoulder plates and the bell's
@@ -238,6 +254,15 @@ function gbcCore() { const S = gbScene(28, 42), A = (mt, sd, o) => S.add(mt, 0, 
   A(3, (x, y) => min(gbCirc(14, 24, 10.5)(x, y), gbCap(14, 12, 14, 18, 3, 7)(x, y)), { zf: (x, y, d) => sqrt(max(0, 1 - (hypot(x - 14, y - 24) / 11.5) ** 2)) * 9 + min(d, 2) }); A(1, (x, y) => max(abs(y - 24) - 1.6, hypot(x - 14, y - 24) - 11.6), { bev: 1.5, zb: 9 });
   return gbShade(S, { k: 0.32, amb: 0.46, tf: 0.2, ramps: [GBR[0], GBR[1], GBR[2], ['#06060a', '#14141e', '#262838', '#3c4056', '#5a607a', '#8088a0', '#b0b8cc'], GBR[4], GBR[5]] }); }
 
+/* Gravvakten coming apart: the bell cracks and loses a piece of its dome, the tombs on his shoulders lose roof and wall */
+function gbcHeadW(img, lv) { const D = '#1c0e04', L = '#ffe6a0'; return gbWreck(img, X => {
+    gbwCrack(X, 44, 10, 36, 44, 3, D, L); gbwBite(X, 13, 88, 5, 4, 4, D); gbPx(X, 34, 96, 4, 8, '#05060e'); gbwCrack(X, 86, 52, 96, 78, 5, D, L, 0);
+    if (lv > 1) { gbwBite(X, 84, 24, 9, 10, 6, D); gbwCrack(X, 24, 50, 46, 84, 7, D, L); gbwCrack(X, 58, 12, 66, 40, 8, D, L); gbPx(X, 52, 96, 4, 8, '#05060e'); gbPx(X, 76, 96, 5, 8, '#05060e'); gbwBite(X, 98, 90, 6, 5, 9, D);
+      for (let i = 0; i < 5; i++) gbPx(X, 72 + i * 3, 34 + (i * 7) % 5, 2, 2, '#ff9a3a'); } }); }
+function gbcCapW(img, lv, s) { const D = '#05060e', L = '#8fa0d0', m = x => s < 0 ? x : 112 - x; return gbWreck(img, X => {
+    gbwBlob(X, m(40), 22, 7, 4, 11, '#1c0e04'); gbwBlob(X, m(41), 23, 5, 3, 12, D); gbwCrack(X, m(30), 36, m(36), 60, 13, D, L, 0); gbPx(X, m(73) - 2, 42, 5, 12, D); gbPx(X, m(73) - 1, 50, 2, 3, '#a8480e');
+    if (lv > 1) { gbwBite(X, m(84), 24, 10, 8, 14, '#1c0e04'); gbwCrack(X, m(64), 34, m(58), 66, 15, D, L); gbPx(X, m(39) - 2, 42, 5, 12, D); gbwBite(X, m(30), 92, 9, 8, 16, D); gbwCrack(X, m(50), 72, m(66), 96, 17, D, L); gbwBite(X, m(22), 40, 5, 6, 18, D); } }); }
+
 /* ================= the shared machinery: one giant at a time =================
    A giant is one hidden entity that carries the health bar (GB.S, also bossRef) plus a few weak-point entities that sit in
    ens only while they can be hit. Hits on a weak point go through the game's own damage() for the feel, then the amount
@@ -260,7 +285,9 @@ function gbStart() { const D = GB.def, hp = D.hp * (twoP ? 1.5 : 1), S = gbMkEnt
   D.init(); }
 function gbPart(name, w, h, mult) { const e = gbMkEnt(name, w, h, mult); GB.parts.push(e); GB.pn[name] = e; ens.push(e); return e; }
 function gbPin() { const S = GB.S; if (!S) return; S.st = 'spawn'; S.t = -1e9; S.vx = S.vy = 0; S.inv = 0; if (!isFinite(S.hp)) S.hp = S.max; if (ens.indexOf(S) < 0 && GB.stage !== 'done') ens.push(S);
-  for (const p of GB.parts) { const op = p.open && GB.stage === 'fight'; p.st = op ? 'gopen' : 'spawn'; p.t = op ? max(0, p.t) : -1e9; p.x = p.px; p.y = p.py; p.vx = p.vy = 0; p.hp = p.max = 1e9; p.inv = 0; p.dead = false; p.elite = null; p.blink = 0; if (ens.indexOf(p) < 0 && GB.stage !== 'done') ens.push(p); } }
+  /* every entity of the giant stays on the ground line or above it and inside the arena, open or not */
+  const lo = (lock ? lock[0] : GB.zx - 236) + 6, hi = (lock ? lock[1] : GB.zx + 236) - 6; S.x = clamp(S.x, lo, hi); S.y = min(GY, S.y);
+  for (const p of GB.parts) { const op = p.open && GB.stage === 'fight'; p.st = op ? 'gopen' : 'spawn'; p.t = op ? max(0, p.t) : -1e9; p.x = clamp(p.px, lo, hi); p.y = min(GY, p.py); p.vx = p.vy = 0; p.hp = p.max = 1e9; p.inv = 0; p.dead = false; p.elite = null; p.blink = 0; if (ens.indexOf(p) < 0 && GB.stage !== 'done') ens.push(p); } }
 /* damage to a hero from the boss: never through a roll, a death or the grace after a hit; reports whether it landed */
 function gbHurt(h, d, dir, why) { if (!h || h.st === 'dead' || h.inv > 0 || GB.stage !== 'fight') return false; const hp0 = h.hp, p = H0; H0 = h; try { hurtHero(d, dir || 1); } catch (x) { gbErr(x); } H0 = p && p.st !== 'dead' ? p : H0; if (GB.onHit) GB.onHit(h, why, hp0 - h.hp); return true; }
 function gbPhaseLine() { const S = GB.S; return S.phase === 1 ? S.max * 0.66 : S.phase === 2 ? S.max * 0.33 : 0; }
@@ -270,13 +297,15 @@ function gbFinish() { GB.stage = 'done'; GB.fin = 1; const S = GB.S; S.dead = tr
   if (act >= ACTS.length - 1) { clearTimeout(endTm); endTm = setTimeout(ending, 900); } else if (typeof bossDone === 'function') { flash = min(flash, 0.05); shake = min(shake, 2); try { bossDone(); } catch (x) { gbErr(x); gateOpen = true; } } else { const open = () => { if (gateOpen) return; gateOpen = true; banner('VÄGEN ÄR FRI', 'GÅ VIDARE ÖSTERUT'); }; if (T.boss && T.boss.after) say(T.boss.after, open); else open(); } }
 function gbDie() { if (GB.stage !== 'fight') return; GB.stage = 'death'; GB.t = 0; const S = GB.S; S.hp = 0; for (const p of GB.parts) p.open = false;
   for (const o of ens) if (!o.giant && !o.dead) { o.dead = true; o.t = 0; star(o.x, o.y - 14, 40); } shots = shots.filter(s => s.mine); hazards = []; fires = [];
-  for (const x of heroes) if (x.st !== 'dead') x.inv = max(x.inv, 9); hs = max(hs, 0.22); slow = max(slow, 1); flash = max(flash, 0.8); zoom = max(zoom, 1.16); chromaT = max(chromaT, 0.5); shake = max(shake, 14); sfx.boom(); sfx.roar(); sfx.thunder(); if (GB.def.die) GB.def.die(); }
+  for (const x of heroes) if (x.st !== 'dead') x.inv = max(x.inv, 9); hs = max(hs, 0.22); slow = max(slow, 1); flash = max(flash, 0.22); zoom = max(zoom, 1.16); shake = max(shake, 14); sfx.boom(); sfx.roar(); sfx.thunder(); if (GB.def.die) GB.def.die(); }
 function gbUpdate(dt) { if (!GB.on) return; const D = GB.def; rockT = 99;
   if (GB.stage === 'pre') { if (!lock) gbReset(); return; }
   if (GB.stage === 'done') return; const S = GB.S; if (!S) return; if (GB.hitT > 0) GB.hitT -= dt;
   if (GB.stage === 'intro') { if (D.bi < D.bake.length) return; GB.t += dt; cineT = max(cineT, min(1.2, D.introT - GB.t + 0.2)); for (const x of heroes) if (x.st !== 'dead') x.inv = max(x.inv, 0.2); D.intro(GB.t, dt); if (GB.t >= D.introT) { GB.stage = 'fight'; GB.t = 0; } }
   else if (GB.stage === 'fight') { GB.t += dt; if (S.hp <= 0) gbDie(); else D.upd(dt); }
   else if (GB.stage === 'death') { GB.t += dt; cineT = max(cineT, 0.4); for (const x of heroes) if (x.st !== 'dead') x.inv = max(x.inv, 1); if (GB.t > 0.9 && !S.dead) { S.dead = true; $('boss').classList.add('hide'); } D.death(GB.t, dt); if (GB.t >= D.deathT) gbFinish(); }
+  /* no white-outs and no colour fringing while a giant is on screen, whoever asked for them */
+  if (flash > 0.3) flash = 0.3; if (typeof chromaT === "number" && chromaT > 0.04) chromaT = 0.04;
   ens = ens.filter(e => e.giant || !(e.dead && e.t > 2.5)); gbPin(); }
 
 /* ---------- hooks: all wrap what is there, including the monster team's wrappers ---------- */
@@ -285,7 +314,7 @@ if (typeof spawnWave === 'function') { const w0 = spawnWave; spawnWave = functio
 if (typeof damage === 'function') { const d0 = damage; damage = function (e, d, dir, heavy) { if (!e || !e.giant) return d0.apply(this, arguments);
     try { const S = GB.S; if (!GB.on || GB.stage !== 'fight' || !S || e === S || !e.open || S.hp <= 0) return; const cap = S.max * 0.07; let dd = min(+d * (e.mult || 1), cap); if (!(dd > 0)) return;
       e.hp = e.max = 1e9; e.inv = 0; e.dead = false; e.st = 'gopen'; d0.call(this, e, dd, dir, heavy); const dealt = clamp(1e9 - e.hp, 0, cap); e.hp = 1e9; e.st = 'gopen'; e.vx = e.vy = 0; e.x = e.px; e.y = e.py; e.dead = false;
-      if (dealt > 0) { S.hp = max(gbPhaseLine() - 0.01, S.hp - dealt); if (S.hp < 0.02) S.hp = 0; S.flash = 0.12; GB.hitT = 0.25; if (GB.def.hit) GB.def.hit(e, dealt, dir, heavy); } } catch (x) { gbErr(x); } }; }
+      if (dealt > 0) { S.hp = max(gbPhaseLine() - 0.01, S.hp - dealt); if (S.hp < 0.02) S.hp = 0; S.flash = 0.12; GB.hitT = 0.25; { const W = GB.c.wd || (GB.c.wd = {}); W[e.gname] = (W[e.gname] || 0) + 1; } if (GB.def.hit) GB.def.hit(e, dealt, dir, heavy); } } catch (x) { gbErr(x); } }; }
 if (typeof drawEnemy === 'function') { const e0 = drawEnemy; drawEnemy = function (e, raw) { if (e && e.giant) return; return e0.apply(this, arguments); }; }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { try { if (GB.on) { rockT = 99; gbPin(); } } catch (x) { gbErr(x); } const r = u0.apply(this, arguments); try { gbUpdate(dt); } catch (x) { gbErr(x); if (GB.err > 40) gbPanic(); } return r; }; }
 /* if the boss keeps failing, end the fight cleanly rather than trap the player */
@@ -321,11 +350,17 @@ const BOSS = { v: 1,
       GB.stage = o.stage; GB.t = o.t; S.hp = o.hp; S.max = o.max; S.phase = o.phase; S.dead = !!o.dead; GB.c = JSON.parse(JSON.stringify(o.c)); if (GB.def.sync) GB.def.sync(); gbPin(); return true; } catch (x) { gbErr(x); return false; } } };
 if (typeof window !== 'undefined') window.BOSS = BOSS;
 
+/* the sprite of a part at its present state of wear: whole, then worn after each third of the fight */
+function gbWl(k) { const sp = GB.def.spr, S = GB.S; return sp[k + (GB.stage === 'death' ? 2 : S ? S.phase - 1 : 0)] || sp[k]; }
+
+/* words at a phase change: the story file may supply its own as T.boss.p2 and T.boss.p3 */
+function gbLine(n, d) { try { const v = T.boss && T.boss['p' + n]; return typeof v === 'string' && v ? v : d; } catch (x) { return d; } }
+
 /* ================= GRAVVAKTEN: the fight ================= */
 const GBC = { EYE: ['#ffd27a', '#ffa03a', '#ff5a2a'], EYE2: ['#fff6d8', '#ffe08a', '#ffd0a0'], DK: ['#b8480e', '#a8300c', '#8a140a'], DECK: [['slam', 'sweepLo', 'debris', 'slam', 'sweepLo', 'beam'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'debris', 'slam', 'sweepHi', 'sweepLo'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'slam', 'debris', 'sweepLo', 'sweepHi']],
   GAP: [1.2, 0.9, 0.55], TK: [1, 0.85, 0.7], REST: [1.6, 1.4, 1.15], HY: 86 };
 GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'DEN SOM BAD OM LJUS', hp: 185, introT: 4.1, deathT: 6.8, talk: null, plats: [[-112, 44, 64], [112, 44, 64]], dust: ['#6f7ea0', '#c6d0e2', '#222b4c'],
-  bake: [s => { s.vault = gbcVault(); }, s => { const t = gbcTorso(); s.torso = t.img; s.glow = t.glow; }, s => { s.head = gbcHead(); }, s => { s.jaw = gbcJaw(); s.core = gbcCore(); s.elbow = gbcElbow(); }, s => { s.capL = gbcCap(-1); }, s => { s.capR = gbcCap(1); }, s => { s.ua = gbcArm(0); }, s => { s.fa = gbcArm(1); },
+  bake: [s => { s.vault = gbcVault(); }, s => { const t = gbcTorso(); s.torso = t.img; s.glow = t.glow; }, s => { s.head = gbcHead(); }, s => { s.jaw = gbcJaw(); s.core = gbcCore(); s.elbow = gbcElbow(); }, s => { s.capL = gbcCap(-1); }, s => { s.capR = gbcCap(1); }, s => { s.head1 = gbcHeadW(s.head, 1); s.head2 = gbcHeadW(s.head, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbcCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbcCapW(s[k], 2, k === 'capL' ? -1 : 1); } }, s => { s.ua = gbcArm(0); }, s => { s.fa = gbcArm(1); },
     s => { s.fist = gbcHand('fist'); s.open = gbcHand('open'); s.blade = gbcHand('blade'); s.curl = gbcHand('curl'); }, s => { s.rubble = gbcRubble(); s.cr1 = gbcCracks('#05060e', null, 9); }, s => { s.cr2 = gbcCracks('#a8480e', '#ffd27a', 11); s.cr3 = gbcCracks('#a0281a', '#ffb04a', 13); }, s => { s.shafts = gbcShafts(); }],
   init() { const mkH = s => ({ s, x: s * 196, y: GY + 90, tx: s * 196, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 22, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 96, vx: 0, vy: 0, tx: 0, ty: 96, jaw: 0, tj: 0, tilt: 0, tv: 0, pn: gbPart('head', 34, 70, 2).gname, down: 0, landed: 0 }, core: { low: 0, restT: 0, ang: 0, av: 0, pn: gbPart('core', 15, 34, 1.6).gname, gone: 0 },
@@ -393,17 +428,17 @@ function gbcUpd(dt) { const C = GB.c, S = GB.S, ph = S.phase - 1, lv = alive(), 
   if (!C.trans && ((S.phase === 1 && S.hp <= S.max * 0.66) || (S.phase === 2 && S.hp <= S.max * 0.33))) { C.trans = { t: 0, to: S.phase + 1, did: 0 }; C.atk = null; C.out = null; C.rocks = []; C.stagT = 0; C.stag = 0; C.head.down = 0; C.head.landed = 0; C.core.restT = 0; for (const h of C.hands) { h.ctrl = false; if (h.restT > 0 || h.y > 150) h.restT = 0.01; } shots = shots.filter(s => s.mine); sfx.roar(); shake = max(shake, 10); slow = max(slow, 0.5); C.dv -= 80; }
   if (C.trans) { const tr = C.trans; tr.t += dt; C.head.ty = tr.t < 0.9 ? HY + 8 - tr.t * 22 : HY - 12; C.head.tx = 0; C.head.tj = tr.t < 2 ? 13 : 2; C.teye = 1; C.tsway = sin(tr.t * 20) * (tr.t < 1 ? 3 : 0); for (const x of lv) x.inv = max(x.inv, 0.15);
     for (const h of C.hands) if (!(h.restT > 0) && tr.t < 2) { h.tx = h.s * (190 - min(1, tr.t) * 30); h.ty = 150 - min(1, tr.t / 0.9) * 60; h.k = 6; h.pose = tr.t > 0.5 ? 'fist' : 'open'; } else if (tr.t >= 2 && h.pose === 'fist') { h.pose = 'open'; h.tx = h.s * 196; h.ty = 140; }
-    if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; gbcToll(C, true); sfx.thunder(); flash = max(flash, 0.2); chromaT = max(chromaT, 0.3); for (const k of [0.4, 0.6, 0.85]) shockRing(GB.zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120;
+    if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; gbcToll(C, true); sfx.thunder(); flash = max(flash, 0.2); for (const k of [0.4, 0.6, 0.85]) shockRing(GB.zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120;
       const side = tr.to === 2 ? -1 : 1, pl = plats.find(p => p.gb && (p.x - GB.zx) * side > 0); if (pl) { plats = plats.filter(p => p !== pl); try { rubble(pl.x, pl.y, pl.y + 10, 22, 0); } catch (e) { } for (let i = 0; i < 26; i++) part(pl.x + rnd(-pl.w / 2, pl.w / 2), pl.y + rnd(0, 6), rnd(-60, 60), -rnd(0, 120), rnd(0.5, 1.1), GBR[0][3 + floor(random() * 4)], { g: 620, s: 2 + floor(random() * 2) }); star(pl.x, pl.y, 50, 1); }
       for (const x of heroes) if (x.st === 'dead' && lv.length) { x.x = lv[0].x; x.y = GY; x.vx = x.vy = 0; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2.5; star(x.x, GY - 20, 60); }
-      banner('', tr.to === 2 ? 'RES ER, FÖRSAMLING' : 'LJUSET JAG FICK SKALL BRÄNNA ER'); $('boss').textContent = tr.to === 2 ? 'GRAVVAKTEN · VREDGAD' : 'GRAVVAKTEN · BRINNANDE';
+      banner('', gbLine(tr.to, tr.to === 2 ? 'RES ER, FÖRSAMLING' : 'LJUSET JAG FICK SKALL BRÄNNA ER')); $('boss').textContent = tr.to === 2 ? 'GRAVVAKTEN · VREDGAD' : 'GRAVVAKTEN · BRINNANDE';
       if (tr.to === 2) { spawn('husk', GB.zx - 150); if (twoP) spawn('husk', GB.zx + 150); C.addCd = twoP ? 18 : 26; } else C.fire = 0.01; }
     if (tr.to === 3 && tr.did && C.fire > 0 && C.fire < 1) C.fire = min(1, C.fire + dt / 1.6);
     if (tr.t > 2.6) { C.trans = null; C.gap = 0.7; C.deck = []; C.di = 0; C.head.tj = 0; } gbcMove(dt); gbcWorld(dt, C); return; }
   /* stagger: enough harm to the hands and the head comes down within reach */
   if (C.stagT > 0) { C.stagT -= dt; C.teye = -1; if (C.stagT <= 0.7 && C.head.down) { C.head.down = 0; C.head.landed = 0; C.head.ty = HY; C.head.tj = 0; gbcChips(GB.zx + C.head.x, GY - 6, 14, 110); dust(GB.zx + C.head.x, 10); C.head.vy -= 120; C.dv -= 70; C.toll = 0.6; sfx.roar(); shake = max(shake, 7); C.rings.push({ x: C.head.x, y: GY - 60, t: 0, max: 0.5, r: 110, c: 0 }); } if (C.stagT <= 0) C.gap = 0.5; }
   else if (C.stag >= C.need) { const m0 = gbcHeadPos(C); C.stag = 0; C.need *= 1.3; C.stagT = 4; C.atk = null; C.out = null; C.head.down = 1; C.head.landed = 0; C.head.tx = clamp(nh ? (nh.x - GB.zx) * 0.5 : 0, -70, 70); C.head.ty = GY - 52; C.head.tj = 12; C.core.restT = 0; for (const h of C.hands) { h.ctrl = false; h.pose = 'open'; h.fl = h.s < 0; h.tx = clamp(h.x, -200, 200); if (abs(h.tx - C.head.tx) < 70) h.tx = C.head.tx + h.s * 90; h.ty = GY; h.k = 7; h.floor = true; h.open = true; h.restT = 3.4; }
-    sfx.roar(); sfx.clang(); shake = max(shake, 12); slow = max(slow, 0.4); flash = max(flash, 0.15); C.toll = 1; C.dv += 140; for (const s of [-1, 1]) { sparks(m0[0] + s * 30, 20, 12, '#ffd27a'); for (let i = 0; i < 10; i++) part(m0[0] + s * rnd(20, 40), rnd(0, 60), rnd(-40, 40), rnd(20, 160), rnd(0.6, 1.2), GBR[3][4 + floor(random() * 3)], { g: 620, s: 2 }); } const m = gbcHeadPos(C); dmgNum(m[0], m[1] - 40, 'BRUTEN', '#ffe08a', 1); }
+    sfx.roar(); sfx.clang(); shake = max(shake, 12); slow = max(slow, 0.4); flash = max(flash, 0.15); C.toll = 1; C.dv += 140; for (const s of [-1, 1]) { sparks(m0[0] + s * 30, 20, 12, '#ffd27a'); for (let i = 0; i < 10; i++) part(m0[0] + s * rnd(20, 40), rnd(0, 60), rnd(-40, 40), rnd(20, 160), rnd(0.6, 1.2), GBR[3][4 + floor(random() * 3)], { g: 620, s: 2 }); } const m = gbcHeadPos(C); dmgNum(m[0], max(74, m[1] - 40), 'BRUTEN', '#ffe08a', 1); }
   else { /* idle look and the attack in hand */
     if (!C.atk) { C.head.tx = clamp(nh ? (nh.x - GB.zx) * 0.09 : 0, -18, 18); C.head.ty = HY; C.head.tj = 1 + max(0, sin(GB.rt * 0.9)) * max(0, sin(GB.rt * 7)) * 3; C.tsway = sin(GB.rt * 0.4) * 3; C.gap -= dt; if (C.gap <= 0 && lv.length) gbcPick(C, ph); }
     const a = C.atk; if (a) { a.t += dt; const h = C.hands[a.hi], atg = heroes[a.tgi]; if (a.st === 'tele') C.teye = a.t < a.T * 0.6 ? -0.7 : 1; else C.teye = 1;
@@ -446,13 +481,13 @@ function gbcIntro(t, dt) { const C = GB.c, zx = GB.zx; C.reveal = gbSm(t / 1.3);
   if (t < 1.4) { shake = max(shake, 7); if (random() < dt * 60) { const x = zx + rnd(-220, 220) * min(1, 0.3 + t); part(x, rnd(0, 150), rnd(-40, 40), rnd(-20, 60), rnd(0.6, 1.2), GBR[0][2 + floor(random() * 5)], { g: 520, s: 2 + floor(random() * 2) }); } if (random() < dt * 12) dust(zx + rnd(-220, 220), 5); if (random() < dt * 5) noise(0.3, 140, 0.6); } else if (t < 2.6) shake = max(shake, 3);
   if (!C.i0) { C.i0 = 1; sfx.thunder(); sfx.boom(); flash = max(flash, 0.15); }
   C.hands.forEach((h, i) => { const t0 = 2.0 + i * 0.45; if (t > t0 && !h.up) { h.up = 1; h.tx = h.s * 196; h.ty = 140; h.k = 7; } if (t > t0 + 0.32 && h.up === 1) { h.up = 2; gbcLandFx(zx + h.s * 196, false); C.dv += 60; gbcChips(zx + h.s * 196, 140, 12, 90); } });
-  if (t > 2.9 && !C.i1) { C.i1 = 1; sfx.roar(); gbcToll(C, true); flash = max(flash, 0.2); chromaT = max(chromaT, 0.3); for (const k of [0.5, 0.8, 1.1]) shockRing(zx, GY - 1, 230, 1, k); banner(GB.def.name, GB.def.sub); C.dv -= 60; }
+  if (t > 2.9 && !C.i1) { C.i1 = 1; sfx.roar(); gbcToll(C, true); flash = max(flash, 0.2); for (const k of [0.5, 0.8, 1.1]) shockRing(zx, GY - 1, 230, 1, k); banner(GB.def.name, GB.def.sub); C.dv -= 60; }
   gbcMove(dt); }
 function gbcDeath(t, dt) { const C = GB.c, zx = GB.zx; C.eye = max(0.06, 1 - max(0, t - 2.4) / 1.2); if (t > 3.8) C.eye = 0; C.teye = t < 2.4 ? 1 : -1; C.head.tj = 15; C.tsway = sin(t * 26) * (t < 3.6 ? 3 : 0); C.trem = t < 3.6 ? 1 : 0;
   C.hands.forEach((h, i) => { if (t > 0.5 + i * 0.8 && !h.fell) { h.fell = 1; h.pose = 'open'; h.tx = h.x; h.ty = GY + 110; h.k = 2.2; sfx.boom(); shake = max(shake, 9); const wx = zx + h.x; gbcChips(wx, h.y - 20, 20, 120); star(wx, h.y - 20, 60, 1); C.dv += 80; } });
   if (t < 3.8) { C.boomT -= dt; if (C.boomT <= 0) { C.boomT = 0.13; const bx = zx + rnd(-120, 120), by = rnd(60, 190); star(bx, by, rnd(30, 60), random() < 0.5 ? 1 : 3); sparks(bx, by, 10, '#ffd27a'); shake = max(shake, 7); if (random() < 0.4) sfx.boom(); gbcChips(bx, by, 6, 100); } }
   if (t > 2) { C.sink = 80 * gbSm((t - 2) / 2.2); C.rise = C.sink; } if (t > 2.6 && !C.d0) { C.d0 = 1; C.head.down = 1; C.head.landed = 0; C.head.tx = 14; sfx.clang(); const m = gbcHeadPos(C); for (const s of [-1, 1]) { sparks(m[0] + s * 21, m[1] - 34, 14, '#ffd27a'); for (let i = 0; i < 12; i++) part(zx + s * rnd(20, 36), rnd(0, m[1] - 30), rnd(-50, 50), rnd(0, 120), rnd(0.7, 1.3), GBR[3][4 + floor(random() * 3)], { g: 620, s: 2 }); } } if (C.d0) C.head.ty = GY - 46 - C.rise * 0.9;
-  if (t > 3.8 && !C.d1) { C.d1 = 1; C.core.gone = 1; flash = max(flash, 0.3); gbcToll(C, true); sfx.boom(); chromaT = max(chromaT, 0.4); shake = max(shake, 16); shockRing(zx, GY - 1, 240, 3, 0.9); star(zx, 170, 120, 3); for (let i = 0; i < 5; i++) beams.push({ x: zx + rnd(-180, 180), life: 0.5 + i * 0.1, max: 0.5 + i * 0.1, c: 1 }); setTimeout(() => { try { sfx.bell(); } catch (e) { } }, 1400); }
+  if (t > 3.8 && !C.d1) { C.d1 = 1; C.core.gone = 1; flash = max(flash, 0.3); gbcToll(C, true); sfx.boom(); shake = max(shake, 16); shockRing(zx, GY - 1, 240, 3, 0.9); star(zx, 170, 120, 3); for (let i = 0; i < 5; i++) beams.push({ x: zx + rnd(-180, 180), life: 0.5 + i * 0.1, max: 0.5 + i * 0.1, c: 1 }); setTimeout(() => { try { sfx.bell(); } catch (e) { } }, 1400); }
   if (t > 3.8) { C.shaft = gbSm((t - 3.8) / 1.4); if (random() < dt * 20) part(zx + rnd(-220, 220), rnd(20, GY), rnd(-4, 4), -rnd(4, 20), rnd(1, 2.4), random() < 0.5 ? '#ffe9a8' : '#fff6d8', { add: 1 }); }
   gbcMove(dt); }
 
@@ -482,7 +517,7 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   /* arms: shoulder to elbow behind the chapels, elbow to wrist in front of everything */
   const arms = C.hands.map(h => { const sh = gbcShoulder(C, h.s), wx = zx + h.x - h.s * 6, wy = h.y - 26, dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
   for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 22, 18.5, 0.12, 0.92); }
-  for (const a of arms) { const s = a[6].s, X = round(a[0]) - 56, Y = round(a[1]) - 74; g.drawImage(s < 0 ? sp.capL : sp.capR, X, Y);
+  for (const a of arms) { const s = a[6].s, X = round(a[0]) - 56, Y = round(a[1]) - 74; g.drawImage(gbWl(s < 0 ? 'capL' : 'capR'), X, Y);
     if (lit) { GBC_CANDLES.cap.forEach(([x, y, hh], i) => gbFlame(X + x + 1, Y + y - hh - 1, 3, i * 2.9 + s)); if (hash(floor(t * 9), s + 5) > 0.72) { g.fillStyle = 'rgba(40,10,0,0.4)'; g.fillRect(X + 52, Y + 38, 8, 22); g.fillRect(X + 37, Y + 41, 5, 14); g.fillRect(X + 71, Y + 41, 5, 14); } }
     else { g.fillStyle = 'rgba(6,6,14,0.8)'; g.fillRect(X + 52, Y + 38, 8, 22); g.fillRect(X + 37, Y + 41, 5, 14); g.fillRect(X + 71, Y + 41, 5, 14); g.fillRect(X + 53, Y + 21, 6, 6); } }
   /* the clapper swings on its yoke, the ember of his heart in the ball */
@@ -499,9 +534,9 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   g.save(); if (tl) { g.translate(hx, hy - 40); g.rotate(tl); g.translate(-hx, -(hy - 40)); }
   g.fillStyle = '#07030a'; g.fillRect(hx - 37, hy + 42, 74, jw + 22);
   if (mg > 0 && lit) { const w = round(14 + mg * 50), hh = jw + 12; g.fillStyle = GBC.DK[ph]; g.fillRect(hx - w / 2 - 4, hy + 46, w + 8, hh); if (mg > 0.3) { g.fillStyle = col; g.fillRect(hx - w / 2, hy + 48, w, hh - 3); } if (mg > 0.45) { g.fillStyle = GBC.EYE2[ph]; g.fillRect(hx - round(w * 0.32), hy + 50, round(w * 0.64), hh - 6); } if (mg > 0.8) { g.fillStyle = '#ffffff'; g.fillRect(hx - round(w * 0.16) - (fl ? 2 : 0), hy + 51, round(w * 0.32) + (fl ? 4 : 0), hh - 8); } }
-  g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); g.drawImage(sp.head, hx - 55, hy - 50);
-  if (mg > 0.3 && lit) gbcAdd(() => { g.globalAlpha = firing ? (fl ? 0.55 : 0.4) : mg * 0.35; g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); g.globalAlpha *= 0.5; g.drawImage(sp.head, 0, 70, 110, 42, hx - 55, hy + 20, 110, 42); });
-  if (GB.pn.head.flash > 0 || (hot && S.flash > 0)) gbcAdd(() => { g.globalAlpha = 0.55; g.drawImage(sp.head, hx - 55, hy - 50); g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); });
+  g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); g.drawImage(gbWl('head'), hx - 55, hy - 50);
+  if (mg > 0.3 && lit) gbcAdd(() => { g.globalAlpha = firing ? (fl ? 0.55 : 0.4) : mg * 0.35; g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); g.globalAlpha *= 0.5; g.drawImage(gbWl('head'), 0, 70, 110, 42, hx - 55, hy + 20, 110, 42); });
+  if (GB.pn.head.flash > 0 || (hot && S.flash > 0)) gbcAdd(() => { g.globalAlpha = 0.55; g.drawImage(gbWl('head'), hx - 55, hy - 50); g.drawImage(sp.jaw, hx - 50, hy + 34 + jw); });
   /* light in the great crack */
   if (lit && (ph > 0 || beam > 0.3)) { const c = firing || ph > 1 ? '#ffd27a' : col; for (let i = 1; i < GBC_CRACK.length; i++) if (hash(i, floor(t * 10)) > 0.25) line(g, hx - 55 + GBC_CRACK[i - 1][0], hy - 50 + GBC_CRACK[i - 1][1], hx - 55 + GBC_CRACK[i][0], hy - 50 + GBC_CRACK[i][1], c, 1); }
   /* the eyes burn far back in the sockets: they narrow before a blow and flare with it */
@@ -700,6 +735,21 @@ function gbmHand(pose) { const S = gbScene(64, 58), A = (m, sd, o) => S.add(m, 0
   gbmStitch(X, 14, 6, 50, 6, Ro[2], Ro[5]); if (pose === 'open') for (let k = 0; k < 4; k++) { const fx = 11 + k * 14 + (k - 1.5) * 2.3; gbPx(X, fx - 1, 54, 3, 2, '#12100c'); gbPx(X, fx - 2, 45, 5, 1, Le[1]); } else if (pose === 'fist') { for (let k = 0; k < 4; k++) gbPx(X, 7 + k * 13.7, 47, 9, 1, Le[1]); gbmStitch(X, 12, 12, 52, 12, Ro[2], Ro[4]); } else for (let k = 0; k < 4; k++) gbPx(X, 8 + k * 14, 44, 7, 1, Le[1]);
   return c; }
 
+/* the executioner coming apart: lv 1 after the first third, lv 2 after the second */
+function gbmHeadW(img, lv) { const B = GBM[0], Bo = GBM[2]; return gbWreck(img, X => {
+    gbwRip(X, [[24, 18], [31, 33], [27, 50], [33, 62]], 4, '#05070a', B[7], 3); for (const [x, y] of [[44, 84], [52, 86], [66, 85]]) { gbPx(X, x, y, 2, 3, '#05070a'); gbPx(X, x - 1, y + 3, 1, 2, Bo[6]); }
+    gbwCrack(X, 80, 16, 92, 40, 5, B[1], B[6], 0);
+    if (lv > 1) { gbwHole(X, 73, 60, 13, 11, 7, '#05070a', B[7]); for (let a = 0; a < 7; a++) gbPx(X, 73 + round(cos(a * 0.9 + 2.4) * 11), 60 + round(sin(a * 0.9 + 2.4) * 9), 2, 2, Bo[a & 1 ? 5 : 7]);
+      gbwRip(X, [[40, 78], [52, 90], [66, 92], [76, 82]], 6, '#05070a', B[7], 11); for (let i = 0; i < 6; i++) { gbPx(X, 46 + i * 5, 85 + (i & 1), 3, 4, Bo[7]); gbPx(X, 46 + i * 5, 85 + (i & 1), 1, 4, Bo[4]); }
+      for (let i = 0; i < 46; i++) { const x = 20 + hash(i, 61) * 70, y = 8 + hash(i, 62) * 30; gbPx(X, x, y, 1 + (hash(i, 63) < 0.3), 1, hash(i, 64) < 0.2 ? '#c8642a' : '#0a0c0a'); } } }); }
+function gbmTorsoW(img, lv) { const L = GBM[1], B = GBM[0], Ro = GBM[2]; return gbWreck(img, X => {
+    gbwRip(X, [[118, 96], [132, 118], [128, 140]], 4, '#05070a', L[7], 21); gbwRip(X, [[196, 88], [186, 104], [192, 124]], 3, '#05070a', L[7], 22); gbwCrack(X, 60, 98, 84, 130, 23, B[1], B[6]);
+    for (let i = 0; i < 7; i++) { const x = 122 + i * 12 + (i & 1) * 3, l = 5 + round(hash(i, 24) * 9); gbPx(X, x, 74, 1, l, Ro[6]); gbPx(X, x + 1, 74, 1, l - 2, Ro[3]); gbPx(X, x - 1, 74 + l, 3, 1, Ro[7]); }
+    if (lv > 1) { gbwRip(X, [[150, 100], [164, 124], [158, 150], [168, 166]], 6, '#05070a', L[7], 25); gbwRip(X, [[236, 96], [250, 120], [244, 148]], 4, '#05070a', B[7], 26); gbwRip(X, [[72, 120], [60, 140], [70, 160]], 4, '#05070a', B[7], 27);
+      for (const [x, y, r] of [[100, 132, 7], [216, 140, 6], [142, 156, 5]]) { gbwHole(X, x, y, r, r - 1, x, '#05070a', '#3a1c0c'); gbPx(X, x - r + 1, y + r - 2, 2, 1, '#ff7a2a'); gbPx(X, x + r - 3, y - r + 2, 1, 1, '#ffb04a'); gbPx(X, x + 1, y + r - 1, 1, 1, '#c8642a'); } } }); }
+function gbmCapW(img, lv, s) { const L = GBM[1], I = GBM[3]; return gbWreck(img, X => { gbwCrack(X, 52 - s * 20, 34, 52 + s * 8, 70, 31 + s, L[0], L[7]); for (let i = 0; i < 3; i++) gbPx(X, 30 + i * 17, 40 + (i & 1) * 9, 3, 3, L[1]);
+    if (lv > 1) { gbwBite(X, 52 + s * 30, 38, 13, 12, 33 + s, L[0]); gbwCrack(X, 52 + s * 14, 40, 52 - s * 14, 84, 35 + s, L[0], L[7]); gbwRip(X, [[40, 78], [56, 86], [70, 80]], 3, '#05070a', L[7], 36); } }); }
+
 /* ================= HEDENS BÖDEL: the fight =================
    The blade is the heart of it: it swings as a true pendulum that has to be jumped (low) or stood under (high), and it falls like a guillotine.
    Nooses and lightning chase the heroes between the blade's passes. His hands and his lantern are where he can be hurt. */
@@ -712,7 +762,7 @@ GBDEF.hangman = GBDEF.moor = { name: 'HEDENS BÖDEL', sub: 'HAN SOM HÄNGDE DE S
     g.fillStyle = O[0]; g.fillRect(x0 - 3, y - 1, p.w + 6, 8); g.fillStyle = '#73492a'; g.fillRect(x0 - 2, y, p.w + 4, 6); g.fillStyle = '#d2a66e'; g.fillRect(x0 - 2, y, p.w + 4, 1); g.fillStyle = '#3c2616'; g.fillRect(x0 - 2, y + 4, p.w + 4, 2); for (let x = x0 + 6; x < x0 + p.w; x += 11) { g.fillStyle = O[1]; g.fillRect(x, y + 1, 1, 5); g.fillStyle = I[6]; g.fillRect(x + 3, y + 2, 1, 1); }
     g.fillStyle = O[0]; g.fillRect(x0 + p.w / 2 - 2, y + 6, 5, 9); g.fillStyle = GBM[2][5]; g.fillRect(x0 + p.w / 2 - 1, y + 6, 3, 8); g.fillRect(x0 + p.w / 2 - 3, y + 14, 7, 1); }, dust: ['#73492a', '#b58454', '#24150d'],
   bake: [s => { const sc = gbmScene(); s.scene = sc.img; s.pts = sc.pts; s.ropes = sc.ropes; }, s => { s.torso = gbmTorso(); }, s => { s.head = gbmHead(); }, s => { s.capL = gbmCap(-1); s.capR = gbmCap(1); }, s => { s.ua = gbmArm(0); }, s => { s.fa = gbmArm(1); },
-    s => { s.elbow = gbmElbow(); s.blade = gbmBladeSpr(); s.lan = gbmLantern(); s.hang = [gbmHanged(0), gbmHanged(1)]; }, s => { s.fist = gbmHand('fist'); s.open = gbmHand('open'); s.curl = gbmHand('curl'); }],
+    s => { s.elbow = gbmElbow(); s.blade = gbmBladeSpr(); s.lan = gbmLantern(); s.hang = [gbmHanged(0), gbmHanged(1)]; }, s => { s.fist = gbmHand('fist'); s.open = gbmHand('open'); s.curl = gbmHand('curl'); }, s => { s.head1 = gbmHeadW(s.head, 1); s.head2 = gbmHeadW(s.head, 2); }, s => { s.torso1 = gbmTorsoW(s.torso, 1); s.torso2 = gbmTorsoW(s.torso, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbmCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbmCapW(s[k], 2, k === 'capL' ? -1 : 1); } }],
   init() { const mkH = s => ({ s, x: s * 196, y: GY + 90, tx: s * 196, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, up: 0, fell: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 22, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 106, vx: 0, vy: 0, tx: 0, ty: 106, tilt: 0, tv: 0, down: 0, landed: 0, pn: gbPart('head', 34, 70, 2).gname }, core: { low: 0, restT: 0, ang: 0, av: 0, gone: 0, pn: gbPart('core', 14, 34, 1.6).gname },
       bl: { px: 0, L: 236, th: 1.12, side: 1, mode: 'rest', gone: 0 }, F: [], fires: [], sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 180, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, burn: 0, zap: 0, addCd: 6, reveal: 0, sink: 0, boomT: 0, tgtI: 0, last: '',
@@ -726,13 +776,13 @@ GBDEF.hangman = GBDEF.moor = { name: 'HEDENS BÖDEL', sub: 'HAN SOM HÄNGDE DE S
   intro(t, dt) { gbmIntro(t, dt); }, upd(dt) { gbmUpd(dt); }, death(t, dt) { gbmDeath(t, dt); }, back(cx) { gbmBack(cx); }, front(cx) { gbmFront(cx); } };
 const gbmLive = C => C.eye > 0.05 ? 1 : 0;
 function gbmBreath(C, lag) { return sin(GB.rt * 1.05 - (lag || 0)) * gbmLive(C); }
-function gbmShoulder(C, s) { return [GB.zx + s * 104 + C.sway, 132 + C.rise + C.dip + gbmBreath(C, 0.3) * 2.2 + s * sin(GB.rt * 0.5) * gbmLive(C)]; }
+function gbmShoulder(C, s) { return [GB.zx + s * 104 + C.sway, 132 + (C.slump || 0) * 40 + C.rise + C.dip + gbmBreath(C, 0.3) * 2.2 + s * sin(GB.rt * 0.5) * gbmLive(C)]; }
 function gbmHeadPos(C) { return [GB.zx + C.head.x + C.sway * 0.7, C.head.y + C.rise * 0.9 + C.dip * 0.6 + gbmBreath(C, 0.7) * 2.4]; }
 function gbmMount(C) { const p = gbmHeadPos(C); return [p[0] - 33, p[1] + 58]; }
 function gbmCorePos(C) { const m = gbmMount(C), l = 22 + C.core.low * 22; return [m[0] + 33 * gbSm(C.core.low) + sin(C.core.ang) * l, min(GY - 22, m[1] + cos(C.core.ang) * l)]; }
 /* where the blade's edge is right now: [x, y of the lowest point of the edge] in world space */
 function gbmBladePos(C) { const b = C.bl; return [GB.zx + b.px + sin(b.th) * b.L, GBMC.PY + cos(b.th) * b.L]; }
-function gbmMove(dt) { const C = GB.c, S = GB.S, zx = GB.zx, P = GB.pn, bl = C.bl;
+function gbmMove(dt) { const C = GB.c, S = GB.S, zx = GB.zx, P = GB.pn, bl = C.bl; C.slump = (C.slump || 0) + ((C.head.down ? 1 : 0) - (C.slump || 0)) * min(1, dt * 7);
   for (const h of C.hands) { const x0 = h.x, hp_ = P[h.pn];
     if (h.restT > 0) { h.restT -= dt; if (h.restT <= 0) { if (h.floor) { const wx = zx + h.x; try { rubble(wx, GY - 2, GY - 14, 8, 0); } catch (e) { } dust(wx, 8); noise(0.25, 220, 0.4); C.decals.push({ x: h.x, t: 9 }); for (let i = 0; i < 10; i++) part(wx + rnd(-20, 20), GY - rnd(2, 20), rnd(-60, 60), -rnd(60, 190), rnd(0.5, 1), i & 1 ? '#1c4340' : '#0e1f21', { g: 640, s: 1 + floor(random() * 2) }); }
         h.open = false; h.floor = false; h.pose = 'open'; h.fl = h.s < 0; h.tx = h.s * 196; h.ty = 140; h.k = 4; h.busy = 0.7; } } else if (h.busy > 0) h.busy -= dt;
@@ -765,17 +815,17 @@ function gbmUpd(dt) { const C = GB.c, S = GB.S, ph = S.phase - 1, lv = alive(), 
   /* phase lines: lightning takes the oak, the scaffold goes, the hanged rise */
   if (!C.trans && ((S.phase === 1 && S.hp <= S.max * 0.66) || (S.phase === 2 && S.hp <= S.max * 0.33))) { C.trans = { t: 0, to: S.phase + 1, did: 0 }; C.atk = null; C.F = []; C.stagT = 0; C.stag = 0; C.head.down = 0; C.head.landed = 0; C.core.restT = 0; bl.mode = 'rest'; for (const h of C.hands) { h.ctrl = false; if (h.restT > 0 || h.y > 150) h.restT = 0.01; } shots = shots.filter(s => s.mine); sfx.roar(); shake = max(shake, 10); slow = max(slow, 0.5); C.dv -= 80; }
   if (C.trans) { const tr = C.trans; tr.t += dt; C.head.ty = tr.t < 0.9 ? HY + 10 - tr.t * 24 : HY - 12; C.head.tx = 0; C.teye = 1; C.tsway = sin(tr.t * 20) * (tr.t < 1 ? 3 : 0); for (const x of lv) x.inv = max(x.inv, 0.15);
-    for (const h of C.hands) if (!(h.restT > 0) && tr.t < 2) { h.tx = h.s * (150 - min(1, tr.t) * 20); h.ty = 150 - min(1, tr.t / 0.9) * 90; h.k = 6; h.pose = tr.t > 0.5 ? 'fist' : 'open'; } else if (tr.t >= 2 && h.pose === 'fist') { h.pose = 'open'; h.tx = h.s * 196; h.ty = 140; }
-    if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; C.zap = 0.5; C.toll = 1; sfx.thunder(); sfx.boom(); flash = max(flash, 0.22); chromaT = max(chromaT, 0.3); shake = max(shake, 13); for (const k of [0.4, 0.6, 0.85]) shockRing(zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120; if (C.burn <= 0) C.burn = 0.01;
+    for (const h of C.hands) if (!(h.restT > 0) && tr.t < 2) { h.tx = h.s * (128 - min(1, tr.t) * 20); h.ty = 150 - min(1, tr.t / 0.9) * 90; h.k = 6; h.pose = tr.t > 0.5 ? 'fist' : 'open'; } else if (tr.t >= 2 && h.pose === 'fist') { h.pose = 'open'; h.tx = h.s * 196; h.ty = 140; }
+    if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; C.zap = 0.5; C.toll = 1; sfx.thunder(); sfx.boom(); flash = max(flash, 0.22); shake = max(shake, 13); for (const k of [0.4, 0.6, 0.85]) shockRing(zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120; if (C.burn <= 0) C.burn = 0.01;
       if (tr.to === 2) { for (const pl of plats.filter(p => p.gb)) { try { rubble(pl.x, pl.y, pl.y + 10, 22, 0); } catch (e) { } for (let i = 0; i < 26; i++) part(pl.x + rnd(-pl.w / 2, pl.w / 2), pl.y + rnd(0, 6), rnd(-60, 60), -rnd(0, 120), rnd(0.5, 1.1), GBM[4][3 + floor(random() * 4)], { g: 620, s: 2 + floor(random() * 2) }); star(pl.x, pl.y, 50, 1); } plats = plats.filter(p => !p.gb); }
       for (const x of heroes) if (x.st === 'dead' && lv.length) { x.x = lv[0].x; x.y = GY; x.vx = x.vy = 0; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2.5; star(x.x, GY - 20, 60); }
-      banner('', tr.to === 2 ? 'TRÄDET HAR GRENAR KVAR' : 'DE RESTE SIG ÄNDÅ'); $('boss').textContent = tr.to === 2 ? 'HEDENS BÖDEL · STORMEN' : 'HEDENS BÖDEL · TRÄDET BRINNER';
+      banner('', gbLine(tr.to, tr.to === 2 ? 'TRÄDET HAR GRENAR KVAR' : 'DE RESTE SIG ÄNDÅ')); $('boss').textContent = tr.to === 2 ? 'HEDENS BÖDEL · STORMEN' : 'HEDENS BÖDEL · TRÄDET BRINNER';
       spawn('husk', zx - 150); spawn('husk', zx + 150); C.addCd = 18; }
     if (tr.t > 2.6) { C.trans = null; C.gap = 0.7; C.deck = []; C.di = 0; } gbmMove(dt); gbmWorld(dt, C); return; }
   /* stagger: hurt the hands enough and the hooded head sags to the ground */
   if (C.stagT > 0) { C.stagT -= dt; C.teye = -1; if (C.stagT <= 0.7 && C.head.down) { C.head.down = 0; C.head.landed = 0; C.head.ty = HY; dust(zx + C.head.x, 10); C.head.vy -= 120; C.dv -= 70; C.toll = 0.6; sfx.roar(); shake = max(shake, 7); } if (C.stagT <= 0) C.gap = 0.5; }
   else if (C.stag >= C.need) { C.stag = 0; C.need *= 1.3; C.stagT = 4; C.atk = null; C.F = []; bl.mode = 'rest'; C.head.down = 1; C.head.landed = 0; C.head.tx = clamp(nh ? (nh.x - zx) * 0.5 : 0, -70, 70); C.head.ty = GY - 54; C.core.restT = 0; for (const h of C.hands) { h.ctrl = false; h.pose = 'open'; h.fl = h.s < 0; h.tx = clamp(h.x, -200, 200); if (abs(h.tx - C.head.tx) < 70) h.tx = C.head.tx + h.s * 90; h.ty = GY; h.k = 7; h.floor = true; h.open = true; h.restT = 3.4; }
-    sfx.roar(); shake = max(shake, 12); slow = max(slow, 0.4); flash = max(flash, 0.15); C.toll = 1; C.dv += 140; const m = gbmHeadPos(C); dmgNum(m[0], m[1] - 40, 'BRUTEN', '#ffe08a', 1); }
+    sfx.roar(); shake = max(shake, 12); slow = max(slow, 0.4); flash = max(flash, 0.15); C.toll = 1; C.dv += 140; const m = gbmHeadPos(C); dmgNum(m[0], max(74, m[1] - 40), 'BRUTEN', '#ffe08a', 1); }
   else {
     if (!C.atk) { C.head.tx = clamp(nh ? (nh.x - zx) * 0.1 : 0, -20, 20); C.head.ty = HY; C.tsway = sin(GB.rt * 0.4) * 3; C.gap -= dt; if (C.gap <= 0 && lv.length) gbmPick(C, ph); }
     const a = C.atk; if (a) { a.t += dt; if (a.st === 'tele') C.teye = a.t < a.T * 0.6 ? -0.7 : 1; else C.teye = 1;
@@ -815,7 +865,7 @@ function gbmIntro(t, dt) { const C = GB.c, zx = GB.zx; C.reveal = gbSm(t / 1.4);
   if (t < 1.5) { shake = max(shake, 5); if (random() < dt * 12) dust(zx + rnd(-220, 220), 4); if (random() < dt * 5) noise(0.3, 140, 0.6); } else if (t < 2.7) shake = max(shake, 3);
   if (!C.i0) { C.i0 = 1; sfx.thunder(); C.zap = 0.4; flash = max(flash, 0.15); }
   C.hands.forEach((h, i) => { const t0 = 2.1 + i * 0.45; if (t > t0 && !h.up) { h.up = 1; h.tx = h.s * 196; h.ty = 140; h.k = 7; } if (t > t0 + 0.32 && h.up === 1) { h.up = 2; shake = max(shake, 6); sfx.boom(); dust(zx + h.s * 196, 8); C.dv += 60; } });
-  if (t > 3 && !C.i1) { C.i1 = 1; sfx.roar(); sfx.thunder(); C.zap = 0.5; C.toll = 1; flash = max(flash, 0.2); chromaT = max(chromaT, 0.3); for (const k of [0.5, 0.8, 1.1]) shockRing(zx, GY - 1, 230, 1, k); banner(GB.def.name, GB.def.sub); C.dv -= 60; }
+  if (t > 3 && !C.i1) { C.i1 = 1; sfx.roar(); sfx.thunder(); C.zap = 0.5; C.toll = 1; flash = max(flash, 0.2); for (const k of [0.5, 0.8, 1.1]) shockRing(zx, GY - 1, 230, 1, k); banner(GB.def.name, GB.def.sub); C.dv -= 60; }
   gbmMove(dt); }
 function gbmDeath(t, dt) { const C = GB.c, zx = GB.zx, bl = C.bl; C.eye = max(0.06, 1 - max(0, t - 2.4) / 1.2); if (t > 3.8) C.eye = 0; C.teye = t < 2.4 ? 1 : -1; C.tsway = sin(t * 26) * (t < 3.6 ? 3 : 0); C.trem = t < 3.6 ? 1 : 0; if (C.burn <= 0) C.burn = 0.01;
   C.hands.forEach((h, i) => { if (t > 0.5 + i * 0.8 && !h.fell) { h.fell = 1; h.pose = 'open'; h.tx = h.x; h.ty = GY + 110; h.k = 2.2; sfx.boom(); shake = max(shake, 9); dust(zx + h.x, 10); C.dv += 80; } });
@@ -823,7 +873,7 @@ function gbmDeath(t, dt) { const C = GB.c, zx = GB.zx, bl = C.bl; C.eye = max(0.
   /* the chain parts and the blade comes down beside him for the last time */
   if (t > 1.4 && !C.d0) { C.d0 = 1; bl.mode = 'ctl'; bl.th = bl.side * 0.5; sfx.clang(); C.zap = 0.3; sfx.thunder(); } if (C.d0 && !bl.gone) { bl.L += 700 * dt * min(1, (t - 1.4) * 3); if (GBMC.PY + cos(bl.th) * bl.L > GY + 2) { bl.gone = 1; const b = gbmBladePos(C); gbcLandFx(b[0], true); C.decals.push({ x: b[0] - zx, t: 10 }); } }
   if (t > 2) { C.sink = 70 * gbSm((t - 2) / 2.2); C.rise = C.sink; } if (t > 2.6 && !C.d1) { C.d1 = 1; C.head.down = 1; C.head.landed = 0; C.head.tx = -16; } if (C.d1) C.head.ty = GY - 50 - C.rise * 0.9;
-  if (t > 3.8 && !C.core.gone) { C.core.gone = 1; const cp = gbmCorePos(C); flash = max(flash, 0.3); sfx.boom(); chromaT = max(chromaT, 0.4); shake = max(shake, 16); shockRing(zx, GY - 1, 240, 3, 0.9); star(cp[0], cp[1], 110, 3); sparks(cp[0], cp[1], 30, '#ffd27a'); for (let i = 0; i < 24; i++) part(cp[0] + rnd(-8, 8), cp[1] + rnd(-8, 8), rnd(-160, 160), -rnd(20, 220), rnd(0.6, 1.4), i & 1 ? '#ffd27a' : '#ff9a3a', { add: 1, g: 260, tr: 1 }); }
+  if (t > 3.8 && !C.core.gone) { C.core.gone = 1; const cp = gbmCorePos(C); flash = max(flash, 0.3); sfx.boom(); shake = max(shake, 16); shockRing(zx, GY - 1, 240, 3, 0.9); star(cp[0], cp[1], 110, 3); sparks(cp[0], cp[1], 30, '#ffd27a'); for (let i = 0; i < 24; i++) part(cp[0] + rnd(-8, 8), cp[1] + rnd(-8, 8), rnd(-160, 160), -rnd(20, 220), rnd(0.6, 1.4), i & 1 ? '#ffd27a' : '#ff9a3a', { add: 1, g: 260, tr: 1 }); }
   if (t > 3.8 && random() < dt * 20) part(zx + rnd(-220, 220), rnd(20, GY), rnd(-4, 4), -rnd(4, 20), rnd(1, 2.4), random() < 0.5 ? '#ffe9a8' : '#ffb04a', { add: 1 });
   gbmMove(dt); }
 
@@ -843,17 +893,19 @@ function gbmBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   if (C.burn > 0) { const n = min(sp.pts.length, 26), k = floor(n * C.burn); for (let i = 0; i < k; i++) { const p = sp.pts[floor(i * sp.pts.length / n)], h1 = hash(i, 3); if (C.burn < 1 && hash(i, f30 >> 1) < 0.3) continue; flame(X0 + p[0], p[1] + off - 2, round(1 + h1 * 2.5), '#a8300c', '#ffa03a', '#fff6d8'); } }
   if (C.zap > 0 && (f30 & 1)) { gbmBolt(X0 + 236 + (hash(1, floor(C.zap * 20)) - 0.5) * 120, -4, X0 + 236, 34 + off, f30, true); g.fillStyle = 'rgba(190,232,255,0.12)'; g.fillRect(X0, 0, 472, GY); }
   if (rv < 0.4) return;
-  const hp = gbmHeadPos(C), cp = gbmCorePos(C), tr = C.trem > 0.05 ? C.trem : 0, hx = round(hp[0] - cx + (tr ? sin(t * 61) * 1.2 * tr : 0)), hy = round(hp[1] + (tr ? sin(t * 47) * tr : 0)), tx = round(zx - 160 + C.sway - cx), ty = round(68 + C.rise + C.dip + gbmBreath(C, 0) * 1.6), lit = C.eye > 0.5, hot = GB.hitT > 0, col = GBMC.EYE[ph], P = GB.pn;
-  g.drawImage(sp.torso, tx, ty);
+  const hp = gbmHeadPos(C), cp = gbmCorePos(C), tr = C.trem > 0.05 ? C.trem : 0, hx = round(hp[0] - cx + (tr ? sin(t * 61) * 1.2 * tr : 0)), hy = round(hp[1] + (tr ? sin(t * 47) * tr : 0)), tx = round(zx - 160 + C.sway - cx), ty = round(68 + (C.slump || 0) * 52 + C.rise + C.dip + gbmBreath(C, 0) * 1.6), wl = GB.stage === 'death' ? 2 : ph, WK = C.wd || {}, lit = C.eye > 0.5, hot = GB.hitT > 0, col = GBMC.EYE[ph], P = GB.pn;
+  g.drawImage(sp['torso' + wl] || sp.torso, tx, ty);
   /* nooses that hang from the ends of the beam */
   for (const s of [-1, 1]) { const x0 = tx + 160 + s * 144, y0 = ty + 50, an = sin(t * 1.3 + s) * 0.1 - C.sv * 0.002, x1 = x0 + sin(an) * 26, y1 = y0 + cos(an) * 26; gbmRope(x0, y0, x1, y1, 1); gbmLoop(x1 + sin(an) * 7, y1 + cos(an) * 7, 5, 7, GBM[2][0], GBM[2][5]); }
   const arms = C.hands.map(h => { const sh = gbmShoulder(C, h.s), wx = zx + h.x - h.s * 6, wy = h.y - 26, dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
   for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 22, 18.5, 0.12, 0.92, GBM[0]); }
-  for (const a of arms) { const s = a[6].s, X = round(a[0]) - 52, Y = round(a[1]) - 70; g.drawImage(s < 0 ? sp.capL : sp.capR, X, Y); const x0 = X + 52 + s * 21, y0 = Y + 11, an = sin(t * 1.5 + s * 2) * 0.14 - C.sv * 0.003, x1 = x0 + sin(an) * 20, y1 = y0 + cos(an) * 20; gbmRope(x0, y0, x1, y1, 1); gbmLoop(x1 + sin(an) * 6, y1 + cos(an) * 6, 4, 6, GBM[2][0], GBM[2][5]); }
+  for (const a of arms) { const s = a[6].s, X = round(a[0]) - 52, Y = round(a[1]) - 70; g.drawImage(sp[(s < 0 ? 'capL' : 'capR') + wl] || (s < 0 ? sp.capL : sp.capR), X, Y); const x0 = X + 52 + s * 21, y0 = Y + 11, an = sin(t * 1.5 + s * 2) * 0.14 - C.sv * 0.003, x1 = x0 + sin(an) * 20, y1 = y0 + cos(an) * 20; gbmRope(x0, y0, x1, y1, 1); gbmLoop(x1 + sin(an) * 6, y1 + cos(an) * 6, 4, 6, GBM[2][0], GBM[2][5]); }
   /* the hood */
   const tl = abs(C.head.tilt) > 0.012 ? C.head.tilt : 0; g.save(); if (tl) { g.translate(hx, hy + 46); g.rotate(tl); g.translate(-hx, -(hy + 46)); }
-  g.drawImage(sp.head, hx - 55, hy - 56);
-  if (P.head.flash > 0 || (hot && S.flash > 0)) gbcAdd(() => { g.globalAlpha = 0.5; g.drawImage(sp.head, hx - 55, hy - 56); });
+  /* when the hood hangs down the sack stretches into a neck */
+  { const nx = tx + 160, ny = ty + 44, d = hypot(hx - nx, hy + 30 - ny); if ((C.slump || 0) > 0.15 && d > 26) { const n = floor(d / 8), B = GBM[0]; for (let i = 1; i < n; i++) { const u = i / n, x = round(nx + (hx - nx) * u), y = round(ny + (hy + 30 - ny) * u), w = round(30 - 7 * sin(u * PI)); g.fillStyle = B[0]; g.fillRect(x - w - 1, y - 5, w * 2 + 2, 10); g.fillStyle = B[i & 1 ? 4 : 3]; g.fillRect(x - w, y - 4, w * 2, 8); g.fillStyle = B[6]; g.fillRect(x - w, y - 4, 5, 8); g.fillStyle = B[1]; g.fillRect(x + w - 7, y - 4, 7, 8); g.fillStyle = B[2]; for (let k = -w + 6; k < w - 6; k += 7) g.fillRect(x + k, y - 4, 1, 8); } } }
+  const hsp = sp['head' + wl] || sp.head; g.drawImage(hsp, hx - 55, hy - 56);
+  if (P.head.flash > 0) gbcAdd(() => { g.globalAlpha = 0.5; g.drawImage(hsp, hx - 55, hy - 56); });
   { const nh = alive().length ? near({ x: hp[0] }) : null, look = nh ? clamp((nh.x - hp[0]) / 40, -3, 3) : 0, e = C.eye, k = C.eyeK, c0 = hot ? '#ffffff' : col, c1 = hot ? '#ffffff' : GBMC.EYE2[ph], bl = (t * 0.31 % 1) < 0.03 && !C.atk;
     for (const s of [-1, 1]) { const ex = hx + (s < 0 ? -15 : 17), ey = hy + (s < 0 ? 2 : 3), big = s < 0; if (e <= 0.02) continue; if (e < 0.5 || bl || k < -0.85) { g.fillStyle = GBMC.DK[ph]; g.fillRect(ex - 2 + round(look), ey, 5, 1); continue; }
       const hh = k < -0.3 ? 2 : k > 0.5 ? (big ? 6 : 5) : 4, w = (big ? 10 : 8) + (k > 0.5 ? 2 : 0); g.fillStyle = GBMC.DK[ph]; g.fillRect(ex - w / 2 + round(look * 0.6), ey - hh / 2, w, hh); g.fillStyle = c0; g.fillRect(ex - w / 2 + 2 + round(look * 0.8), ey - hh / 2 + (hh > 2 ? 1 : 0), w - 4, max(1, hh - 2)); g.fillStyle = c1; g.fillRect(ex - 1 + round(look), ey - 1 + (hh > 2 ? 0 : 1), 2, hh > 2 ? 2 : 1);
@@ -862,7 +914,7 @@ function gbmBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   /* the lantern on the tail of his noose */
   if (!C.core.gone) { const X = round(cp[0] - cx), Y = round(cp[1]), op = P.core.open, an = C.core.ang, kx = hx - 33, ky = hy + 55, pul = 0.5 + 0.5 * sin(t * (5 + ph * 2)), topx = X - sin(an) * 24, topy = Y - cos(an) * 24;
     gbmRope(kx, ky, topx, topy, 2); g.save(); g.translate(X, Y); g.rotate(-an); g.drawImage(sp.lan, -15, -28);
-    if (P.core.flash > 0) gbcAdd(() => { g.drawImage(sp.lan, -15, -28); g.drawImage(sp.lan, -15, -28); });
+    if (P.core.flash > 0) gbcAdd(() => { g.drawImage(sp.lan, -15, -28); g.drawImage(sp.lan, -15, -28); }); { const n = WK.core || 0, I = GBM[3]; if (n > 1) { g.fillStyle = '#e8f4ff'; g.fillRect(-7, -6, 1, 5); g.fillRect(-6, -2, 3, 1); g.fillRect(-4, -1, 1, 4); } if (n > 4) { g.fillStyle = '#e8f4ff'; g.fillRect(4, -8, 1, 6); g.fillRect(2, -3, 3, 1); g.fillRect(6, 0, 1, 5); g.fillStyle = I[1]; g.fillRect(-9, 6, 4, 3); } if (n > 7) { g.fillStyle = I[1]; g.fillRect(5, -11, 4, 4); g.fillStyle = '#e8f4ff'; g.fillRect(-2, 4, 5, 1); } }
     if (lit) { const hh = round(5 + pul * 3 + (op ? 3 : 0)); g.fillStyle = '#a8300c'; g.fillRect(-4, 6 - hh, 8, hh + 3); g.fillStyle = op ? '#ffd27a' : '#ff9a3a'; g.fillRect(-3, 7 - hh, 6, hh + 1); g.fillStyle = op ? '#ffffff' : '#ffe6a0'; g.fillRect(-1, 9 - hh, 3, hh - 2); g.fillStyle = GBM[3][1]; g.fillRect(-10, -10, 1, 20); g.fillRect(0, -10, 1, 5); g.fillRect(9, -10, 1, 20); }
     g.restore(); if (lit) glow(X, Y, 30 + pul * 6 + (op ? 16 : 0), op ? 'rgba(255,220,150,0.9)' : 'rgba(255,150,70,0.9)', 0.4 + (op ? 0.25 : 0)); }
   for (const a of arms) { const h = a[6]; gbLimb(sp.fa, a[2], a[3], a[4], a[5], h.s < 0, 20); gbcLit(a[2], a[3], a[4], a[5], 17.5, 15, 0.06, 0.9, GBM[1]); if (P[h.pn].flash > 0) gbcAdd(() => { g.globalAlpha = 0.5; gbLimb(sp.fa, a[2], a[3], a[4], a[5], h.s < 0, 20); });
@@ -890,7 +942,7 @@ function gbmFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C || !sp.bl
   for (const r of C.rings) { if (r.t < 0) continue; const u = r.t / r.max; if (u > 0.7 && on) continue; gbcRing(zx + r.x - cx, r.y, 8 + r.r * (1 - (1 - u) * (1 - u)), '#ffffff', GBM[2][5], u < 0.35 ? 44 : u < 0.7 ? 30 : 18); }
   /* the hands work in front of the heroes */
   g.save(); g.beginPath(); g.rect(X0 - 20, 0, 512, GY + 1); g.clip();
-  for (const h of C.hands) { const img = (h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(t * 0.9 + h.s) > 0.9) ? sp.curl : sp[h.pose === 'fist' ? 'fist' : 'open']) || sp.open, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), Y = round(h.y) - 58; if (h.y > GY + 58) continue; g.save(); g.translate(X, Y); if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore(); }
+  for (const h of C.hands) { const img = (h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(t * 0.9 + h.s) > 0.9) ? sp.curl : sp[h.pose === 'fist' ? 'fist' : 'open']) || sp.open, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), Y = round(h.y) - 58; if (h.y > GY + 58) continue; g.save(); g.translate(X, Y); if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); gbwCuts(min(8, (C.wd && C.wd[h.pn] || 0) >> 1), 0, 22, 16, 10, h.s * 7 + 40, '#0a0304', '#d8482a'); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore(); }
   g.restore();
   if (GB.stage === 'fight') for (const p of GB.parts) if (p.open) gbWeak(p.px - cx, p.py, p.w, p.h);
 }
@@ -1003,6 +1055,17 @@ function gbdRoof(tall) { const h = tall ? 46 : 14, c = mk(76, h), X = c.getConte
   if (tall) { gbPx(X, 54, 0, 9, 3, PL[2]); gbPx(X, 55, 0, 7, 1, PL[6]); for (const x of [10, 22, 40]) { gbPx(X, x, 1, 4, 2, PL[8]); gbPx(X, x + 1, 3, 2, 3, PL[6]); } } else for (const x of [3, 70]) { gbPx(X, x, 0, 3, 14, PL[0]); gbPx(X, x + 1, 1, 1, 12, PL[8]); }
   return c; }
 
+/* the doctor coming apart: lv 1 after the first third, lv 2 after the second */
+function gbdVialW(X, x, y, seed) { gbPx(X, x - 2, y - 6, 6, 11, '#05070a'); gbPx(X, x - 2, y + 2, 2, 3, '#cfe8d8'); gbPx(X, x + 2, y, 2, 5, '#8fb4a4'); gbPx(X, x, y + 3, 2, 2, '#9adf2a'); for (let i = 0; i < 3; i++) { const l = 6 + round(hash(i, seed) * 14); gbPx(X, x - 2 + i * 2, y + 5, 1, l, i & 1 ? '#5c8a14' : '#9adf2a'); gbPx(X, x - 2 + i * 2, y + 5 + l, 1, 1, '#d8ff6a'); } }
+function gbdHeadW(img, lv) { const Ms = GBD[1], Cl = GBD[0], Br = GBD[2]; return gbWreck(img, X => {
+    gbwBite(X, 121, 37, 6, 5, 3, Cl[0]); gbwRip(X, [[58, 8], [64, 17], [60, 27]], 3, '#05070a', Cl[7], 4); gbwCrack(X, 54, 64, 49, 80, 5, Ms[0], Ms[7], 0); for (let i = 0; i < 3; i++) gbPx(X, 30 + i * 9, 39 + (i & 1), 2, 3, '#05070a');
+    if (lv > 1) { gbwBite(X, 9, 39, 9, 5, 7, Cl[0]); gbwBite(X, 58, 93, 3, 6, 8, Ms[0]); gbwCrack(X, 72, 64, 67, 100, 9, Ms[0], Ms[7]); gbwRip(X, [[78, 6], [84, 16], [79, 27]], 4, '#05070a', Cl[7], 10); gbwBite(X, 88, 6, 5, 4, 11, Cl[0]);
+      for (let i = 0; i < 5; i++) { gbPx(X, 62 + (i & 1) * 3, 70 + i * 7, 1, 3, Ms[7]); gbPx(X, 61 + (i & 1) * 3, 73 + i * 7, 1, 2, Ms[1]); } gbPx(X, 60, 28, 9, 2, '#05070a'); gbPx(X, 66, 30, 4, 4, Br[1]); } }); }
+function gbdTorsoW(img, lv) { const Cl = GBD[0], Ms = GBD[1]; return gbWreck(img, X => {
+    gbdVialW(X, 117, 97, 21); gbwRip(X, [[240, 108], [250, 128], [244, 148]], 4, '#05070a', Cl[7], 22); gbwRip(X, [[70, 104], [62, 126], [70, 144]], 3, '#05070a', Cl[7], 23); gbwBite(X, 262, 97, 5, 5, 24, Cl[0]);
+    if (lv > 1) { gbdVialW(X, 84, 79, 25); gbdVialW(X, 183, 130, 26); gbdVialW(X, 217, 148, 27); gbwRip(X, [[150, 78], [162, 100], [152, 126]], 5, '#05070a', Ms[7], 28); gbwBite(X, 46, 99, 7, 6, 29, Cl[0]); gbwBite(X, 204, 24, 8, 7, 30, Cl[0]); gbwRip(X, [[200, 70], [214, 90], [206, 112]], 4, '#05070a', Cl[7], 31); gbwRip(X, [[100, 120], [92, 140], [102, 158]], 4, '#05070a', Cl[7], 32);
+      for (let i = 0; i < 5; i++) gbPx(X, 96 + i * 30, 100 + (i & 1) * 2, 2, 4 + (i * 3) % 5, '#05070a'); } }); }
+
 /* ================= PESTDOKTORN: the fight =================
    He opens the sluice: the street floods and only the roofs are safe, and there his beak comes looking. Between floods he
    stabs with the beak (which then sticks: strike the mask) and throws vials that leave poison standing. The key round his neck is his heart. */
@@ -1011,7 +1074,7 @@ const GBDC = { EYE: ['#d8f05a', '#f0d040', '#ff7a2a'], EYE2: ['#fbffd8', '#fff6c
   GAP: [1.2, 0.9, 0.6], TK: [1, 0.88, 0.76], REST: [1.8, 1.6, 1.35], NPK: [1, 2, 2], NV: [3, 4, 5], FPK: [1, 2, 3] };
 GBDEF.doctor = GBDEF.plague = { name: 'PESTDOKTORN', sub: 'HAN SOM BEHÖLL SLUSSNYCKELN', hp: 175, introT: 4.2, deathT: 6.4, talk: null, plats: [[-140, 30, 72], [140, 30, 72], [-52, 62, 72]],
   plat(p, x0, y) { const sp = this.spr, PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0], X = x0 - 2; if (!sp.roof) return; if (p.y > GY - 50) g.drawImage(sp.roof, X, y - 2); else { for (const s of [8, 66]) { g.fillStyle = PL[0]; g.fillRect(X + s - 1, y + 10, 5, GY - y - 10); g.fillStyle = PL[5]; g.fillRect(X + s, y + 10, 3, GY - y - 10); g.fillStyle = PL[8]; g.fillRect(X + s, y + 10, 1, GY - y - 10); } line(g, X + 10, y + 14, X + 66, y + 36, PL[0], 3); line(g, X + 10, y + 14, X + 66, y + 36, PL[5], 1); line(g, X + 66, y + 14, X + 10, y + 36, PL[0], 3); line(g, X + 66, y + 14, X + 10, y + 36, PL[4], 1); g.drawImage(sp.walk, X, y - 2); } }, dust: ['#525e32', '#8a965a', '#12160e'],
-  bake: [s => { s.scene = gbdScene(); s.roof = gbdRoof(1); s.walk = gbdRoof(0); }, s => { s.torso = gbdTorso(); }, s => { s.head = gbdHead(); }, s => { s.capL = gbdCap(-1); s.capR = gbdCap(1); }, s => { s.ua = gbdArm(0); s.fa = gbdArm(1); s.elbow = gbdElbow(); }, s => { s.fist = gbdHand('fist'); s.open = gbdHand('open'); s.curl = gbdHand('curl'); s.cen = gbdCenser(); s.key = gbdKey(); }],
+  bake: [s => { s.scene = gbdScene(); s.roof = gbdRoof(1); s.walk = gbdRoof(0); }, s => { s.torso = gbdTorso(); }, s => { s.head = gbdHead(); }, s => { s.capL = gbdCap(-1); s.capR = gbdCap(1); }, s => { s.ua = gbdArm(0); s.fa = gbdArm(1); s.elbow = gbdElbow(); }, s => { s.fist = gbdHand('fist'); s.open = gbdHand('open'); s.curl = gbdHand('curl'); s.cen = gbdCenser(); s.key = gbdKey(); }, s => { s.head1 = gbdHeadW(s.head, 1); s.head2 = gbdHeadW(s.head, 2); }, s => { s.torso1 = gbdTorsoW(s.torso, 1); s.torso2 = gbdTorsoW(s.torso, 2); }],
   init() { const mkH = s => ({ s, x: s * 186, y: GY + 90, tx: s * 186, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, up: 0, fell: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 20, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 110, vx: 0, vy: 0, tx: 0, ty: 110, tilt: 0, tv: 0, down: 0, landed: 0, fast: 0, pn: gbPart('head', 20, 60, 1.6).gname }, core: { low: 0, restT: 0, ang: 0, av: 0, gone: 0, pn: gbPart('core', 13, 36, 1.6).gname },
       wl: 0, wT: 0, wtk: 0, F: [], pools: [], sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 180, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, addCd: 6, reveal: 0, sink: 0, boomT: 0, tgtI: 0, last: '',
@@ -1067,15 +1130,15 @@ function gbdUpd(dt) { const C = GB.c, S = GB.S, ph = S.phase - 1, lv = alive(), 
   if (!C.trans && ((S.phase === 1 && S.hp <= S.max * 0.66) || (S.phase === 2 && S.hp <= S.max * 0.33))) { C.trans = { t: 0, to: S.phase + 1, did: 0 }; C.atk = null; C.F = []; C.wT = 0; C.stagT = 0; C.stag = 0; C.head.down = 0; C.head.landed = 0; C.head.fast = 0; C.core.restT = 0; for (const h of C.hands) { h.ctrl = false; if (h.restT > 0 || h.y > 160) h.restT = 0.01; } shots = shots.filter(s => s.mine); sfx.roar(); shake = max(shake, 10); slow = max(slow, 0.5); C.dv -= 80; }
   if (C.trans) { const tr = C.trans; tr.t += dt; C.head.ty = tr.t < 0.9 ? HY + 8 - tr.t * 30 : HY - 16; C.head.tx = 0; C.teye = 1; C.tsway = sin(tr.t * 20) * (tr.t < 1 ? 3 : 0); for (const x of lv) x.inv = max(x.inv, 0.15);
     for (const h of C.hands) if (!(h.restT > 0) && tr.t < 2) { h.tx = h.s * (150 - min(1, tr.t) * 30); h.ty = 150 - min(1, tr.t / 0.9) * 80; h.k = 6; h.pose = tr.t > 0.5 ? 'fist' : 'open'; } else if (tr.t >= 2 && h.pose === 'fist') { h.pose = 'open'; h.tx = h.s * 186; h.ty = 150; }
-    if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; C.toll = 1; sfx.thunder(); sfx.boom(); flash = max(flash, 0.2); chromaT = max(chromaT, 0.3); shake = max(shake, 13); for (const k of [0.4, 0.6, 0.85]) shockRing(zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120;
+    if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; C.toll = 1; sfx.thunder(); sfx.boom(); flash = max(flash, 0.2); shake = max(shake, 13); for (const k of [0.4, 0.6, 0.85]) shockRing(zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120;
       if (tr.to === 2) { for (const pl of plats.filter(p => p.gb && p.y <= GY - 50)) { try { rubble(pl.x, pl.y, pl.y + 10, 22, 0); } catch (e) { } for (let i = 0; i < 26; i++) part(pl.x + rnd(-pl.w / 2, pl.w / 2), pl.y + rnd(0, 6), rnd(-60, 60), -rnd(0, 120), rnd(0.5, 1.1), GBD[0][3 + floor(random() * 4)], { g: 620, s: 2 + floor(random() * 2) }); star(pl.x, pl.y, 50, 1); } plats = plats.filter(p => !p.gb || p.y > GY - 50); }
       for (const x of heroes) if (x.st === 'dead' && lv.length) { x.x = lv[0].x; x.y = GY; x.vx = x.vy = 0; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2.5; star(x.x, GY - 20, 60); }
-      banner('', tr.to === 2 ? 'VATTNET STIGER FÄRDIGT' : 'FEBERN GÅR ÖVER'); $('boss').textContent = tr.to === 2 ? 'PESTDOKTORN · VATTNET STIGER' : 'PESTDOKTORN · FEBERN';
+      banner('', gbLine(tr.to, tr.to === 2 ? 'VATTNET STIGER FÄRDIGT' : 'FEBERN GÅR ÖVER')); $('boss').textContent = tr.to === 2 ? 'PESTDOKTORN · VATTNET STIGER' : 'PESTDOKTORN · FEBERN';
       spawn('husk', zx - 150); if (twoP) spawn('husk', zx + 150); C.addCd = 20; }
     if (tr.t > 2.6) { C.trans = null; C.gap = 0.7; C.deck = []; C.di = 0; } gbdMove(dt); gbdWorld(dt, C); return; }
   if (C.stagT > 0) { C.stagT -= dt; C.teye = -1; if (C.stagT <= 0.7 && C.head.down) { C.head.down = 0; C.head.landed = 0; C.head.ty = HY; dust(zx + C.head.x, 8); C.dv -= 70; C.toll = 0.6; sfx.roar(); shake = max(shake, 7); } if (C.stagT <= 0) C.gap = 0.5; }
   else if (C.stag >= C.need) { C.stag = 0; C.need *= 1.3; C.stagT = 4; C.atk = null; C.F = []; C.wT = 0; C.head.fast = 0; C.head.down = 1; C.head.landed = 0; C.head.tx = clamp(nh ? (nh.x - zx) * 0.5 : 0, -70, 70); C.head.ty = GY - GBDC.TIP + 4; C.core.restT = 0; for (const h of C.hands) { h.ctrl = false; h.pose = 'open'; h.fl = h.s < 0; h.tx = clamp(h.x, -200, 200); if (abs(h.tx - C.head.tx) < 60) h.tx = C.head.tx + h.s * 80; h.ty = GY; h.k = 7; h.floor = true; h.open = true; h.restT = 3.4; }
-    sfx.roar(); shake = max(shake, 12); slow = max(slow, 0.4); flash = max(flash, 0.15); C.toll = 1; C.dv += 140; const m = gbdHeadPos(C); dmgNum(m[0], m[1] - 40, 'BRUTEN', '#ffe08a', 1); }
+    sfx.roar(); shake = max(shake, 12); slow = max(slow, 0.4); flash = max(flash, 0.15); C.toll = 1; C.dv += 140; const m = gbdHeadPos(C); dmgNum(m[0], max(74, m[1] - 40), 'BRUTEN', '#ffe08a', 1); }
   else {
     if (!C.atk) { C.head.tx = clamp(nh ? (nh.x - zx) * 0.14 : 0, -30, 30); C.head.ty = HY; C.tsway = sin(GB.rt * 0.4) * 3; C.gap -= dt; if (C.gap <= 0 && lv.length) gbdPick(C, ph); }
     const a = C.atk; if (a) { a.t += dt;
@@ -1101,37 +1164,40 @@ function gbdIntro(t, dt) { const C = GB.c, zx = GB.zx; C.reveal = gbSm(t / 1.4);
   if (t < 1.5) { shake = max(shake, 4); if (random() < dt * 5) noise(0.3, 140, 0.6); } else if (t < 2.7) shake = max(shake, 3); if (t > 1.2 && t < 2.8 && random() < dt * 40) part(zx + rnd(-110, 110), 176 + rnd(0, 20), rnd(-40, 40), -rnd(40, 160), rnd(0.4, 0.9), random() < 0.5 ? '#6c7228' : '#aaa846', { g: 500, s: 1 + floor(random() * 2) });
   if (!C.i0) { C.i0 = 1; sfx.boom(); noise(1.5, 300, 0.5, 0.5, 0, 1000); }
   C.hands.forEach((h, i) => { const t0 = 2.1 + i * 0.45; if (t > t0 && !h.up) { h.up = 1; h.tx = h.s * 186; h.ty = 150; h.k = 7; } });
-  if (t > 3 && !C.i1) { C.i1 = 1; sfx.roar(); C.toll = 1; flash = max(flash, 0.15); chromaT = max(chromaT, 0.3); for (const k of [0.5, 0.8, 1.1]) shockRing(zx, GY - 1, 230, 1, k); banner(GB.def.name, GB.def.sub); C.dv -= 60; }
+  if (t > 3 && !C.i1) { C.i1 = 1; sfx.roar(); C.toll = 1; flash = max(flash, 0.15); for (const k of [0.5, 0.8, 1.1]) shockRing(zx, GY - 1, 230, 1, k); banner(GB.def.name, GB.def.sub); C.dv -= 60; }
   gbdMove(dt); }
 function gbdDeath(t, dt) { const C = GB.c, zx = GB.zx; C.eye = max(0.06, 1 - max(0, t - 2.4) / 1.2); if (t > 3.8) C.eye = 0; C.teye = t < 2.4 ? 1 : -1; C.tsway = sin(t * 26) * (t < 3.6 ? 3 : 0); C.trem = t < 3.6 ? 1 : 0;
   C.hands.forEach((h, i) => { if (t > 0.5 + i * 0.8 && !h.fell) { h.fell = 1; h.pose = 'open'; h.tx = h.x; h.ty = GY + 110; h.k = 2.2; sfx.boom(); shake = max(shake, 8); C.dv += 80; for (let k = 0; k < 14; k++) part(zx + h.x + rnd(-20, 20), 180, rnd(-70, 70), -rnd(60, 200), rnd(0.5, 1), k & 1 ? '#6c7228' : '#aaa846', { g: 520, s: 2 }); } });
   if (t < 3.8) { C.boomT -= dt; if (C.boomT <= 0) { C.boomT = 0.17; const bx = zx + rnd(-110, 110), by = rnd(70, 180); for (let i = 0; i < 9; i++) part(bx + rnd(-6, 6), by, rnd(-90, 90), -rnd(20, 160), rnd(0.4, 0.9), i & 1 ? '#d8f05a' : '#8aa81e', { g: 420, add: i & 1 }); noise(0.15, 1800, 0.3, 0.5, 0, 3000); shake = max(shake, 5); } }
   if (t > 1.6 && !C.d0) { C.d0 = 1; C.wT = 0.5; sfx.boom(); } if (t > 2) { C.sink = 90 * gbSm((t - 2) / 2.4); C.rise = C.sink; } if (t > 2.6 && !C.d1) { C.d1 = 1; C.head.down = 1; C.head.landed = 0; C.head.tx = 20; } if (C.d1) C.head.ty = GY - GBDC.TIP + 4 - C.rise * 0.9;
   /* the key comes free: the sluice opens and the water goes */
-  if (t > 3.8 && !C.core.gone) { C.core.gone = 1; C.wT = 0; const cp = gbdCorePos(C); flash = max(flash, 0.25); sfx.clang(); sfx.boom(); chromaT = max(chromaT, 0.4); shake = max(shake, 14); shockRing(zx, GY - 1, 240, 3, 0.9); star(cp[0], cp[1], 90, 3); sparks(cp[0], cp[1], 26, '#d8f05a'); }
+  if (t > 3.8 && !C.core.gone) { C.core.gone = 1; C.wT = 0; const cp = gbdCorePos(C); flash = max(flash, 0.25); sfx.clang(); sfx.boom(); shake = max(shake, 14); shockRing(zx, GY - 1, 240, 3, 0.9); star(cp[0], cp[1], 90, 3); sparks(cp[0], cp[1], 26, '#d8f05a'); }
   gbdMove(dt); }
 /* ---------------- drawing ---------------- */
 function gbdHeadDraw(cx, front) { const C = GB.c, sp = GB.def.spr, t = GB.rt, S = GB.S, ph = S.phase - 1, hp = gbdHeadPos(C), tr = C.trem > 0.05 ? C.trem : 0, hx = round(hp[0] - cx + (tr ? sin(t * 61) * 1.2 * tr : 0)), hy = round(hp[1] + (tr ? sin(t * 47) * tr : 0)), hot = GB.hitT > 0, col = GBDC.EYE[ph], P = GB.pn, Cl = GBD[0];
   /* the cowl stretches after the head when it strikes */
   { const nx = GB.zx + C.sway - cx, ny = 106 + C.rise + C.dip, d = hypot(hx - nx, hy - 6 - ny); if (d > 24) { const n = floor(d / 8); for (let i = 1; i < n; i++) { const u = i / n, x = round(nx + (hx - nx) * u), y = round(ny + (hy - 6 - ny) * u), w = round(17 - 4 * sin(u * PI)); g.fillStyle = Cl[0]; g.fillRect(x - w - 1, y - 5, w * 2 + 2, 10); g.fillStyle = Cl[i & 1 ? 3 : 2]; g.fillRect(x - w, y - 4, w * 2, 8); g.fillStyle = Cl[5]; g.fillRect(x - w, y - 4, 4, 8); g.fillStyle = Cl[1]; g.fillRect(x + w - 5, y - 4, 5, 8); } } }
   const tl = abs(C.head.tilt) > 0.012 ? C.head.tilt : 0; g.save(); if (tl) { g.translate(hx, hy - 10); g.rotate(tl); g.translate(-hx, -(hy - 10)); }
-  g.drawImage(sp.head, hx - 65, hy - 52); if (P.head.flash > 0 || (hot && S.flash > 0)) gbcAdd(() => { g.globalAlpha = 0.5; g.drawImage(sp.head, hx - 65, hy - 52); });
+  const wl = GB.stage === 'death' ? 2 : ph, hsp = sp['head' + wl] || sp.head; g.drawImage(hsp, hx - 65, hy - 52); if (P.head.flash > 0) gbcAdd(() => { g.globalAlpha = 0.5; g.drawImage(hsp, hx - 65, hy - 52); });
   { const nh = alive().length ? near({ x: hp[0] }) : null, look = nh ? clamp((nh.x - hp[0]) / 50, -3, 3) : 0, e = C.eye, k = C.eyeK, c0 = hot ? '#ffffff' : col, c1 = hot ? '#ffffff' : GBDC.EYE2[ph];
     for (const s of [-1, 1]) { const ex = hx + s * 17, ey = hy - 2; if (e <= 0.02) continue; if (e < 0.5 || k < -0.85) { g.fillStyle = GBDC.DK[ph]; g.fillRect(ex - 4, ey, 8, 1); continue; } const r = k < -0.3 ? 3 : k > 0.5 ? 7 : 5;
       g.fillStyle = GBDC.DK[ph]; g.fillRect(ex - r, ey - r + 2, r * 2, r * 2 - 4); g.fillRect(ex - r + 2, ey - r, r * 2 - 4, r * 2); g.fillStyle = c0; g.fillRect(ex - r + 2 + round(look * 0.6), ey - r + 2, r * 2 - 4, r * 2 - 4); g.fillStyle = c1; g.fillRect(ex - 2 + round(look), ey - 2, 3, 3); g.fillStyle = '#ffffff'; g.fillRect(ex - r + 2, ey - r + 1, 2, 1);
       glow(ex, ey, 12 + ph * 3 + (k > 0.5 ? 7 : 0), ph > 1 ? 'rgba(255,140,60,0.9)' : 'rgba(220,240,110,0.9)', k > 0.5 ? 0.55 : 0.35); } }
+  /* the lenses: one cracks, then the other breaks out of its ring */
+  if (wl > 0) { const ex = hx - 17, ey = hy - 2; g.fillStyle = '#eef8e0'; for (const [x, y, w, h] of [[-6, -5, 1, 3], [-5, -2, 3, 1], [-2, -1, 1, 3], [-1, 2, 3, 1], [2, 3, 1, 3], [-3, -1, 1, 1], [-4, 1, 1, 2], [0, -4, 1, 2], [1, -5, 2, 1]]) g.fillRect(ex + x, ey + y, w, h); }
+  if (wl > 1) { const ex = hx + 17, ey = hy - 2, Br = GBD[2]; g.fillStyle = '#05070a'; g.fillRect(ex - 2, ey - 9, 10, 8); g.fillRect(ex + 3, ey - 2, 6, 7); g.fillStyle = Br[1]; g.fillRect(ex + 7, ey - 10, 3, 2); g.fillRect(ex + 9, ey - 3, 2, 4); g.fillStyle = '#eef8e0'; g.fillRect(ex - 3, ey - 7, 1, 3); g.fillRect(ex - 2, ey - 4, 2, 1); g.fillRect(ex + 2, ey + 1, 1, 3); g.fillRect(ex + 4, ey - 6, 2, 1); g.fillRect(ex - 6, ey + 2, 3, 1); }
   g.restore(); }
 function gbdBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = round(zx - 236 - cx), t = GB.rt; if (!C || !sp.scene) return; const S = GB.S, ph = S.phase - 1, rv = GB.stage === 'intro' ? C.reveal : 1, P = GB.pn, PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0];
   g.beginPath(); g.rect(X0, 0, 472, GY); g.clip();
   if (rv >= 1) g.drawImage(sp.scene, X0, 0); else for (let c = 0; c < 59; c++) { const hh = round(214 * clamp((rv * 1.7 - hash(c, 1) * 0.5) * 2, 0, 1)); if (hh > 0) g.drawImage(sp.scene, c * 8, 214 - hh, 8, hh, X0 + c * 8, 214 - hh, 8, hh); }
   if (rv < 0.4) return;
   const cp = gbdCorePos(C), tx = round(zx - 160 + C.sway - cx), ty = round(70 + C.rise + C.dip + gbdBreath(C, 0) * 1.6), lit = C.eye > 0.5, col = GBDC.EYE[ph];
-  g.drawImage(sp.torso, tx, ty);
+  g.drawImage(sp['torso' + (GB.stage === 'death' ? 2 : GB.S.phase - 1)] || sp.torso, tx, ty);
   const arms = C.hands.map(h => { const sh = gbdShoulder(C, h.s), wx = zx + h.x - h.s * 4, wy = h.y - 30, dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
   for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 19, 15, 0.12, 0.92, GBD[0]); }
   for (const a of arms) g.drawImage(a[6].s < 0 ? sp.capL : sp.capR, round(a[0]) - 52, round(a[1]) - 66);
   /* the sluice key on its chain */
-  if (!C.core.gone) { const X = round(cp[0] - cx), Y = round(cp[1]), op = P.core.open, an = C.core.ang, mx = zx + C.sway + 24 - cx, my = 142 + C.rise + C.dip, pul = 0.5 + 0.5 * sin(t * 6); gbChainLive(mx, my, X - sin(an) * 22, Y - cos(an) * 22, 0, false, 0); g.save(); g.translate(X, Y); g.rotate(-an); g.drawImage(sp.key, -13, -22); if (op || P.core.flash > 0) gbcAdd(() => { g.globalAlpha = P.core.flash > 0 ? 1 : 0.35 + pul * 0.3; g.drawImage(sp.key, -13, -22); }); g.restore(); if (lit) glow(X, Y, op ? 34 + pul * 8 : 16, 'rgba(220,240,110,0.9)', op ? 0.5 : 0.2); }
+  if (!C.core.gone) { const X = round(cp[0] - cx), Y = round(cp[1]), op = P.core.open, an = C.core.ang, mx = zx + C.sway + 24 - cx, my = 142 + C.rise + C.dip, pul = 0.5 + 0.5 * sin(t * 6); gbChainLive(mx, my, X - sin(an) * 22, Y - cos(an) * 22, 0, false, 0); g.save(); g.translate(X, Y); g.rotate(-an); g.drawImage(sp.key, -13, -22); { const n = C.wd && C.wd.core || 0; if (n > 1) { g.fillStyle = '#05070a'; g.fillRect(-3, -12, 1, 5); g.fillRect(-2, -8, 3, 1); } if (n > 4) { g.fillStyle = '#05070a'; g.fillRect(2, 0, 1, 6); g.fillRect(0, 5, 3, 1); g.fillStyle = '#d8ff6a'; g.fillRect(3, 1, 1, 2); } if (n > 7) { g.fillStyle = '#05070a'; g.fillRect(-6, 10, 5, 4); g.fillRect(4, -16, 4, 4); } } if (op || P.core.flash > 0) gbcAdd(() => { g.globalAlpha = P.core.flash > 0 ? 1 : 0.35 + pul * 0.3; g.drawImage(sp.key, -13, -22); }); g.restore(); if (lit) glow(X, Y, op ? 34 + pul * 8 : 16, 'rgba(220,240,110,0.9)', op ? 0.5 : 0.2); }
   if (!(C.head.fast || C.head.down)) gbdHeadDraw(cx, false);
   for (const a of arms) { const h = a[6]; gbLimb(sp.fa, a[2], a[3], a[4], a[5], h.s < 0, 20); gbcLit(a[2], a[3], a[4], a[5], 14, 11, 0.06, 0.6, GBD[0]); if (P[h.pn].flash > 0) gbcAdd(() => { g.globalAlpha = 0.5; gbLimb(sp.fa, a[2], a[3], a[4], a[5], h.s < 0, 20); }); g.drawImage(sp.elbow, round(a[2]) - 22, round(a[3]) - 22); }
   /* the water he stands in: hard bright lines sliding across black, rings where his coat breaks it */
@@ -1151,7 +1217,7 @@ function gbdFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C || !sp.ke
   g.save(); g.beginPath(); g.rect(X0 - 20, 0, 512, GY + 1); g.clip();
   for (const h of C.hands) { const img = (h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(t * 0.9 + h.s) > 0.9) ? sp.curl : sp[h.pose]) || sp.open, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), Y = round(h.y) - 58; if (h.y > GY + 58) continue;
     if (h.s > 0 && h.pose !== 'fist' && !(h.restT > 0)) { const x1 = X + sin(h.ca) * 34, y1 = Y + 62 + cos(h.ca) * 34; gbChainLive(X, Y + 44, x1, y1 - 14, 0, false, 0); g.drawImage(sp.cen, round(x1) - 15, round(y1) - 16); g.fillStyle = on ? '#d8f05a' : '#8aa81e'; g.fillRect(round(x1) - 8, round(y1) + 3, 2, 5); g.fillRect(round(x1) - 1, round(y1) + 3, 2, 5); g.fillRect(round(x1) + 6, round(y1) + 3, 2, 5); }
-    g.save(); g.translate(X, Y); if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore(); }
+    g.save(); g.translate(X, Y); if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); gbwCuts(min(8, (C.wd && C.wd[h.pn] || 0) >> 1), 0, 24, 13, 10, h.s * 7 + 40, '#05070a', '#9adf2a'); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore(); }
   g.restore();
   /* the flood in front of everything: a hard-edged sheet with a bright lip */
   if (C.wl > 0.02) { const hh = round(20 * C.wl), y0 = GY - hh; g.fillStyle = 'rgba(42,47,18,0.62)'; g.fillRect(X0, y0, 472, hh + 2); g.fillStyle = PL[9]; for (let x = 0; x < 472; x += 4) g.fillRect(X0 + x, y0 + round(sin(x * 0.11 + t * 5) * 1.3), 4, 1); g.fillStyle = PL[6]; for (let i = 0; i < 16; i++) { const x = ((hash(i, 17) * 472 + t * (30 + (i % 4) * 14) * (i & 1 ? 1 : -1)) % 472 + 472) % 472; g.fillRect(X0 + round(x), y0 + 3 + (i * 5) % max(1, hh - 2), 8 + (i % 3) * 5, 1); }

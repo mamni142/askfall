@@ -18,6 +18,7 @@ const CLS = [
 /* the picture is laid out on a 480x270 core that sits centred on the canvas, whatever its size: the hall is baked wider and taller
    round it (ox to each side, oy above, by below), the tablets hang at the canvas edges and the key rail lies along its foot */
 function selFrame() { const ox = max(0, (W - 480) >> 1), ex = max(0, H - 270), oy = round(ex * 2 / 3); return { rw: W, rh: H, ox, oy, by: ex - oy, hs: ox >= 60 && ex >= 60 ? 2 : 1 }; }
+const SELSAY = [['INGEN BÖN. BARA STÅL.', 'ASKAN MINNS HANS NAMN.'], ['LJUSET VIKER INTE.', 'HANS ED BÄR I MÖRKRET.']];
 const SELATTR = ['STYRKA', 'SMIDIGHET', 'LIVSKRAFT', 'ENERGI'];
 const SELBMP = {
   sword: ['....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '....#....', '..#####..', '....#....', '....#....', '...###...'],
@@ -413,7 +414,7 @@ function drawSel() {
   const cf = out >= 0 ? ease(clamp(out / 0.35, 0, 1)) : 0, la = i => clamp((lit[i] * (0.86 + 0.08 * sin(t * (i ? 1.3 : 2.4) + i)) + SEL.pul[i] * 0.3) * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1), lay = (c, f) => g.drawImage(c, off(f) - M, sky - OY);
   const lits = (arr, f, k) => { const a = [fl * intro * k * (1 - cf * 0.6), la(0), la(1)]; for (let j = 0; j < 3; j++) if (a[j] > 0.01) { g.globalAlpha = min(1, a[j]); lay(arr[j], f); } g.globalAlpha = 1; };
   const step = (v, n) => round(v * n) / n, pos = [];
-  for (let i = 0; i < 2; i++) pos[i] = [HX[i] + off(1) + (i ? -1 : 1) * round(2 * ease(lit[i])), SEL.FOOT + round(ease(lit[i])) + sky];
+  for (let i = 0; i < 2; i++) pos[i] = [HX[i] + off(1) + (i ? -1 : 1) * round(2 * ease(lit[i])) + (out >= 0 && !on(i) ? (i ? 1 : -1) * round(5 * Z * ease(clamp((out - 0.3) / 0.35, 0, 1))) : 0), SEL.FOOT + round(ease(lit[i])) + sky];
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.fillStyle = '#020104'; g.fillRect(0, 0, RW, RH); g.translate(OX, OY);
   /* far wall: the rose, the lancets, the saints, the altar; haze lifts it away from the piers */
   lay(L.far, 0.35); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3 * intro; lay(L.far, 0.35); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; lits(L.farL, 0.35, 1);
@@ -452,6 +453,7 @@ function drawSel() {
   for (let i = 0; i < 2; i++) { const px = HX[i] + off(1) - 55 + (i ? 6 : -6), py = 210 + sky, l = step(clamp(la(i), 0, 1), 5); g.drawImage(L.plq[i][0], px, py); if (l > 0.02) { g.globalAlpha = l; g.drawImage(L.plq[i][1], px, py); g.globalAlpha = 1;
       const sh = ((t * 0.45 + i * 0.5) % 1) * 190 - 40; if (sh > 3 && sh < 104) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45 * l; for (let r = 8; r < 31; r += 2) { const sx = round(sh - (r - 8) * 0.5); if (sx > 2 && sx < 105) g.drawImage(L.plq[i][1], sx, r, 3, 2, px + sx, py + r, 3, 2); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
       selHalo(px + 54, py + 5, 4, i ? '#ffd27a' : '#ff5a3c', l * (0.2 + 0.12 * sin(t * 3.1)));
+      if (BY >= 24 && out < 0) { const s = t - SEL.selT[i]; SELSAY[i].forEach((ln, r) => { const n = clamp(floor((s - 0.35 - r * 0.45) * 40), 0, ln.length); if (n > 0) selLine(ln.slice(0, n), px + 55 - ((ln.length - n) * 3), py + 51 + r * 11, r ? (i ? '#c8b070' : '#b88078') : (i ? '#fff0c0' : '#ffb8a0')); }); }
       for (let k = 0; k < 4; k++) { const u = (t * (0.3 + hash(k, 90 + i) * 0.3) + hash(k, 92 + i)) % 1, mx = px + 10 + hash(k, 93 + i) * 90, my = py + 8 - u * 12; g.globalAlpha = l * (1 - u); F(mx, my, 1, 1, i ? '#fff0c0' : '#ff7a3a'); } g.globalAlpha = 1; } }
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 2; i++) { const s = t - SEL.selT[i], C = CLS[i]; if (lit[i] < 0.03) continue; for (let r = 0; r < 3; r++) { const ig = s - 0.18 - r * 0.12; if (ig < 0) continue; const rr = 30 + r * 8, fl2 = max(0, 1 - ig * 3), n = 44 + r * 12, spin = t * (r & 1 ? -0.25 : 0.25);
@@ -523,7 +525,10 @@ function selFx(dt, pos, out) {
     for (let k = 0; k < (big ? 60 : 30); k++) { const an = -PI * hash(k, f.i + 5), v = (big ? 60 : 40) + hash(k, 6) * (big ? 170 : 100), x = cx + cos(an) * v * e, y = cy - 4 + sin(an) * v * e + (f.i ? (e < 0.25 ? -40 : 80) : 160) * e * e; g.globalAlpha = a4; g.fillStyle = f.i ? (k & 1 ? '#fff0c0' : '#ffc850') : (k % 3 === 0 ? '#ffb080' : k % 3 === 1 ? '#e02a2a' : '#b03cff'); g.fillRect(round(x), round(y), 1, 1 + (!f.i && e > 0.2 ? 1 : 0)); }
     if (!f.i) { g.globalCompositeOperation = 'source-over'; for (let k = 0; k < 7; k++) { const x = cx + (hash(k, 95) - 0.5) * 48, run = round(min(1, e * 2.2 - hash(k, 96) * 0.4) * (k & 1 ? 9 : 16)); if (run > 0) { g.globalAlpha = min(1, a * 2); g.fillStyle = '#8a0e16'; g.fillRect(round(x), cy, 1, run); g.fillStyle = '#e02a2a'; g.fillRect(round(x), cy + run - 1, 1, 1); } } g.globalCompositeOperation = 'lighter'; }      // blood down the steps
     else for (let k = 0; k < 24; k++) { const q = (e * 0.9 + hash(k, 97)) % 1, x = cx + (hash(k, 98) - 0.5) * 72, y = cy - 104 + q * 104; if (abs(x - cx) < 12 && y > cy - 56 && y < cy - 26) continue; g.globalAlpha = a4 * (1 - q * 0.5); g.fillStyle = k & 1 ? '#fff0c0' : '#ffc850'; g.fillRect(round(x), round(y), 1, 1 + (k % 3)); }                                    // gold rain
-    if (big) { const grow = min(1, e * 6), w = round(14 * grow * (0.6 + 0.4 * a)) + 1, top = SEL.fr ? SEL.fr.oy : 0, hgt = round(min(1, e * 5) * (cy + top));                                                                                      // the pillar, floor to vault
+    if (big) { const Zf = (SEL.fr && SEL.fr.hs) || 1, T3 = f.i ? ['#c88a1c', '#ffd870', '#fff6d0'] : ['#5a1470', '#e02a6a', '#ffb0d0'], fr = floor(time * 13); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      for (let k = -14; k <= 14; k++) { if (abs(k) < 3) continue; const x = cx + k * 3 * Zf, rise = clamp((e - abs(k) * 0.012) * 3.2, 0, 1) * clamp((1.25 - e) * 3, 0, 1), hh = round(rise * (8 + hash(k, fr) * 16 + (14 - abs(k)) * 1.2) * Zf); if (hh < 2) continue; const y1 = cy + 6 + round(abs(k) * 0.3);
+        if (!f.i) { g.fillStyle = '#16041f'; g.fillRect(x - 1, y1 - hh - 1, 4, hh + 1); } g.fillStyle = T3[0]; g.fillRect(x, y1 - hh, 2, hh); g.fillStyle = T3[1]; g.fillRect(x, y1 - round(hh * 0.62), 2, round(hh * 0.62)); g.fillStyle = T3[2]; g.fillRect(x + (f.i ? 0 : (k + fr) & 1), y1 - round(hh * 0.28), 1, round(hh * 0.28)); if (!f.i) { g.fillStyle = T3[1]; g.fillRect(x + ((k + fr) & 1 ? 2 : -1), y1 - hh - 2, 1, 2); } }
+      g.globalCompositeOperation = 'lighter'; const grow = min(1, e * 6), w = round(14 * grow * (0.6 + 0.4 * a)) + 1, top = SEL.fr ? SEL.fr.oy : 0, hgt = round(min(1, e * 5) * (cy + top));                                                                                      // the pillar, floor to vault
       for (let b = 0; b < 4; b++) { const ww = round(w * (1.5 - b * 0.4)); g.globalAlpha = min(1, a * 1.6) * (0.3 + b * 0.2); g.fillStyle = C.el[3 - b]; for (let y = cy - hgt; y < cy; y++) g.fillRect(cx - ww + round(sin(y * 0.3 + time * 14 + b) * (2 - b * 0.5)), y, ww * 2, 1); }
       for (let k = 0; k < 26; k++) { const q = (time * (1.2 + hash(k, 41)) + hash(k, 42)) % 1; g.globalAlpha = a; g.fillStyle = C.el[k & 1]; g.fillRect(round(cx + (hash(k, 43) - 0.5) * w * 4), round(cy - q * (cy + top)), 1, 3 + (k % 3)); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';

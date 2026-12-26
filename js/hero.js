@@ -966,7 +966,7 @@ function drawHero0() {
   { const r = (x, y) => { x -= pvx; y -= pvy; const v = q4 === 1 ? [pvx - y, pvy + x] : q4 === 2 ? [pvx - x, pvy - y] : q4 === 3 ? [pvx + y, pvy - x] : [pvx + x, pvy + y]; return [h.x + F * v[0], h.y + v[1] + ty]; }; h.hand = r(HX, HY); h.tp = r(HX + round(cAng * wl), HY + round(sAng * wl)); }
   const blink = h.inv > 0 && st !== 'roll' && st !== 'dash' && !dead && st !== 'burst' && st !== 'skill' && !(st === 'hurt' && t < 0.12) && floor(time * 15) % 2;
   rim = blink ? (pal ? '#ffe690' : '#ff6aa0') : rim0;
-  const flashW = st === 'hurt' && t < 0.06 || wIn > 0.8 && wIn < 0.9; if (flashW) WH = true;
+  const flashW = (st === 'hurt' && t < 0.06 || wIn > 0.8 && wIn < 0.9) && !(typeof fxhd === 'function' && fxhd()); if (flashW) WH = true;
   if (!BO) { const sy = h.onG ? Y : GY, w = round(clamp(26 - (sy - Y) / 5, 8, 26)); R(X - (w >> 1), sy, w, 1, 'rgba(0,0,0,0.5)'); R(X - (w >> 1) + 2, sy + 1, w - 4, 1, 'rgba(0,0,0,0.4)'); }
   if (pal && !dead && !(WH || BO)) { const gyS = h.onG ? Y : Y + (GY - h.y), af = h.onG ? 1 : clamp(1 - (GY - h.y) / 90, 0.25, 1), sl = formOn ? 1 : min(1, h.rl || 0), ac2 = st === "atk" || st === "heavy" || st === "burst" ? 1 : 0, a = (0.3 + 0.4 * sl + 0.3 * ac2 + 0.06 * sin(time * 3)) * af, rot = time * 0.5, rx = 19 + 3 * sl + 2 * ac2, ry = 5, S = h.sgl || (h.sgl = []);
     g.globalCompositeOperation = 'lighter';

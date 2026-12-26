@@ -278,7 +278,8 @@ function bFore(i) {
   for (let fx = 0; fx < w; fx += 7) if ((fx > 250 && fx < 560) || (fx > 860 && fx < 1120)) { const hh = 26 + (fx % 21 === 0 ? 8 : 0); B.r(fx, HW - hh, 2, hh, m + 2); B.r(fx - 1, HW - hh - 2, 4, 2, m + 2); B.r(fx, HW - hh - 5, 2, 3, m + 2); }
   for (const [a, b] of [[250, 560], [860, 1120]]) { B.r(a, HW - 20, b - a, 2, m + 2); B.r(a, HW - 8, b - a, 3, m + 2); }
   for (let fx = 0; fx < w; fx++) B.r(fx, HW - 5 - round(sin(fx / w * 6.283 * 9) * 2 + sin(fx / w * 6.283 * 23) * 1.5 + 2), 1, 14, m + 2);
-  B.lit(); B.f(0, -VY, w, HW, (x, y) => { const c = B.g(x, y); return c === m + 2 ? m + 1 : c === m + 1 ? m : c === m + 3 ? m + 3 : c === m + 4 ? m + 4 : -1; }); return B.cv();
+  B.lit(); { const o = B.d.slice(), og = (x, y) => x >= 0 && x < w && y + VY >= 0 && y + VY < H ? o[(y + VY) * w + x] : -1, ed = c => c === m + 3 || c === m + 4;
+    B.f(0, -VY, w, HW, (x, y) => { const c = og(x, y); const th = og(x - 1, y) >= 0 && og(x, y + 1) >= 0 && og(x - 1, y + 1) >= 0; return c === m + 4 ? (th ? MMIDM + 5 : m + 1) : c === m + 3 ? (th ? m + 5 : m + 1) : c === m + 1 ? m : c === m + 2 ? (ed(og(x + 1, y)) || ed(og(x, y - 1)) || ed(og(x + 1, y - 1)) || ed(og(x + 2, y)) || ed(og(x, y - 2)) ? m + 3 : m + 1) : -1; }); } return B.cv();
 }
 
 /* ---------- the playfield wall and the ground, as clean courses of stone lit block by block ---------- */
@@ -662,7 +663,7 @@ function* wBuildG(ai) {
       if (kind === 'sconce' && nearL(40)) kind = 'niche'; if (kind === 'sconce' && !wall(x, 126)) kind = i === 0 ? 'post' : 'niche'; if (kind === 'niche' && !wall(x, 116)) kind = i === 0 ? 'cairn' : 'impale'; if ((kind === 'cage' || kind === 'chain') && !wall(x, 44)) kind = i === 0 ? 'gibbet' : 'impale'; if (kind === 'web' && !wall(x, 150)) kind = i === 0 ? 'cairn' : 'impale'; if (kind !== 'sconce' && kind !== 'niche' && kind !== 'web' && kind !== 'cage' && kind !== 'chain' && nearL(30)) return;
       slots.push({ x, kind, n }); if (kind === 'sconce') ACC.push([x, 146, 30, 0.75]); if (kind === 'post') ACC.push([x + 10, GY - 50, 34, 0.8]); }); }
   const HB = WPB(L, H, VY), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES };
-  if (V) V.hall(C); else { bWall(C); yield 0; bDecor(C); if (T.key === 'cathedral') wSootPews(C); if (T.tower) wTowerBase(C); } yield 0;
+  if (V) V.hall(C); else { bWall(C); if (C.i > 0) wBayVar(C); yield 0; bDecor(C); if (T.key === 'cathedral') wSootPews(C); if (T.tower) wTowerBase(C); } yield 0;
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
   { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
@@ -1086,6 +1087,13 @@ function wSootPews(C) { const { HB } = C, W0 = T.wins; for (let k = 0; k + 1 < W
         for (let q = 6; q < 23; q += 4) { const hh = 3 + (hash(q, 1802 + x) * 7 | 0); S.r(q, 12 - hh, 2, hh, MWOOD + 1); S.r(q + 1, 12 - hh + 1, 1, hh - 1, MDRK + 1); S.p(q, 12 - hh, MSTONE + 4); } S.r(5, 6, 9, 2, MWOOD + 1); S.r(5, 6, 9, 1, MWOOD + 3);
         S.r(7, 19, 16, 2, MSTONE + 2); S.r(9, 18, 10, 1, MSTONE + 4); S.r(13, 20, 2, 1, MFIRE + 3); S.r(18, 19, 2, 1, MFIRE + 4); S.p(8, 11, MFIRE + 3); S.edge(MDRK); }), x, GY - 21, false, tip);
     pew(px - 31, 0); pew(px + 2, k % 4 === 0 ? 0.18 : 0); } }
+/* no two bays alike: the wall between each window and its pillar gets one of three marks (or none), chosen by hash so every machine builds the same.
+   A crack with blocks fallen out of it, a damp stain, or an old niche bricked up. Only wall pixels are touched; decor is drawn over afterwards */
+function wBayVar(C) { const { HB, i } = C, isW = c => c >= MWALL && c < MWALL + WNT, W0 = T.wins;
+  W0.forEach((wx, k) => { for (const sd of [-1, 1]) { const px = wx + sd * 62, ty = floor(hash(k * 2 + (sd > 0 ? 1 : 0), 1901 + i) * 4); if (px < 40 || px > L - 40 || ty === 3 || (T.tower && px > T.tower.x - 300) || (i === 1 && sd > 0 && k % 2 === 1)) continue;
+      if (ty === 0) { let x = px + round((hash(k, 1902) - 0.5) * 10); for (let y = 26 + (hash(k, 1903) * 20 | 0); y < 152; y++) { if ((y & 3) === 0) x += hash(y, k + 1904) < 0.4 ? -1 : hash(y, k + 1905) < 0.4 ? 1 : 0; if (isW(HB.g(x, y))) { HB.p(x, y, MWALL); if (isW(HB.g(x + 1, y)) && y % 5) HB.p(x + 1, y, MWALL + 4); } if (y % 37 === 20) for (let b = 0; b < 2; b++) { const bx = x + (b ? 2 : -13), by = y + b * 9 - 4; for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 12; xx++) if (isW(HB.g(bx + xx, by + yy))) HB.p(bx + xx, by + yy, yy === 0 || xx === 0 ? MWALL : yy === 7 ? MWALL + 3 : MWALL + 1); } } }
+      else if (ty === 1) HB.f(px - 22, 20, px + 22, 150, (x, y) => { const c = HB.g(x, y); if (!isW(c)) return -1; const v = fbm(x * 0.07 + k, y * 0.035 + sd) - abs(x - px) / 30 - max(0, 60 - y) / 60; if (v < 0.12) return -1; if (v < 0.2 && ((x + y) & 1)) return -1; return MWALL + max(c - MWALL ? 1 : 0, c - MWALL - (v > 0.34 ? 2 : 1)); });
+      else { const cy = 104, ar = (x, y, r) => abs(x - px) <= r && y <= 140 && (y >= cy || (x - px) ** 2 + (y - cy) ** 2 <= r * r); HB.f(px - 14, cy - 14, px + 15, 141, (x, y) => { if (!isW(HB.g(x, y)) || !ar(x, y, 12)) return -1; if (!ar(x, y, 10)) return x - px > 3 || (y < cy && x >= px) ? MWALL + 4 : MWALL; const bx = (x + ((y >> 2) & 1) * 3) % 7, by = y % 4; return by === 0 || bx === 0 ? MWALL + 1 : MWALL + (hash(floor((x + ((y >> 2) & 1) * 3) / 7), y >> 2) < 0.3 ? 2 : 3); }); HB.r(px - 13, 141, 27, 2, MWALL + 4); HB.r(px - 13, 143, 27, 1, MWALL); } } }); }
 function wTowerBase(C) { const { HB } = C, XT = T.tower.x;
   for (const px of [XT - 260, XT + 234]) HB.f(px, 0, px + 26, GY, (x, y) => wPier(x - px, y));
   /* the tower base opens upward into the shaft. THE bell hangs in the belfry at the top of the climb; down here is only its empty lower frame:
@@ -1674,7 +1682,10 @@ function wCathInit(A) { const F = WF;
     S.r(4, 77, 7, 2, MGOLDM + 4); S.r(6, 75, 3, 2, MGOLDM + 3); S.p(7, 74, MGOLDM + 5); S.e(7, 83, 6, 5, MGOLDM + 3); S.r(2, 80, 11, 1, MGOLDM + 5); S.r(3, 84, 9, 1, MGOLDM + 1); for (const hx of [4, 7, 10]) { S.p(hx, 82, MFIRE + 4); S.p(hx, 83, MFIRE + 3); } S.r(5, 86, 5, 1, MGOLDM + 2); S.r(6, 88, 3, 2, MGOLDM + 3); S.p(7, 90, MGOLDM + 5); S.edge(); }).cv();
   A.cp = T.wins.filter(wx => wx + 52 < (T.ruinFrom || L) - 30).map((wx, k) => ({ x: wx + 52, p: hash(k, 961) * 6.28, len: 0 }));
   A.puff = [wBlob(5, 4, 1, '#6a4a4a', '#b89088', '#3a2224'), wBlob(8, 6, 2, '#6a4a4a', '#b89088', '#3a2224'), wBlob(12, 8, 3, '#5a3c3e', '#9a7670', '#30191c'), wBlob(15, 8, 4, '#4a3034', '#7a5a58', '#28141a'), wBlob(9, 5, 5, '#3e262c', '#5e4246', '#241018')];
-  A.smk = [wBlob(26, 12, 6, '#2a1418', '#5a2c24', '#14080c'), wBlob(40, 16, 7, '#2a1418', '#5a2c24', '#14080c'), wBlob(58, 20, 8, '#241014', '#4a2420', '#10060a')];
+  /* smoke rolling under the vault: a bank of round billows lit along the top by the fire, a darker belly, and an underside that breaks up in a checker instead of ending in a line */
+  const smk = (w, h, sd, body, top, belly) => { const c = mk(w, h), x = c.getContext('2d'), n = max(3, round(w / 8)), cs = [...Array(n)].map((_, k) => { const u = (k + 0.5) / n, e = 1 - abs(u * 2 - 1) ** 2; return [4 + u * (w - 8), h * 0.5 + (hash(k, sd) - 0.5) * 3, max(2.5, (h * 0.3 + hash(k, sd + 1) * h * 0.2) * (0.45 + 0.55 * e))]; }), ins = (px, py) => cs.some(([a, b, r]) => (px - a) ** 2 + ((py - b) * 1.25) ** 2 < r * r);
+    for (let px = 0; px < w; px++) for (let py = 0; py < h; py++) { if (!ins(px, py)) continue; const up = !ins(px, py - 1), dn = !ins(px, py + 1) || !ins(px, py + 2), low = py > h * 0.55; if (dn && ((px + py) & 1)) continue; x.fillStyle = up ? top : low ? belly : !ins(px, py - 2) && (px + sd) % 5 < 3 ? top : body; x.fillRect(px, py, 1, 1); } return c; };
+  A.smk = [smk(28, 12, 6, '#2a1418', '#6a3426', '#180a0e'), smk(44, 15, 7, '#2a1418', '#6a3426', '#180a0e'), smk(62, 18, 8, '#241014', '#5a2c22', '#14080c')];
   /* banners left to burn where the roof is gone: cloth eaten from the bottom, in three states of ruin */
   A.ban = [0, 1, 2].map(v => w_obj(18, 46, S => { S.r(0, 0, 18, 2, MWOOD + 3); S.r(0, 0, 18, 1, MWOOD + 5); const len = 40 - v * 9; for (let x = 2; x < 16; x++) { const e = len - floor(hash(x, 971 + v) * 7) - (x % 5 === 2 ? 5 : 0); for (let y = 2; y < e; y++) S.p(x, y, y > e - 3 ? MDRK : MBLO + (x < 4 ? 2 : x > 13 ? 4 : (x + (y >> 3)) % 6 < 2 ? 2 : 3)); } if (!v) { S.r(8, 8, 2, 12, MGOLDM + 4); S.r(5, 12, 8, 2, MGOLDM + 4); } S.edge(); }).cv());
   A.bfl = [0, 1].map(v => wFlames(20, 28, 8, WFM, 981 + v * 7, 4)); A.bp = [];

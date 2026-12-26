@@ -47,6 +47,8 @@ const ltPkSpr = k => ltSpr('pk' + k, LPK[k].w, LPK[k].h, LPKART[k], k === 'blod'
 
 /* ---------- where things may lie ---------- */
 function ltFloor(x, y) { let fy = GY; try { for (const q of plats) if (q && q.y >= y - 2 && q.y < fy && abs(x - q.x) <= q.w / 2 - 1) fy = q.y; } catch (e) { } return fy; }
+/* a thing at rest stays on the ledge it lies on when the ledge moves (the tower climb): no falling and landing again every frame */
+function ltRide(q) { try { for (const p of plats) if (p && p.y <= GY && abs(q.x - p.x) <= p.w / 2 - 1 && abs(p.y - q.y) <= 8) { q.y = p.y; return true; } } catch (e) { } return false; }
 function ltClampX(x) { const a = lock ? lock[0] + 18 : 22, b = lock ? lock[1] - 18 : (typeof L === 'number' ? L : 9e9) - 70; return clamp(x, a, max(a, b)); }
 function ltDropPk(k, x, y, o) { o = o || {}; if (!LPK[k]) return null; const q = { type: 'pk', id: LT.did = (LT.did | 0) % 1000000 + 1, k, x: ltClampX(x), y: min(y, GY - 4), vx: o.vx || 0, vy: o.vy ?? -150, t: 0, s: 0, b: 0, o: o.o ?? -1, to: -1, ct: 0, life: o.life || LPK[k].life, pl: o.pl ? 1 : 0 }; LTG.push(q); return q; }
 const ltPkCount = () => { let n = 0; for (const q of LTG) if (q && q.type === 'pk' && q.s < 2) n++; return n; };
@@ -96,8 +98,10 @@ function ltUpdate(dt) {
   for (let i = LTG.length - 1; i >= 0; i--) { const q = LTG[i]; if (!q || typeof q !== 'object' || typeof q.x !== 'number') { if (host) LTG.splice(i, 1); continue; } q.t += dt;
     if (q.type === 'zn') { if (typeof ltZoneTick === 'function') ltZoneTick(q, dt, host); if (host && !(q.life > 0)) LTG.splice(i, 1); continue; }
     if (q.s === 0) { const y0 = q.y; q.vy += 640 * dt; q.x = ltClampX(q.x + q.vx * dt); q.y += q.vy * dt; const fy = ltFloor(q.x, y0); if (q.y >= fy && q.vy > 0) { q.y = fy; if (q.vy > 100 && !q.b) { q.vy = -q.vy * 0.3; q.vx *= 0.5; q.b = 1; } else { q.vy = q.vx = 0; q.s = 1; } } }
-    else if (q.s === 1) { q.life -= dt; if (ltFloor(q.x, q.y) > q.y + 1) { q.s = 0; q.vy = 0; q.b = 1; continue; }
+    else if (q.s === 1) { q.life -= dt; if (!ltRide(q) && ltFloor(q.x, q.y) > q.y + 1) { q.s = 0; q.vy = 0; q.b = 1; continue; }
       if (host) { if (!(q.life > 0)) { LTG.splice(i, 1); continue; }
+        /* a fight closes its walls after the thing fell outside them: it slides in to where the heroes can reach it */
+        if (lock) { const tx = ltClampX(q.x); if (tx !== q.x) q.x += sign(tx - q.x) * min(abs(tx - q.x), 150 * dt); }
         let best = null, bd = 1e9; for (const h of heroes) { if (h.st === 'dead' || (q.o >= 0 && ltSlot(h) !== q.o)) continue; if (q.type === 'it' ? !ltCanTake(h, q) : !ltWants(h, q)) continue; const d = hypot(h.x - q.x, (h.y - 12) - (q.y - 6)); if (d < bd) { bd = d; best = h; } }
         if (best && bd < 17) { if (q.type === 'it') ltTake(q, best); else ltCollect(q, best); }
         else if (best && bd < 46 && abs(best.y - q.y) < 30) q.x = ltClampX(q.x + sign(best.x - q.x) * min(abs(best.x - q.x), 110 * dt)); } }

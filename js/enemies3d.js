@@ -147,22 +147,25 @@ function seq(base, keys) { const K = keys.map(k => ({ t: k[0], p: mkPose(base, k
 /* ═════════════ ASKHAMN (husk): a gaunt corpse bent under its hump, skull carried low, chest torn open on its ribs and one
    red heart, burial rags hanging from the hump and the hips, and the near forearm bound with rags to a long bone scythe. ═════════════ */
 const HUSK_M = [null,
-  ['#352d38', '#958a8c', '#e0d4c0', 0.0, 1, 0.9, 0],     // 1 ash flesh
+  ['#2e2c40', '#8f8a90', '#e4d6bc', 0.0, 1, 0.9, 0],     // 1 ash flesh (cool in the shadow, warm in the light)
   ['#2a232e', '#685d62', '#a2958c', 0.0, 1, 0.6, 0],     // 2 ash flesh, far side
   ['#4e453e', '#a89f88', '#efe7cf', 0.25, 0.93, 1.0, 0], // 3 bone
   ['#7c7566', '#d2cab2', '#fff8e4', 0.7, 0.9, 1.0, 0],   // 4 honed bone (the blade's edge)
-  ['#100c14', '#2a2030', '#46384a', 0.0, 1, 0.6, 0],     // 5 burial rag, lit fold
-  ['#0c0910', '#1e1724', '#33283a', 0.0, 1, 0.5, 0],     // 6 burial rag, shaded fold
+  ['#181420', '#3a2e44', '#5c4c62', 0.0, 1, 0.9, 0],     // 5 burial rag, lit fold
+  ['#120e18', '#2a2232', '#43364c', 0.0, 1, 0.8, 0],     // 6 burial rag, shaded fold
   ['#0c0306', '#26080e', '#3e0c14', 0.0, 1, 0.0, 0],     // 7 the open chest
   ['#8c1420', '#d8303a', '#ff7a5a', 0, 1, 0, 1],         // 8 heart
   ['#ff4a32', '#ff6a48', '#ffe0b0', 0, 1, 0, 1],         // 9 eye
-  ['#150c10', '#38262a', '#5c4244', 0.0, 1, 0.5, 0],     // 10 bindings
+  ['#2a0e0c', '#6e2a1a', '#a8502c', 0.0, 1, 0.5, 0],     // 10 bindings: rust-brown, the warm note
   ['#3a332e', '#8a8270', '#cfc7ae', 0.15, 0.94, 0.9, 0], // 11 old bone (far claw, vertebrae, jaw)
   ['#100a0e', '#1c1218', '#2c1e26', 0.0, 1, 0.3, 0],     // 12 lank hair, sockets
-  ['#1a1422', '#40344a', '#6a5a70', 0.0, 1, 0.8, 0],     // 13 shroud, lit fold
-  ['#130e1a', '#2c2434', '#4a3e52', 0.0, 1, 0.6, 0]];    // 14 shroud, shaded fold
+  ['#141a2a', '#2e3e58', '#547090', 0.0, 1, 0.8, 0],     // 13 shroud, lit fold: slate blue, the cool note
+  ['#0e1220', '#222c42', '#3c5270', 0.0, 1, 0.6, 0],
+  ['#3c3a4e', '#aaa4a6', '#f0e4cc', 0.0, 1, 1.0, 0],     // 15 near shin and foot: lifted so the legs hold against dark grass
+  ['#34344a', '#7e7a86', '#b4aaa6', 0.0, 1, 1.0, 0]];    // 16 far shin and foot    // 14 shroud, shaded fold
 const HUSK_IDLE = { px: -6, py: 15.5, l1: 0.35, l2: 1.0, na: -0.25, hp: -0.3, jaw: 0.15, nx: 1, ny: 0, np: 0, fx: -7, fy: 0, fp: 0, ax: 4.5, ay: -11, ba: -0.5, ox: 6, oy: -8, sw: 0, yw: 0 };
-const TIP = [0, 0], HK = 1.16;   // drawn 16 % larger than the old sprite (its hit box is unchanged)
+const AN = { tx: 0, ty: 0, ex: 0, ey: 0, sx: 0, sy: 0 }, HK = 1.16; let HV = 0;   /* HV: the second husk build (bare swollen hump with broken shafts in it, jawless bald skull, short hooked blade) */
+function mark(k, x, y, z) { AN[k + 'x'] = (x * VC - z * VS) * VK; AN[k + 'y'] = y * VK; }   // drawn 16 % larger than the old sprite (its hit box is unchanged)
 function huskDraw(P, F) {
   setView(F, 0.5 + P.yw, HK);
   const px = P.px, py = P.py, s1 = sin(P.l1), c1 = cos(P.l1), s2 = sin(P.l2), c2 = cos(P.l2);
@@ -170,48 +173,49 @@ function huskDraw(P, F) {
   const sw = P.sw;
   // far leg, far arm (behind the body)
   { const hx = px + 0.4, hy = py - 1, t = ik(hx, hy, P.fx, P.fy + 1.3, 8.3, 8.7, -1), kx = IK[0], ky = IK[1];
-    seg(hx, hy, -2.5, 1.9, kx, ky, -2.7, 1.45, 2); seg(kx, ky, -2.7, 1.4, t[0], t[1], -2.6, 1.0, 2); seg(kx + (t[0] - kx) * 0.45, ky + (t[1] - ky) * 0.45, -2.6, 1.45, t[0], t[1], -2.6, 1.25, 10);
-    seg(t[0] - 0.9, t[1] - 0.3, -2.6, 1.15, t[0] + 3.6 * cos(P.fp), t[1] - 0.45 + 3.6 * sin(P.fp), -2.8, 0.8, 2); }
+    seg(hx, hy, -2.5, 1.9, kx, ky, -2.7, 1.45, 2); seg(kx, ky, -2.7, 1.4, t[0], t[1], -2.6, 1.0, 16); seg(kx + (t[0] - kx) * 0.45, ky + (t[1] - ky) * 0.45, -2.6, 1.45, t[0], t[1], -2.6, 1.25, 10);
+    seg(t[0] - 0.9, t[1] - 0.3, -2.6, 1.15, t[0] + 3.6 * cos(P.fp), t[1] - 0.45 + 3.6 * sin(P.fp), -2.8, 0.8, 16); }
   { const ax = shx - 0.8, ay = shy - 1.6, t = ik(ax, ay, ax + P.ox, ay + P.oy, 6.6, 6.2, 1), ex = IK[0], ey = IK[1], dx = t[0] - ex, dy = t[1] - ey, dl = sqrt(dx * dx + dy * dy) || 1, ux = dx / dl, uy = dy / dl;
     seg(ax, ay, -4.3, 1.5, ex, ey, -4.6, 1.1, 2); seg(ex, ey, -4.6, 1.1, t[0], t[1], -4.4, 0.85, 2);
     for (let i = -1; i <= 1; i++) { const an = i * 0.42 + 0.25, cx = ux * cos(an) - uy * sin(an), cy = ux * sin(an) + uy * cos(an); seg(t[0], t[1], -4.4 + i * 0.5, 0.6, t[0] + cx * 3.1, t[1] + cy * 3.1, -4.2 + i * 0.9, 0.28, 11); } }
   // rags behind the back, from under the hump (they trail and swing)
-  { const rx = shx + bnx * 4.6 - s2 * 3.2, ry = shy + bny * 4.6 - c2 * 3.2; rag(rx - 3.2, rx + 0.2, ry, -1.6, 12.5, sw * 1.2 - 0.14, 13, 2.2, 0.6); rag(rx - 1.0, rx + 2.6, ry + 0.6, 1.6, 9.5, sw - 0.04, 13, -2.0, 0.6); rag(px - 5.2, px - 1.6, py + 0.8, -0.6, 10.5, sw * 1.1 - 0.1, 5, -2.4, 1.0); }
+  { const rx = shx + bnx * 4.6 - s2 * 3.2, ry = shy + bny * 4.6 - c2 * 3.2; if (!HV) { rag(rx - 3.2, rx + 0.2, ry, -1.6, 12.5, sw * 1.2 - 0.14, 13, 2.2, 0.6); rag(rx - 1.0, rx + 2.6, ry + 0.6, 1.6, 9.5, sw - 0.04, 13, -2.0, 0.6); }
+    else { const ux = shx + bnx * 3 - s2 * 1.5, uy = shy + bny * 3 - c2 * 1.5; seg(ux, uy, -1.2, 0.6, ux + bnx * 9.5 - 2.5, uy + bny * 9.5 + 3, -2.6, 0.5, 10); seg(ux - s2 * 4.5, uy - c2 * 4.5, 1.4, 0.6, ux - s2 * 4.5 + bnx * 7 - 3.5, uy - c2 * 4.5 + bny * 7 + 1, 2.4, 0.45, 10); } rag(px - 5.2, px - 1.6, py + 0.8, -0.6, 10.5, sw * 1.1 - 0.1, 5, -2.4, 1.0); }
   // pelvis, waist, rib cage, hump
   ell(px, py, 0, P.l1, 3.3, 3.5, 3.4, 5);
   seg(px + 1.4 * s1, py + 1.4 * c1, 0, 2.5, mx, my, 0, 2.7, 1);
   const rcx = mx + 4.4 * s2, rcy = my + 4.4 * c2;
   ell(rcx, rcy, 0, PI / 2 - P.l2, 5.6, 4.5, 4.3, 1);
   ell(shx + bnx * 1.9 - s2 * 1.6, shy + bny * 1.9 - c2 * 1.6, 0, PI / 2 - P.l2 - 0.3, 4.8, 3.7, 4.4, 1);
-  ell(shx + bnx * 2.7 - s2 * 2.2, shy + bny * 2.7 - c2 * 2.2, 0, PI / 2 - P.l2 - 0.3, 4.6, 3.4, 4.7, 13);   // the shroud lying over the hump
+  ell(shx + bnx * 2.7 - s2 * 2.2, shy + bny * 2.7 - c2 * 2.2, 0, PI / 2 - P.l2 - 0.3, HV ? 5.6 : 4.6, HV ? 4.3 : 3.4, HV ? 5.0 : 4.7, HV ? 1 : 13);   // the shroud lying over the hump
   for (let i = 0; i < 4; i++) { const k = 1.5 + i * 2.5, o = 3.6 + (i > 1 ? 0.8 : 0); ell(mx + k * s2 + bnx * o, my + k * c2 + bny * o, 0, 0, 1.05, 1.05, 1.0, 11); }   // vertebrae through the cloth
   // the open chest: a dark hollow, the heart in it, four ribs across
   { const fx = -bnx, fy = -bny, cx = rcx + fx * 1.5 - s2 * 0.2, cy = rcy + fy * 1.5 - c2 * 0.2; ell(cx, cy, 2.5, PI / 2 - P.l2, 3.3, 2.7, 2.35, 7); ell(cx + fx * 0.3, cy + fy * 0.3, 4.0, 0, 1.45, 1.6, 1.2, 8);
     for (let i = 0; i < 4; i++) { const k = 2.5 - i * 1.55, x0 = cx + s2 * k - fx * 2.6, y0 = cy + c2 * k - fy * 2.6; seg(x0, y0, 4.3, 0.5, x0 + fx * 2.6 - s2 * 0.5, y0 + fy * 2.6 - c2 * 0.5, 5.3, 0.45, 3); seg(x0 + fx * 2.6 - s2 * 0.5, y0 + fy * 2.6 - c2 * 0.5, 5.3, 0.45, x0 + fx * 4.7 - s2 * 1.3, y0 + fy * 4.7 - c2 * 1.3, 4.2, 0.4, 3); } }
   // hip rags: one on the near thigh, one in front
-  rag(px - 2.8, px + 1.0, py + 0.8, 3.6, 8.5, sw * 0.8, 5, 2.0, 0.3); rag(px + 1.2, px + 4.0, py + 1.2, 1.5, 7, sw * 0.9 + 0.08, 5, -1.6, 1.2);
+  rag(px - 2.8, px + 1.0, py + 0.8, 3.6, HV ? 12 : 8.5, sw * 0.8, 5, 2.0, 0.3); rag(px + 1.2, px + 4.0, py + 1.2, 1.5, 7, sw * 0.9 + 0.08, 5, -1.6, 1.2);
   // near leg
   { const hx = px - 0.4, hy = py - 1, t = ik(hx, hy, P.nx, P.ny + 1.3, 8.3, 8.7, -1), kx = IK[0], ky = IK[1];
-    seg(hx, hy, 2.5, 2.0, kx, ky, 2.7, 1.5, 1); seg(kx, ky, 2.7, 1.45, t[0], t[1], 2.6, 1.05, 1); ell(kx, ky, 2.9, 0, 1.5, 1.5, 1.4, 1); seg(kx + (t[0] - kx) * 0.5, ky + (t[1] - ky) * 0.5, 2.6, 1.5, t[0], t[1], 2.6, 1.3, 10);
-    seg(t[0] - 0.9, t[1] - 0.3, 2.6, 1.2, t[0] + 3.8 * cos(P.np), t[1] - 0.45 + 3.8 * sin(P.np), 2.9, 0.85, 1); }
+    seg(hx, hy, 2.5, 2.0, kx, ky, 2.7, 1.5, 1); seg(kx, ky, 2.7, 1.45, t[0], t[1], 2.6, 1.05, 15); ell(kx, ky, 2.9, 0, 1.5, 1.5, 1.4, 1); seg(kx + (t[0] - kx) * 0.5, ky + (t[1] - ky) * 0.5, 2.6, 1.5, t[0], t[1], 2.6, 1.3, 10);
+    seg(t[0] - 0.9, t[1] - 0.3, 2.6, 1.2, t[0] + 3.8 * cos(P.np), t[1] - 0.45 + 3.8 * sin(P.np), 2.9, 0.85, 15); }
   // neck and skull
   { const cn = cos(P.na), sn = sin(P.na), hx = shx + 5.0 * cn, hy = shy + 5.0 * sn - 0.6, c = cos(P.hp), s = sin(P.hp), L = (x, y) => [hx + x * c - y * s, hy + x * s + y * c];
     seg(shx - 0.4, shy - 0.8, 0, 1.9, hx - 1.4 * c, hy - 1.4 * s, 0, 1.4, 1);
-    let p = L(-2.6, 1.2), q = L(-4.4 - sw * 3, -3.2); seg(p[0], p[1], 1.2, 0.8, q[0], q[1], 1.6, 0.35, 12); p = L(-3.0, 0.2); q = L(-4.0 - sw * 3, -4.4); seg(p[0], p[1], -0.8, 0.8, q[0], q[1], -0.6, 0.3, 12);
+    let p = L(-2.6, 1.2), q = L(-4.4 - sw * 3, -3.2); if (!HV) { seg(p[0], p[1], 1.2, 0.8, q[0], q[1], 1.6, 0.35, 12); p = L(-3.0, 0.2); q = L(-4.0 - sw * 3, -4.4); seg(p[0], p[1], -0.8, 0.8, q[0], q[1], -0.6, 0.3, 12); }
     ell(hx, hy, 0, P.hp, 3.4, 2.9, 2.9, 3); p = L(2.8, -1.25); ell(p[0], p[1], 0, P.hp - 0.12, 2.5, 1.35, 1.8, 3); p = L(1.3, -1.7); ell(p[0], p[1], 1.5, P.hp, 1.5, 0.75, 0.8, 12);
-    p = L(1.5, 0.15); ell(p[0], p[1], 1.9, P.hp - 0.2, 1.5, 1.2, 1.0, 12); p = L(1.8, 0.1); ell(p[0], p[1], 2.5, 0, 0.6, 0.6, 0.5, 9); p = L(4.4, -0.8); ell(p[0], p[1], 0.9, 0, 0.5, 0.6, 0.7, 12);
-    const jw = P.jaw; p = L(0.2, -2.4); q = L(4.2, -2.8 - jw * 2.6); seg(p[0], p[1], 0, 1.0, q[0], q[1], 0, 0.75, 11); p = L(-0.6, -0.8); q = L(0.2, -2.4); seg(p[0], p[1], 1.6, 0.8, q[0], q[1], 1.3, 0.8, 11); }
+    p = L(1.5, 0.15); ell(p[0], p[1], 1.9, P.hp - 0.2, 1.5, 1.2, 1.0, 12); p = L(1.8, 0.1); ell(p[0], p[1], 2.5, 0, 0.6, 0.6, 0.5, 9); mark('e', p[0], p[1], 2.5); mark('s', shx + bnx * 2, shy + bny * 2 + 2, 0); p = L(4.4, -0.8); ell(p[0], p[1], 0.9, 0, 0.5, 0.6, 0.7, 12);
+    const jw = P.jaw; if (!HV) { p = L(0.2, -2.4); q = L(4.2, -2.8 - jw * 2.6); seg(p[0], p[1], 0, 1.0, q[0], q[1], 0, 0.75, 11); p = L(-0.6, -0.8); q = L(0.2, -2.4); seg(p[0], p[1], 1.6, 0.8, q[0], q[1], 1.3, 0.8, 11); } }
   // the scythe arm: shoulder, bound forearm, and the bone blade grown from the wrist
   { const ax = shx - 0.6, ay = shy - 1.4, t = ik(ax, ay, ax + P.ax, ay + P.ay, 7.2, 6.8, -1), ex = IK[0], ey = IK[1], wx = t[0], wy = t[1];
     ell(ax, ay, 4.2, 0, 2.2, 2.2, 2.0, 1); seg(ax, ay, 4.4, 1.7, ex, ey, 4.9, 1.25, 1); seg(ex, ey, 4.9, 1.3, wx, wy, 5.0, 1.2, 1); seg(ex + (wx - ex) * 0.4, ey + (wy - ey) * 0.4, 5.0, 1.55, wx, wy, 5.0, 1.6, 10);
-    const L = 21, n = 6, ba = P.ba, bx = [], by = [], dx = [], dy = []; let x = wx, y = wy;
-    for (let i = 0; i <= n; i++) { const an = ba - 0.62 * (i / n) * (i / n); dx.push(cos(an)); dy.push(sin(an)); bx.push(x); by.push(y); x += cos(an) * L / n; y += sin(an) * L / n; }
+    const L = HV ? 17 : 21, n = 6, ba = P.ba, crv = HV ? 1.0 : 0.62, bx = [], by = [], dx = [], dy = []; let x = wx, y = wy;
+    for (let i = 0; i <= n; i++) { const an = ba - crv * (i / n) * (i / n); dx.push(cos(an)); dy.push(sin(an)); bx.push(x); by.push(y); x += cos(an) * L / n; y += sin(an) * L / n; }
     ell(wx, wy, 5.0, ba, 2.1, 1.7, 1.5, 3);
     for (let i = 0; i < n; i++) { const w0 = (i === 0 ? 1.5 : 2.1) * (1 - 0.1 * i), w1 = i === n - 1 ? 0 : 2.1 * (1 - 0.1 * (i + 1)), z = 5.0;
       const ux0 = -dy[i], uy0 = dx[i], ux1 = -dy[i + 1], uy1 = dx[i + 1];   // towards the back of the blade (up when it points forward)
       qp(0, bx[i] + ux0 * w0 * 0.9, by[i] + uy0 * w0 * 0.9, z - 0.3); qp(1, bx[i + 1] + ux1 * w1 * 0.9, by[i + 1] + uy1 * w1 * 0.9, z - 0.3); qp(2, bx[i + 1], by[i + 1], z + 0.7); qp(3, bx[i], by[i], z + 0.7); quad(3);
       qp(0, bx[i], by[i], z + 0.7); qp(1, bx[i + 1], by[i + 1], z + 0.7); qp(2, bx[i + 1] - ux1 * w1 * 1.1, by[i + 1] - uy1 * w1 * 1.1, z - 0.2); qp(3, bx[i] - ux0 * w0 * 1.1, by[i] - uy0 * w0 * 1.1, z - 0.2); quad(4); }
-    TIP[0] = (bx[n] * VC - 5.0 * VS) * HK; TIP[1] = by[n] * HK; }
+    mark('t', bx[n], by[n], 5.0); }
 }
 const hw = p => p * TAU;
 function huskWalk(p) { const q = mkPose(HUSK_IDLE), foot = (ph, lift) => { ph -= floor(ph); if (ph < 0.6) { const k = ph / 0.6, off = k > 0.8 ? (k - 0.8) / 0.2 : 0; return [3 - 20 / HK * ph, off * off * 1.1, k < 0.12 ? 0.22 * (1 - k / 0.12) : -0.45 * off * off]; } const u = (ph - 0.6) / 0.4, e = ez(u); return [3 - 12 / HK + 12 / HK * e, 1.1 * (1 - u) * (1 - u) + lift * sin(PI * u), -0.45 * (1 - u) * (1 - u) + 0.22 * u * u + (-0.35) * sin(PI * u)]; };
@@ -224,104 +228,191 @@ const H_REAR = { px: -7, py: 16.7, l1: 0.08, l2: 0.42, na: 0.12, hp: 0.1, jaw: 1
 const H_DOWN = { px: -3.5, py: 13.2, l1: 0.5, l2: 1.42, na: -0.1, hp: -0.1, jaw: 0.7, ax: 8.5, ay: -8.5, ba: -0.42, ox: 2, oy: -10, nx: 4, sw: -0.5, yw: 0.14 };
 const H_COIL = { px: -8, py: 10.8, l1: 0.62, l2: 1.38, na: 0.25, hp: 0.35, jaw: 0.6, ax: -6, ay: -6.5, ba: 2.9, ox: 7.5, oy: -11, nx: 2, fx: -8, sw: 0.2 };
 const H_FALL = { px: -4, py: 13, l1: 0.55, l2: 1.3, na: 0.05, hp: 0.1, jaw: 1, ax: 9, ay: -4, ba: -0.95, ox: 5, oy: -9, nx: 3, ny: 4.5, np: -0.5, fx: -4, fy: 6.5, fp: -0.6, sw: 0.7 };
-const HUSK = { mats: HUSK_M, draw: huskDraw, clips: {
+const H_BACK = { px: -8.5, py: 15.6, l1: -0.3, l2: -0.2, na: 1.15, hp: 0.75, jaw: 1, ax: -6, ay: -8.5, ba: -2.3, ox: -5, oy: -5, sw: 0.8, nx: 4.5, ny: 3.2, np: 0.5, yw: -0.15 };   /* struck: skull and chest thrown back, the blade arm flung down behind, one foot off the ground */
+const H_LAID = { px: -1, py: 3.6, l1: 1.32, l2: 1.66, na: -0.15, hp: -0.55, jaw: 1, ax: 10, ay: -3.4, ba: 0.02, ox: 6.5, oy: -2.6, nx: -8, ny: 0.4, np: -1.3, fx: -12, fy: 0.4, fp: -1.3, sw: -0.9, yw: 0.1 };
+const HUSK = { mats: HUSK_M, draw: huskDraw, frame: huskFrame, glint: '#fff0c8', tell: 'rgba(255,70,40,0.95)', noGib: { scy: 1 }, snap: { hurtb: 1, hurtf: 1, air: 1 }, clips: {
   idle: { n: 16, f: huskIdle, loop: 1 }, walk: { n: 16, f: huskWalk, loop: 1 },
   wind: { n: 9, f: seq(HUSK_IDLE, [[0, {}], [0.26, { py: 14.3, l2: 1.14, na: -0.3, ax: 3, ay: -10.2, ba: -0.62, jaw: 0.3, sw: -0.1 }], [0.5, { px: -6.6, py: 15.6, l1: 0.2, l2: 0.7, na: 0, hp: -0.05, jaw: 0.7, ax: 1.5, ay: 5, ba: 1.9, ox: 6.4, oy: -5, nx: 2.5, ny: 1.6, np: -0.2, sw: 0.3, yw: -0.06 }], [0.78, mkPose(H_REAR, { ax: -2.8, ay: 7.2, ba: 2.3 }), 'out'], [1, H_REAR, 'lin']]) },
   strike: { n: 7, f: seq(HUSK_IDLE, [[0, H_REAR], [0.3, { px: -5.5, py: 15.6, l1: 0.3, l2: 0.85, na: 0.05, hp: 0, jaw: 1, ax: 5, ay: 6, ba: 1.05, ox: 4, oy: -6, nx: 4, sw: 0.5 }, 'in'], [0.62, { px: -4, py: 13.8, l1: 0.46, l2: 1.3, na: -0.05, hp: -0.05, jaw: 0.9, ax: 10.5, ay: -6.5, ba: -0.1, ox: 2.5, oy: -9, nx: 4, sw: -0.2, yw: 0.1 }, 'lin'], [1, H_DOWN, 'out']]) },
   rec: { n: 12, f: seq(HUSK_IDLE, [[0, H_DOWN], [0.22, mkPose(H_DOWN, { py: 13.6, l2: 1.36, ba: -0.5, ax: 8, sw: 0.25 })], [0.62, { px: -5, py: 14.8, l1: 0.4, l2: 1.12, ax: 5.5, ay: -10.8, ba: -0.7, nx: 4, jaw: 0.3, sw: 0.1 }], [0.82, { nx: 2.2, ny: 1.3, np: -0.15, py: 15.7, l2: 0.96, sw: -0.06 }], [1, {}]]) },
   pwind: { n: 8, f: seq(HUSK_IDLE, [[0, {}], [0.3, { py: 16.2, l2: 0.9, na: -0.1, ax: 2, ay: -10, ba: 0.2 }], [0.8, H_COIL, 'out'], [1, mkPose(H_COIL, { py: 10.3, ba: 3.0 }), 'lin']]) },
   air: { n: 7, f: seq(HUSK_IDLE, [[0, { px: -5, py: 15, l1: 0.5, l2: 0.95, na: 0.1, hp: 0.15, jaw: 1, ax: -3, ay: 7, ba: 2.3, ox: 7, oy: -3, nx: -11, ny: 3.5, np: -0.9, fx: -14, fy: 6.5, fp: -1.0, sw: -0.7 }], [0.5, { px: -5, py: 14.5, l1: 0.5, l2: 1.1, na: 0.1, hp: 0.1, jaw: 1, ax: 4, ay: 7, ba: 1.3, ox: 6, oy: -6, nx: -6, ny: 5, np: -0.7, fx: -10, fy: 7.5, fp: -0.8, sw: 0 }], [1, H_FALL]]) },
-  prec: { n: 12, f: seq(HUSK_IDLE, [[0, mkPose(H_FALL, { ny: 0, np: 0, fy: 0, fp: 0, py: 11.2, sw: -0.6, l2: 1.45, ba: -0.12, ay: -7.5 }), 'lin'], [0.18, { px: -4, py: 10.6, l1: 0.6, l2: 1.5, ax: 7.5, ay: -7.5, ba: -0.16, ox: 5, oy: -11, nx: 3, fx: -4, jaw: 0.6, sw: 0.3 }, 'out'], [0.6, { px: -5, py: 13.8, l1: 0.45, l2: 1.2, ax: 5.5, ay: -10.5, ba: -0.8, nx: 3, fx: -5, sw: 0.1 }], [0.82, { nx: 1.6, ny: 1.2, fx: -6.5, py: 15.7, l2: 0.96 }], [1, {}]]) },
-  hurtb: { n: 10, f: seq(HUSK_IDLE, [[0, { px: -8.5, py: 15.8, l1: -0.22, l2: 0.25, na: 0.75, hp: 0.6, jaw: 1, ax: 1, ay: 7, ba: 1.35, ox: -4, oy: 3, sw: 0.8, nx: 2, yw: -0.15 }], [0.3, { px: -9, py: 15.4, l1: -0.28, l2: 0.3, na: 0.6, hp: 0.45, jaw: 0.9, ax: 2.5, ay: 5, ba: 1.0, ox: -3, oy: 0, sw: 0.3, nx: 2, yw: -0.15 }, 'out'], [0.7, { px: -5.6, py: 14.9, l2: 1.1, ax: 5, ay: -10.5, ba: -0.62, sw: -0.25, jaw: 0.4 }], [1, {}]]) },
+  prec: { n: 14, f: seq(HUSK_IDLE, [[0, mkPose(H_FALL, { ny: 0, np: 0, fy: 0, fp: 0, py: 10.5, sw: -0.6, l2: 1.5, ax: 9, ay: -7.5, ba: -0.2 }), 'lin'], [0.1, { px: -4, py: 9.8, l1: 0.6, l2: 1.55, ax: 8.5, ay: -7.5, ba: -0.2, ox: 5, oy: -11, nx: 3, fx: -4, jaw: 0.6, sw: 0.3 }, 'out'], [0.34, { px: -5.2, py: 10.6, l1: 0.58, l2: 1.46, ax: 9.2, ay: -7.7, ba: -0.2, ox: 4, oy: -10, nx: 3, fx: -5, jaw: 1, sw: 0.1 }], [0.5, { px: -4.2, py: 10, l1: 0.6, l2: 1.52, ax: 8.6, ay: -7.5, ba: -0.2, ox: 5, oy: -11, nx: 3, fx: -5, jaw: 0.7, sw: 0 }], [0.66, { px: -7, py: 14.6, l1: 0.25, l2: 0.8, ax: 2.5, ay: -5, ba: 0.6, nx: 3, fx: -6, sw: 0.35, jaw: 0.5 }, 'snap'], [0.86, { nx: 1.6, ny: 1.0, fx: -6.5, py: 15.7, l2: 0.96, ba: -0.6 }], [1, {}]]) },
+  hurtb: { n: 10, f: seq(HUSK_IDLE, [[0, H_BACK], [0.2, { px: -10, py: 15.2, l1: -0.25, l2: -0.05, na: 1.0, hp: 0.6, jaw: 0.9, ax: -5, ay: -9.5, ba: -2.0, ox: -4, oy: -6, sw: 0.3, nx: 1, ny: 0.8, np: 0.1, fx: -10, yw: -0.15 }, 'out'], [0.65, { px: -7.5, py: 14.6, l2: 0.8, na: -0.1, ax: 2, ay: -11, ba: -1.1, sw: -0.25, jaw: 0.4, fx: -9 }], [1, {}]]) },
+  die: { n: 16, f: seq(HUSK_IDLE, [[0, H_BACK], [0.16, { px: -10, py: 15, l1: -0.22, l2: 0, na: 0.9, hp: 0.5, jaw: 1, ax: -5, ay: -9.5, ba: -2.0, ox: -4, oy: -6, sw: 0.3, nx: 1, ny: 0.5, fx: -10, yw: -0.12 }, 'out'], [0.4, { px: -6.5, py: 9.5, l1: 0.3, l2: 0.9, na: -0.5, hp: -0.4, jaw: 1, ax: 4, ay: -9, ba: -1.3, ox: 3, oy: -8, nx: 3, fx: -8, sw: 0.3 }, 'in'], [0.62, { px: -3, py: 6.2, l1: 1.0, l2: 1.5, na: -0.3, hp: -0.3, jaw: 1, ax: 9, ay: -5.5, ba: -0.5, ox: 6, oy: -5, nx: -3, ny: 0.3, np: -0.8, fx: -10, fy: 0.3, fp: -1.0, sw: -0.8 }, 'in'], [0.74, H_LAID, 'lin'], [0.83, mkPose(H_LAID, { py: 4.5, na: 0.1, hp: -0.3, ay: -2.4 }), 'out'], [1, H_LAID, 'in']]) },
   hurtf: { n: 10, f: seq(HUSK_IDLE, [[0, { px: -7, py: 12.2, l1: 0.72, l2: 1.75, na: -0.9, hp: -0.7, jaw: 0.8, ax: 8, ay: -11.5, ba: -0.15, ox: 4, oy: -11.5, sw: -0.7, yw: 0.12 }], [0.3, { px: -7.2, py: 12.6, l1: 0.7, l2: 1.68, na: -0.8, hp: -0.6, jaw: 0.6, ax: 7.6, ay: -11.5, ba: -0.2, ox: 4.4, oy: -11.5, sw: -0.2, yw: 0.12 }, 'out'], [0.72, { py: 15.8, l2: 0.94, sw: 0.2 }], [1, {}]]) } } };
-const TYPES = { husk: HUSK };
+function huskFrame(q) { if (q.hurt >= 0) return [q.hd > 0 ? 'hurtf' : 'hurtb', q.hurt]; const st = q.st, pn = q.a === 'pounce';
+  if (st === 'wind') return [pn ? 'pwind' : 'wind', q.wl]; if (st === 'strike') return pn ? ['air', q.fall * 0.5 + 0.5] : ['strike', q.su]; if (st === 'rec') return [pn ? 'prec' : 'rec', q.ru];
+  return q.mov ? ['walk', q.ph, 1] : ['idle', q.idle, 1]; }
+const TYPES = { husk: HUSK, husk_b: { of: 'husk', mats: HUSK_M, clips: HUSK.clips, frame: huskFrame, glint: HUSK.glint, tell: HUSK.tell, noGib: HUSK.noGib, snap: HUSK.snap, draw(P, F) { HV = 1; try { huskDraw(P, F); } finally { HV = 0; } } } };
 
-/* ───────────── baking: one frame per job into shelf-packed sheets, both facings ───────────── */
+/* ───────────── baking: one frame per job, a clip's frames side by side in one canvas, both facings ───────────── */
 const SETS = {}, QUEUE = []; const STAT = { jobs: 0, ms: 0, worst: 0, err: 0, drawMs: 0, draws: 0 };
 function rimOf() { try { if (typeof T !== 'undefined' && T && typeof T.rim === 'string' && /^#[0-9a-f]{6}$/i.test(T.rim)) return T.rim; } catch (e) { } return '#a8c0d2'; }
-function setOf(type, out) { const rim = rimOf(), key = type + ':' + out + ':' + rim; let s = SETS[key]; if (s) return s; const TY = TYPES[type]; if (!TY) return null;
+function setOf(type, out, peek) { const rim = rimOf(), key = type + ':' + out + ':' + rim; let s = SETS[key]; if (s || peek) return s || null; const TY = TYPES[type]; if (!TY) return null;
   s = SETS[key] = { key, type, out, rim, ready: false, fr: {}, sheets: [], pend: {}, todo: 0, px: 0, ms: 0 };
   for (const F of [1, -1]) for (const c in TY.clips) { const n = TY.clips[c].n; s.fr[c + F] = new Array(n); for (let i = 0; i < n; i++) { QUEUE.push([s, c, i, F]); s.todo++; } }
   for (const k in SETS) if (SETS[k] !== s && SETS[k].type === type && SETS[k].ready && (SETS[k].out !== out || SETS[k].rim !== rim)) delete SETS[k];   // an older scale or act's light: let it go
   return s; }
 /* a clip's frames wait as pixel data until the clip is complete, then go side by side into one canvas exactly their size */
 function bakeOne(job) { const s = job[0], TY = TYPES[s.type], C = TY.clips[job[1]], n = C.n, i = job[2], F = job[3], key = job[1] + F, u = C.loop ? i / n : i / (n - 1);
-  useBuf(s.out); clearBuf(); setMats(TY.mats, s.rim); TY.draw(C.f(u), F); const tipx = TIP[0], tipy = TIP[1]; S = BUF.s; shadeBuf();
-  const R = resolve(main), P = s.pend[key] || (s.pend[key] = []); P[i] = R ? { R, tx: tipx, ty: tipy } : null; let done = 0; for (let k = 0; k < n; k++) if (P[k] !== undefined) done++;
-  if (done === n) { let w = 0, h = 1; for (const p of P) if (p) { w += p.R.w + 1; if (p.R.h > h) h = p.R.h; } const c = newCv(max(1, w), h), x = c.getContext('2d'); let sx = 0;
-    for (let k = 0; k < n; k++) { const p = P[k]; if (!p) continue; x.putImageData(p.R.im, sx, 0); s.fr[key][k] = { c, sx, sy: 0, w: p.R.w, h: p.R.h, dx: p.R.x / s.out - GOX, dy: p.R.y / s.out - GOY, tx: p.tx, ty: p.ty }; sx += p.R.w + 1; }
+  useBuf(s.out); clearBuf(); setMats(TY.mats, s.rim); AN.tx = AN.ty = AN.ex = AN.ey = AN.sx = AN.sy = 0; TY.draw(C.f(u), F); const an = [AN.tx, AN.ty, AN.ex, AN.ey, AN.sx, AN.sy]; S = BUF.s; shadeBuf();
+  const R = resolve(main), P = s.pend[key] || (s.pend[key] = []); P[i] = R ? { R, an } : null; let done = 0; for (let k = 0; k < n; k++) if (P[k] !== undefined) done++;
+  if (done === n) { let w = 0, h = 1; for (const p of P) if (p) { w += p.R.w + 1; if (p.R.h > h) h = p.R.h; } const c = newCv(max(1, w), h), x = c.getContext('2d', { willReadFrequently: true }); let sx = 0;
+    for (let k = 0; k < n; k++) { const p = P[k]; if (!p) continue; x.putImageData(p.R.im, sx, 0); s.fr[key][k] = { c, sx, sy: 0, w: p.R.w, h: p.R.h, dx: p.R.x / s.out - GOX, dy: p.R.y / s.out - GOY, an: p.an, k: job[1] }; sx += p.R.w + 1; }
     s.px += w * h; s.sheets.push(c); delete s.pend[key]; }
-  if (--s.todo <= 0) s.ready = true; }
+  if (--s.todo <= 0) { s.ready = true; s.rt = now(); } }
 function pump(budget, cap) { if (!QUEUE.length) return; const t0 = now(); let t = t0, nj = 0;
-  do { if (++nj > (cap || 4)) break; const job = QUEUE.shift(); try { bakeOne(job); } catch (e) { STAT.err++; job[0].bad = true; if (STAT.err < 4 && typeof console !== 'undefined') console.error('enemies3d bake', e && e.stack || e); }
+  do { if (++nj > (cap || 4)) break; const job = QUEUE.shift(); if (job[0].dead) continue; try { bakeOne(job); } catch (e) { STAT.err++; job[0].bad = true; if (STAT.err < 4 && typeof console !== 'undefined') console.error('enemies3d bake', e && e.stack || e); }
     const t1 = now(), d = t1 - t; STAT.jobs++; STAT.ms += d; job[0].ms += d; if (d > STAT.worst) STAT.worst = d; t = t1; } while (QUEUE.length && t - t0 + (STAT.ms / STAT.jobs) < budget); }
 /* the scale the canvas will have in play (the game's own rule, asked as if play had begun) so the act card can be used for baking */
 function wantOut() { try { if (typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1) return HIRES_NOW; if (typeof HIRES_FORCE !== 'undefined' && HIRES_FORCE) return HIRES_FORCE; if (typeof HIRES === 'undefined' || HIRES < 2 || !win.W3D) return 1;
     const k = typeof FIN !== 'undefined' && FIN ? FIN.k | 0 : 0; if (k < 2) return 1; let n = min(HIRES, k); while (n > 1 && k % n) n--; return n > 1 ? n : min(HIRES, k); } catch (e) { return 1; } }
-function prepare(types) { if (!win.E3D) return; const out = wantOut(); if (out < 2) return; useBuf(out); for (const t of types) if (TYPES[t]) setOf(t, out); }
+/* the kinds the present act can send (its encounter plan and zone waves); a second husk build only where the act is small */
+function roster() { const out = []; try { const A = ACTS[act], src = JSON.stringify([typeof ENC !== 'undefined' && A ? ENC[A.key] : 0, A ? A.zones : 0]); for (const t in TYPES) if (!TYPES[t].of && src.indexOf('"' + t + '"') >= 0) out.push(t); } catch (e) { }
+  if (!out.length) out.push('husk'); if (out.indexOf('husk') >= 0 && out.length <= 4) out.push('husk_b'); return out; }
+function prepare() { if (!win.E3D) return; const out = wantOut(); if (out < 2) return; const want = roster(); useBuf(out);
+  for (const k in SETS) if (want.indexOf(SETS[k].type) < 0) { SETS[k].dead = true; delete SETS[k]; }   // another act's kinds: free their sheets
+  for (let i = QUEUE.length - 1; i >= 0; i--) if (QUEUE[i][0].dead) QUEUE.splice(i, 1);
+  for (const t of want) setOf(t, out); }
 
 /* ───────────── drawing ───────────── */
-let RIMCV = null, RIMX = null;
-function frameOf(s, e, q) { const st = q.st, F = e.face < 0 ? -1 : 1, G = (c, u) => { const L = s.fr[c + F], n = L.length; return L[clamp(round(u * (n - 1)), 0, n - 1)]; }, LP = (c, u) => { const L = s.fr[c + F], n = L.length; return L[((round(u * n) % n) + n) % n]; };
-  if (q.hurt >= 0) return G(q.hd > 0 ? 'hurtf' : 'hurtb', q.hurt);
-  if (st === 'wind') return G(q.a === 'pounce' ? 'pwind' : 'wind', q.wl);
-  if (st === 'strike') return q.a === 'pounce' ? G('air', q.fall * 0.5 + 0.5) : G('strike', q.su);
-  if (st === 'rec') return G(q.a === 'pounce' ? 'prec' : 'rec', q.ru);
-  if (q.mov) return LP('walk', q.ph); return LP('idle', q.idle); }
-function draw3(e, s) {
-  const ty = e.type, D = EDEF[ty], st = e.st, t = e.t, a = e.atk || '', n = s.out;
-  const X0 = round(e.x - camX); if (X0 < -90 || X0 > W + 90) return true; if (st === 'spawn' && t < 0) return true;
-  const fast = e.elite === 'snabb' ? 1.6 : 1, wd = D.wind / fast, sd = D.st, wo = e.wo || 0;
-  const q = { st, t, a, raw: false, mov: (st === 'walk' || st === 'mv') && abs(e.vx) > 4, wl: st === 'wind' ? clamp((t + wo) / (wd + wo), 0, 1) : 0, wu: 0, s: 0, c: 1, fe: 0 };
-  if (typeof enmTauntQ === 'function') enmTauntQ(e, q, wd, '');
+const sign = v => v > 0 ? 1 : v < 0 ? -1 : 0, REC = new WeakMap();
+let RIMCV = null, RIMX = null; const CC = [];
+const TINT = [null, 'rgba(150,72,30,0.17)', 'rgba(38,84,128,0.2)'], VAR = [[1, 1, 0], [0.96, 0.9, 0.07], [1.03, 1.09, -0.05], [1.06, 1.0, 0.03], [0.93, 0.97, -0.03]];   // [width, height, lean]
+function hsh(e, k) { return floor(abs(sin((e.ph || 0) * k + k)) * 9973); }
+/* the frame as this one creature wears it: its own tint, an elite's charring or stone skin, kept inside the figure's own shape */
+function wear(f, i, tint, el, n) { let c = CC[i]; if (!c || f.w > c.width || f.h > c.height) { c = CC[i] = newCv(max(c ? c.width : 0, ceil(f.w / 32) * 32 + 32), max(c ? c.height : 0, ceil(f.h / 32) * 32 + 32)); c.x = c.getContext('2d'); } const x = c.x;
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, f.w + 1, f.h + 1); x.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h); x.globalCompositeOperation = 'source-atop';
+  if (tint) { x.fillStyle = tint; x.fillRect(0, 0, f.w, f.h); }
+  if (el === 'eld') { x.fillStyle = 'rgba(22,9,6,0.52)'; x.fillRect(0, 0, f.w, f.h); const fr = floor(time * 5);   // charred, embers alive in the cracks
+    for (let j = 0; j < 12; j++) { const ex = (j * 37 + fr * 13) % 61 / 61 * f.w, ey = (j * 53 + fr * 7) % 47 / 47 * f.h, r = n * (0.35 + (j & 1) * 0.2); x.fillStyle = j % 3 ? '#ff7a3a' : '#ffd070'; x.beginPath(); x.ellipse(ex, ey, r, r * 1.5, 0, 0, TAU); x.fill(); } }
+  else if (el === 'skold') { x.fillStyle = 'rgba(128,124,110,0.36)'; x.fillRect(0, 0, f.w, f.h); }
+  x.globalCompositeOperation = 'source-over'; return c; }
+function poly(pts, x, y, w, h, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < pts.length; i += 2) { const px = x + pts[i] * w, py = y + pts[i + 1] * h; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.fill(); }
+const SLAB = [-0.5, -0.15, -0.2, -0.5, 0.3, -0.5, 0.5, -0.1, 0.42, 0.42, -0.3, 0.5], SLAB_L = [-0.5, -0.15, -0.2, -0.5, 0.3, -0.5, 0.08, -0.2, -0.3, 0.02], SLAB_D = [0.5, -0.1, 0.42, 0.42, -0.3, 0.5, -0.08, 0.2, 0.26, 0.08];
+const SHARD = [-0.5, 0, -0.12, -1, 0.2, -0.8, 0.5, 0], SHARD_L = [-0.5, 0, -0.12, -1, 0.02, 0], SHARD_D = [0.2, -0.8, 0.5, 0, 0.16, 0];
+function stone(P0, PL, PD, x, y, w, h, n) { const o = 1.2 / n; g.fillStyle = '#0c080a'; g.strokeStyle = '#0c080a'; g.lineWidth = o * 2; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < P0.length; i += 2) { const px = x + P0[i] * w, py = y + P0[i + 1] * h; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.stroke();
+  poly(P0, x, y, w, h, '#7c7a6a'); poly(PL, x, y, w, h, '#d0ceb8'); poly(PD, x, y, w, h, '#4a483e'); }
+function star(x, y, r, col, al) { const a0 = g.globalAlpha, k = 0.13; g.globalCompositeOperation = 'lighter'; g.globalAlpha = a0 * al; g.fillStyle = col;
+  for (let j = 0; j < 2; j++) { const R1 = j ? r * 0.55 : r, c = j ? 0.7071 : 1, s = j ? 0.7071 : 0; g.beginPath(); for (let i = 0; i < 8; i++) { const rr = i & 1 ? R1 * k * 1.4142 : R1, an = i * PI / 4, ux = cos(an), uy = sin(an); const px = x + rr * (ux * c - uy * s), py = y + rr * (ux * s + uy * c); if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.fill(); }
+  g.globalAlpha = a0; g.globalCompositeOperation = 'source-over'; }
+function draw3(e, s, TY, fade) {
+  const ty = e.type, base = !!EDEF[ty], D = EDEF[ty] || MON.def[ty], st = e._st || e.st, t = e.t, a = e.atk || '', n = s.out;
+  const X0 = round(e.x - camX); if (X0 < -90 || X0 > W + 90) return true; if (st === 'spawn' && t < 0) return base;
+  let wd, sd, rd, wo = 0;
+  if (base) { const fast = e.elite === 'snabb' ? 1.6 : 1; wd = D.wind / fast; sd = a === 'charge' ? 0.62 : D.st; rd = D.rec / fast; wo = e.wo || 0; }
+  else { const A = D.atk[a]; wd = (A ? A.wind : 0.5) / monWF(e); sd = A ? min(A.st, 0.6) : 0.2; rd = (A ? A.rec : 0.5) / monFast(e); }
+  const q = { st, t, a, raw: false, mov: (st === 'walk' || st === 'mv') && abs(e.vx) > 4, wl: st === 'wind' ? clamp((t + wo) / (wd + wo), 0, 1) : 0, wu: 0, s: 0, c: 1, fe: 0, e };
+  if (typeof enmTauntQ === 'function') enmTauntQ(e, q, wd, ty === 'hund' ? 'bett' : '');
   const hitT = typeof enmHitT === 'function' ? enmHitT(e) : 0, hitD = typeof enmHitD === 'function' ? enmHitD(e) : -e.face;
-  q.su = st === 'strike' ? clamp(t / sd, 0, 1) : 0; q.ru = st === 'rec' ? clamp(t / (D.rec / fast), 0, 1) : 0; q.fall = clamp((e.vy || 0) / 240, -1, 1);
+  q.su = st === 'strike' ? clamp(t / sd, 0, 1) : 0; q.ru = st === 'rec' ? clamp(t / rd, 0, 1) : 0; q.fall = clamp((e.vy || 0) / 240, -1, 1); q.vl = e.vx * e.face;
   q.hurt = st === 'hurt' ? clamp(t / 0.34, 0, 1) : -1; q.hd = hitD * e.face > 0 ? 1 : -1;
-  q.ph = e.wd != null ? e.wd / 20 + (e.ph || 0) / TAU : (time * 8 + (e.ph || 0)) / TAU * (e.vx * e.face < 0 ? -1 : 1); q.idle = time / 1.7 + (e.ph || 0);
-  const f = frameOf(s, e, q); if (!f) return false;
-  const X = round((e.x - camX) * n) / n, Y = round(e.y * n) / n, F = e.face < 0 ? -1 : 1, sp = st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, u = 1 - sp;
-  if (typeof enmShadow === 'function') enmShadow(e, X0, D, 0);
-  g.save(); g.translate(X, Y);
+  q.ph = e.wd != null ? e.wd / (TY.stride || 20) + (e.ph || 0) / TAU : (time * (TY.rate || 8) + (e.ph || 0)) / TAU * (e.vx * e.face < 0 ? -1 : 1); q.idle = time / ((TY.idleT || 1.7) * (0.8 + 0.5 * (hsh(e, 2.3) % 100) / 100)) + (e.ph || 0);
+  const F = e.face < 0 ? -1 : 1, pk = TY.frame(q, e), L = s.fr[pk[0] + F]; if (!L) return false; const ln = L.length, f = pk[2] ? L[((round(pk[1] * ln) % ln) + ln) % ln] : L[clamp(round(pk[1] * (ln - 1)), 0, ln - 1)]; if (!f) return false;
+  const X = round((e.x - camX) * n) / n, Y = round(e.y * n) / n, sp = st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, u = 1 - sp;
+  if (typeof enmShadow === 'function') { const M0 = typeof MON !== 'undefined' ? MON : null, r0 = M0 && M0.rend; if (M0) M0.rend = true; try { enmShadow(e, X0, D, base ? 0 : 1); } finally { if (M0) M0.rend = r0; } }
+  /* this creature's build: width, height, lean and tint from its own phase number */
+  const vr = TY.plain ? VAR[0] : VAR[hsh(e, 3.7) % VAR.length], vx = vr[0], vy = vr[1], lean = vr[2], tint = TY.plain ? null : TINT[hsh(e, 5.3) % TINT.length], el = e.elite === 'eld' || e.elite === 'skold' ? e.elite : '';
+  const AX = i => F * (f.an[i] * vx + lean * f.an[i + 1] * vy), AY = i => -f.an[i + 1] * vy;
+  /* a change of clip is cross-faded over four frames (blows and flinches cut hard) */
+  let r = REC.get(e); if (!r) REC.set(e, r = { k: '', f: null, pf: null, t0: -9, F });   /* r.s: the set it wears (setFor) */
+  if (r.k !== f.k || r.F !== F) { r.pf = r.k && r.F === F && !(TY.snap && TY.snap[f.k]) && st !== 'spawn' && time - r.tl < 0.1 ? r.f : null; r.t0 = time; r.k = f.k; r.F = F; }
+  const bk = r.pf ? clamp((time - r.t0) / 0.066, 0, 1) : 1; if (bk >= 1) r.pf = null; r.f = f; r.tl = time; r.ex = AX(2); r.ey = AY(2);
+  g.save(); g.translate(X, Y); if (fade < 1) g.globalAlpha *= fade;
+  const tell = q.st === 'wind' && !q.fe, hold = tell ? clamp((q.wl - 0.6) / 0.4, 0, 1) : 0, rl = !tell || D.fly ? 0 : base ? (a === '' || a === 'charge' ? (a === 'charge' ? 150 : D.reach || 0) : 0) : a === 'snurr' ? D.reach2 : a === 'bett' || a === 'bak' || a === 'hugg' || a === 'spy' || a === 'klyv' ? D.reach : 0;
+  if (rl > 0 && q.wl > 0.1) { const a0 = g.globalAlpha, bb = a === 'snurr'; g.save(); g.translate(bb ? 0 : F * rl * 0.5, -0.5); g.scale(1, 0.17); glow(0, 0, bb ? rl : rl * 0.56, 'rgba(255,112,40,1)', (0.3 + 0.6 * q.wl * q.wl) * a0); g.restore(); g.globalAlpha = a0; g.globalCompositeOperation = 'source-over'; }   // the path of the blow: a soft ember glow on the floor that brightens as the blow comes
   if (e.elite || e.pack) { g.save(); g.scale(F, 1); try { const al0 = g.globalAlpha; glow(0, -D.h / 2, D.h * (e.elite ? 1 : 0.8), AFX[e.elite || e.pack].c, (e.elite ? 0.42 : 0.2) + 0.12 * sin(time * 8)); g.globalAlpha = al0; if (st !== 'spawn') { enmEliteBack(e, D); if (e.elite === 'eld' && typeof enmAfxBack === 'function') { g.scale(F, 1); enmAfxBack(e, F); } } } catch (x) { } g.restore(); }
-  if (st === 'spawn') {   // claws up out of a heaving mound of grave dirt (the mound is the old drawing's; the body rises smoothly behind it)
-    g.save(); g.scale(F, 1); for (let i = 0; i < 7; i++) { const mh = round((1 - u) * (3 + 4 * abs(sin(i * 2.1 + e.ph))) + sin(time * 30 + i) * (1 - u)); if (mh > 0) R(-D.w + i * (D.w * 2 / 7), -mh, round(D.w * 2 / 7) + 1, mh, i & 1 ? '#0c0a10' : '#16121a'); } g.restore();
-    g.beginPath(); g.rect(-80, -140, 160, 140); g.clip(); g.translate(sin(time * 38) * (1 - u) * 1.2, D.h * 1.15 * (1 - ez(u))); }
-  const push = hitT > 0 ? hitD * 2 : 0, dx = f.dx + push, dw = f.w / n, dh = f.h / n;
-  const vz = [1, 0.93, 1.07][((e.ph || 0) * 97 | 0) % 3] || 1; g.scale(vz, vz);   /* three sizes of the same figure, picked like the old sprite's three builds */
+  if (st === 'spawn') {
+    if (D.fly) { g.globalAlpha *= u * u; g.translate(0, (1 - ez(u)) * -16); }
+    else {   // claws up out of a heaving mound of grave dirt (the mound is the old drawing's; the body rises smoothly behind it)
+      g.save(); g.scale(F, 1); for (let i = 0; i < 7; i++) { const mh = round((1 - u) * (3 + 4 * abs(sin(i * 2.1 + e.ph))) + sin(time * 30 + i) * (1 - u)); if (mh > 0) R(-D.w + i * (D.w * 2 / 7), -mh, round(D.w * 2 / 7) + 1, mh, i & 1 ? '#0c0a10' : '#16121a'); } g.restore();
+      g.beginPath(); g.rect(-80, -140, 160, 140); g.clip(); g.translate(sin(time * 38) * (1 - u) * 1.2, D.h * 1.15 * (1 - ez(u))); } }
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
-  if (e.elite === 'snabb' && abs(e.vx) > 20) { const al = g.globalAlpha; for (let i = 3; i >= 1; i--) { g.globalAlpha = al * 0.16 * (4 - i) / 3 * 1.6; g.drawImage(f.c, f.sx, f.sy, f.w, f.h, dx - sign(e.vx) * i * 5, f.dy, dw, dh); } g.globalAlpha = al; }
-  g.drawImage(f.c, f.sx, f.sy, f.w, f.h, dx, f.dy, dw, dh);
+  if (el === 'skold' && st !== 'spawn') { const bx = AX(4) - F * 3, by = AY(4) + 3, k = D.h < 24 ? 0.6 : 1;   // the crest: three shards standing up behind the back
+    stone(SHARD, SHARD_L, SHARD_D, bx - F * 5, by + 5, 6 * k, 11 * k, n); stone(SHARD, SHARD_L, SHARD_D, bx, by + 1, 7 * k, 15 * k, n); stone(SHARD, SHARD_L, SHARD_D, bx + F * 4.5, by + 2, 5 * k, 9 * k, n); }
+  const push = hitT > 0 ? hitD * 2 : 0, al = g.globalAlpha;
+  g.save(); g.translate(push + (hold > 0 ? sin(time * 57) * 0.35 * hold : 0), 0); g.transform(1, 0, -F * lean, 1, 0, 0); g.scale(vx * (1 + 0.025 * hold), vy * (1 - 0.045 * hold));   // the held wind-up trembles and sinks
+  const put = (fr, i, alpha) => { const c = tint || el ? wear(fr, i, tint, el, n) : null, dw = fr.w / n, dh = fr.h / n; g.globalAlpha = al * alpha;
+    if (c) g.drawImage(c, 0, 0, fr.w, fr.h, fr.dx, fr.dy, dw, dh); else g.drawImage(fr.c, fr.sx, fr.sy, fr.w, fr.h, fr.dx, fr.dy, dw, dh); };
+  if (e.elite === 'snabb' && abs(e.vx) > 20) { for (let i = 3; i >= 1; i--) { g.globalAlpha = al * 0.16 * (4 - i) / 3 * 1.6; g.drawImage(f.c, f.sx, f.sy, f.w, f.h, f.dx - sign(e.vx) * i * 5, f.dy, f.w / n, f.h / n); } }
+  if (r.pf) { put(r.pf, 1, 1 - bk * bk); put(f, 0, 1 - (1 - bk) * (1 - bk)); } else put(f, 0, 1);
+  g.globalAlpha = al;
   if (hitT > 0) {   // struck: a hot rim on the side the blow came from and a lift of the whole body, never a white cut-out
-    if (!RIMCV) { RIMCV = newCv(GW * 4, GH * 4); RIMX = RIMCV.getContext('2d'); }
-    if (f.w <= RIMCV.width && f.h <= RIMCV.height) { const k = clamp(hitT / 0.07, 0.35, 1), o = max(2, round(n * 0.9)), x = RIMX; x.globalCompositeOperation = 'copy'; x.globalAlpha = 1; x.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h);
+    if (!RIMCV || f.w > RIMCV.width || f.h > RIMCV.height) { RIMCV = newCv(max(RIMCV ? RIMCV.width : 0, ceil(f.w / 32) * 32 + 32), max(RIMCV ? RIMCV.height : 0, ceil(f.h / 32) * 32 + 32)); RIMX = RIMCV.getContext('2d'); }
+    { const k = clamp(hitT / 0.07, 0.35, 1), o = max(2, round(n * 0.9)), x = RIMX, dw = f.w / n, dh = f.h / n; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, RIMCV.width, RIMCV.height); x.drawImage(f.c, f.sx, f.sy, f.w, f.h, 0, 0, f.w, f.h);
       x.globalCompositeOperation = 'destination-out'; x.drawImage(f.c, f.sx, f.sy, f.w, f.h, hitD * o, round(o * 0.5), f.w, f.h); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffe6ae'; x.fillRect(0, 0, f.w, f.h);
-      const al = g.globalAlpha; g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * 0.55 * k; g.drawImage(f.c, f.sx, f.sy, f.w, f.h, dx, f.dy, dw, dh); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al * k; g.drawImage(RIMCV, 0, 0, f.w, f.h, dx, f.dy, dw, dh); g.globalAlpha = al; } }
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * 0.55 * k; g.drawImage(f.c, f.sx, f.sy, f.w, f.h, f.dx, f.dy, dw, dh); g.globalCompositeOperation = 'source-over'; g.globalAlpha = al * k; g.drawImage(RIMCV, 0, 0, f.w, f.h, f.dx, f.dy, dw, dh); g.globalAlpha = al; } }
+  g.restore();
+  if (el === 'skold' && st !== 'spawn') { const bx = AX(4) + push, by = AY(4), k = D.h < 24 ? 0.6 : 1; stone(SLAB, SLAB_L, SLAB_D, bx - F * 1.5, by - 1, 10 * k, 7.5 * k, n); stone(SLAB, SLAB_L, SLAB_D, bx + F * 6, by + 3.5, 8 * k, 5.5 * k, n); }
+  if (tell && st !== 'spawn') { const k = q.wl, a0 = g.globalAlpha;   // the tell, on the figure: the eye flares, a glint grows on the weapon's point
+    if (TY.tell && (f.an[2] || f.an[3])) { glow(AX(2), AY(2), 3 + 5.5 * k, TY.tell, (0.35 + 0.6 * k) * a0); glow(AX(2), AY(2), 1.2 + 1.6 * k, 'rgba(255,236,200,0.95)', 0.9 * k * a0); }
+    g.globalAlpha = a0; g.globalCompositeOperation = 'source-over';
+    if (TY.glint && k > 0.5 && (f.an[0] || f.an[1])) { const kk = (k - 0.5) * 2; star(AX(0), AY(0), 1.5 + 3.5 * kk * kk + sin(time * 40) * 0.4, TY.glint, 0.5 + 0.4 * kk); } }
+  if (TY.eye && st !== 'spawn' && (f.an[2] || f.an[3])) { const a0 = g.globalAlpha; glow(AX(2), AY(2), TY.eyeR || 5, TY.eye, 0.5 * a0); g.globalAlpha = a0; g.globalCompositeOperation = 'source-over'; }
   g.imageSmoothingEnabled = sm;
-  g.scale(1 / vz, 1 / vz);
-  e._wl = st === 'wind' && !q.fe && (a === '' || a === 'charge') ? q.wl : 0; e._rl = D.reach || 0; e._rb = 0;
-  if (e.elite && st !== 'spawn' && typeof enmEliteCrown === 'function') { g.save(); g.scale(F, 1); try { enmEliteCrown(e); } catch (x) { } g.restore(); }
+  e._wl = 0; e._rl = rl; e._rb = 0;   /* the old 1x reach bars stay off for our kinds: the floor glow above is the mark */
+  if (base && e.elite && e._st && e._st !== 'spawn' && typeof AFX !== 'undefined' && AFX[e.elite]) { try { const y = round(-e.h - 12), nm = AFX[e.elite].n, c = AFX[e.elite].p, w = round(28 * clamp(e.hp / e.max, 0, 1));   // render() skips its name bar while we hide the state from it: the same bar, here
+      if (typeof hfText === 'function' && typeof HF3 !== 'undefined') hfText(HF3, nm, 0, y - 6, c, 1, 1); R(-15, y + 1, 30, 5, '#050308'); R(-14, y + 2, 28, 3, '#1a0a10'); R(-14, y + 2, w, 3, c); R(-14, y + 2, w, 1, '#ffffff'); R(-16, y, 1, 7, '#c8963c'); R(15, y, 1, 7, '#c8963c'); } catch (x) { } }
+  if (e.elite && st !== 'spawn' && base && typeof enmEliteCrown === 'function') { g.save(); g.scale(F, 1); try { enmEliteCrown(e); } catch (x) { } g.restore(); }
   g.restore(); return true;
 }
-const sign = v => v > 0 ? 1 : v < 0 ? -1 : 0;
 function active() { return !!win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1 && typeof main !== 'undefined' && g === main; }
+/* which baked set a creature wears: its kind, or the kind's second build when that is baked (picked by its phase number) */
+function setFor(e, out) { let r = REC.get(e); if (r && r.s && SETS[r.s.key] === r.s) return r.s; let s = setOf(e.type, out); if (!s || !s.ready) return s; if (e.type === 'husk' && hsh(e, 7.1) % 5 < 2) { const b = setOf('husk_b', out, true); if (b && b.ready && !b.bad) s = b; }
+  if (!r) REC.set(e, r = { k: '', f: null, pf: null, t0: -9, F: 0 }); r.s = s; return s; }
 if (typeof drawEnemy === 'function') { const d0 = drawEnemy;
   drawEnemy = function (e, raw) { if (!raw && e && TYPES[e.type] && !e.giant && active()) { let ok = false; const t0 = now();
-      try { const s = setOf(e.type, HIRES_NOW); if (s && s.ready && !s.bad) ok = draw3(e, s); } catch (x) { STAT.err++; try { g.restore(); } catch (y) { } if (STAT.err > 6) win.E3D = false; if (typeof console !== 'undefined' && STAT.err < 4) console.error('enemies3d draw', x && x.stack || x); }
+      try { const s = setFor(e, HIRES_NOW); if (s && s.ready && !s.bad) { const fd = clamp((t0 - s.rt) / 350, 0, 1); if (fd < 1) d0.apply(this, arguments); ok = draw3(e, s, TYPES[s.type], fd); } } catch (x) { STAT.err++; try { g.restore(); } catch (y) { } if (STAT.err > 6) win.E3D = false; if (typeof console !== 'undefined' && STAT.err < 4) console.error('enemies3d draw', x && x.stack || x); }
       if (ok) { STAT.drawMs += now() - t0; STAT.draws++; return; } }
     return d0.apply(this, arguments); }; }
+/* the eye glows render() lays over the four older kinds sit where the pixel sprite's head was: move them onto the new head */
+const EYEC = { 'rgba(255,60,40,0.9)': ['husk', 5, 29], 'rgba(255,70,50,0.9)': ['lancer', 3, 37], 'rgba(200,110,255,0.9)': ['wraith', 3, 27], 'rgba(255,210,120,0.9)': ['brute', 7, 46] };
+if (typeof glow === 'function') { const g0 = glow;
+  glow = function (x, y, r, col, a) { if (r === 7 && a === 0.55 && EYEC[col] && TYPES[EYEC[col][0]]) { try { if (active()) { const o = EYEC[col]; let best = null, bd = 14;
+        for (const e of ens) if (e.type === o[0] && !e.dead && e.y - o[2] === y) { const d = abs(x - e.face * o[1] - round(e.x - camX)); if (d < bd) { bd = d; best = e; } }
+        const rc = best && REC.get(best); if (rc && rc.tl !== undefined && time - rc.tl < 0.1 && (rc.ex || rc.ey)) return g0.call(this, x - best.face * o[1] + rc.ex, best.y + rc.ey, 5, col, a); } } catch (z) { } }
+    return g0.apply(this, arguments); }; }
 /* the body the game cuts in two when the creature dies: our hurt frame, brought down to the size the cut code works at */
 if (typeof enmCutBody === 'function') { const c0 = enmCutBody;
-  enmCutBody = function (e) { try { if (e && TYPES[e.type] && win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1 && typeof ENM_BUF !== 'undefined') { const s = setOf(e.type, HIRES_NOW);
-        if (s && s.ready && !s.bad) { const F = e.face < 0 ? -1 : 1, f = s.fr['hurtb' + F][1], B = ENM_BUF, c = newCv(B.W, B.H), x = c.getContext('2d'), n = s.out; x.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in x) x.imageSmoothingQuality = 'high';
+  enmCutBody = function (e) { try { if (e && TYPES[e.type] && win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1 && typeof ENM_BUF !== 'undefined') { const s = setFor(e, HIRES_NOW), TY = s && TYPES[s.type];
+        if (s && s.ready && !s.bad) { const F = e.face < 0 ? -1 : 1, f = s.fr[(TY.cut || 'hurtb') + F][1], B = ENM_BUF, c = newCv(B.W, B.H), x = c.getContext('2d', { willReadFrequently: true }), n = s.out; x.imageSmoothingEnabled = true; if ('imageSmoothingQuality' in x) x.imageSmoothingQuality = 'high';
           x.drawImage(f.c, f.sx, f.sy, f.w, f.h, B.ox + f.dx, B.oy + f.dy, f.w / n, f.h / n); return { cv: c, ox: B.ox, oy: B.oy, face: F }; } } } catch (x) { STAT.err++; }
     return c0.apply(this, arguments); }; }
-/* one bake job (or a few small ones) per rendered frame; the kinds of an act are asked for when the act starts */
+/* a performed death: the creature's own baked collapse, played where it fell, then the ground takes it. The game's cut halves
+   (1x pixel pieces) are taken out of the gib list for our kinds; blood and scraps stay the effects code's. Display only. */
+const CORPSE = [];
+if (typeof kill === 'function') { const k0 = kill;
+  kill = function (e, dir, heavy) { let s = null, n0 = 0, m0 = 0;
+    try { if (e && !e.dead && TYPES[e.type] && !e.giant && win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1) { const rc = REC.get(e); s = rc && rc.s && SETS[rc.s.key] === rc.s ? rc.s : setOf(e.type, HIRES_NOW, true); if (!(s && s.ready && !s.bad && s.fr.die1 && rc && time - rc.tl < 0.5)) s = null; }
+      n0 = typeof gibs !== 'undefined' ? gibs.length : 0; m0 = typeof MON !== 'undefined' && MON.fx ? MON.fx.length : 0; } catch (x) { s = null; }
+    const r = k0.apply(this, arguments);
+    if (s) try { const TY = TYPES[s.type]; for (let i = gibs.length - 1; i >= n0; i--) { const q = gibs[i]; if (q && (q.cv || (TY.noGib && TY.noGib[q.kind]))) gibs.splice(i, 1); }
+      if (typeof MON !== 'undefined' && MON.fx) for (let i = MON.fx.length - 1; i >= m0; i--) if (MON.fx[i] && MON.fx[i].k === 'die') MON.fx.splice(i, 1);
+      CORPSE.push({ s, e, x: e.x, y: e.y, F: e.face < 0 ? -1 : 1, dir: dir < 0 ? -1 : 1, t0: time, heavy: heavy ? 1.6 : 1 }); if (CORPSE.length > 20) CORPSE.shift(); } catch (x) { STAT.err++; }
+    return r; }; }
+function drawCorpses() { const n = HIRES_NOW, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
+  for (let i = CORPSE.length - 1; i >= 0; i--) { const c = CORPSE[i], tt = time - c.t0, TY = TYPES[c.s.type], D = EDEF[c.s.type] || EDEF[TY.of] || MON.def[c.s.type]; if (tt < 0 || tt > 4.4 || SETS[c.s.key] !== c.s) { CORPSE.splice(i, 1); continue; }
+    const L = c.s.fr['die' + c.F], dur = TY.dieT || 0.8, f = L[clamp(round(tt / dur * (L.length - 1)), 0, L.length - 1)]; if (!f) continue;
+    const gy = typeof GY !== 'undefined' ? GY : c.y, y = c.y < gy ? min(gy, c.y + 420 * tt * tt) : c.y, sl = c.dir * 9 * c.heavy * (1 - (1 - min(1, tt / 0.32)) ** 2), X = round((c.x + sl - camX) * n) / n; if (X < -90 || X > W + 90) continue;
+    const e = c.e, vr = TY.plain ? VAR[0] : VAR[hsh(e, 3.7) % VAR.length], tint = TY.plain ? null : TINT[hsh(e, 5.3) % TINT.length], sink = tt > 3.3 ? ez(min(1, (tt - 3.3) / 1.1)) * ((D && D.h || 30) * 0.5 + 6) : 0;
+    g.save(); g.translate(X, round(y * n) / n); g.beginPath(); g.rect(-90, -150, 180, 150.7); g.clip(); g.translate(0, sink); g.transform(1, 0, -c.F * vr[2] * max(0, 1 - tt / 0.5), 1, 0, 0); g.scale(vr[0], vr[1]);
+    const cv = tint ? wear(f, 0, tint, '', n) : null; if (cv) g.drawImage(cv, 0, 0, f.w, f.h, f.dx, f.dy, f.w / n, f.h / n); else g.drawImage(f.c, f.sx, f.sy, f.w, f.h, f.dx, f.dy, f.w / n, f.h / n);
+    g.restore(); }
+  g.imageSmoothingEnabled = sm; }
+/* the fallen are drawn in the creatures' layer: just before the first hero of the frame */
+if (typeof drawHero === 'function') { const h0 = drawHero; drawHero = function (hh, bodyOnly) { if (CORPSE.length && !hh && !bodyOnly) { try { if (active() && typeof heroes !== 'undefined' && H0 === heroes[0] && typeof state !== 'undefined' && state === 'play') drawCorpses(); } catch (x) { STAT.err++; try { g.restore(); } catch (y) { } CORPSE.length = 0; } } return h0.apply(this, arguments); }; }
+/* one or two bake jobs per rendered frame; an act's kinds are asked for (and the first jobs done) when the act starts */
 if (typeof render === 'function') { const r0 = render; let lab = '', labT = 0;
-  render = function () { const r = r0.apply(this, arguments);
-    try { if (win.E3D && QUEUE.length) pump(typeof state !== 'undefined' && state === 'play' ? 7 : 14);
+  render = function () { let worn = null, r;
+    /* render() draws a 1x hairline cross over every creature in its wind-up: ours carry their own tell, so for that pass they wear the state it skips (js/monsters.js does the same for its kinds) */
+    try { if (win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1 && typeof ens !== 'undefined') { const tn = now(); for (const e of ens) if (e && !e.dead && e.st === 'wind' && !e._st && EDEF[e.type] && TYPES[e.type] && !e.giant) { const s = setOf(e.type, HIRES_NOW, true); if (s && s.ready && !s.bad && tn - s.rt > 350) { (worn || (worn = [])).push(e); e._st = e.st; e.st = 'spawn'; } } } } catch (x) { STAT.err++; }
+    try { r = r0.apply(this, arguments); } finally { if (worn) for (const e of worn) { e.st = e._st; e._st = null; } }
+    try { if (win.E3D && QUEUE.length) { if (typeof state !== 'undefined' && state === 'play') pump(5, 2); else pump(24, 8); }
       if (labT > now() && typeof hfText === 'function' && typeof HF5 !== 'undefined') { const og = g; g = main; try { hfText(HF5, lab, 320 - (lab.length * 3), 40, '#e8dcc0'); } catch (x) { } g = og; } } catch (x) { STAT.err++; }
     return r; };
-  if (typeof win.addEventListener === 'function') win.addEventListener('keydown', e => { if (e && e.code === 'F9' && !e.repeat) { if (e.preventDefault) e.preventDefault(); win.E3D = !win.E3D; try { win.localStorage && win.localStorage.setItem('askfall.e3d', win.E3D ? '1' : '0'); } catch (x) { } lab = win.E3D ? 'FIENDER SKARPA' : 'FIENDER PIXEL'; labT = now() + 1300; if (win.E3D) prepare(Object.keys(TYPES)); } }, true); }
-if (typeof startAct === 'function') { const a0 = startAct; startAct = function () { const r = a0.apply(this, arguments); try { prepare(Object.keys(TYPES)); } catch (x) { } return r; }; }
-win.E3D_DBG = { TYPES, SETS, QUEUE, STAT, setOf, pump, prepare, GW, GH, GOX, GOY, bakeAll(type, out) { const s = setOf(type, out); while (QUEUE.length) pump(1e9, 1e9); return s; } };
+  if (typeof win.addEventListener === 'function') win.addEventListener('keydown', e => { if (e && e.code === 'F9' && !e.repeat) { if (e.preventDefault) e.preventDefault(); win.E3D = !win.E3D; try { win.localStorage && win.localStorage.setItem('askfall.e3d', win.E3D ? '1' : '0'); } catch (x) { } lab = win.E3D ? 'FIENDER SKARPA' : 'FIENDER PIXEL'; labT = now() + 1300; if (win.E3D) prepare(); } }, true); }
+/* at act start (behind the act card): buffers, the act's kinds queued, other acts' sheets freed, and the first few jobs so the renderer is warm before play */
+if (typeof startAct === 'function') { const a0 = startAct; startAct = function () { const r = a0.apply(this, arguments); try { CORPSE.length = 0; prepare(); if (win.E3D && QUEUE.length) pump(28, 6); } catch (x) { STAT.err++; } return r; }; }
+win.E3D_DBG = { TYPES, SETS, QUEUE, STAT, REC, CORPSE, setOf, pump, prepare, roster, GW, GH, GOX, GOY, bakeAll(type, out) { const s = setOf(type, out); while (QUEUE.length) pump(1e9, 1e9); return s; } };
 })();

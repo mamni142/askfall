@@ -409,7 +409,7 @@ const TG = { A: { w: 12.2, s: [[[5.6, 16.9], [7.2, 15.4], [7.2, 1.5], [8.4, 0.2]
 const TM = { sel: 0, hover: -1, y: 0, FX: 16, FY: H - 108, PW: 130, PH: 68, cut: 0, btn: [], LX: 14, LY: 4, U: 4, items: [['EN SPELARE', 'ENTER'], ['TVÅ SPELARE', '2'], ['KONTROLLER', 'K'], ['ONLINE', 'O']] };
 function tLogoBuild() {
   const S = TM.U, pad = 4, nw = 2.5, na = 40 * PI / 180, nx = cos(na) * nw / 2, ny = sin(na) * nw / 2; let wu = 0; for (const ch of 'Askfall') wu += TG[ch].w + 0.7; wu -= 0.7;
-  const cw = Math.ceil((wu + 2.2) * S) + pad * 2, chh = Math.ceil(18.4 * S) + pad * 2, m = mk(cw, chh), mx = m.getContext('2d'), X0 = pad + 1.8 * S, Y0 = pad + 17.9 * S; mx.fillStyle = '#fff'; TT.drips = []; let gx = 0;
+  const cw = Math.ceil((wu + 2.2) * S) + pad * 2, chh = Math.ceil(18.4 * S) + pad * 2, m = mk(cw, chh), mx = m.getContext('2d', { willReadFrequently: true }), X0 = pad + 1.8 * S, Y0 = pad + 17.9 * S; mx.fillStyle = '#fff'; TT.drips = []; let gx = 0;
   for (const ch of 'Askfall') { for (const st of TG[ch].s) { for (let i = 0; i + 1 < st.length; i++) { const p = st[i], q = st[i + 1]; mx.beginPath(); mx.moveTo(X0 + (gx + p[0] - nx) * S, Y0 - (p[1] - ny) * S); mx.lineTo(X0 + (gx + p[0] + nx) * S, Y0 - (p[1] + ny) * S); mx.lineTo(X0 + (gx + q[0] + nx) * S, Y0 - (q[1] + ny) * S); mx.lineTo(X0 + (gx + q[0] - nx) * S, Y0 - (q[1] - ny) * S); mx.fill(); }
       for (const p of st) if (p[1] < 0.6 && p[1] > 0.1) { const h1 = hash(gx + p[0], 5); TT.drips.push({ x: round((1.8 + gx + p[0]) * S), y: round(17.9 * S) - 1, len: 4 + h1 * 15, T: 5 + hash(gx, p[0]) * 6, ph: hash(p[0], gx + 3) }); } }
     gx += TG[ch].w + 0.7; }

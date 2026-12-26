@@ -202,7 +202,8 @@ function hudNums() {
 }
 
 /* ---------- the boss: a long trough of blood under its name, with gold studs at the phase marks that shatter when a phase breaks ---------- */
-const HUDBY = H - 18;
+let HUDBY = H - 18;   // lifted each frame by the rows the window cuts off the bottom (FIN.cut, see finFit in fx.js)
+function hudCut() { return typeof FIN !== 'undefined' && FIN && FIN.cut > 0 ? min(80, FIN.cut | 0) : 0; }
 function hudBoss(dt) {
   const b = typeof bossRef === 'undefined' ? null : bossRef; if (!b || b.dead) { HUD.bph = 0; HUD.bT = 0; return; } if (typeof cineT === 'number' && cineT >= 1.2) return;
   if (!HUD.bfr) { const c = HUD.bfr = mk(240, 16), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
@@ -244,7 +245,7 @@ function hudWords() {
   const de = $('dlg'), shown = de && de.classList && !de.classList.contains('hide') && typeof dlgQ !== 'undefined' && dlgQ.length > 0; if (shown && !HUI.dOn) HUI.dT = time; HUI.dOn = !!shown;
   if (shown) { const sp = de.querySelector('span'), name = hudTxt(dlgQ[0][0]), full = hudTxt(dlgQ[0][1]), n = hudTxt(sp ? sp.textContent : '').length, bw = min(W - 40, 480), x0 = (W - bw) >> 1;
     if (HUI.wk !== full) { HUI.wk = full; HUI.f = HF5; HUI.lines = hudWrap(full, HF5, bw - 26); if (HUI.lines.length > 5) { HUI.f = HF3; HUI.lines = hudWrap(full, HF3, bw - 26); } }
-    const f = HUI.f, lh = f === HF5 ? 10 : 7, bh = 22 + max(2, HUI.lines.length) * lh, age = time - HUI.dT, y0 = H - 7 - bh + (age < 0.04 ? 4 : age < 0.08 ? 2 : 0);
+    const f = HUI.f, lh = f === HF5 ? 10 : 7, bh = 22 + max(2, HUI.lines.length) * lh, age = time - HUI.dT, y0 = H - 7 - bh - hudCut() + (age < 0.04 ? 4 : age < 0.08 ? 2 : 0);
     R2(x0 - 1, y0 - 1, bw + 2, bh + 2, '#050308'); R2(x0, y0, bw, bh, '#100c16'); R2(x0, y0, bw, 1, '#5e5c78'); R2(x0, y0 + 1, bw, 1, '#383646'); R2(x0, y0 + bh - 2, bw, 1, '#1c1a26'); R2(x0, y0 + bh - 1, bw, 1, '#2e2c3c'); R2(x0, y0 + 2, 3, bh - 4, '#8a0e16'); R2(x0, y0 + 2, 1, bh - 4, '#e02a2a'); R2(x0 + bw - 3, y0 + 2, 3, bh - 4, '#1c1a26');
     for (let py = y0 + 4; py < y0 + bh - 3; py += 2) for (let px = x0 + 6 + (py & 2); px < x0 + bw - 5; px += 4) if (hash(px, py) > 0.8) R2(px, py, 1, 1, '#1a1622');
     for (const [cx2, cy2] of [[x0 - 2, y0 - 2], [x0 + bw - 3, y0 - 2], [x0 - 2, y0 + bh - 3], [x0 + bw - 3, y0 + bh - 3]]) { R2(cx2, cy2, 5, 5, '#050308'); R2(cx2 + 1, cy2 + 1, 3, 3, '#c8963c'); R2(cx2 + 1, cy2 + 1, 2, 1, '#ffe6a0'); }
@@ -253,7 +254,7 @@ function hudWords() {
     if (n >= full.length && floor(time * 2.5) % 2) hfText(HF3, 'ENTER', x0 + bw - 8, y0 + bh - 9, '#c8963c', 2, 3); }
 }
 /* ---------- hook-up: this file draws the whole status display, the boss bar included ---------- */
-{ drawHud = function () { const sm = g.imageSmoothingEnabled, dt = clamp(time - HUD.t, 0, 0.05); HUD.t = time; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+{ drawHud = function () { HUDBY = H - 18 - hudCut(); const sm = g.imageSmoothingEnabled, dt = clamp(time - HUD.t, 0, 0.05); HUD.t = time; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     hudNums();
     for (let i = 0; i < heroes.length; i++) { const h = heroes[i]; if (h) hudHero(h, (h.slot ?? i) ? 1 : 0, dt); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';

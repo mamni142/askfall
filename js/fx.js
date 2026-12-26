@@ -85,7 +85,7 @@ function lightPass(cx) {
   for (const b of bursts) { const u = b.life / b.max; L(b.x, b.y, 40 + b.r * 0.5, 40 + b.r * 0.5, u * 1.4); }
   for (const b of beams) { const u = clamp(b.life / (b.max || 0.5), 0, 1); L(b.x, GY - 60, 70, 150, u * 1.5); }
   for (const z of holyZ) L(z.x, z.y - 6, z.r * 1.3, z.r * 0.7, min(1, z.life) * 0.9);
-  for (const q of ufx) if (q.k === 'pil' || q.k === 'sky' || q.k === 'ring') L(q.x, GY - 50, q.k === 'ring' ? 150 : 60, q.k === 'ring' ? 60 : 150, clamp(q.life / q.max, 0, 1) * 1.6);
+  for (const q of (typeof ufxH === 'function' ? ufxH() : typeof ufx !== 'undefined' && ufx || [])) if (q.k === 'pil' || q.k === 'sky' || q.k === 'ring') L(q.x, GY - 50, q.k === 'ring' ? 150 : 60, q.k === 'ring' ? 60 : 150, clamp(q.life / q.max, 0, 1) * 1.6);
   const big = max(FIN.fl.a || 0, lightning > 0.66 ? 0.5 : lightning > 0.3 ? 0.25 : 0); if (big > 0) { x.globalAlpha = min(1, big * 1.6); x.fillStyle = '#ffffff'; x.fillRect(0, -VY, W, H); }
   /* contact shadows: a small stepped ellipse on the floor under every hero and creature, shrinking as they leave the ground */
   if (play) { x.globalCompositeOperation = 'source-over'; const PL = (typeof WPL !== 'undefined' && WPL) || plats;
@@ -145,10 +145,13 @@ chromaPass = function (k) {
 const HI = { cv: null, x: null, n: 0 };
 function finFit() {
   const dpr = window.devicePixelRatio || 1, dw = round(innerWidth * dpr), dh = round(innerHeight * dpr), s = min(dw / W, dh / H), n = max(1, floor(s + 0.001)), st = $('stage') && $('stage').style; if (!st) return;
-  /* hard pixels whenever they can be had: the next multiple up if the window is only a few pixels short of it (the picture is cropped
-     by at most 2.5%), else the multiple below when it fills at least four fifths of the window (640x360: 2x at 1280x720, 3x at 1080p, 4x at 1440p, 6x at 4K); else the enlarged copy */
-  const k = s < 1 ? 1 : (n + 1) / s <= 1.025 ? n + 1 : n >= 2 && n / s >= 0.8 || n / s >= 0.94 ? n : 0; FIN.whole = k > 0; FIN.k = k;
-  if (k) { st.width = cv.style.width = W * k / dpr + 'px'; st.height = cv.style.height = H * k / dpr + 'px'; st.marginLeft = (dw - W * k) & 1 ? 1 / dpr + 'px' : '0'; st.marginTop = (dh - H * k) & 1 ? 1 / dpr + 'px' : '0'; HI.n = 0; if (HI.cv) HI.cv.style.display = 'none'; }
+  /* hard pixels always from 2x up. The next multiple up is taken when the window is at most 2.5% too narrow and at most 13% too
+     short for it: the picture is then pinned to the top, fills the width, and its last rows (FIN.cut of them, all in the dark band
+     under the floor) fall below the window; the interface lifts itself by FIN.cut. Otherwise the multiple below, with borders.
+     Only a window smaller than 2x takes the enlarged copy. (640x360: 2x at 720p, 3x at 1080p and 1920x950, 4x at 1440p, 6x at 4K.) */
+  const kc = n + 1, up = s >= 1 && W * kc <= dw * 1.025 && H * kc - dh <= 0.13 * H * kc, k = s < 1 ? 1 : up ? kc : n >= 2 || n / s >= 0.94 ? n : 0, over = k && s >= 1 ? max(0, H * k - dh) : 0, wr = $('wrap');
+  FIN.whole = k > 0; FIN.k = k; FIN.cut = over ? Math.ceil(over / k) : 0; if (wr) wr.style.alignItems = over ? 'flex-start' : '';
+  if (k) { st.width = cv.style.width = W * k / dpr + 'px'; st.height = cv.style.height = H * k / dpr + 'px'; st.marginLeft = (dw - W * k) & 1 ? 1 / dpr + 'px' : '0'; st.marginTop = !over && (dh - H * k) & 1 ? 1 / dpr + 'px' : '0'; HI.n = 0; if (HI.cv) HI.cv.style.display = 'none'; }
   else { const sc = max(1, min(innerWidth / W, innerHeight / H)); st.width = cv.style.width = floor(W * sc) + 'px'; st.height = cv.style.height = floor(H * sc) + 'px'; st.marginLeft = st.marginTop = '0'; HI.n = min(8, Math.ceil(s)); }
 }
 function finPresent() {

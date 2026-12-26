@@ -1,6 +1,21 @@
 /* ASKFALL – an original side-view action game. All art is painted in code: every layer is
    drawn as light values and mapped onto a short colour ramp with ordered dithering. */
 const cv = document.getElementById('c'), main = cv.getContext('2d'); let g = main;
+/* hi-res backing store (for the 3D warrior, js/hero3d.js reads cv.width / 640). The game still draws in 640x360 units: the one screen context
+   multiplies every absolute transform by HIRES_NOW, so each game pixel is a block of HIRES_NOW x HIRES_NOW identical canvas pixels and only what
+   asks for finer detail gets it. HIRES is the wish (F3 steps 3, 2, 1; saved as 'askfall.hires'; 1 = the canvas stays 640x360 as before),
+   HIRES_NOW what the canvas has right now (hiresWant: 1 outside play, without a 3D warrior, or in a window under 2x), HIRES_FORCE a test override. */
+var HIRES = 3, HIRES_NOW = 1, HIRES_FORCE = 0, HIRES_LAB = '', HIRES_LABT = 0, HIRES_LO = null, HIRES_LAY = null;
+try { const v = parseInt(localStorage.getItem('askfall.hires'), 10); if (v >= 1 && v <= 4) HIRES = v; } catch (e) { }
+{ const st = main.setTransform.bind(main), gt = main.getTransform ? main.getTransform.bind(main) : null;
+  main.setTransform = function (a, b, c, d, e, f) { const s = HIRES_NOW; if (!arguments.length) return st(s, 0, 0, s, 0, 0); if (a && typeof a === 'object') return st(a.a * s, a.b * s, a.c * s, a.d * s, a.e * s, a.f * s); return st(a * s, b * s, c * s, d * s, e * s, f * s); };
+  main.resetTransform = function () { const s = HIRES_NOW; st(s, 0, 0, s, 0, 0); };
+  if (gt) main.getTransform = function () { const m = gt(), s = HIRES_NOW; if (s !== 1) { m.a /= s; m.b /= s; m.c /= s; m.d /= s; m.e /= s; m.f /= s; } return m; }; }
+function hiresApply(n) { n = n >= 1 && n <= 4 ? n | 0 : 1; if (n === HIRES_NOW && cv.width === 640 * n) return; const keep = ['font', 'textAlign', 'textBaseline', 'lineWidth', 'lineCap', 'lineJoin', 'fillStyle', 'strokeStyle'].map(k => [k, main[k]]);
+  HIRES_NOW = n; cv.width = 640 * n; cv.height = 360 * n; for (const q of keep) try { main[q[0]] = q[1]; } catch (e) { } main.setTransform(1, 0, 0, 1, 0, 0); main.imageSmoothingEnabled = false; cutC.width = 320 * n; cutC.height = 180 * n; }
+function hiresWant() { if (HIRES_FORCE) return HIRES_FORCE; if (HIRES < 2 || state !== 'play' || !window.W3D || !heroes.some(h => h && !h.id)) return 1; const k = typeof FIN !== 'undefined' && FIN ? FIN.k | 0 : 0; if (k < 2) return 1;
+  let n = Math.min(HIRES, k); while (n > 1 && k % n) n--; return n > 1 ? n : Math.min(HIRES, k); } /* a whole divisor of the display multiple, so his pixels are even too (1440p: 2, 4K: 3) */
+addEventListener('keydown', e => { if (e && e.code === 'F3' && !e.repeat) { if (e.preventDefault) e.preventDefault(); HIRES = HIRES > 1 ? HIRES - 1 : 3; try { localStorage.setItem('askfall.hires', String(HIRES)); } catch (x) { } HIRES_LAB = HIRES > 1 ? 'SKÄRPA ' + HIRES + 'X' : 'SKÄRPA AV'; HIRES_LABT = performance.now() + 1200; } }, true);
 const W = 640, H = 360, GY = 214, VY = 76, HW = H - VY, LKW = 320, LKB = 236, $ = id => document.getElementById(id);
 const { sin, cos, abs, min, max, floor, round, PI, exp, sqrt, random, sign, hypot } = Math, clamp = (v, a, b) => max(a, min(b, v)), ease = u => u * u * (3 - 2 * u), rnd = (a, b) => a + random() * (b - a);
 function fit() { const s = max(1, min(innerWidth / W, innerHeight / H)); const st = $('stage').style; st.width = cv.style.width = floor(W * s) + 'px'; st.height = cv.style.height = floor(H * s) + 'px'; }
@@ -602,7 +617,8 @@ function render() {
   g.drawImage(hall, -cx, -VY);
   g.globalCompositeOperation = 'lighter';
   for (let i = 0; i < T.wins.length; i++) { const wx = T.wins[i] - cx, fl = 0.5 + 0.25 * sin(time * 1.7 + i * 2.1) + 0.12 * sin(time * 7.3 + i); if (wx < -200 || wx > W + 80) continue;
-    g.fillStyle = T.glowc + (0.055 * fl) + ')'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(wx - 20 + k * 6, 60); g.lineTo(wx + 20 - k * 4, 60); g.lineTo(wx + 110 - k * 14, GY); g.lineTo(wx + 14 + k * 12, GY); g.fill(); }
+    { const hi = HIRES_NOW > 1 && g === main, og = g, ox = floor(wx) - 22; /* hi-res: the slanted shafts are filled at game-pixel size on a small canvas and added from there, so their edges stay as coarse as before */ if (hi) { const c = HIRES_LAY || (HIRES_LAY = mk(136, GY - 58)); g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 136, GY - 58); g.globalCompositeOperation = 'lighter'; g.setTransform(1, 0, 0, 1, -ox, -60); }
+    g.fillStyle = T.glowc + (0.055 * fl) + ')'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(wx - 20 + k * 6, 60); g.lineTo(wx + 20 - k * 4, 60); g.lineTo(wx + 110 - k * 14, GY); g.lineTo(wx + 14 + k * 12, GY); g.fill(); } if (hi) { g = og; g.drawImage(HIRES_LAY, ox, 60); } }
     g.globalCompositeOperation = 'source-over'; glow(wx, 120, 78, T.glowc + '0.75)', 0.2 * fl + 0.08); g.globalCompositeOperation = 'lighter';
     for (let k = 0; k < 7; k++) { const t = (time * 0.07 + hash(i, k)) % 1; g.fillStyle = `rgba(255,230,200,${0.5 * sin(t * PI)})`; g.fillRect(round(wx - 8 + hash(k, i) * 30 + t * 70), round(70 + t * 140 + sin(time + k) * 4), 1, 1); } }
   g.globalCompositeOperation = 'source-over';
@@ -617,7 +633,7 @@ function render() {
     R(x0, q.y, q.w, 6, A[4 + k]); R(x0, q.y, q.w, 1, A[8 + k]); R(x0, q.y + 1, q.w, 1, A[6 + k]); R(x0, q.y + 5, q.w, 1, A[1]); for (let i = 0; i < q.w; i += 9) { R(x0 + i, q.y + 2, 1, 3, A[2]); R(x0 + i + 3, q.y + 6, 3, 2 + ((i * 7) % 3), A[2]); } R(x0 - 1, q.y + 1, 1, 4, A[2]); R(x0 + q.w, q.y + 1, 1, 4, A[2]); }
   for (const p of props) drawProp(p, cx);
   drawNpc();
-  const dg = landed => { for (const q of gibs) { if (!!q.land !== landed) continue; const x = round(q.x - cx); if (x < -90 || x > W + 90 || q.dl > 0 && !q.cv) continue; const hk = q.dl > 0 ? (q.dl > q.dl0 * 0.5 ? 1 : 3) : 0; g.save(); g.globalAlpha = min(1, q.life); g.translate(x + round((q.ox || 0) * hk), round(q.y) + round((q.oy || 0) * hk)); if (q.flip < 0) g.scale(-1, 1); g.rotate(q.cv || q.stone ? round(q.rot / (PI / 2)) * (PI / 2) : q.rot); if (q.sc) g.scale(q.sc, q.sc); const k = q.kind;
+  const dg = landed => { for (const q of gibs) { if (!!q.land !== landed) continue; const x = round(q.x - cx); if (x < -90 || x > W + 90 || q.dl > 0 && !q.cv) continue; const hk = q.dl > 0 ? (q.dl > q.dl0 * 0.5 ? 1 : 3) : 0; const tx = x + round((q.ox || 0) * hk), ty = round(q.y) + round((q.oy || 0) * hk), lo = HIRES_NOW > 1 && g === main && !q.cv && !q.stone; /* hi-res: a freely turned piece is drawn at game-pixel size on a small canvas first, so it is not finer than the rest */ if (lo) { const c = HIRES_LO || (HIRES_LO = mk(96, 96)); g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 96, 96); g.save(); g.translate(48, 48); } else { g.save(); g.globalAlpha = min(1, q.life); g.translate(tx, ty); } if (q.flip < 0) g.scale(-1, 1); g.rotate(q.cv || q.stone ? round(q.rot / (PI / 2)) * (PI / 2) : q.rot); if (q.sc) g.scale(q.sc, q.sc); const k = q.kind;
       if (q.cv) g.drawImage(q.cv, -q.px, -q.py); else if (q.stone) { const z = q.sz, o = -(z >> 1); R(o, o, z, z, q.c); R(o, o, z, 1, q.c2); R(o, o + z - 1, z, 1, q.c3 || q.c); R(o + z - 1, o + 1, 1, z - 1, q.c3 || q.c); if (z > 3) R(o + 1, o + 1, 1, 1, q.c2); }
       else if (k === 'head') { R(-3, -4, 7, 6, '#b8b09a'); R(-3, -4, 7, 1, '#d8d0b8'); R(-2, 2, 5, 2, '#8a8474'); R(-1, -2, 2, 2, '#12080c'); R(2, -2, 1, 2, '#12080c'); R(-1, 3, 1, 1, '#12080c'); R(1, 3, 1, 1, '#12080c'); R(-2, 4, 4, 2, '#7a1420'); R(-1, 5, 2, 1, '#e02a2a');
         if (q.sk === 'lancer') { R(-4, -6, 1, 3, '#d8d0b8'); R(4, -6, 1, 3, '#d8d0b8'); R(-5, -7, 1, 2, '#d8d0b8'); R(5, -7, 1, 2, '#d8d0b8'); } else if (q.sk === 'brute') { R(-4, -5, 9, 2, '#3d3b4c'); R(-4, -5, 9, 1, '#807e98'); } else if (q.sk === 'boss') { R(-4, -6, 9, 2, '#c8963c'); R(-4, -8, 1, 2, '#ffe6a0'); R(0, -9, 1, 3, '#ffe6a0'); R(4, -8, 1, 2, '#ffe6a0'); R(-1, -2, 1, 1, '#ff5a2a'); } else R(-1, -2, 1, 1, '#ff3a2a'); }
@@ -629,7 +645,7 @@ function render() {
       else if (k === 'spear') { R(-12, 0, 20, 1, '#5a4630'); R(8, -1, 5, 3, '#e6eaf4'); R(13, 0, 2, 1, '#ffffff'); R(-13, -1, 2, 3, '#7a1420'); }
       else if (k === 'plate') { R(-4, -3, 8, 6, '#3d3b4c'); R(-4, -3, 8, 1, '#807e98'); R(-4, -3, 1, 6, '#6a6880'); R(2, 1, 2, 2, '#1c1a26'); }
       else if (k === 'crown') { R(-6, 0, 12, 3, '#c8963c'); R(-6, 0, 12, 1, '#ffe6a0'); R(-6, -3, 2, 3, '#c8963c'); R(-1, -5, 2, 5, '#ffe6a0'); R(4, -3, 2, 3, '#c8963c'); R(-1, 1, 2, 1, '#d02a36'); }
-      else { R(-2, -2, 5, 3, '#7a1420'); R(-1, -3, 3, 1, '#e02a2a'); if (q.bone) { R(2, -1, 4, 1, '#d8d0b8'); R(5, -2, 1, 3, '#d8d0b8'); } } g.restore(); } g.globalAlpha = 1; };
+      else { R(-2, -2, 5, 3, '#7a1420'); R(-1, -3, 3, 1, '#e02a2a'); if (q.bone) { R(2, -1, 4, 1, '#d8d0b8'); R(5, -2, 1, 3, '#d8d0b8'); } } g.restore(); if (lo) { g = main; g.globalAlpha = min(1, q.life); g.drawImage(HIRES_LO, tx - 48, ty - 48); } } g.globalAlpha = 1; };
   if (typeof fxGround === 'function') fxGround(cx);
   dg(true); for (const e of ens) if (!e.dead) drawEnemy(e);
   for (const e of ens) if (!e.dead && e.st !== 'spawn' && e.type !== 'boss') { const o = { husk: [5, 29, 'rgba(255,60,40,0.9)'], lancer: [3, 37, 'rgba(255,70,50,0.9)'], wraith: [3, 27, 'rgba(200,110,255,0.9)'], brute: [7, 46, 'rgba(255,210,120,0.9)'] }[e.type]; glow(round(e.x - cx) + e.face * o[0], e.y - o[1], 7, o[2], 0.55); }
@@ -688,9 +704,9 @@ function render() {
   if (state === 'title') { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 46; i++) { const t = (time * (0.03 + hash(i, 1) * 0.05) + hash(i, 2)) % 1, x = (hash(i, 3) * W + sin(time * 0.7 + i) * 14 + t * 30) % W; g.fillStyle = i % 3 ? '#ff7a3a' : '#ffd27a'; g.globalAlpha = sin(t * PI) * 0.9; g.fillRect(round(x), round(H - t * H * 1.1), i % 5 ? 1 : 2, i % 5 ? 1 : 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   /* screen pass: bloom on the bright pixels, a colour grade per act, vignettes, flashes, colour split on big hits, cinema bars */
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  if (g === main) { if (sy > 0) g.drawImage(cv, 0, sy, W, 1, 0, 0, W, sy); else if (sy < 0) g.drawImage(cv, 0, H + sy - 1, W, 1, 0, H + sy, W, -sy); } // a shaken picture never shows an empty strip: the edge row is carried out to the border
+  if (g === main) { const n = HIRES_NOW; if (sy > 0) g.drawImage(cv, 0, sy * n, W * n, n, 0, 0, W, sy); else if (sy < 0) g.drawImage(cv, 0, (H + sy - 1) * n, W * n, n, 0, H + sy, W, -sy); } // a shaken picture never shows an empty strip: the edge row is carried out to the border
   const cutOn = time - CUT.t0 < CUT.d && state === 'play' && g === main && !charUI;
-  if (cutOn) { const fx = clamp(round(CUT.x - cx) - (W >> 2), 0, W >> 1), fy = clamp(round(CUT.y + VY + sy) - (H >> 2) - 20, 0, H >> 1); cutX.globalCompositeOperation = 'copy'; cutX.drawImage(cv, fx, fy, W >> 1, H >> 1, 0, 0, W >> 1, H >> 1); g.imageSmoothingEnabled = false; g.drawImage(cutC, 0, 0, W >> 1, H >> 1, 0, 0, W, H); }
+  if (cutOn) { const fx = clamp(round(CUT.x - cx) - (W >> 2), 0, W >> 1), fy = clamp(round(CUT.y + VY + sy) - (H >> 2) - 20, 0, H >> 1); cutX.globalCompositeOperation = 'copy'; { const n = HIRES_NOW; cutX.drawImage(cv, fx * n, fy * n, (W >> 1) * n, (H >> 1) * n, 0, 0, cutC.width, cutC.height); } g.imageSmoothingEnabled = false; g.drawImage(cutC, 0, 0, cutC.width, cutC.height, 0, 0, W, H); }
   bloomPass();
   g.globalCompositeOperation = 'overlay'; g.fillStyle = T && T.grade || GRADE[act] || GRADE[0]; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.drawImage(vig, 0, 0);
   if (heroes.some(x => x.hp < (x.mhp || 100) * 0.35 && x.st !== 'dead') && state === 'play') { g.globalAlpha = 0.4 + 0.2 * sin(time * 6); g.drawImage(vigR, 0, 0); }

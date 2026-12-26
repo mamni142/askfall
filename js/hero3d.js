@@ -3,7 +3,7 @@
    a model made of volumes on those bones (ellipsoids, round cones, flat-shaded meshes), a simulated cloth cape and crest tail, and a small
    software renderer: depth buffer, normals, smooth toon bands, rim light, specular, crease shadow, contact shadow, a thin ink line, all
    supersampled and resolved to the size it is shown at. Every frame is posed and drawn anew; nothing is a stored sprite.
-   The old figure in js/hero.js is untouched: window.W3D (F2 in play, saved as 'askfall.w3d') picks which one draws the warrior.
+   The old figure in js/hero.js is untouched: window.W3D (F4 in play, saved as 'askfall.w3d') picks which one draws the warrior.
    The paladin always uses the old one. Reads hero state only; all memory it keeps per hero is local decoration. */
 (function () {
 'use strict';
@@ -663,7 +663,7 @@ if (old) drawHero = function (hh, bodyOnly) {
   return old.apply(this, arguments);
 };
 function setOn(v) { win.W3D = !!v; try { win.localStorage && win.localStorage.setItem('askfall.w3d', v ? '1' : '0'); } catch (e) { } label = v ? 'NY FIGUR' : 'GAMMAL FIGUR'; labT = (typeof performance !== 'undefined' ? performance.now() : 0) + 1000; }
-if (typeof win.addEventListener === 'function') win.addEventListener('keydown', e => { if (e && e.code === 'F2' && !e.repeat) { if (e.preventDefault) e.preventDefault(); setOn(!win.W3D); } });
+if (typeof win.addEventListener === 'function') win.addEventListener('keydown', e => { if (e && e.code === 'F4' && !e.repeat) { if (e.preventDefault) e.preventDefault(); setOn(!win.W3D); } }, true); /* F4, heard first (capture): F2 is the online menu of js/net.js, which swallows keys */
 if (typeof render === 'function') { const r0 = render; render = function () { const r = r0.apply(this, arguments);
     if (label && typeof performance !== 'undefined' && performance.now() < labT && typeof hfText === 'function' && typeof HF5 !== 'undefined') { try { const og = g; g = main; main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; const w = hfW(HF5, label) + 12, x = (640 - w) >> 1; main.fillStyle = '#050308'; main.fillRect(x, 40, w, 15); main.fillStyle = '#c8963c'; main.fillRect(x, 40, w, 1); main.fillRect(x, 54, w, 1); hfText(HF5, label, 320, 44, '#ffe6a0', 1, 3); main.restore(); g = og; } catch (e) { } } else if (label && typeof performance !== 'undefined' && performance.now() >= labT) label = null;
     return r; }; }

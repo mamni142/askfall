@@ -103,6 +103,7 @@ function monDraw(e, raw) {
   const vl = clamp(e.vx * e.face / 40, -3, 3), mov = st === 'mv' && abs(e.vx) > 4, ph = typeof ENM_SL !== 'undefined' && ENM_SL[e.type] && e.wd != null ? e.wd * 6.2832 / ENM_SL[e.type] + e.ph : (time * (M.rate || 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp(t / wd, 0, 1) : 0;
   const q = { st, t, a, raw, mov, ph, vl, wl, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: ease(wl), su: st === 'strike' ? clamp(t / sd, 0, 1) : 0, hu: raw ? 1 : max(st === 'hurt' ? 1 - min(1, t / 0.32) : 0, enmHitK(e)), hk: max(enmHold(st, t, raw), enmHitK(e)), hd: (st === 'hurt' || enmHitT(e) > 0) && enmHitD(e) * e.face > 0 ? 1 : -1, rec: st === 'rec', ru: st === 'rec' ? clamp(t / rd, 0, 1) : 0,
     sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [], TG: null, lx: e.face < 0 ? 1 : -1 };
+  if (typeof enmTauntQ === 'function') enmTauntQ(e, q, wd, e.type === 'hund' ? 'bett' : '');
   let X = 0, saved = false;
   try {
     if (!raw) {
@@ -192,7 +193,7 @@ function monHundAI(e, dt, h, X) {
       /* prowls at its place in the ring (monSlot), pacing a few steps to and fro; only the hound that holds a token runs in */
       let tx = e.x, k = 1;
       if (X.ok) { if (e.flee > 0) { tx = e.x - e.face * 60; k = 1.15; } else if (e.go > 0) { tx = h.x - e.face * 22; k = 1.1; }
-        else { tx = monSlot(e, h, X) + sin(time * 1.1 + e.ph * 3) * 9; if (abs(tx - e.x) < 30) k = 0.45; } }
+        else { tx = monSlot(e, h, X); if (abs(tx - e.x) < 40) k = 0.6; if (enmTaunt(e) > 0) tx = e.x; } }
       tx = clamp(tx, X.lo + 4, X.hi - 4); const want = abs(tx - e.x) > 4 ? sign(tx - e.x) : 0;
       e.vx += (want * M.spd * X.fast * k - e.vx) * min(1, dt * 9);
       if (X.ok && !(e.flee > 0) && e.y >= GY - 1) {
@@ -900,7 +901,7 @@ function monRanks() {
   const fl = {}; for (let hi = 0; hi < heroes.length; hi++) { const h = heroes[hi]; if (h.st === 'dead') continue;
     for (const sd of [-1, 1]) { const L = []; for (let i = 0; i < ens.length; i++) { const e = ens[i], R = MON.role[e.type]; if (!R || e.dead || e.st === 'spawn' || EDEF[e.type].fly || near(e) !== h || (e.x < h.x ? -1 : 1) !== sd) continue; L.push(e); }
       L.sort((a, b) => abs(a.x - h.x) - abs(b.x - h.x) || ens.indexOf(a) - ens.indexOf(b)); let prev = -99;
-      for (let k = 0; k < L.length; k++) { const e = L[k], R = MON.role[e.type]; e.rk = k; e.rd = max(R.hold, prev + 24); prev = e.rd; } } }
+      for (let k = 0; k < L.length; k++) { const e = L[k], R = MON.role[e.type]; e.rk = k; prev = max(R.hold, prev + 32); e.rd = prev + (R.adv ? 0 : round(sin(time * 0.8 + hi * 2 + sd) * (10 + (k % 3) * 2))); } } }   // 32 apart, pacing 20 to 28 px together: never closer than 28
   for (const e of ens) { const R = MON.role[e.type]; if (!R || e.dead || !EDEF[e.type].fly) continue; const h = near(e), k = e.type + heroes.indexOf(h); e.rk = fl[k] | 0; fl[k] = e.rk + 1; }
 }
 /* where a waiting walker wants to stand. Against a wall there is no room behind the hero: then it takes the open side. */
@@ -942,6 +943,7 @@ function monBaseAI(e, dt, h, X) {
       else if (inR) { if (monAsk(e, h, 'm')) { monBaseBegin(e, ''); return; } }
       else if (e.sp <= 0 && ad > 80 && ad < 230) { if (monAsk(e, h, 'm', 2)) { e.sp = monR(e, 5.5, 7.5); monBaseBegin(e, 'charge'); return; } } }
     if (!ok) e.cd = 0.25; }
+  if (!(e.go > 0) && !R.adv) { if (abs(tx - e.x) < 40) k = 0.6; if (enmTaunt(e) > 0) tx = e.x; }
   let want = abs(tx - e.x) > 5 ? sign(tx - e.x) : 0; if (ty === 'lancer' && ad < 38 && !(e.go > 0)) want = -e.face;
   e.vx += ((X.ok ? want : 0) * D.spd * X.fast * k - e.vx) * min(1, dt * 6);
 }
@@ -962,7 +964,7 @@ function monUpdate(dt) {
   if (time < D.last) D.last = time - 1; for (let i = 0; i < 2; i++) if (time < D.hit[i]) D.hit[i] = time - 2;
   D.rkT -= dt; if (D.rkT <= 0) { D.rkT = 0.35; monRanks(); }
   let n = 0; for (const e of ens) if (!e.dead && e.type !== 'boss' && (e.st === 'wind' || e.st === 'strike')) n++; MON.atkN = n;
-  for (let i = 0; i < ens.length; i++) { const e = ens[i], M = MON.def[e.type], R = MON.role[e.type]; if (!R || e.dead) continue;
+  for (let i = 0; i < ens.length; i++) { const e = ens[i], M = MON.def[e.type], R = MON.role[e.type]; if (!R || e.dead || e.hsT > 0) continue;
     try {
       if (M) { if (!isFinite(e.x)) e.x = clamp(H && isFinite(H.x) ? H.x + 60 : lo + 20, lo, hi); if (!isFinite(e.y)) e.y = GY; if (!isFinite(e.vx)) e.vx = 0; if (!isFinite(e.vy)) e.vy = 0; if (!isFinite(e.t)) e.t = 0; if (!isFinite(e.cd)) e.cd = 0.5;
         e.x = clamp(e.x, lo, hi); if (e.y > GY) { e.y = GY; e.vy = 0; } if (!M.fly && e.y < GY - 170) { e.y = GY - 170; e.vy = max(0, e.vy); } }
@@ -1228,8 +1230,9 @@ MON.fxDef.poise = { draw(f) { const x = round(f.x), y = round(f.y), d = f.d, u =
     for (let i = 0; i < 3; i++) { const cx = x - d * round(u * (9 + i * 5)), cy = y + round((i - 1) * 5 * u + u * u * 9); R(cx - 1, cy - 1, 3, 3, '#07050a'); R(cx, cy, 1, 1, i & 1 ? '#8a8474' : '#5a5048'); } } };
 if (typeof damage === 'function') { const dp = damage; damage = function (e, d, dir, heavy) {
     let sv = null; try { const hm = typeof hitM !== 'undefined' ? hitM : null;
-      if (e && !e.dead && !(e.inv > 0) && !heavy && !(hm && (hm.stag || hm.fin || hm.kb >= 150)) && monPoise(e)) sv = { st: e.st, t: e.t, atk: e.atk, did: e.did, vx: e.vx, vy: e.vy, tk: e.tk, tc: e.tc, tg: e.tg, wo: e.wo, go: e.go, hp: e.hp }; } catch (x) { monErr(x); }
+      if (e && !e.dead && !(e.inv > 0) && !heavy && !(hm && (hm.stag || hm.fin || hm.kb >= 150)) && monPoise(e)) sv = { st: e.st, t: e.t, atk: e.atk, did: e.did, vx: e.vx, vy: e.vy, tk: e.tk, tc: e.tc, tg: e.tg, wo: e.wo, go: e.go, hp: e.hp, pz: e.pz || 0 }; if (sv) e.pz = round(time * 100) / 100; } catch (x) { monErr(x); }   // set BEFORE the inner damage(): js/game.js reads it to shorten its hit stop and draw only its smallest mark
     const r = dp.apply(this, arguments);
     try { if (sv && !e.dead && e.hp > 0 && e.hp < sv.hp && e.st === 'hurt') { e.st = sv.st; e.t = sv.t; e.atk = sv.atk; e.did = sv.did; e.vx = sv.vx; e.vy = sv.vy; e.tk = sv.tk; e.tc = sv.tc; e.tg = sv.tg; e.wo = sv.wo; e.go = sv.go; e.pz = round(time * 100) / 100;
         MON.fx.push({ k: 'poise', t: 0, life: 0.22, x: round(e.x - dir * (e.w || 10)), y: round(e.y - (e.h || 30) * 0.55), d: dir || 1 }); tone(150, 90, 0.07, 0.07, 'square'); } } catch (x) { monErr(x); }
+    try { if (sv && !(e.st === sv.st && !e.dead && e.hp < sv.hp)) e.pz = sv.pz; } catch (x) { monErr(x); }
     return r; }; }

@@ -76,8 +76,9 @@ function enmLit(e, fn, rimCol, hot) {
   try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; B.m.set(e, K); }
     const fr = round(time * 60), hf = enmHitT(e); if (hf > (K.hf || 0) + 1e-6 || fr < K.hs) K.hs = fr; K.hf = hf; const imp = hf > 0 ? (fr - K.hs < 1 ? 2 : 1) : 0, key = e.st + (e.atk || '') + imp + (hot ? 'h' : '');
     if (K.f !== f || K.key !== key || fr - K.fr >= 2 || fr < K.fr || ((fr & 1) === K.k && fr !== K.fr)) {
-      enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1, hot); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; }
-    g.save(); g.scale(f, 1); if (hf > 0) { const px = -B.ox + f * enmHitD(e) * 2, cut = B.oy - (e.h >> 1); g.drawImage(K.cv, 0, 0, B.W, cut, px, -B.oy + 1, B.W, cut); g.drawImage(K.cv, 0, cut, B.W, B.H - cut, px, -B.oy + cut, B.W, B.H - cut); } else g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
+      enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1, hot, e); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; }
+    g.save(); g.scale(f, 1); if (e.elite === 'skold') g.scale(1.1, 1.1); else if (e.elite === 'eld') enmAfxBack(e, f); else if (e.elite === 'snabb') { g.transform(1, 0, -f * 3 / max(20, e.h || 40), 1, 0, 0); const al = g.globalAlpha, sp = 4 + min(4, abs(e.vx) / 30); for (let i = 3; i >= 1; i--) { g.globalAlpha = al * (0.62 - i * 0.14); g.drawImage(K.cv, -B.ox - f * round((sp + 1) * i), -B.oy); } g.globalAlpha = al; }
+    if (hf > 0) { const px = -B.ox + f * enmHitD(e) * 2, cut = B.oy - (e.h >> 1); g.drawImage(K.cv, 0, 0, B.W, cut, px, -B.oy + 1, B.W, cut); g.drawImage(K.cv, 0, cut, B.W, B.H - cut, px, -B.oy + cut, B.W, B.H - cut); } else g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
   } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
 }
 /* BEING STRUCK (js/game.js sets e.hitF seconds left, e.hitD direction, e.hitW weight; until it does, e.flash and the
@@ -85,16 +86,35 @@ function enmLit(e, fn, rimCol, hot) {
    split at the body's own middle value. Then, while the moment lasts: every tone one flat step lighter with the outline
    kept, the sprite pushed 2 px along the blow and squashed 1 px (its upper half moved down one row), in a flinch pose
    chosen by the side the blow came from (q.hk how far, q.hd -1 thrown back / 1 folded forward). Never a white box. */
+/* ELITE SILHOUETTES and WAITING (install 18). One change of outline per affix, drawn here for every kind:
+   eld: a burning mantle that stands 6 to 8 px above the shoulders, and a charred body; snabb: three after-images and a
+   3 px forward lean; skold: stone plates on the shoulders and the whole figure 10 per cent larger. Drawing only: hit boxes
+   and numbers are untouched. */
+function enmAfxSh(e) { const o = typeof ENM_EL !== 'undefined' && ENM_EL[e.type], M = typeof MON !== 'undefined' && MON.def && MON.def[e.type], y = o ? o[1] + 12 : M && M.eye ? M.eye[1] + 6 : -round((e.h || 40) * 0.8); return [(o ? o[0] : M && M.eye ? M.eye[0] : 0) - 3, e.type === 'hund' ? y - 4 : y]; }   // the shoulder line, facing right
+function enmAfxBack(e, f) { const S = enmAfxSh(e), w = (e.w || 10) + 3, x0 = f * S[0];
+  for (let i = -w; i <= w; i += 3) { const k = 0.5 + 0.5 * sin(time * 9 + i * 1.7 + e.ph), hgt = 6 + round(2 * k) - (abs(i) > w - 3 ? 2 : 0), x = x0 + i + (k > 0.7 ? -f : 0); R(x, S[1] - hgt + 2, 2, hgt + 4, '#b0300e'); R(x, S[1] - hgt, 1, hgt + 2, '#ff7a3a'); if (k > 0.4) R(x, S[1] - hgt + 3, 1, hgt, '#ffd070'); if (k > 0.85) R(x - f, S[1] - hgt - 3, 1, 1, '#ffd070'); } }
+function enmAfxBody(ax, e, afx, f) { const B = ENM_BUF, h = e.h || 40, w = e.w || 10; ax.globalCompositeOperation = 'source-atop';
+  if (afx === 'eld') { ax.fillStyle = 'rgba(22,9,6,0.5)'; ax.fillRect(0, 0, B.W, B.H); const fr = floor(time * 5);                                    // charred, with embers still alive in the cracks
+    for (let i = 0; i < 9; i++) { const x = B.ox + ((i * 37 + fr * 13) % (w * 2 + 1)) - w, y = B.oy - 3 - ((i * 53 + fr * 7) % max(8, h - 6)); ax.fillStyle = i % 3 ? '#ff7a3a' : '#ffd070'; ax.fillRect(x, y, 1, 1 + (i & 1)); } }
+  else if (afx === 'skold') { ax.fillStyle = 'rgba(128,124,110,0.34)'; ax.fillRect(0, 0, B.W, B.H); const S = enmAfxSh(e);                                // stone-skinned, with two slabs grown over the shoulders
+    ax.globalCompositeOperation = 'source-over';
+    for (const sx of [-1, 1]) { const x = B.ox + f * S[0] + sx * round(w * 0.55) - 3, y = B.oy + S[1] - 2 + (sx * f > 0 ? 1 : 0); ax.fillStyle = '#2e2c26'; ax.fillRect(x - 1, y - 1, 8, 6); ax.fillRect(x, y + 5, 5, 1); ax.fillStyle = '#7c7a6a'; ax.fillRect(x, y, 6, 4); ax.fillStyle = '#d0ceb8'; ax.fillRect(x, y, 6, 1); ax.fillStyle = '#a6a492'; ax.fillRect(x, y + 1, 2, 2); ax.fillStyle = '#4a483e'; ax.fillRect(x + 3, y + 2, 1, 2); ax.fillRect(x + 1, y + 3, 4, 1); } }
+  ax.globalCompositeOperation = 'source-over'; }
+/* a waiting husk, hound or lancer shows its teeth every 3 to 4 s: 0..1 while it does (drawing and its own feet only; never sent) */
+function enmTaunt(e) { const R = typeof MON !== 'undefined' && MON.role && MON.role[e.type]; if (!R || R.adv || !R.hold || R.cls !== 'm') return 0;
+  const st = MON.rend && e._st ? e._st : e.st; if (st !== 'mv' || e.go > 0 || e.tk || e.flee > 0 || enmHitT(e) > 0) return 0;
+  const P = 3 + (e.ph % 1), u = (time + e.ph * 1.7) % P; return u < 0.6 ? sin(u / 0.6 * PI) : 0; }
+function enmTauntQ(e, q, wd, a) { if (q.raw || abs(e.vx) > 10) return; const tn = enmTaunt(e); if (tn <= 0) return; q.st = 'wind'; q.a = a; q.wl = 0.3 * tn; q.wu = ease(q.wl); q.mov = false; q.s = 0; q.c = 1; q.t = q.wl * wd; }
 function enmHitT(e) { return e.hitF > 0 ? e.hitF : e.hitF === undefined && e.flash > 0 ? e.flash : 0; }
 function enmHitD(e) { return e.hitD || sign(e.vx) || -e.face; }
 function enmTwoTone(cv) { const x = cv.getContext('2d'), I = x.getImageData(0, 0, cv.width, cv.height), d = I.data; let sum = 0, n = 0;
   for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l > 24) { sum += l; n++; } }
   const th = n ? sum / n : 60; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const hi = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 > th; d[i] = hi ? 255 : 42; d[i + 1] = hi ? 244 : 8; d[i + 2] = hi ? 214 : 22; d[i + 3] = 255; }
   x.putImageData(I, 0, 0); }
-function enmBuild(out, f, fn, rimCol, struck, hot) { const B = ENM_BUF, old = g; {
+function enmBuild(out, f, fn, rimCol, struck, hot, el) { const B = ENM_BUF, old = g; {
       const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = out.getContext('2d');
       ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
-      g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0); if (struck) { ax.globalCompositeOperation = 'source-atop'; ax.fillStyle = 'rgba(255,236,208,0.3)'; ax.fillRect(0, 0, B.W, B.H); ax.globalCompositeOperation = 'source-over'; }
+      g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0); if (struck) { ax.globalCompositeOperation = 'source-atop'; ax.fillStyle = 'rgba(255,236,208,0.3)'; ax.fillRect(0, 0, B.W, B.H); ax.globalCompositeOperation = 'source-over'; } if (el && (el.elite === 'eld' || el.elite === 'skold')) enmAfxBody(ax, el, el.elite, f);
       bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
       cx.globalCompositeOperation = 'copy'; cx.drawImage(b, 0, -1); cx.globalCompositeOperation = 'destination-out'; cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 1); cx.drawImage(b, 0, 2); cx.drawImage(b, 0, 3);
       cx.globalCompositeOperation = 'source-in'; cx.fillStyle = rimCol || (typeof T !== 'undefined' && T && T.rim) || '#a8c0d2'; cx.fillRect(0, 0, B.W, B.H);
@@ -155,6 +175,7 @@ function drawEnemy(e, raw) {
   const wo = boss ? 0 : e.wo || 0, vl = clamp(e.vx * e.face / 40, -3, 3), mov = (st === 'walk' || st === 'mv') && abs(e.vx) > 4, ph = ENM_SL[ty] && e.wd != null ? e.wd * 6.2832 / ENM_SL[ty] + e.ph : (time * (boss ? 5 : ty === 'brute' ? 6 : 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp((t + wo) / (wd + wo), 0, 1) : 0;
   const q = { st, t, a, raw, mov, ph, vl, wl, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: ease(wl), su: st === 'strike' ? clamp(t / sd, 0, 1) : 0, hu: raw ? 1 : max(st === 'hurt' ? 1 - min(1, t / 0.32) : 0, enmHitK(e)), hk: max(enmHold(st, t, raw), enmHitK(e)), hd: (st === 'hurt' || enmHitT(e) > 0) && enmHitD(e) * e.face > 0 ? 1 : -1, rec: st === 'rec', ru: st === 'rec' ? clamp(t / (D.rec / fast), 0, 1) : 0,
     sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [], lx: e.face < 0 ? 1 : -1, reach: D.reach || 0 };
+  if (!boss) enmTauntQ(e, q, wd, '');
   let X = 0;
   if (!raw) {
     X = round(e.x - camX); if (X < -90 || X > W + 90) return; if (st === 'spawn' && e.t < 0) return;

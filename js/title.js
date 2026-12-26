@@ -183,9 +183,11 @@ function tBackDraw(kind, X, Y, ws, b, hd, gust, k) { const pal = kind === 'p', A
   if (pal) tBackCape(X + ws, Y - 72 + up, 12, 18, 62, CAPEC[1], '#ff7a3c', '#c88a1c', 1, gust, 3, 0.35, k); else tBackCape(X + ws, Y - 73 + up, 11, 15, 50, TCW, '#ff5a44', null, -1, gust, 5, 0.9, k);
   g.drawImage(k ? Bf.sil : Bf.img, X + Bf.dx, Y + Bf.dy); if (k) return;
   if (pal) { const pu = 0.5 + 0.5 * sin(t * 2.2), hx = X - 29, hy = Y - 10; R(hx - 1, hy, 3, 3, pu > 0.45 ? '#fff6b8' : '#ffd870'); if (pu > 0.75) R(hx, hy + 1, 1, 1, '#ffffff'); for (const m of [-1, 1]) R(hx + m * 12, hy - 1, 1, 1, pu > 0.6 ? '#fff6b8' : '#f0b838');
-    tGlow(hx, hy + 1, 7, '255,200,90', 0.16 + 0.16 * pu); for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; if (u < 0.8) R(hx - 6 + i * 6 + sin(t * 2 + i * 2) * 2, hy - 6 - u * 22, 1, 1, u < 0.4 ? '#fff6b8' : '#c88a1c'); } }
+    tGlow(hx, hy + 1, 7, '255,200,90', 0.16 + 0.16 * pu);
+    { const sc = (t * 0.3 + 0.2) % 1, gy = Y - 50 + floor(sc * 70); if (gy < Y - 24) { R(X + 35, gy, 1, 3, '#fff6b8'); R(X + 34, gy + 1, 1, 1, '#ffffff'); } R(X + 25, Y - 42, 1, 1, pu > 0.5 ? '#ffffff' : '#ffd870'); if (pu > 0.7) { R(X + 24, Y - 30, 3, 1, '#fff6b8'); } tGlow(X + 25, Y - 40, 6, '255,200,90', 0.08 + 0.1 * pu); } for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; if (u < 0.8) R(hx - 6 + i * 6 + sin(t * 2 + i * 2) * 2, hy - 6 - u * 22, 1, 1, u < 0.4 ? '#fff6b8' : '#c88a1c'); } }
   else { const C = [FIRE.dark[0], FIRE.dark[1], FIRE.dark[2], '#ff8ab8'], fk = 1.1 + 0.6 * gust + 0.2 * sin(t * 1.3), dr = 0.18 + 0.2 * gust; tongues(X + 24, Y - 56, X + 24, Y - 6, 9, fk * 1.5, C, -dr, 2); tongues(X + 37, Y - 56, X + 37, Y - 10, 8, fk * 1.3, C, dr, 7); 
     for (let y = -52, i = 0; y < -10; y += 7, i++) { const on = sin(t * 5 + y * 0.3); R(X + 30, Y + y, 1, on > 0.2 ? 2 : 1, on > 0.2 ? '#ff5a94' : on > -0.5 ? '#b81e62' : '#4a1670'); }
+    for (let i = 0; i < 5; i++) { const u = (t * 0.22 + i / 5) % 1; R(X + 29 + sin(t * 1.1 + i * 2.1) * 3 * u - u * u * 12 * gust, Y - 66 - u * 34, u < 0.6 ? 2 : 1, u < 0.3 ? 2 : 1, u < 0.45 ? '#2c0a2c' : '#1a0618'); }
     for (let i = 0; i < 4; i++) { const u = (t * 0.6 + i / 4) % 1; if (u < 0.85) R(X + 27 + sin(t * 3 + i * 2) * 3 + u * 10 * gust, Y - 20 - i * 9 - u * 26, 1, 1, u < 0.4 ? '#e03464' : '#8a1a58'); }
     for (let i = 0; i < 11; i++) { const v = i / 10, y = Y - 96 + up + hd + round(v * v * 7 + sin(t * 6 - i * 0.7) * 1.3 * v), hh = i < 3 ? 3 : i < 7 ? 3 : i < 9 ? 2 : 1; R(X + ws + 1 + i, y, 1, hh, i < 4 ? '#96121f' : i < 8 ? '#6e0e1a' : '#4a0a14'); R(X + ws + 1 + i, y, 1, 1, i < 6 ? '#ff6a6a' : '#d82c3a'); R(X + ws + 1 + i, y + hh, 1, 1, '#040307'); } }
 }
@@ -245,9 +247,13 @@ function* tBuild() {
   const town = (seed, n, base, hmin, hmax, T, f, skip) => { const [c, r, cx0] = lay(); n = round(n * SW / 536); for (let k = 0; k < n; k++) { const x = round(-M + (k + hash(k, seed) * 0.9) / n * SW), hh = hmin + hash(k, seed + 2) * (hmax - hmin); if (skip && skip(x)) continue; if (hash(k, seed + 1) < 0.36) tower(r, x, base, 2 + floor(hash(k, seed + 3) * 4), hh * 1.5, 8 + hash(k, seed + 4) * 22, T, f, 0.3); else house(r, x, base, 4 + floor(hash(k, seed + 5) * 6), hh * 0.7, T, f); }
     for (let x = -M; x < W + M; x++) { const y = base - 6 - fbm(x * 0.05, seed) * 9; r(x, y, 1, SH, T[1]); if (x % 5 === 0) r(x, y - 2, 1, 2, T[1]); } return [c, r, cx0]; };
   // 2: the mid city, redder and lighter; 3: the near city and the cathedral
-  TT.l2 = town(501, 34, 212, 22, 56, ['#3a0a1b', '#4c0c1f', '#6c1024', '#8a1626'], 0.36, x => x > 258 && x < 372)[0];
+  { const T2 = ['#3a0a1b', '#4c0c1f', '#6c1024', '#8a1626'], [c2, r2] = town(501, 34, 212, 22, 56, T2, 0.36, x => x > 258 && x < 372); TT.l2 = c2;
+    for (const [x, hw, h, sp] of [[-140, 3, 58, 24], [-74, 4, 72, 30], [-10, 3, 50, 20], [62, 4, 64, 26], [118, 3, 46, 18]]) tower(r2, x, 212, hw, h, sp, T2, 0.36, 0.3); }
   yield;
   { const T = ['#0a030a', '#15050f', '#3a0a18', '#6a1022'], f = 0.56, [c, r, cx] = town(601, 22, 224, 16, 40, T, f, x => x > 138 && x < 262); TT.l3 = c;
+    // the city runs on to the west: towers, and the broken nave of an abbey with empty lancets
+    for (const [x, hw, h, sp] of [[-150, 4, 46, 18], [-130, 6, 62, 26], [-52, 5, 54, 22], [-22, 3, 34, 12], [30, 4, 44, 16], [86, 5, 52, 20]]) tower(r, x, 224, hw, h, sp, T, f, 0.4);
+    for (let x = -118; x < -64; x++) { const hh = 27 + floor(fbm(x * 0.21, 7) * 10) - (hash(floor(x / 7), 3) < 0.3 ? 9 : 0); r(x, 224 - hh, 1, hh + 14, T[1]); r(x, 224 - hh, 1, 1, T[2]); } for (let x = -112; x < -68; x += 9) { cx.clearRect(x, 224 - 20, 3, 12); cx.clearRect(x + 1, 224 - 22, 1, 2); r(x + 3, 224 - 20, 1, 12, T[2]); }
     const x0 = 150, base = 224; // cathedral: west towers, gable with a rose, nave with clerestory, piers, flying buttresses and a fleche
     r(x0 + 46, base - 46, 52, 60, T[1]); r(x0 + 46, base - 46, 52, 1, T[2]); for (let i = 0; i < 8; i++) r(x0 + 46, base - 47 - i, 52 - i * 0, 1, i < 7 ? T[1] : T[2]); for (let x = x0 + 48; x < x0 + 98; x += 4) r(x, base - 56, 1, 2, T[1]);
     for (let x = x0 + 50; x < x0 + 96; x += 6) { if (hash(x, 9) < 0.7) TT.wins.push([x, base - 42, hash(x, 4) * 6, f, 5]); else r(x, base - 42, 1, 5, T[0]); r(x - 1, base - 37, 3, 1, T[0]); }
@@ -261,7 +267,7 @@ function* tBuild() {
     tower(r, x0 + 10, base, 8, 74, 42, T, f, 0.55); tower(r, x0 + 38, base, 8, 74, 42, T, f, 0.55);
     for (let i = 0; i < 9; i++) { const w2 = i < 5 ? 2 + (i > 1) : 3; r(x0 + 24 - w2, base - 14 + i, w2 * 2 + 1, 1, T[0]); } r(x0 + 23, base - 16, 3, 2, T[0]); for (const tx of [x0 + 10, x0 + 38]) { r(tx - 2, base - 70, 2, 6, T[0]); r(tx + 1, base - 70, 2, 6, T[0]); }
     TT.rose = [x0 + 24, base - 44]; for (let a = 0; a < 16; a++) r(x0 + 24 + round(cos(a * PI / 8) * 5), base - 44 + round(sin(a * PI / 8) * 5), 1, 1, T[0]); }
-  TT.smoke = [[52, 196, 0.36, 1], [128, 201, 0.36, 2.3], [404, 198, 0.36, 4.1], [26, 208, 0.56, 5.2], [448, 204, 0.36, 6.6]];
+  TT.smoke = [[-118, 196, 0.36, 3.3], [-44, 205, 0.56, 0.7], [84, 199, 0.36, 5.9], [52, 196, 0.36, 1], [128, 201, 0.36, 2.3], [404, 198, 0.36, 4.1], [26, 208, 0.56, 5.2], [448, 204, 0.36, 6.6]];
   TT.puff = [3, 5, 7, 10].map(rd => { const c = mk(rd * 2 + 1, rd * 2 + 1), x = c.getContext('2d'); for (let y = -rd; y <= rd; y++) for (let xx = -rd; xx <= rd; xx++) { const d = hypot(xx, y) / rd; if (d > 1 || (d > 0.62 && (xx + y & 1)) || (d > 0.86 && (y & 1))) continue; x.fillStyle = y < -rd * 0.2 && xx > -rd * 0.3 ? '#3a0a1b' : '#1d071d'; x.fillRect(xx + rd, y + rd, 1, 1); } return c; });
   yield;
   // the plain: a ground plane in perspective with blood pools that mirror the eclipse; drawn in sheared strips
@@ -272,6 +278,8 @@ function* tBuild() {
   { const [c, r, cx] = lay(), K = '#07030a', K2 = '#12050e', E = '#6a1022'; TT.l4 = c;
     for (let x = 190; x < 236; x++) { const hh = 14 + floor(fbm(x * 0.2, 2) * 12) - (x > 204 && x < 216 ? 10 - abs(x - 210) * 1.2 : 0); r(x, 236 - hh, 1, hh + 20, (x + floor(hh / 4)) % 7 === 0 ? K : K2); r(x, 236 - hh, 1, 1, E); } r(236, 216, 1, 40, E);
     for (const [x, hh, ln] of [[150, 16, 2], [166, 12, -2], [178, 18, 1], [246, 15, -1], [258, 11, 2]]) { line(cx, x, 240, x + ln, 240 - hh, K, 2); r(x + ln * 0.7 - 3, 240 - hh * 0.72, 7, 2, K); r(x + ln + 1, 240 - hh, 1, hh, E); }
+    { const ax = 22; r(ax, 214, 4, 30, K); r(ax + 18, 208, 4, 36, K); for (let i = 0; i < 9; i++) r(ax + 4 + i, 214 - round(sin(i / 14 * PI) * 9), 1, 3, K); r(ax + 3, 214, 1, 26, E); r(ax + 21, 208, 1, 30, E); r(ax, 213, 4, 1, E); r(ax + 18, 207, 4, 1, E); }
+    for (const [x, hh, ln] of [[-36, 17, 2], [-64, 13, -2], [-136, 15, 1], [70, 14, -1]]) { line(cx, x, 240, x + ln, 240 - hh, K, 2); r(x + ln * 0.7 - 3, 240 - hh * 0.72, 7, 2, K); r(x + ln + 1, 240 - hh, 1, hh, E); }
     r(104, 206, 2, 40, K); r(104, 206, 22, 2, K); line(cx, 106, 214, 112, 207, K, 1); r(122, 208, 1, 7, K2); r(121, 215, 3, 4, K); r(120, 219, 5, 7, K); r(105, 206, 21, 1, E); }
   yield;
   // the mound of the fallen: a heap with ridges and hollows shaded from the ring, blood lying in the hollows, and the dead and their gear half-buried in clusters
@@ -347,14 +355,13 @@ function* tBuild() {
     TT.glints = [[319, y0(314, 9) + 2], [351, y0(346, 16) + 1], [380, y0(378, 2) + 1], [369, y0(362, 38) + 1], [413, y0(412, 30)], [260, y0(258, 24) + 1], [224, y0(220, 6) + 1], [240, y0(222, 12) + 2], [467, y0(462, 30) + 1]];
     const k = TT.hillK = mk(SW, SH), kx = k.getContext('2d'); kx.drawImage(TT.hill, 0, 0); kx.globalCompositeOperation = 'source-in'; kx.fillStyle = '#030104'; kx.fillRect(0, 0, SW, SH);
   } yield;
-  // foreground A: a low strip of rubble along the bottom edge; B: a ruined pillar at the far right edge, lit along the side that faces the ring
+  // foreground A: a low strip of rubble along the bottom edge; B: fallen blocks in the right corner
   { { const [c, r] = lay(); TT.fa = c; const fr = (x, y, w, h, col) => r(x, y, w, h, col); for (let x = -M; x < W + M; x++) { const hh = 2 + floor(fbm(x * 0.07, 3) * 6) + (hash(x, 9) < 0.07 ? 2 : 0); r(x, H - hh, 1, hh + V, '#07030a'); r(x, H - hh, 1, 1, '#4a0e1c'); r(x, H - hh + 1, 1, 1, '#1a0610'); } }
     { const r = (x, y, w, h, col) => { const k = TT.fa.getContext('2d'); k.fillStyle = col; k.fillRect(round(x) + M, round(y) + V, w, h); }, K = '#07030a';
       for (let i = 0; i < 62; i++) { const x = 214 - i * 9 / 62, y = H + VB - 1 - i; r(x, y, 2, 1, K); r(x + 2, y, 1, 1, i % 9 === 4 ? '#d2302a' : '#821426'); } r(203, H + VB - 66, 5, 4, K); r(207, H + VB - 66, 1, 4, '#d2302a'); r(204, H + VB - 68, 3, 2, K); TT.fban = [208, 61];
       for (const [x0, ln, hh] of [[170, 7, 44], [184, -5, 36]]) for (let i = 0; i < hh; i++) { const x = x0 + ln * i / hh, y = H + VB - 1 - i; r(x, y, 1, 1, K); r(x + 1, y, 1, 1, i > hh - 5 ? '#d2302a' : '#4a0e1c'); }
       for (let j = 0; j < 16; j++) { const hw = j < 5 ? 5 + j : 10; r(152 - hw, H - 11 + j, hw * 2, 1, K); r(152 + hw, H - 11 + j, 1, 1, '#821426'); if (j === 0) r(148, H - 11, 9, 1, '#d2302a'); } r(151, H - 6, 3, 3, '#4a0e1c'); r(153, H - 6, 1, 1, '#d2302a'); }
     const [c, r] = lay(), S = ['#07050c', '#120e1a', '#231a2c', '#3a2c42'], RIM = '#8a1626', HOT = '#d2302a'; TT.fb = c;
-    for (let y = -V; y < H + V; y++) { const k = floor((y + V) / 9), row = (y + V) % 9, e = 470 + (hash(k, 4) < 0.4 ? 1 : 0) + (hash(k, 9) < 0.18 ? 2 : 0); r(e, y, SW, 1, row === 0 ? S[0] : S[1]); if (row) { r(e + 1, y, 2, 1, S[2]); r(e + 3, y, 1, 1, (y & 1) ? S[2] : S[1]); r(e, y, 1, 1, hash(k, 7) < 0.5 ? HOT : RIM); r(e + 7 + floor(hash(k, 2) * 9), y, 1, 1, S[0]); if (row === 1) r(e + 1, y, 12, 1, S[3]); } r(e - 1, y, 1, 1, S[0]); }
     for (const [x, y, w] of [[456, H - 7, 16], [447, H - 3, 11]]) { r(x - 1, y - 1, w + 2, 20, S[0]); r(x, y, w, 20, S[1]); r(x, y, w, 1, RIM); r(x, y, 1, 20, HOT); r(x + 1, y + 1, w - 2, 1, S[2]); } }
   for (const n of ['fa', 'fb']) { const k = TT[n + 'K'] = mk(SW, SH), kx = k.getContext('2d'); kx.drawImage(TT[n], 0, 0); kx.globalCompositeOperation = 'source-in'; kx.fillStyle = '#020103'; kx.fillRect(0, 0, SW, SH); }
   // the vignette is stepped and dithered, not a smooth falloff
@@ -447,6 +454,8 @@ function drawTitle() {
   // crows wheel round the cathedral spires; at the bell a flock bursts up from the towers
   { const cxr = 186 + DX + OX(0.5), cyr = 96 + DY + OY(0.5), K = '#040206'; for (const c of T.crows) { const a = c.a + t * c.s, x = cxr + cos(a) * c.r * 0.8, y = cyr + c.y + sin(a * 1.3) * 12 + sin(a) * c.r * 0.25, fp = sin(t * 10 + c.p), b = c.big ? 1 : 0; R(x - 1, y, 3 + b, 2, K); R(x + (sin(a) * c.s > 0 ? -2 : 3 + b), y, 1, 1, K); R(x - 4 - b, y - (fp > 0 ? 2 : -1), 3 + b, 1, K); R(x + 2 + b, y - (fp > 0 ? 2 : -1), 3 + b, 1, K); if (fp > 0.6) { R(x - 6 - b, y - 3, 2, 1, K); R(x + 5 + b * 2, y - 3, 2, 1, K); } }
     const bu = (t - T.burst) / 6; if (bu > 0 && bu < 1) for (let i = 0; i < 22; i++) { const a = -PI / 2 + (hash(i, 7) - 0.5) * 2.2 - 0.5, sp = 60 + hash(i, 8) * 110, x = cxr + (i % 2 ? 0 : -28) + cos(a) * sp * bu * (1.4 - bu * 0.4), y = cyr + 30 + sin(a) * sp * bu, fp = sin(t * 14 + i); if (y < -4) continue; R(x - 1, y, 3, 2, K); R(x - 4, y - (fp > 0 ? 2 : -1), 3, 1, K); R(x + 2, y - (fp > 0 ? 2 : -1), 3, 1, K); } }
+  // a far flight of birds crosses the western sky
+  { const K = '#0a040c'; for (let i = 0; i < 7; i++) { const u = (t * 0.011 + 0.3) % 1, x = W * 0.66 - u * W * 0.9 + (i - 3) * 8 + OX(0.3), y = 66 + DY * 0.6 + abs(i - 3) * 5 + sin(t * 0.4 + i) * 2 + u * 20, fp = sin(t * 7 + i * 1.7) > 0; R(x, y, 1, 1, K); R(x - 2, y - (fp ? 1 : -1), 2, 1, K); R(x + 1, y - (fp ? 1 : -1), 2, 1, K); } }
   if (fog) { g.globalAlpha = 0.6; tile(fog, -wd * 4 + camx * 0.45, 158 + DY + OY(0.45)); g.globalAlpha = 1; }
   smoke(0.56); D(T.l3, 0.56, -push); if (strobe > 0.02) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6 * strobe; D(T.l3, 0.56, -push); D(T.l2, 0.36, -push * 1.5); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   wins(0.56); { const rx = T.rose[0] + DX + OX(0.56), ry = T.rose[1] + DY + OY(0.56, -push), pu = 0.6 + 0.4 * sin(t * 1.4) + toll; for (let a = 0; a < 8; a++) { R(rx + round(cos(a * PI / 4) * 3), ry + round(sin(a * PI / 4) * 3), 1, 1, '#ffae5c'); R(rx + round(cos(a * PI / 4 + 0.39) * 2), ry + round(sin(a * PI / 4 + 0.39) * 2), 1, 1, '#d2302a'); } R(rx - 1, ry - 1, 3, 3, '#ffe8b4'); tGlow(rx, ry, 18, '255,90,40', min(0.6, 0.2 * pu)); if (toll > 0) tGlow(rx - 14, ry - 26, 30, '255,160,90', 0.3 * toll); }
@@ -562,7 +571,8 @@ function tmPick(i) { if (tmBusy()) return; if (tmIntro()) return tmSkip(); TM.se
       b.addEventListener('pointerenter', () => { TM.hover = i; if (!tmBusy()) tmSel(i); }); b.addEventListener('pointerleave', () => { if (TM.hover === i) TM.hover = -1; });
       b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); tmPick(i); }); S.appendChild(b); }); }
   addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); if (r.width) { TT.mx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); TT.my = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1); } });
-  addEventListener('keydown', e => { if (tmBusy()) return; const c = e.code; if (tmIntro()) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && c !== 'Tab' && !/^F\d/.test(c)) { tmSkip(); e.stopImmediatePropagation(); e.preventDefault(); } return; }
+  addEventListener('keydown', e => { if (tmBusy()) return; const c = e.code; if (tmIntro()) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || c === 'Tab' || /^F\d/.test(c)) return; tmSkip(); // a menu key skips the opening and acts at once; any other key only skips
+      if (!/^(Enter|NumpadEnter|Space|Digit2|KeyK|KeyO)$/.test(c)) { e.stopImmediatePropagation(); e.preventDefault(); return; } }
     if (c === 'ArrowUp' || c === 'KeyW') return tmSel((TM.sel + 2) % 3); if (c === 'ArrowDown' || c === 'KeyS') return tmSel((TM.sel + 1) % 3); if (e.repeat) return;
     if (c === 'KeyK') { TM.sel = 2; e.stopImmediatePropagation(); e.preventDefault(); return tmHelp(true); } if (c === 'Digit2') { TM.sel = 1; return; } // game.js starts two players on Digit2 itself
     if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { if (TM.sel === 2) { e.stopImmediatePropagation(); e.preventDefault(); return tmHelp(true); }

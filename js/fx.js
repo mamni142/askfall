@@ -23,10 +23,10 @@ function finCol(s) {
 /* a light shape: an ellipse that falls off in lv flat steps, each step meeting the next in a narrow band of ordered dither */
 function finDisc(rx, ry, c, lv, pw) {
   const key = rx + '|' + ry + '|' + c.k + '|' + lv + '|' + pw; let s = FIN.sp.get(key); if (s) return s; if (FIN.sp.size > 700) FIN.sp.clear();
-  const w = rx * 2 + 1, h = ry * 2 + 1; s = mk(w, h); const x = s.getContext('2d'), im = x.createImageData(w, h), d = im.data, Z = 0.36;
+  const w = rx * 2 + 1, h = ry * 2 + 1; s = mk(w, h); const x = s.getContext('2d'), im = x.createImageData(w, h), d = im.data, Z = clamp(3.2 * lv / max(rx, ry), 0.06, 0.36), E = 0.22;   // Z: share of a step that is dithered (about 3 px); E: where the rim starts
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) { const dx = (px - rx) / (rx + 0.5), dy = (py - ry) / (ry + 0.5), dd = sqrt(dx * dx + dy * dy); if (dd >= 1) continue;
-    const q = (1 - dd) ** pw * lv, b = floor(q), f = q - b, /* the outermost step dissolves into the picture as a pattern over its whole width; the inner steps meet in narrow dithered bands */
-      L = min(lv, b + (b === 0 ? (FINBAY[(px & 3) + (py & 3) * 4] < f * 1.15 - 0.08 ? 1 : 0) : f > 1 - Z && FINBAY[(px & 3) + (py & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)); if (L <= 0) continue;
+    const q = (1 - dd) ** pw * lv, b = floor(q), f = q - b, /* flat steps; neighbours meet in a dithered band about 3 px wide, the rim included, so no area reads as a mesh when enlarged */
+      L = min(lv, b + (b === 0 ? (f >= E + Z || f > E && FINBAY[(px & 3) + (py & 3) * 4] < (f - E) / Z ? 1 : 0) : f > 1 - Z && FINBAY[(px & 3) + (py & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)); if (L <= 0) continue;
     const i = (py * w + px) * 4; d[i] = c.r; d[i + 1] = c.g; d[i + 2] = c.b; d[i + 3] = round(255 * L / lv); }
   x.putImageData(im, 0, 0); FIN.sp.set(key, s); return s;
 }
@@ -40,7 +40,7 @@ glow = function (x, y, r, col, a) {
 function finAct() {
   const key = T.key || 'k' + act; let A = FIN.acts[key]; if (A) { if (T.grade !== A.grade) T.grade = A.grade; return A; }
   const D = FINACT[T.key] || FINACT[['moor', 'cathedral', 'crypt'][act] || 'moor'], sh = D.sh, lit = D.lit, add = { r: lit[0] - sh[0], g: lit[1] - sh[1], b: lit[2] - sh[2] }; add.k = add.r + ',' + add.g + ',' + add.b;
-  const base = mk(W, H), x = base.getContext('2d'), im = x.createImageData(W, H), d = im.data, lv = 3, Z = 0.4;
+  const base = mk(W, H), x = base.getContext('2d'), im = x.createImageData(W, H), d = im.data, lv = 3, Z = 0.18;
   for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + VY + 8)) / 52, 0, 1)) * lv, b = floor(v), f = v - b;
     for (let px = 0; px < W; px++) { const L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (y & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)), k = 1 - 0.26 * L / lv, i = (y * W + px) * 4; d[i] = sh[0] * k; d[i + 1] = sh[1] * k; d[i + 2] = sh[2] * k; d[i + 3] = 255; } }
   x.putImageData(im, 0, 0);
@@ -52,9 +52,9 @@ function finAct() {
   sx.putImageData(si, 0, 0);
   /* puddles for the rain acts: a strip of thin mirror streaks that repeats every 256 px and travels with the ground */
   let wet = null; if (D.wet) { wet = mk(W + 256, 22); const wx = wet.getContext('2d'); wx.fillStyle = '#fff'; for (let px = 0; px < W + 256; px++) { const u = px & 255; for (let p = 0; p < 7; p++) { const c = hash(p, 31) * 256, hw = 14 + hash(p, 32) * 30, dp = 6 + hash(p, 33) * 15, e = 1 - ((u - c) / hw) ** 2; if (e <= 0) continue; const hh = round(dp * e); for (let y = 0; y < hh; y++) if (y < 3 || (y & 1) === 0 && FINBAY[(px & 3) + (y & 3) * 4] > y / 30) wx.fillRect(px, y, 1, 1); } } }
-  /* air between the backdrop and the play wall: a band of the horizon colour that thickens towards the ground in dithered steps */
+  /* air between the backdrop and the play wall: a band of the horizon colour that thickens towards the ground in five flat steps (a 2 px dithered seam between them) */
   let haze = null; if (D.air) { haze = mk(W, 96); const hx = haze.getContext('2d'), hi2 = hx.createImageData(W, 96), hd = hi2.data, ar = D.air.map(v => min(255, round(v * 1.25 + 14)));
-    for (let y = 0; y < 96; y++) { const q = (y / 95) ** 1.4 * 3, b = floor(q), f = q - b; for (let px = 0; px < W; px++) { const L = min(3, b + (FINBAY[(px & 3) + (y & 3) * 4] < f ? 1 : 0)); if (!L) continue; const i = (y * W + px) * 4; hd[i] = ar[0]; hd[i + 1] = ar[1]; hd[i + 2] = ar[2]; hd[i + 3] = L * 30; } } hx.putImageData(hi2, 0, 0); }
+    for (let y = 0; y < 96; y++) { const q = (y / 95) ** 1.4 * 5, b = floor(q), f = q - b; for (let px = 0; px < W; px++) { const L = min(5, b + (f > 0.86 && FINBAY[(px & 3) + (y & 3) * 4] < (f - 0.86) / 0.14 ? 1 : 0)); if (!L) continue; const i = (y * W + px) * 4; hd[i] = ar[0]; hd[i + 1] = ar[1]; hd[i + 2] = ar[2]; hd[i + 3] = L * 18; } } hx.putImageData(hi2, 0, 0); }
   A = FIN.acts[key] = { base, add, shaft, wet, haze, air: D.air, floor: D.floor, grade: D.grade, warm: finCol('rgba(' + (T.ac && T.ac.rgb || '255,170,80') + ',1)'), acc: finCol((T.glowc || 'rgba(255,170,80,') + '1)') }; T.grade = A.grade; return A;
 }
 /* depth by air: each time an act's layers are built, the far layer is washed towards the act's horizon colour (lighter, flatter),
@@ -111,7 +111,7 @@ function lightPass(cx) {
 
 /* ---------- the screen pass's own tools, redrawn in place: vignettes in dithered steps ---------- */
 function finVig(c, rgb, d0, d1, amax, lv) {
-  const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, Z = 0.45;
+  const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, Z = 0.1;
   for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) { const dx = (px - W / 2 + 0.5) / (W / 2), dy = (y - H * 0.52 + 0.5) / (H * 0.56), q = clamp((sqrt(dx * dx + dy * dy) - d0) / (d1 - d0), 0, 1) * lv, b = floor(q), f = q - b, L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (y & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)); if (!L) continue;
     const i = (y * W + px) * 4; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = round(255 * amax * L / lv); }
   x.clearRect(0, 0, W, H); x.putImageData(im, 0, 0);
@@ -129,13 +129,16 @@ bloomPass = function () {
 };
 /* the hit kick: no colour split. A thin frame of the act's light presses in from the screen edges in hard dithered steps and
    pulls back out over a few frames. */
+/* hit kick: no frame round the picture. A heavy blow (the camera kick is at least 2 px) lights only the screen edge it travels
+   toward, for three frames, 6 then 4 then 2 px deep: a flat strip with a 1 px broken inner edge. Light hits show nothing. */
+const FINKK = { last: 0, f: 9, dir: 0 };
 chromaPass = function (k) {
-  if (!T) return; const A = finAct(); k = clamp(k | 0, 1, 4); const key = (T.key || act) + '|' + k; let s = FIN.kick[key];
-  if (!s) { s = FIN.kick[key] = mk(W, H); const x = s.getContext('2d'), im = x.createImageData(W, H), d = im.data, c = A.acc, th = 3 + k * 3;
-    for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) { const e = min(px, W - 1 - px, (y < H - 1 - y ? y : H - 1 - y) * 1.6); if (e >= th) continue; const q = 1 - e / th, on = q > 0.7 || FINBAY[(px & 3) + (y & 3) * 4] < q * 1.1 - 0.1; if (!on) continue;
-      const i = (y * W + px) * 4; d[i] = c.r; d[i + 1] = c.g; d[i + 2] = c.b; d[i + 3] = q > 0.7 ? 150 : 96; }
-    x.putImageData(im, 0, 0); }
-  main.globalCompositeOperation = 'lighter'; main.globalAlpha = 1; main.drawImage(s, 0, 0); main.globalCompositeOperation = 'source-over';
+  if (!T) return; const A = finAct(), K = FINKK, ct = typeof chromaT === 'number' ? chromaT : 0;
+  if (ct > K.last + 0.01) { const kx = typeof kickX === 'number' ? kickX : 0; K.dir = abs(kx) >= 2 ? (kx > 0 ? 1 : -1) : 0; K.f = 0; } K.last = ct;
+  if (!K.dir || K.f > 2) { K.f++; return; } const dp = 6 - K.f * 2, c = A.acc, x0 = K.dir > 0 ? W - dp : 0, hh = H - (FIN.cut | 0); K.f++;
+  main.globalCompositeOperation = 'lighter'; main.globalAlpha = 0.55; main.fillStyle = 'rgb(' + c.k + ')'; main.fillRect(K.dir > 0 ? x0 + 1 : 0, 0, dp - 1, hh);
+  const ex = K.dir > 0 ? x0 : dp - 1; for (let y = (K.f & 1) * 2; y < hh; y += 4) main.fillRect(ex, y, 1, 2);
+  main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'
 };
 
 /* ---------- presentation: whole pixels on the display ----------
@@ -151,6 +154,8 @@ function finFit() {
      Only a window smaller than 2x takes the enlarged copy. (640x360: 2x at 720p, 3x at 1080p and 1920x950, 4x at 1440p, 6x at 4K.) */
   const kc = n + 1, up = s >= 1 && W * kc <= dw * 1.025 && H * kc - dh <= 0.13 * H * kc, k = s < 1 ? 1 : up ? kc : n >= 2 || n / s >= 0.94 ? n : 0, over = k && s >= 1 ? max(0, H * k - dh) : 0, wr = $('wrap');
   FIN.whole = k > 0; FIN.k = k; FIN.cut = over ? Math.ceil(over / k) : 0; if (wr) wr.style.alignItems = over ? 'flex-start' : '';
+  /* HTML hints anchored to the foot of the stage follow the cut */
+  { let e = document.getElementById && document.getElementById('finCut'); if (!e && over && document.createElement && document.head) { e = document.createElement('style'); e.id = 'finCut'; document.head.appendChild(e); } if (e) e.textContent = over ? '#keys{bottom:calc(4% + ' + over / dpr + 'px)!important}#selk{bottom:calc(1.5% + ' + over / dpr + 'px)!important}' : ''; }
   if (k) { st.width = cv.style.width = W * k / dpr + 'px'; st.height = cv.style.height = H * k / dpr + 'px'; st.marginLeft = (dw - W * k) & 1 ? 1 / dpr + 'px' : '0'; st.marginTop = !over && (dh - H * k) & 1 ? 1 / dpr + 'px' : '0'; HI.n = 0; if (HI.cv) HI.cv.style.display = 'none'; }
   else { const sc = max(1, min(innerWidth / W, innerHeight / H)); st.width = cv.style.width = floor(W * sc) + 'px'; st.height = cv.style.height = floor(H * sc) + 'px'; st.marginLeft = st.marginTop = '0'; HI.n = min(8, Math.ceil(s)); }
 }

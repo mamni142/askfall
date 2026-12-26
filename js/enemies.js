@@ -150,6 +150,15 @@ function enmTaunt(e) { if (typeof MON === 'undefined' || !MON.role) return 0; co
   if (F.slot !== sl) { F.slot = sl; F.who = null; const L = []; for (const o of ens) if (enmFeOk(o)) L.push(o); if (L.length) F.who = L[sl % L.length]; }
   if (F.who !== e) return 0; if (!enmFeOk(e)) { F.who = null; return 0; } return sin(u / 0.6 * PI); }
 function enmTauntQ(e, q, wd, a) { if (q.raw || abs(e.vx) > 10) return; const tn = enmTaunt(e); if (tn <= 0) return; q.st = 'wind'; q.a = a; q.wl = 0.2 * tn; q.wu = ease(q.wl); q.mov = false; q.s = 0; q.c = 1; q.t = q.wl * wd; q.fe = 1; }
+/* CONTACT SHADOW (install 21). A stepped ellipse on the floor under the creature: it shrinks and thins as the creature leaves
+   the ground (a leaping hound, a stooping gargoyle, the hängling on its rope). js/fx.js lays exactly this shape under the
+   four older kinds in its light map; the six kinds of js/monsters.js are masked from it while the picture is drawn (they
+   wear the state it skips), so theirs is put down here, with fx.js's own disc when it is loaded so both families match.
+   mine = 1: draw it here even when fx.js is loaded. Replaces the flat 2 px band. */
+function enmShadow(e, X, D, mine) { const st = MON && MON.rend && e._st ? e._st : e.st; if (st === 'spawn') return; const fx = typeof finDisc === 'function' && typeof FINK !== 'undefined'; if (fx && !mine) return;
+  const lift = clamp((GY - e.y) / 64, 0, 1), r0 = max(3, round(clamp(round((D.w || 12) * 0.6), 6, 18) * (1 - 0.55 * lift))), al = g.globalAlpha, k = (D.fly ? 0.46 : 0.58) * (1 - 0.65 * lift);
+  if (fx) { g.globalAlpha = al * k; g.drawImage(finDisc(r0, 2, FINK, 2, 0.7), X - r0, GY - 1); g.globalAlpha = al; return; }
+  const c = 'rgba(0,0,0,' + (lift < 0.5 ? 0.5 : 0.32) + ')'; if (r0 > 4) { R(X - r0 + 2, GY - 1, r0 * 2 - 4, 1, c); R(X - r0 + 2, GY + 1, r0 * 2 - 4, 1, c); } R(X - r0, GY, r0 * 2, 1, c); }
 function enmHitT(e) { return e.hitF > 0 ? e.hitF : e.hitF === undefined && e.flash > 0 ? e.flash : 0; }
 function enmHitD(e) { return e.hitD || sign(e.vx) || -e.face; }
 function enmTwoTone(cv) { const x = cv.getContext('2d'), I = x.getImageData(0, 0, cv.width, cv.height), d = I.data; let sum = 0, n = 0;
@@ -225,7 +234,7 @@ function drawEnemy(e, raw) {
   if (!raw) {
     X = round(e.x - camX); if (X < -90 || X > W + 90) return; if (st === 'spawn' && e.t < 0) return;
     const u = 1 - q.sp;
-    if (!D.fly) { const sw = round(D.w * (1 - min(0.5, max(0, GY - e.y) / 110))) + (e.elite ? 3 : 0); R(X - sw, GY, sw * 2, 2, 'rgba(0,0,0,0.5)'); }
+    enmShadow(e, X, D, 0);
     g.save(); g.translate(X, round(e.y)); g.scale(e.face, 1);
     if (st === 'spawn') {
       if (D.fly) { // condenses out of the air: motes spiral inwards while the shade fades in and sinks into place

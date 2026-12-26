@@ -109,7 +109,7 @@ function monDraw(e, raw) {
     if (!raw) {
       X = round(e.x - camX); if (X < -90 || X > W + 90) return; if (st === 'spawn' && t < 0) return;
       const u = 1 - q.sp;
-      if (!M.fly) { const sw = round(M.w * (1 - min(0.5, max(0, GY - e.y) / 110))) + (e.elite ? 3 : 0); R(X - sw, GY, sw * 2, 2, 'rgba(0,0,0,0.5)'); }
+      if (typeof enmShadow === 'function') enmShadow(e, X, M, 1);
       g.save(); saved = true; g.translate(X, round(e.y)); g.scale(e.face, 1);
       if (st === 'spawn' && M.fly) { if (M.spawnFx !== 'drop') { for (let i = 0; i < 6; i++) { const an = time * 7 + i * 1.05, r = q.sp * 26 + 2; R(cos(an) * r, -14 + sin(an) * r * 0.8, 1, 1, i & 1 ? '#767c8c' : '#c8ccd8'); } g.globalAlpha = u * u; g.translate(0, round((1 - ease(u)) * -16)); } }
       else if (st === 'spawn') { // claws up out of a heaving mound of grave dirt, like everything else that rises here

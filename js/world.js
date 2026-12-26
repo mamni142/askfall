@@ -2806,7 +2806,7 @@ function wHdBase(A) { const S = WHDS; if (S.base) return S.base; const D = (type
     finally { S.on = false; if (S.drift) { drift.push(...S.drift); S.drift = null; } sky = k.sky; far = k.far; mid = k.mid; hall = k.hall; fore = k.fore; fog = k.fog; TT.rain = k.rain; if (S.tl) { TT.lights = S.tl; S.tl = null; } lightning = k.lt; if (k.fb) fxBetween = k.fb; tile = k.tile; if (k.fd) finDisc = k.fd; if (FA) FA.base = fbase; } }; }
 /* leaving the heath: give the baked pictures back */
 function wHdReady() { const S = WHDS; if (!S.bk || S.bk.length || !S.items) return false; for (let k = floor(camX / WHD_SW); k * WHD_SW < camX + W; k++) { if (k < 0 || k * WHD_SW >= L) continue; const sc = S.sec.get(k); if (!sc || !sc.done) return false; } return true; }
-function wHdFree() { const S = WHDS, z = c => { if (c && c.c) c.c.width = c.c.height = 1; }; z(S.sky); for (const c of S.cl || []) z(c); for (const k in S.pl || {}) z(S.pl[k]); for (const c of S.fg || []) z(c); for (const c of S.sec.values()) z(c); for (const c of S.spr.values()) z(c); S.sec.clear(); S.spr.clear(); S.disc.clear(); S.sky = S.cl = S.pl = S.fg = S.items = S.base = S.bk = S.hz = S.plmb = null; S.k = ''; }
+function wHdFree() { const S = WHDS, z = c => { if (c && c.c) c.c.width = c.c.height = 1; }; if (typeof wFiFree === 'function') wFiFree(); z(S.sky); for (const c of S.cl || []) z(c); for (const k in S.pl || {}) z(S.pl[k]); for (const c of S.fg || []) z(c); for (const c of S.sec.values()) z(c); for (const c of S.spr.values()) z(c); S.sec.clear(); S.spr.clear(); S.disc.clear(); S.sky = S.cl = S.pl = S.fg = S.items = S.base = S.bk = S.hz = S.plmb = null; S.k = ''; }
 function wHdLabel(r) { const S = WHDS; if (S.lab) { if (performance.now() >= S.labT) S.lab = ''; else if (typeof hfText === 'function' && typeof HF5 !== 'undefined' && g === main) try { main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; const w = hfW(HF5, S.lab) + 12, x = (W - w) >> 1; main.fillStyle = '#050308'; main.fillRect(x, 76, w, 15); main.fillStyle = '#c8963c'; main.fillRect(x, 76, w, 1); main.fillRect(x, 90, w, 1); hfText(HF5, S.lab, W >> 1, 80, '#ffe6a0', 1, 3); main.restore(); } catch (e) { } } return r; }
 
 /* =====================================================================================================================
@@ -3972,25 +3972,34 @@ function wFiSmoke(x0, f, FY) { const c = 8, nx = 59, top = -VY - 8, ny = Math.ce
   for (let i = 0; i <= nx; i++) { V[i] = -9; V[ny * w + i] = -9; } for (let j = 0; j <= ny; j++) { V[j * w] = -9; V[j * w + nx] = -9; }
   const G = (r, gg, b, a, r2, g2, b2, a2) => wHdLg(g, 0, top, 0, FY - 30, [0, 'rgba(' + r + ',' + gg + ',' + b + ',' + a + ')', 0.45, 'rgba(' + r + ',' + gg + ',' + b + ',' + a + ')', 1, 'rgba(' + r2 + ',' + g2 + ',' + b2 + ',' + a2 + ')']);
   g.fillStyle = G(16, 8, 12, 0.6, 70, 28, 20, 0.5); g.fill(wFiPath(0.42, x0 + 24, top, c)); g.fillStyle = G(34, 17, 19, 0.6, 112, 46, 26, 0.5); g.fill(wFiPath(0.54, x0 + 24, top, c)); g.fillStyle = G(52, 27, 27, 0.55, 150, 66, 32, 0.45); g.fill(wFiPath(0.66, x0 + 24, top, c)); }
+/* the three big bodies (smoke, back fire, front sea) are each drawn on a canvas of their own at display size and shown from there every frame;
+   one of them is redrawn per frame in turn (WFIL.n frames apart: each moves at 60 / n pictures a second), so a frame pays for one body, not three */
+const WFIL = { n: 0 /* 0 = by scale: every 3rd frame at 3x and up, every 2nd below; 1 = all three every frame */, k: 0, L: {} };
+function wFiLayer(name, turn, x0, draw) { const s = HIRES_NOW, w = Math.ceil(520 * s), h = Math.ceil(H * s); let L = WFIL.L[name]; if (!L) L = WFIL.L[name] = { c: mk(2, 2), x: null, t: -9 };
+  if (L.c.width !== w || L.c.height !== h) { L.c.width = w; L.c.height = h; L.x = L.c.getContext('2d'); L.t = -9; } const n = WFIL.n || (s >= 3 ? 3 : 2);
+  if (n < 2 || WFIL.k % n === turn % n || !(Math.abs(time - L.t) < 0.5)) { const q = L.x, g0 = g; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h); q.setTransform(s, 0, 0, s, 0, VY * s); g = q; try { q.save(); draw(); q.restore(); } finally { g = g0; } L.t = time; }
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(L.c, Math.round(x0 * s) / s, -VY, w / s, h / s); g.imageSmoothingEnabled = sm; }
+function wFiFree() { for (const k in WFIL.L) WFIL.L[k].c.width = WFIL.L[k].c.height = 1; WFIL.L = {}; }
 /* behind the climbers: light on the stone, smoke, the tall body of the fire between the piers */
-function wCaFireBack(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(); if (f <= 0) return;
+function wCaFireBack(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(); if (f <= 0) return; WFIL.k++;
   g.save(); g.beginPath(); g.rect(x0 + 26, -VY, 468, H); g.clip();
   g.globalCompositeOperation = 'lighter'; g.fillStyle = wHdLg(g, 0, FY - 250 * f, 0, FY, [0, 'rgba(255,96,32,0)', 0.5, 'rgba(255,96,32,' + (0.2 * f * fl).toFixed(3) + ')', 1, 'rgba(255,130,50,' + (0.62 * f * fl).toFixed(3) + ')']); g.fillRect(x0, FY - 250 * f, 520, 250 * f);
   for (const [px, d] of [[x0 + 26, 1], [x0 + 494, -1]]) { g.fillStyle = wHdLg(g, px, 0, px + d * 14, 0, [0, 'rgba(255,150,70,' + (0.4 * f * fl).toFixed(3) + ')', 1, 'rgba(255,120,50,0)']); g.fillRect(d > 0 ? px : px - 14, FY - 210 * f, 14, 210 * f); }
   g.globalCompositeOperation = 'source-over';
-  wFiSmoke(x0, f, FY);
-  { const c = 3, ytop = wFiFlame(20, 160, FY + (1 - f) * (1 - f) * 56, 150 * f, 8 + 38 * f, c, 1.7, time, WFIO.back); wFiDraw(WFIB.back, x0 + 20, ytop, c); }
+  wFiLayer('sm', 0, x0, () => wFiSmoke(0, f, FY));
+  wFiLayer('bk', 1, x0, () => { const c = WFIO.back.c, ytop = wFiFlame(20, Math.ceil(480 / c), FY + (1 - f) * (1 - f) * 56, 150 * f, 8 + 38 * f, c, 1.7, time, WFIO.back); wFiDraw(WFIB.back, 20, ytop, c); });
   for (let k = 0; k < 6; k++) wHdGlow(x0 + 40 + k * 88 + sin(time * 2.3 + k * 1.7) * 14, FY - 14, 90 + 12 * sin(time * 9 + k * 2), '255,130,46', 0.12 * f * fl);
   g.restore(); }
-const WFIO = { small: { sx: 20, sy: 80, v: 150, a: 1.3, sway: 12, ew: 40, e0: 0.3, dep: 0.5, z: 4, tp: 5 }, back: { sx: 21, sy: 100, v: 122, a: 1.3, sway: 15, ew: 46, e0: 0.13, dep: 0.12, lob: 0.7, sink: 26 }, front: { sx: 17, sy: 54, v: 104, a: 1.5, sway: 9, ew: 40, e0: 0.16, lob: 0.8, dep: 0.4, cur: 1.3 } };
+const WFIO = { small: { sx: 20, sy: 80, v: 150, a: 1.3, sway: 12, ew: 40, e0: 0.3, dep: 0.5, z: 4, tp: 5 }, back: { c: 3, sx: 21, sy: 100, v: 122, a: 1.3, sway: 15, ew: 46, e0: 0.13, dep: 0.12, lob: 0.7, sink: 26 }, front: { c: 3, sx: 17, sy: 54, v: 104, a: 1.5, sway: 9, ew: 40, e0: 0.16, lob: 0.8, dep: 0.4, cur: 1.3 } };
 /* in front of the feet: the rolling sea of it down to the foot of the frame, its tongues over the lowest landings; embers; the heat on whoever is near */
 function wCaFireFront(cx, X) { const f = X.fire, x0 = X.x0 - cx, FY = GY + 3, fl = wCaFl(), B = H - VY; if (f <= 0) return; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
   g.save(); g.beginPath(); g.rect(x0, -VY, 520, H); g.clip();
-  { const c = 3, yb = FY + 17 + (1 - min(1, f * 1.5)) * (B - FY), ytop = wFiFlame(-3, 176, yb, 60 * f, B - yb + 6, c, 6.3, time, WFIO.front); wFiDraw(WFIB.front, x0 - 3, ytop, c); }
+  wFiLayer('fr', 2, x0, () => { const x0 = 0; g.beginPath(); g.rect(0, -VY, 520, H); g.clip(); g.lineJoin = 'round';
+  { const c = WFIO.front.c, yb = FY + 17 + (1 - min(1, f * 1.5)) * (B - FY), ytop = wFiFlame(-3, Math.ceil(528 / c), yb, 60 * f, B - yb + 6, c, 6.3, time, WFIO.front); wFiDraw(WFIB.front, x0 - 3, ytop, c); }
   /* bubbles of heat breaking on the sea: a bright swell, then a ring that opens and goes */
   for (let k = 0; k < 7; k++) { const c0 = time * (0.42 + (k % 3) * 0.09) + k * 0.37, cyc = c0 % 1, sd = floor(c0) * 7 + k, bx = x0 + 24 + hash(sd, 31) * 472, by = FY + 34 + hash(sd, 32) * (B - FY - 40), r = 1.5 + cyc * 7; if (f < 0.9) break;
     if (cyc < 0.62) { g.fillStyle = '#ffd060'; g.beginPath(); g.ellipse(bx, by, r * 1.25, r * 0.62, 0, 0, 6.2832); g.fill(); g.fillStyle = '#fff4c8'; g.beginPath(); g.ellipse(bx, by - r * 0.1, r * 0.8, r * 0.36, 0, 0, 6.2832); g.fill(); }
-    else { g.strokeStyle = 'rgba(255,244,200,' + (1 - (cyc - 0.62) / 0.38).toFixed(3) + ')'; g.lineWidth = 1.1 - (cyc - 0.62) * 2; g.beginPath(); g.ellipse(bx, by, r * 1.5, r * 0.7, 0, 0, 6.2832); g.stroke(); for (let q = 0; q < 3; q++) { const a = q * 2.1 + k, d = (cyc - 0.62) * 34; g.fillStyle = '#ffe890'; g.beginPath(); g.ellipse(bx + cos(a) * d * 0.8, by - 3 - d + d * d * 0.045, 0.9, 0.9, 0, 0, 6.2832); g.fill(); } } }
+    else { g.strokeStyle = 'rgba(255,244,200,' + (1 - (cyc - 0.62) / 0.38).toFixed(3) + ')'; g.lineWidth = 1.1 - (cyc - 0.62) * 2; g.beginPath(); g.ellipse(bx, by, r * 1.5, r * 0.7, 0, 0, 6.2832); g.stroke(); for (let q = 0; q < 3; q++) { const a = q * 2.1 + k, d = (cyc - 0.62) * 34; g.fillStyle = '#ffe890'; g.beginPath(); g.ellipse(bx + cos(a) * d * 0.8, by - 3 - d + d * d * 0.045, 0.9, 0.9, 0, 0, 6.2832); g.fill(); } } } });
   g.restore(); wCaHeat(cx, X);
   for (let k = 0; k < 3; k++) wHdEmbers(x0 + 100 + k * 160, FY + 4, 150, 170 + (k % 2) * 80, round(12 * f), 71 + k * 5, (k % 2 ? 0.5 : -0.5));
   for (let k = 0; k < 10; k++) { const cyc = (time * 0.09 + hash(k, 81)) % 1, x = x0 + 30 + hash(k, 82) * 460 + sin(time * 0.9 + k) * 10; g.fillStyle = k % 2 ? 'rgba(208,44,18,0.85)' : 'rgba(255,176,48,0.85)'; g.beginPath(); g.ellipse(x, cyc * GY, 0.8, 0.55, time + k, 0, 6.2832); g.fill(); }

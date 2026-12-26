@@ -457,7 +457,7 @@ function netRec(L, id, cx) {
     if (typeof sv === 'string' && sv.charCodeAt(0) === 1) {
       const cid = +sv.slice(1), CS = NS.sh.get(cid); if (!CS) continue; let lv = L[k]; const sub = { root: cx.depth === 0 ? k : cx.root, hard: cx.hard && !cx.soft, own, depth: cx.depth + 1 };
       if (CS.arr) { if (!Array.isArray(lv)) { lv = []; L[k] = lv; } netRec(lv, cid, sub); }
-      else { let b = NS.bind.get(cid); if (!b && cx.depth === 0 && !(lv && typeof lv === 'object')) continue; /* a single reference to something we do not have: wait for it to appear in its list */ if (!b) { b = lv && typeof lv === 'object' && !Array.isArray(lv) && !NS.rev.has(lv) ? lv : {}; netBindObj(cid, b); sub.hard = true; } if (L[k] !== b) L[k] = b; netRec(b, cid, sub); }
+      else { let b = NS.bind.get(cid); if (!b && cx.depth === 0 && !(lv && typeof lv === 'object')) { /* a single reference to something we do not have yet: a machine-local entity is looked up among our own, anything else waits until it appears in its list */ let hit = null; if (CS.f.part === true) try { for (const o of ens) if (o && o.part === true && o.gname === CS.f.gname && o.type === CS.f.type && !NS.rev.has(o)) { hit = o; break; } } catch (e) { } if (!hit) continue; lv = hit; } /* a single reference to something we do not have: wait for it to appear in its list */ if (!b) { b = lv && typeof lv === 'object' && !Array.isArray(lv) && !NS.rev.has(lv) ? lv : {}; netBindObj(cid, b); sub.hard = true; } if (L[k] !== b) L[k] = b; netRec(b, cid, sub); }
     } else if (typeof sv === 'string' && sv.charCodeAt(0) === 3) { const o = NS.statP.get(sv.slice(1)); if (o && L[k] !== o) L[k] = o; }
     else if (!held || (ent && (k === 'x' || k === 'y'))) { if (ent && !cx.hard && L[k] !== sv && (typeof sv !== 'number' || (Number.isInteger(sv) && !S.rate[k])) && k !== 'dead' && k !== 'hp' && !(L[k] !== null && typeof L[k] === 'object')) continue; netPrim(L, k, sv, S, own, cx, ent, M); }
   }
@@ -513,7 +513,8 @@ function netPrim(L, k, sv, S, own, cx, ent, M) {
   if (lv === sv) { M.ag[k] = sv; if (M.t[k]) delete M.t[k]; return; }
   if (lv !== null && typeof lv === 'object' && !Array.isArray(lv) && Object.getPrototypeOf(lv) !== Object.prototype) return; /* a canvas or the like that only exists here */
   if (k === 'dead' && cx.root === 'ens' && !(cx.hard && !cx.soft)) return netDead(L, sv, lv, S, M);
-  if (cx.hard || (lv !== null && typeof lv === 'object')) { L[k] = sv; M.ag[k] = sv; return; }
+  if (cx.hard) { L[k] = sv; M.ag[k] = sv; return; }
+  if (lv !== null && typeof lv === 'object') { const t0 = M.t[k] || (M.t[k] = now); if (now - t0 >= netWin(own, cx)) { L[k] = sv; M.ag[k] = sv; delete M.t[k]; } return; } /* a reference made here that the host has not (yet): give it a moment */
   const ag = M.ag[k];
   if (own ? (k in M.ag && ag === lv && sv !== ag) : (!(k in M.ag) || ag === lv)) { L[k] = sv; M.ag[k] = sv; if (M.t[k]) delete M.t[k]; NS.corr++; return; }
   const t0 = M.t[k] || (M.t[k] = now); if (now - t0 >= netWin(own, cx)) { L[k] = sv; M.ag[k] = sv; delete M.t[k]; NS.corr++; }

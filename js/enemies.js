@@ -54,17 +54,42 @@ function enmLit(e, fn, rimCol) {
   try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; B.m.set(e, K); }
     const fr = round(time * 60), key = e.st + (e.atk || '');
     if (K.f !== f || K.key !== key || fr - K.fr >= 2 || fr < K.fr || ((fr & 1) === K.k && fr !== K.fr)) {
-      const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = K.cv.getContext('2d');
+      enmBuild(K.cv, f, fn, rimCol); K.f = f; K.fr = fr; K.key = key; }
+    g.save(); g.scale(f, 1); g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
+  } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
+}
+function enmBuild(out, f, fn, rimCol) { const B = ENM_BUF, old = g; {
+      const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = out.getContext('2d');
       ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
       g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0);
       bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
       cx.globalCompositeOperation = 'copy'; cx.drawImage(b, 0, -1); cx.globalCompositeOperation = 'destination-out'; cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 1); cx.drawImage(b, 0, 2); cx.drawImage(b, 0, 3);
       cx.globalCompositeOperation = 'source-in'; cx.fillStyle = rimCol || (typeof T !== 'undefined' && T && T.rim) || '#a8c0d2'; cx.fillRect(0, 0, B.W, B.H);
-      kx.globalCompositeOperation = 'copy'; kx.drawImage(b, 1, 0); kx.globalCompositeOperation = 'source-over'; kx.drawImage(b, 0, 1); kx.drawImage(b, -1, 0); kx.drawImage(b, 0, -1); kx.drawImage(a, 0, 0); kx.drawImage(c, 0, 0);
-      K.f = f; K.fr = fr; K.key = key; }
-    g.save(); g.scale(f, 1); g.drawImage(K.cv, -B.ox, -B.oy); g.restore(); return true;
-  } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
-}
+      kx.globalCompositeOperation = 'copy'; kx.drawImage(b, 1, 0); kx.globalCompositeOperation = 'source-over'; kx.drawImage(b, 0, 1); kx.drawImage(b, -1, 0); kx.drawImage(b, 0, -1); kx.drawImage(a, 0, 0); kx.drawImage(c, 0, 0); } }
+/* FOR THE BODY CUTS (js/game.js). enmCutBody(e) returns a NEW canvas each call with the creature's finished body in its
+   hurt pose, outline and lit edge included, and nothing else: no slash arcs, trails, glows, spawn dirt, elite fire or reach
+   marks. { cv, ox, oy, face }: the feet are at (ox, oy) in cv and it already faces the way the creature does (face is for
+   information). Returns null if it cannot be made. enmBody(e) is the cheap one: the sprite as last shown, effects included. */
+function enmCutBody(e) { if (!e || typeof mk !== 'function') return null; const B = ENM_BUF, old = g, fl = e.flash, f = e.face < 0 ? -1 : 1;
+  try { const cv = mk(B.W, B.H); e.flash = 0; enmBuild(cv, f, () => drawEnemy(e, true), e.type === 'wraith' ? '#9a5ae0' : null); return { cv, ox: B.ox, oy: B.oy, face: f }; } catch (x) { g = old; return null; } finally { e.flash = fl; WH = false; } }
+/* Where and how each kind comes apart. Plain data, one entry per kind (enmCut(e) looks it up, with a fallback):
+     at     heights where the body may split, as fractions of its height from the feet (0) to the top (1), best cut first
+     kind   'flesh' | 'bone' | 'stone' | 'ecto' (ecto: no solid halves, it tears into rags)
+     flesh  [dark, mid, light] of the cut surface      bone  colour of what shows in the middle of it ('' for none)
+     blood  [dark, mid, light] of what it bleeds       spill 0..1.5 how much
+     h      height of the body in pixels, feet to top */
+const ENM_CUT = {
+  husk:    { at: [0.5, 0.85, 0.25], kind: 'flesh', flesh: ['#5a0810', '#b01420', '#e02a2a'], bone: '#d8d0b8', blood: ['#5a0810', '#b01420', '#e02a2a'], spill: 1, h: 34 },
+  hund:    { at: [0.55, 0.8], kind: 'flesh', flesh: ['#5a0810', '#b01420', '#e02a2a'], bone: '#d8d0b8', blood: ['#5a0810', '#b01420', '#e02a2a'], spill: 1, h: 18 },
+  lancer:  { at: [0.45, 0.8, 0.2], kind: 'bone', flesh: ['#2a2018', '#5a5048', '#8a8474'], bone: '#f0e8d0', blood: ['#3a3430', '#8a8474', '#d8d0b8'], spill: 0.3, h: 48 },
+  wraith:  { at: [0.6, 0.35], kind: 'ecto', flesh: ['#1a1024', '#5a2a9a', '#9a5ae0'], bone: '', blood: ['#3a1470', '#9a5ae0', '#e8d0ff'], spill: 0.6, h: 40 },
+  brute:   { at: [0.5, 0.78, 0.3], kind: 'flesh', flesh: ['#5a0810', '#b01420', '#e02a2a'], bone: '#d8d0b8', blood: ['#5a0810', '#b01420', '#e02a2a'], spill: 1.5, h: 62 },
+  riddare: { at: [0.5, 0.82], kind: 'bone', flesh: ['#14121c', '#383646', '#5e5c78'], bone: '#d8d0b8', blood: ['#14121c', '#5e5c78', '#a8a6c2'], spill: 0.3, h: 46 },
+  hangd:   { at: [0.4, 0.8], kind: 'flesh', flesh: ['#3a0810', '#74101a', '#b3202a'], bone: '#d8d0b8', blood: ['#3a5a10', '#9ac83c', '#e0ff8a'], spill: 0.8, h: 44 },
+  pest:    { at: [0.5, 0.8], kind: 'flesh', flesh: ['#3a5a10', '#7a9a2c', '#c8d25a'], bone: '#8a8474', blood: ['#3a5a10', '#9ac83c', '#e0ff8a'], spill: 1.5, h: 36 },
+  garg:    { at: [0.5, 0.75], kind: 'stone', flesh: ['#3a3e4c', '#767c8c', '#c8ccd8'], bone: '', blood: ['#3a3e4c', '#767c8c', '#c8ccd8'], spill: 0.5, h: 30 },
+  bodel:   { at: [0.55, 0.82, 0.3], kind: 'flesh', flesh: ['#5a0810', '#b01420', '#e02a2a'], bone: '#d8d0b8', blood: ['#5a0810', '#b01420', '#e02a2a'], spill: 1.5, h: 56 } };
+function enmCut(e) { return ENM_CUT[e && e.type] || ENM_CUT.husk; }
 /* for other teams (shadows, reflections): the finished body of a living creature as it was last drawn, without glows.
    Returns { cv, ox, oy } (draw cv at screenX - ox, screenY - oy; it already faces the way the creature does) or null. */
 function enmBody(e) { const K = ENM_BUF.m && ENM_BUF.m.get(e); return K && K.fr >= 0 ? { cv: K.cv, ox: ENM_BUF.ox, oy: ENM_BUF.oy } : null; }

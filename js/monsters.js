@@ -870,6 +870,14 @@ const ENC = {
       { why: 'walled in: knights on both sides (one stone-skinned), gargoyles above', tok: [1, 1], rest: 2, el: ['skold', 0, 0], g: [['riddare', 1, 'E', 0, 130], ['riddare', 1, 'W', 0.8, 130], ['garg', 2, 'E', 2.5, 100, 60]], g2: [['wraith', 1, 'W', 4, 200]] },
       { why: 'the last test of the game before the grave warden: the burning headsman, hounds at your back, a shade above', tok: [1, 1], rest: 2.4, el: ['eld', 0, 0], g: [['bodel', 1, 'E', 0, 140], ['hund', 2, 'W', 2, 170, 40], ['wraith', 1, 'E', 4, 200]], g2: [['riddare', 1, 'W', 5, 200]] }] },
     null] };
+/* SIGNALS. Push a function into ENC_HOOK.clear to be called once when a planned arena is won:  f({ act, zone, x, y, heroes })
+   (x is the middle of the arena, y the ground). Push into ENC_HOOK.elite to be called when an elite dies:  f(e, { act, zone, x, y, affix })
+   and into ENC_HOOK.kill for every ordinary creature that dies:  f(e, { act, zone, x, y }).
+   They are called on every machine that runs the kill or the clear itself (the host, and a guest that simulates it too), so
+   anything that must happen once (a drop) should be decided by the host only. The same facts as plain data, for polling:
+   MON.enc.cl = [act, zone, time] of the last arena won, MON.enc.el = [kind, x, y, time, affix] of the last elite that died. */
+const ENC_HOOK = { clear: [], elite: [], kill: [] };
+function encEmit(k, a, b) { for (const f of ENC_HOOK[k]) { try { f(a, b); } catch (x) { monErr(x); } } }
 function encPlan(a, zi) { try { const A = ACTS[a], P = A && ENC[A.key], z = A && A.zones[zi]; return P && z && !z.boss && !z.climb && P[zi] || null; } catch (_) { return null; } }
 /* write the plan into the acts: the level only needs to know how many waves a zone has (and older code reads kind and count) */
 function encApply() { if (typeof ACTS === 'undefined') return; ACTS.forEach((A, a) => A.zones.forEach((z, zi) => { const P = encPlan(a, zi); if (!P) return; const w = P.waves.map(wv => wv.g.map(q => [q[0], q[1]])); z.wA = w; z.w = w; })); }
@@ -901,7 +909,8 @@ function monEncTick(dt) { const E = MON.enc; if (!E.on) return;
 /* a zone is won: a breath, a little life back, one line. E.cl is left for whoever wants to hang a story beat on it */
 function encClear(a, zi) { const P = encPlan(a, zi), E = MON.enc; E.cl = [a, zi, round(time * 10) / 10]; if (!P) return;
   for (const h of heroes) if (h.st !== 'dead') { h.hp = min(h.mhp || 100, h.hp + 12); star(h.x, h.y - 18, 26, 3); dmgNum(h.x, h.y - 46, '+12', '#9ad88a'); }
-  if (P.beat && !dlgQ.length) banner('', P.beat); }
+  if (P.beat && !dlgQ.length) banner('', P.beat);
+  const z = ACTS[a] && ACTS[a].zones[zi]; encEmit('clear', { act: a, zone: zi, x: z ? z.x : (H0 ? H0.x : 0), y: GY, heroes: heroes.length }); }
 
 /* ---------- hooks ---------- */
 if (typeof spawn === 'function') { const s0 = spawn; spawn = function (type, x) { const e = s0.apply(this, arguments);
@@ -928,7 +937,8 @@ if (typeof damage === 'function') { const d1 = damage; damage = function (e, d, 
    the first coffin broken in each planned zone holds one, and it rises with the same tell as everything else */
 if (typeof breakProp === 'function') { const b0 = breakProp; breakProp = function (p, dir) { const n0 = ens.length, r = b0.apply(this, arguments);
     try { if (ens.length > n0) ens.length = n0; const E = MON.enc; if (p && p.type === 'coffin' && lock && E.on && !E.cof) { E.cof = 1; const p0 = parts.length, e = spawn('husk', p.x); parts.length = min(parts.length, p0); e.t = -1.25; e.cd = e.cd0 = 0.8; } } catch (x) { monErr(x); } return r; }; }
-if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy); } catch (x) { monErr(x); } return r; }; }
+if (typeof kill === 'function') { const k0 = kill; kill = function (e, dir, heavy) { const was = e && !e.dead, r = k0.apply(this, arguments); try { const M = e && MON.def[e.type]; if (M && M.gibs) M.gibs(e, dir, heavy);
+      if (was && e.dead && MON.role[e.type]) { const info = { act, zone: zoneI, x: round(e.x), y: round(e.y), affix: e.elite || '' }; if (e.elite) { MON.enc.el = [e.type, info.x, info.y, round(time * 10) / 10, e.elite]; encEmit('elite', e, info); } else encEmit('kill', e, info); } } catch (x) { monErr(x); } return r; }; }
 if (typeof drawEnemy === 'function') { const d0 = drawEnemy; drawEnemy = function (e, raw) { if (e && MON.def[e.type]) { try { monDraw(e, raw); } catch (x) { monErr(x); } return; } return d0.apply(this, arguments); }; }
 /* render() looks every living enemy up in a fixed table of eye glows; while it runs, ours wear the one state it skips */
 if (typeof render === 'function') { const r0 = render; render = function () { let m = null;

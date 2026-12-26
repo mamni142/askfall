@@ -22,7 +22,7 @@ const LBUF = [['lbD', 'bryne'], ['lbW', 'vard'], ['lbH', 'hast']], LBX = {};
 const LHF = ['lbD', 'lbDm', 'lbW', 'lbWm', 'lbH', 'lbHm', 'lbWb', 'lbK', 'lbKt', 'lbKtm', 'lGh', 'lGhT', 'lEdT', 'lEdTm', 'lPgT', 'lKlT', 'lHit', 'lEk', 'lEkD', 'lEkX', 'lFxX', 'lFxY', 'lGnN', 'lEkN', 'lKlN', 'lGrN', 'lEdN', 'lSkN', 'lRiN', 'lToN', 'lTgN', 'lPgN', 'lOfN', 'lOfV', 'lOfR', 'lArm', 'lCrit', 'lRune', 'lLs'];
 /* a small sprite painted once with rectangles, then closed with a one-pixel ink outline */
 function ltSpr(key, w, h, paint, ink) {
-  let c = LT.spr.get(key); if (c) return c; c = mk(w + 2, h + 2); const x = c.getContext('2d');
+  let c = LT.spr.get(key); if (c) return c; c = mk(w + 2, h + 2); const x = c.getContext('2d', { willReadFrequently: true });
   paint((px, py, pw, ph, col) => { x.fillStyle = col; x.fillRect(px + 1, py + 1, pw, ph); });
   const im = x.getImageData(0, 0, w + 2, h + 2), d = im.data, W2 = w + 2, H2 = h + 2, on = (X, Y) => X >= 0 && Y >= 0 && X < W2 && Y < H2 && d[(Y * W2 + X) * 4 + 3] > 0, edge = [];
   for (let Y = 0; Y < H2; Y++) for (let X = 0; X < W2; X++) if (!on(X, Y) && (on(X - 1, Y) || on(X + 1, Y) || on(X, Y - 1) || on(X, Y + 1))) edge.push(X, Y);

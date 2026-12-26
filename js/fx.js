@@ -152,7 +152,7 @@ function finScreen() {
   if (state !== 'play' || !heroes.length) return; let lv = 0; const beat = (time * 1.25) % 1, hb = beat < 0.12 || (beat > 0.24 && beat < 0.36);
   for (const h of heroes) if (h.st !== 'dead' && h.hp < (h.mhp || 100) * 0.3) lv = max(lv, hb ? 2 : 1);
   const ht = typeof hurtT === 'number' ? hurtT : 0, ft = typeof finT === 'number' ? finT : 0; if (ht > 0.05) lv = max(lv, ht > 0.7 ? 3 : ht > 0.4 ? 2 : 1); if (ft > 0.1) lv = max(lv, ft > 0.5 ? 2 : 1);
-  if (!fxhdScreen(lv) && lv) finEdge(lv); finWrath();
+  if (!fxhdScreen(lv) && lv) finEdge(lv); if (!fxhdWrath()) finWrath();
 }
 if (typeof GRADE !== 'undefined') { GRADE[0] = FINACT.moor.grade; GRADE[1] = FINACT.cathedral.grade; GRADE[2] = FINACT.crypt.grade; }
 /* the game calls this at the head of its screen pass. There is no bloom any more (it was a blurred copy of the picture laid
@@ -269,7 +269,7 @@ function hdBed(x0, x1, y, hg, C, al, ph) { if (!(x1 - x0 > 4) || !(hg > 0.5) || 
 function fxhdArcs() { if (!fxhd()) return false; try { hdIn();
     for (const a of arcs) { const u = 1 - a.life / a.max;
       if (a.cut) { /* the cut: a white needle on an edge of the striker's colour; it holds through the stop, then thins away from both ends */
-        const age = a.max - a.life, hold = a.hold || a.max * 0.3, k = age < hold ? 1 : max(0, 1 - (age - hold) / max(0.02, a.max - hold)), l = min(40, a.len * 0.85) * (0.6 + 0.4 * min(1, age / 0.03)) * (0.55 + 0.45 * k), ca = cos(a.a), sa = sin(a.a), x0 = a.x - ca * l, y0 = a.y - sa * l, x1 = a.x + ca * l, y1 = a.y + sa * l, uc = a.uc || '#b01420';
+        const age = a.max - a.life, hold = a.hold || a.max * 0.3, k = age < hold ? 1 : max(0, 1 - (age - hold) / min(0.1, max(0.02, a.max - hold))), l = min(17, a.len * 0.6) * (0.6 + 0.4 * min(1, age / 0.03)) * (0.55 + 0.45 * k), ca = cos(a.a), sa = sin(a.a), x0 = a.x - ca * l, y0 = a.y - sa * l, x1 = a.x + ca * l, y1 = a.y + sa * l, uc = a.uc || '#b01420';
         if (k > 0.03) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.75 * k; g.fillStyle = '#12040a'; g.beginPath(); hdLens(x0, y0 + 0.7, x1, y1 + 0.7, 5 * k + 2); g.fill(); g.globalAlpha = min(1, k * 1.3); g.fillStyle = uc; g.beginPath(); hdLens(x0, y0, x1, y1, 4.6 * k + 1.4); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); hdLens(x0 + ca * 2, y0 + sa * 2, x1 - ca * 2, y1 - sa * 2, 2.4 * k + 0.8); g.fill(); hdGlow(a.x, a.y, a.len * 0.7, uc, 0.22 * k, 6);
           if (age < hold + 0.05) hdGlow(a.x, a.y, a.len * 0.5, uc, 0.3 * k); } continue; }
       const o = a.o, A0 = a.a1 < a.a0 && a.a0 > 1.1 ? 1.1 : a.a0, head = min(1, u * 2.3), tail = max(0, u * 2.3 - 0.95), fy = o.y >= GY - 1 || o.onG ? o.y : 1e9, C = o.wrath > 0 && !o.id ? UXW : o.id ? UXP : UXD;
@@ -278,10 +278,10 @@ function fxhdArcs() { if (!fxhd()) return false; try { hdIn();
 
 /* ---------- bursts: impact marks, blood sheets, stars ---------- */
 /* a hit mark of dark flame: a white-hot flash, one long streak along the cut and two short ones off it; gone in a quarter second */
-function hdMarkW(x, y, a, S, C, u, n) { const k = (1 - u) ** 2.4, gr = min(1, u / 0.12), big = S >= 16;
+function hdMarkW(x, y, a, S, C, u, n) { u = min(1, u * 1.5); const k = (1 - u) ** 2.4, gr = min(1, u / 0.12), big = S >= 16;
   hdGlow(x, y, S * (1.1 + u * 0.6), C[2], 0.55 * k); if (u < 0.32) { const f = 1 - u / 0.32; hdGlow(x, y, S * (0.55 + 0.5 * u), '#ffffff', f); } g.globalCompositeOperation = 'source-over';
   for (let pass = 0; pass < 3; pass++) { g.fillStyle = pass === 0 ? C[1] : pass === 1 ? C[2] : u < 0.4 ? '#ffffff' : C[3]; g.globalAlpha = min(1, k * 2.4) * (pass ? 1 : 0.85); g.beginPath();
-    for (let i = 0; i < (big ? 2 : 1); i++) { const an = a + (i ? 0.5 : big ? -0.12 : 0), l = S * (i ? 1.15 : 1.75) * (0.45 + 0.55 * gr), w = max(0.5, S * (i ? 0.34 : 0.46) * (0.2 + 0.8 * k) * [1.3, 0.85, 0.34][pass]), c2 = cos(an), s2 = sin(an), st = S * u * 0.35; hdLens(x - c2 * (l * 0.45 - st), y - s2 * (l * 0.45 - st), x + c2 * (l * 0.55 + st), y + s2 * (l * 0.55 + st), w, 0.55); }
+    for (let i = 0; i < (big ? 2 : 1); i++) { const an = a + (i ? 0.5 : big ? -0.12 : 0), l = min(i ? 16 : 24, S * (i ? 0.9 : 1.3)) * (0.45 + 0.55 * gr), w = max([2.6, 1.9, 1.1][pass], S * (i ? 0.34 : 0.46) * (0.2 + 0.8 * k) * [1.3, 0.85, 0.34][pass]), c2 = cos(an), s2 = sin(an), st = S * u * 0.35; hdLens(x - c2 * (l * 0.45 - st), y - s2 * (l * 0.45 - st), x + c2 * (l * 0.55 + st), y + s2 * (l * 0.55 + st), w, 0.55); }
     g.fill(); } g.globalAlpha = 1; }
 /* blood torn out along the cut: a few heavy curved ropes with a dark edge that stretch, sag, part from the wound and thin into the drops that follow */
 function hdSheet(x, y, a, S, C, u, n, sp) { const k = 1 - u, N = 7, OFF = [0, -0.2, 0.17, -0.42, 0.36, -0.62, 0.55], SPD = [1, 0.82, 0.9, 0.66, 0.74, 0.5, 0.56], tt = 0.25 * u * 4; g.globalCompositeOperation = 'source-over';
@@ -290,36 +290,44 @@ function hdSheet(x, y, a, S, C, u, n, sp) { const k = 1 - u, N = 7, OFF = [0, -0
       hdLens(p0[0], p0[1] + o, p1[0], p1[1] + o, w * 2, 0.78); if (pass < 2) { g.moveTo(p1[0] + w * 0.75, p1[1]); g.arc(p1[0], p1[1], w * 0.75, 0, PI * 2); } }
     g.fill(); } g.globalAlpha = 1; }
 /* the paladin's mark: a clean four-point glint of gold light and one thin ring that opens; nothing stays over the feet */
-function hdMarkP(x, y, S, u) { const k = (1 - u) ** 2, gr = min(1, u / 0.1), l = min(22, S * (0.45 + 0.5 * gr)), w = max(2, S * 0.42 * k);
+function hdMarkP(x, y, S, u) { const k = (1 - u) ** 2, gr = min(1, u / 0.1), l = min(10, S * (0.3 + 0.3 * gr)), w = max(3.2, S * 0.5 * k);
   hdGlow(x, y, S * (1.1 + u * 0.8), '#ffd870', 0.55 * k); if (u < 0.35) hdGlow(x, y, S * 0.7, '#ffffff', 0.9 * (1 - u / 0.35)); const o0 = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
-  for (let pass = 0; pass < 2; pass++) { g.fillStyle = pass ? '#fff6d0' : '#ffd870'; g.globalAlpha = min(1, k * 2) * (pass ? 1 : 0.7); g.beginPath(); const m = pass ? 0.45 : 1; hdLens(x - l * 1.2, y, x + l * 1.2, y, w * m); hdLens(x, y - l * 0.9, x, y + l * 0.6, w * m * 0.9); g.fill(); }
+  for (let pass = 0; pass < 2; pass++) { g.fillStyle = pass ? '#fff6d0' : '#ffd870'; g.globalAlpha = min(1, k * 2) * (pass ? 1 : 0.7); g.beginPath(); const m = pass ? 0.45 : 1; hdLens(x - l * 1.15, y, x + l * 1.15, y, w * m); hdLens(x, y - l, x, y + l * 0.7, w * m * 0.9); g.fill(); }
   g.globalAlpha = 1; g.globalCompositeOperation = o0; }
 /* a burst of flame out of a blow (star): a few tongues standing up out of a white-hot heart */
 function hdStarW(x, y, S, C, u, n) { const k = 1 - u, gk = u < 0.16 ? 0.4 + 0.6 * u / 0.16 : u < 0.5 ? 1 : 1 - (u - 0.5) * 1.1, OFF = [0, -0.62, 0.58, -1.2, 1.15], LEN = [1.5, 1.0, 1.12, 0.6, 0.66];
   hdGlow(x, y, S * 1.6, C[2], 0.5 * k); if (u < 0.3) hdGlow(x, y, S * 0.9, '#ffffff', 0.9 * (1 - u / 0.3)); g.globalCompositeOperation = 'source-over';
   for (let i = (n || 3) - 1; i >= 0; i--) hdTongue(x + OFF[i] * S * 0.3, y + 1, S * LEN[i] * gk * 1.25, S * (i ? 0.42 : 0.56) * (0.5 + 0.5 * k), OFF[i] * S * 0.55 * gk, i * 2.3, C, u < 0.14 ? 1 : 0, u < 0.3 ? 1 : max(0, 1 - (u - 0.3) / 0.4), u > 0.45 ? 3 : 4); }
+function hdBloom(x, y, S, C, u) { const k = (1 - u) ** 2, l = min(9, S * 0.55) * (0.5 + 0.5 * min(1, u / 0.1)), w = max(2.6, S * 0.3 * k);
+  hdGlow(x, y, S * (0.9 + u * 0.5), C[2], 0.5 * k); if (u < 0.3) hdGlow(x, y, S * 0.5, '#ffffff', 0.8 * (1 - u / 0.3)); const o0 = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter';
+  for (let pass = 0; pass < 2; pass++) { g.fillStyle = pass ? '#ffffff' : C[3]; g.globalAlpha = min(1, k * 2) * (pass ? 0.9 : 0.7); g.beginPath(); const m = pass ? 0.45 : 1; hdLens(x - l, y - l * 0.6, x + l, y + l * 0.6, w * m); hdLens(x - l * 0.6, y + l * 0.8, x + l * 0.6, y - l * 0.8, w * m * 0.8); g.fill(); }
+  g.globalAlpha = 1; g.globalCompositeOperation = o0; }
 function fxhdBursts() { if (!fxhd()) return false; try { hdIn();
-    for (const L2 of [sheets, bursts]) for (const b of L2) { const age = b.max - b.life, u = age / 0.25; if (u >= 1 || u < 0) continue; const S = b.sz || clamp(round(b.r * 0.4), 8, 40);
+    for (const L2 of [sheets, bursts]) for (const b of L2) { const age = b.max - b.life, S = b.sz || clamp(round(b.r * 0.4), 8, 40), u = age / (!b.k && S >= 30 ? 0.36 : 0.25); if (u >= 1 || u < 0) continue;
       if (b.k === 'p' || !b.k && b.col === 3) hdMarkP(b.x, b.y, S, u); else if (b.k === 'b') hdSheet(b.x, b.y, b.a, S, b.C, u, b.n, b.sp);
-      else if (b.k) hdMarkW(b.x, b.y, b.a != null ? b.a : -PI / 2, S, FXW[b.col] || FXW[0], u, b.n || (S > 22 ? 5 : S > 14 ? 4 : 3));
+      else if (b.k && b.a === -PI / 2) hdBloom(b.x, b.y, S, FXW[b.col] || FXW[0], u); else if (b.k) hdMarkW(b.x, b.y, b.a != null ? b.a : -PI / 2, S, FXW[b.col] || FXW[0], u, b.n || (S > 22 ? 5 : S > 14 ? 4 : 3));
       else hdStarW(b.x, b.y, S, FXW[b.col] || FXW[0], u, S > 22 ? 5 : S > 14 ? 4 : 3); }
     hdOut(); g.globalCompositeOperation = 'lighter'; } catch (e) { hdErr(e); } return true; }
 /* shock rings: one clean ellipse that opens fast and thins as it goes, white when born */
 function fxhdRings() { if (!fxhd()) return false; try { hdIn();
-    for (const r of fxRings) { const u = 1 - r.life / r.max, rad = max(3, r.r * (1 - (1 - u) ** 2.6)), c = FXT[r.col] || FXT[0], ry = max(1, rad * r.flat), k = (1 - u) ** 1.6, lw = 1 + 3.4 * k;
-      g.globalCompositeOperation = 'lighter'; for (const [m, al, col] of [[3.2, 0.1, c[1]], [1.9, 0.2, c[1]], [1, 0.55, u < 0.2 ? '#ffffff' : c[2]], [0.36, 0.9, u < 0.35 ? '#ffffff' : c[2]]]) { g.globalAlpha = al * k; g.strokeStyle = col; g.lineWidth = lw * m; g.beginPath(); g.ellipse(r.x, r.y, rad, ry, 0, 0, PI * 2); g.stroke(); }
+    for (const r of fxRings) { const u = 1 - r.life / r.max, rad = max(3, r.r * (1 - (1 - u) ** 2.6)), c = FXT[r.col] || FXT[0], ry = max(1, rad * r.flat), k = (1 - u) ** 1.6, lw = 1.7 + 3 * k; hdGlow(r.x, r.y, rad * 1.05, c[1], 0.16 * k, ry * 1.05); if (r.r < 44) { hdGlow(r.x, r.y, rad * 1.1, c[2], 0.34 * k, max(2, ry * 1.2)); continue; }
+      g.globalCompositeOperation = 'lighter'; for (const [m, al, col] of [[3.2, 0.1, c[1]], [1.9, 0.2, c[1]], [1, 0.5, u < 0.2 ? '#ffffff' : c[2]], [0.5, 0.5, u < 0.3 ? '#ffffff' : c[2]]]) { g.globalAlpha = al * k; g.strokeStyle = col; g.lineWidth = lw * m; g.beginPath(); g.ellipse(r.x, r.y, rad, ry, 0, 0, PI * 2); g.stroke(); }
       g.globalCompositeOperation = 'source-over'; }
     hdOut(); } catch (e) { hdErr(e); } return true; }
 /* ---------- particles ---------- */
 /* blood and wet things are drops stretched along their flight with a dark rim; sparks and embers are small lights with a tail; dust is a soft puff;
    stone is a turning chip. Shapes of one colour are filled together. */
-function fxhdParts() { if (!fxhd()) return false; try { hdIn(); const M = FXH.pm, A = FXH.pa, x0 = camX - 30, x1 = camX + W + 30; for (const v of M.values()) v.length = 0; for (const v of A.values()) v.length = 0;
-    for (const p of parts) { if (p.x < x0 || p.x > x1) continue; const q = p.life / p.max;
+function fxhdParts() { if (!fxhd()) return false; try { hdIn(); const M = FXH.pm, A = FXH.pa, x0 = camX - 30, x1 = camX + W + 30; for (const v of M.values()) v.length = 0; for (const v of A.values()) v.length = 0; const RP = FXH.rp || (FXH.rp = []); RP.length = 0; let pv = null, pvL = null, pvIn = false;
+    for (const p of parts) { const pp = pv, ppL = pvL, ppIn = pvIn; pv = p; pvL = null; pvIn = false; if (p.x < x0 || p.x > x1) continue; const q = p.life / p.max;
+      if (p.add) { let on = false; for (const h of heroes) if (abs(p.x - h.x) < 11 && p.y > h.y - 44 && p.y < h.y + 2 && h.st !== 'dead') { on = true; break; } if (on) continue; }
+      else if (p.stick) { if (pp && pp.stick && pp.dc === p.dc && abs(p.max - p.life - pp.max + pp.life) < 1e-4 && (p.x - pp.x) ** 2 + (p.y - pp.y) ** 2 < 90) { if (ppIn) { if (ppL && ppL[ppL.length - 1] === pp) ppL.pop(); RP.push(p); } else RP.push(null, pp, p); pvIn = true; } }
+      else if (p.a >= 1 && !p.cl && !p.tr) { if (p._h === undefined) p._h = (FXH.pc = (FXH.pc | 0) + 1) & 1; if (p._h) continue; }
       if (p.a < 1) { const r = (p.s + 1.5) * (1.1 + (1 - q) * 1.5); hdGlow(p.x, p.y, r, p.c, p.a * min(1, q * 1.8) * 0.9, r * 0.8, 'source-over'); continue; }
-      const key = p.add ? (q > 0.8 ? '#ffffff' : q > 0.3 ? p.c : (p.dc || fxDark(p.c))) : p.c, m = p.add ? A : M; let L3 = m.get(key); if (!L3) m.set(key, L3 = []); L3.push(p); }
+      const key = p.add ? (q > 0.8 ? '#ffffff' : q > 0.3 ? p.c : (p.dc || fxDark(p.c))) : p.c, m = p.add ? A : M; let L3 = m.get(key); if (!L3) m.set(key, L3 = []); L3.push(p); pvL = L3; }
     const shape = (p, gr) => { const q = p.life / p.max, vl = hypot(p.vx, p.vy), s = p.s * (q < 0.2 ? 0.6 : 1);
       if (p.stick || p.cl || p.tr) { const st = min(p.cl ? 2.4 : 3.4, 0.5 + vl / 110) * (p.tr || p.cl ? 1 : 0.5), ry = min(1.1, s * 0.3 + 0.22) + gr, rx = ry + min(2.6, st) * (0.6 + 0.4 * q); g.moveTo(p.x + rx, p.y); g.ellipse(p.x - (vl ? p.vx / vl : 0) * st * 0.5, p.y - (vl ? p.vy / vl : 0) * st * 0.5, rx, ry, Math.atan2(p.vy, p.vx), 0, PI * 2); }
-      else { const r = s * 0.42 + 0.2 + gr, an = p.x * 0.21 + p.y * 0.13, c = cos(an) * r, sn = sin(an) * r; g.moveTo(p.x + c * 1.25, p.y + sn * 1.25); g.lineTo(p.x - sn * 0.75 - c * 0.5, p.y + c * 0.75 - sn * 0.5); g.lineTo(p.x + sn * 0.6 - c * 0.7, p.y - c * 0.6 - sn * 0.7); g.closePath(); } };
+      else { const r = (s * 0.42 + 0.2) * min(1, q * 2.4) + gr, an = p.x * 0.21 + p.y * 0.13, c = cos(an) * r, sn = sin(an) * r; g.moveTo(p.x + c * 1.25, p.y + sn * 1.25); g.lineTo(p.x - sn * 0.75 - c * 0.5, p.y + c * 0.75 - sn * 0.5); g.lineTo(p.x + sn * 0.6 - c * 0.7, p.y - c * 0.6 - sn * 0.7); g.closePath(); } };
+    if (RP.length) { g.lineCap = 'round'; g.lineJoin = 'round'; for (let pass = 0; pass < 2; pass++) { let i = 0; while (i < RP.length) { let j = i + 1; while (j < RP.length && RP[j]) j++; const n = j - i - 1, P0 = RP[i + 1]; if (n >= 3) { g.strokeStyle = pass ? P0.c === P0.dc ? RP[i + 2].c : P0.c : fxDark(P0.dc || P0.c); g.lineWidth = pass ? 1.3 : 2.4; g.beginPath(); g.moveTo((P0.x * 2 + RP[i + 2].x) / 3, (P0.y * 2 + RP[i + 2].y) / 3); for (let k = i + 2; k < j - 1; k++) g.lineTo((RP[k - 1].x + RP[k].x + RP[k + 1].x) / 3, (RP[k - 1].y + RP[k].y + RP[k + 1].y) / 3); g.lineTo(RP[j - 1].x, RP[j - 1].y); g.stroke(); } i = j; } } }
     for (const [col, L3] of M) { if (!L3.length) continue; g.fillStyle = L3[0].dc ? fxDark(L3[0].dc) : fxDark(col); g.beginPath(); for (const p of L3) shape(p, 0.55); g.fill(); { const wet = L3[0].stick || L3[0].cl; g.fillStyle = col; g.globalAlpha = wet ? 1 : 0.55; } g.beginPath(); for (const p of L3) shape(p, 0); g.fill(); g.globalAlpha = 1; }
     g.globalCompositeOperation = 'lighter';
     for (const [col, L3] of A) { if (!L3.length) continue; g.fillStyle = col; g.beginPath(); for (const p of L3) { const q = p.life / p.max, vl = hypot(p.vx, p.vy) || 1, l = p.tr ? min(7, 1.5 + vl / 45) * (0.4 + 0.6 * q) : 0.8, w = (p.s * 0.5 + 0.7) * (0.5 + 0.5 * q); hdLens(p.x + p.vx / vl * 0.6, p.y + p.vy / vl * 0.6, p.x - p.vx / vl * l, p.y - p.vy / vl * l, w * 1.5, 0.22); } g.fill();
@@ -330,7 +338,7 @@ function fxhdParts() { if (!fxhd()) return false; try { hdIn(); const M = FXH.pm
 function fxhdGmark(m) { if (!fxhd()) return false; try { hdIn(); const u = m.life / m.max, c = FXW[m.c] || FXW[0], age = m.max - m.life;
     /* a scorch: a thin glowing seam on the floor that cools and goes */
     { const k = min(1, u * 1.6), hot = u > 0.6 ? 1 : 0; g.globalAlpha = 0.75 * k; g.fillStyle = hot ? c[3] : c[2]; g.beginPath(); hdLens(m.x - 11, m.y + 0.6, m.x + 11, m.y + 0.6, 1.5); g.fill(); hdGlow(m.x, m.y, 12, c[2], 0.22 * k, 3); }
-    if (m.sp) { const b = age - (m.dl || 0), sz = clamp(m.sp * 0.45, 6, 22); if (b >= 0 && b < 0.25) { const v = b / 0.25, k = 1 - v, gk = v < 0.2 ? v / 0.2 : 1 - (v - 0.2) * 0.9, sd = floor(m.x);
+    if (m.sp) { const b = age - (m.dl || 0), sz = clamp(m.sp * 0.62, 7, 24); if (b >= 0 && b < 0.32) { const v = b / 0.32, k = 1 - v, gk = v < 0.2 ? v / 0.2 : 1 - (v - 0.2) * 0.9, sd = floor(m.x);
         if (m.c === 3) { /* holy light: one straight blade of light out of the floor */ const hg = sz * 2.1 * gk; g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, k * 1.6); g.fillStyle = '#ffd870'; g.beginPath(); hdLens(m.x, m.y, m.x, m.y - hg, sz * 0.3 * k + 0.5, 0.25); g.fill(); g.fillStyle = '#fff6d0'; g.beginPath(); hdLens(m.x, m.y, m.x, m.y - hg * 0.8, sz * 0.12 * k + 0.3, 0.25); g.fill(); hdGlow(m.x, m.y - 1, sz * 0.9, '#ffd870', 0.45 * k, sz * 0.4); }
         else { g.globalCompositeOperation = 'source-over'; hdTongue(m.x, m.y, sz * 1.9 * gk, sz * 0.55, (sd % 2 ? 1 : -1) * sz * 0.25, sd, c, v < 0.18 ? 1 : 0, min(1, k * 2.2), v > 0.6 ? 3 : 4); hdGlow(m.x, m.y - 1, sz * 0.9, c[2], 0.35 * k, sz * 0.4); } } }
     hdOut(); } catch (e) { hdErr(e); } return true; }
@@ -406,9 +414,9 @@ function fxGround(cx) { if (!fxhd() || state !== 'play') return; hdWhirl(0, cx);
     g.restore(); };
   UXB.gey = guard(null, gey); UXF.gey = guard(o.gey, () => { });
   /* the paladin's judgement: a shaft of light that opens and closes, a ring running out over the floor, straight blades of light standing up from it */
-  UXF.sky = guard(o.sky, (q, a, u) => { const X = q.x, op = a < 0.45 ? ease(a / 0.45) : u < 0.22 ? ease(u / 0.22) : 1, y0 = UXT + 26, cool = u < 0.22 ? 0.6 : 1, hw = y => (14 + (y - UXT) * 0.17) * op; if (!(op > 0.02)) return;
-    hdClip(null); g.globalCompositeOperation = 'lighter'; for (const [k, al, col] of [[1, 0.16, '#c88a1c'], [0.62, 0.2, '#ffd870'], [0.26, 0.34, '#fff6d0']]) { g.globalAlpha = al * cool * (0.4 + 0.6 * op); g.fillStyle = col; g.beginPath(); g.moveTo(X - hw(y0) * k, y0); g.lineTo(X + hw(y0) * k, y0); g.lineTo(X + hw(GY) * k, GY); g.lineTo(X - hw(GY) * k, GY); g.closePath(); g.fill(); }
-    g.globalAlpha = 0.85 * cool; g.fillStyle = '#ffffff'; g.fillRect(X - 0.6, y0, 1.2, GY - y0); g.strokeStyle = '#fff6d0'; g.lineWidth = 0.6; g.globalAlpha = 0.6 * op * cool; g.beginPath(); for (let k = -4; k <= 4; k++) { if (!k) continue; const dx = k * 8; for (let y = y0 + 10 + abs(k) * 12 + (time * 70 + k * k * 7) % 26; y < GY - 10; y += 26) if (abs(dx) < hw(y) - 2) { g.moveTo(X + dx, y); g.lineTo(X + dx, y + 9); } } g.stroke();
+  UXF.sky = guard(o.sky, (q, a, u) => { const X = q.x, op = a < 0.45 ? ease(a / 0.45) : u < 0.22 ? ease(u / 0.22) : 1, y0 = UXT + 26, cool = u < 0.22 ? 0.6 : 1, hw = y => (14 + (y - UXT) * 0.17) * op; if (!(op > 0.14)) return;
+    hdClip(null); g.globalCompositeOperation = 'lighter'; for (const [k, al, col] of [[1, 0.16, '#c88a1c'], [0.62, 0.2, '#ffd870'], [0.26, 0.34, '#fff6d0'], [0.1, 0.22, '#ffffff'], [0.05, 0.3, '#ffffff']]) { g.globalAlpha = al * cool * (0.4 + 0.6 * op); g.fillStyle = col; g.beginPath(); g.moveTo(X - hw(y0) * k, y0); g.lineTo(X + hw(y0) * k, y0); g.lineTo(X + hw(GY) * k, GY); g.lineTo(X - hw(GY) * k, GY); g.closePath(); g.fill(); }
+    for (let k = -3; k <= 3; k++) { if (!k) continue; const dx = k * 9; for (let y = GY - 14 - (time * 46 + k * k * 11) % 44; y > y0 + 16; y -= 44) if (abs(dx) < hw(y) - 3) hdGlow(X + dx, y, 1.7, '#fff6d0', 0.5 * op * cool * min(1, (GY - y) / 40), 5.5); }
     hdGlow(X, GY - 1, hw(GY) * 1.7, '#ffd870', 0.55 * op * cool, 7); hdGlow(X, y0 + 2, 34 * op, '#fff6d0', 0.5 * op * cool, 5); g.restore(); });
   UXF.ring = guard(o.ring, (q, a, u) => { const X = q.x, Y = q.y, rx = 26 + 150 * ease(min(1, a / 0.5)), ry = rx * 0.15, al = u > 0.2 ? 1 : u / 0.2, lw = a < 0.5 ? 4.5 - 5 * a : 2 * al + 0.4;
     hdClip(null); g.globalCompositeOperation = 'lighter'; if (a < 0.1) { g.globalAlpha = 1 - a / 0.1; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(X, Y, rx, ry, 0, 0, PI * 2); g.fill(); }
@@ -442,6 +450,11 @@ function fxhdScreen(lv) { if (!FXHD || HIRES_NOW <= 1) return false; try { const
     let fp = 0, fc = 0; if (typeof ufx !== 'undefined') for (const q of ufx) if (q.k === 'spd') { const k = q.life / q.max; if (k > fp) { fp = k; fc = q.c; } }
     if (fp > 0) { main.globalAlpha = 0.5 * fp; main.drawImage(hdVig('#04020a'), 0, 0, W, hh); main.globalCompositeOperation = 'lighter'; main.globalAlpha = 0.16 * fp; main.drawImage(hdVig(fc === 3 ? '#c88a1c' : '#a01450'), 0, 0, W, hh); main.globalCompositeOperation = 'source-over'; }
     main.globalAlpha = 1; main.imageSmoothingEnabled = sm; } catch (e) { hdErr(e); } return true; }
+function fxhdWrath() { if (!FXHD || HIRES_NOW <= 1) return false; try { const yb = H - (FIN.cut | 0), sm = main.imageSmoothingEnabled; let any = 0;
+    for (let i = 0; i < heroes.length; i++) { const h = heroes[i]; if (!h || h.st === 'dead' || !(h.wrath > 0)) continue; const C = FINWF[h.id ? 1 : 0], sh = clamp(h.wrath / (h.wrathMax || 8), 0, 1), sl = (h.slot ?? i) ? 1 : 0, pu = h.wrath < 2 ? 0.55 + 0.45 * sin(time * 14) : 0.85 + 0.15 * sin(time * 3.1 + i), r = 80 + 60 * sh;
+      if (!any) { any = 1; main.imageSmoothingEnabled = true; main.globalCompositeOperation = 'lighter'; }
+      for (let sd = 0; sd < 2; sd++) { if (heroes.length > 1 && sd !== sl) continue; const x = sd ? W : 0; main.globalAlpha = 0.62 * pu; main.drawImage(hdSp(C[2]), x - r * 1.5, yb - r * 0.9, r * 3, r * 1.8); main.globalAlpha = 0.5 * pu; main.drawImage(hdSp(C[3]), x - r * 0.8, yb - r * 0.5, r * 1.6, r); } }
+    if (any) { main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; main.imageSmoothingEnabled = sm; } } catch (e) { hdErr(e); } return true; }
 /* the F8 label, under the F3 one */
 { const r3 = render; render = function () { const r = r3.apply(this, arguments);
     if (FXH.lab) { if (performance.now() >= FXH.labT) FXH.lab = ''; else if (typeof hfText === 'function' && typeof HF5 !== 'undefined') try { const og = g; g = main; main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; const w = hfW(HF5, FXH.lab) + 12, x = (W - w) >> 1; main.fillStyle = '#050308'; main.fillRect(x, 76, w, 15); main.fillStyle = '#c8963c'; main.fillRect(x, 76, w, 1); main.fillRect(x, 90, w, 1); hfText(HF5, FXH.lab, W >> 1, 80, '#ffe6a0', 1, 3); main.restore(); g = og; } catch (e) { } }
@@ -508,3 +521,28 @@ if (typeof UXF !== 'undefined' && UXF.ham) { const ham0 = UXF.ham; UXF.ham = fun
     g.fillStyle = '#fff6d0'; g.globalAlpha = al * 0.8; rr(X - 29, ht + 3, 58, 5, 2.5); g.fill(); g.globalAlpha = al; g.fillStyle = '#5a3a0a'; rr(X - 39, ht - 4, 15, 48, 4); g.fill(); rr(X + 24, ht - 4, 15, 48, 4); g.fill(); gr = g.createLinearGradient(0, ht - 3, 0, hb + 3); gr.addColorStop(0, '#ffd870'); gr.addColorStop(1, '#8a5a10'); g.fillStyle = gr; rr(X - 37.5, ht - 2.5, 12, 45, 3); g.fill(); rr(X + 25.5, ht - 2.5, 12, 45, 3); g.fill(); g.fillStyle = '#8a5a10'; g.beginPath(); g.moveTo(X, ht + 10); g.lineTo(X + 9, ht + 21); g.lineTo(X, ht + 32); g.lineTo(X - 9, ht + 21); g.closePath(); g.fill(); g.fillStyle = '#fff6d0'; g.beginPath(); g.moveTo(X, ht + 14); g.lineTo(X + 5.5, ht + 21); g.lineTo(X, ht + 28); g.lineTo(X - 5.5, ht + 21); g.closePath(); g.fill();
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = al * (0.06 + 0.6 * hit); g.fillStyle = '#fff6d0'; rr(X - 37, ht - 2, 74, 44, 6); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     hdOut(); } catch (e) { hdErr(e); } }; }
+function fxhdEnm() { return fxhd(); }
+function fxhdEnmRim(e, cv, f, hf, dir, px) { if (!(hf > 0) || !fxhd()) return; const B = ENM_BUF, k = min(1, hf / 0.07), cut = clamp(B.oy - (e.h >> 1), 1, B.H - 1), d = -(dir || 1) * f, x = -B.ox + (px || 0); fxhdRim(e, cv, 0, 0, B.W, cut, x, -B.oy + 1, B.W, cut, k, '#fff0d8', d); fxhdRim(e, cv, 0, cut, B.W, B.H - cut, x, -B.oy + cut, B.W, B.H - cut, k, '#fff0d8', d); }
+function fxhdWarm() { try { if (typeof T === 'undefined' || !T) return; finAct(); for (const c of ['#ffffff', '#000000', '#ffd870', '#fff6d0', '#ffb0d0', '#e02a6a', '#6ee6d2', '#ffd060', '#c88a1c']) hdSp(c); for (const P of [FXW, FXT]) if (P) for (const k in P) { const C = P[k]; if (C && C.length) for (const c of C) if (typeof c === 'string') hdSp(c); } for (const C of [UXD, UXW, UXP]) for (const c of C) hdSp(c); for (const C of FINWF) { hdSp(C[2]); hdSp(C[3]); } if (T.ramp) hdSp(T.ramp[6]); hdVig('#b00e18'); hdVig('#04020a'); hdVig('#c88a1c'); hdVig('#a01450'); if (!FXH.rc) { FXH.rc = mk(180, 176); FXH.rx = FXH.rc.getContext('2d'); }
+    if (!FXH.fw) { FXH.fw = 1; const c = mk(8, 8), x = c.getContext('2d'); x.font = '800 9.5px "Trebuchet MS", "Segoe UI", Verdana, sans-serif'; x.strokeText('0123456789', 0, 8); x.fillText('+-!XP', 0, 8); } } catch (e) { hdErr(e); } }
+if (typeof startAct === 'function') { const s0 = startAct; startAct = function () { const r = s0.apply(this, arguments); fxhdWarm(); return r; }; }
+/* the burst of an ultimate's start (burstS: five frames of pixel spikes): a white-hot bloom and tapered rays that open and thin */
+if (typeof burstS === 'function') { const b0 = burstS; burstS = function (h) { if (!fxhd()) return b0.apply(this, arguments); const b = h.bst; if (!b) return; const a = time - b.t, u = a / 0.22; if (!(u >= 0 && u < 1)) { h.bst = null; return; }
+    try { hdIn(); const x = b.x - camX, y = b.y, C = b.p ? UXP : UXD, k = (1 - u) ** 1.6, R = 20 + 34 * ease(min(1, u * 1.6)); hdGlow(x, y, R * 1.5, C[2], 0.5 * k); hdGlow(x, y, R * 0.6, '#ffffff', 0.85 * k); g.globalCompositeOperation = 'lighter';
+      for (let pass = 0; pass < 2; pass++) { g.fillStyle = pass ? '#ffffff' : C[3]; g.globalAlpha = min(1, k * 1.8) * (pass ? 0.9 : 0.75); g.beginPath(); for (let i = 0; i < 8; i++) { const an = i / 8 * PI * 2 + (b.p ? 0 : 0.42), l = R * (i & 1 ? 0.62 : 1), c2 = cos(an), s2 = sin(an) * 0.8; hdLens(x + c2 * R * 0.22, y + s2 * R * 0.22, x + c2 * l, y + s2 * l, max(2.8, 6 * k) * (pass ? 0.4 : 1), 0.3); } g.fill(); }
+      hdOut(); } catch (e) { hdErr(e); } }; }
+/* for the 3D figures' own weapon trails: fxhdRibbon(P, C, al, w) draws the tip's path as one tapering ribbon of light. P = [x0, y0, x1, y1, ...] in the
+   coordinates g is drawing in, oldest point first; C = [dark, deep, mid, light]; al 0..1; w = width at the head in game px (default 5).
+   Returns false (and draws nothing) when the hi-res effect path is off: the caller then draws its own pixel trail as before. */
+function fxhdRibbon(P, C, al, w) { if (!fxhd()) return false; const n = P.length >> 1; if (n < 3 || !(al > 0.02)) return true; try { hdIn(); w = w || 5; const L = [], R = [];
+    for (let i = 0; i < n; i++) { const a = max(0, i - 1), b = min(n - 1, i + 1), dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1], l = hypot(dx, dy) || 1, v = i / (n - 1), hw = w * 0.5 * v ** 0.8 * (v > 0.9 ? (1 - v) / 0.1 * 0.6 + 0.4 : 1); L.push(P[i * 2] - dy / l * hw, P[i * 2 + 1] + dx / l * hw); R.push(P[i * 2] + dy / l * hw, P[i * 2 + 1] - dx / l * hw); }
+    const fill = (k, col, a) => { g.globalAlpha = a * al; g.fillStyle = col; g.beginPath(); g.moveTo(P[0], P[1]); for (let i = 1; i < n; i++) g.lineTo(P[i * 2] + (L[i * 2] - P[i * 2]) * k, P[i * 2 + 1] + (L[i * 2 + 1] - P[i * 2 + 1]) * k); for (let i = n - 1; i >= 1; i--) g.lineTo(P[i * 2] + (R[i * 2] - P[i * 2]) * k, P[i * 2 + 1] + (R[i * 2 + 1] - P[i * 2 + 1]) * k); g.closePath(); g.fill(); };
+    g.globalCompositeOperation = 'lighter'; fill(2.2, C[1], 0.16); fill(1, C[2], 0.55); fill(0.5, C[3], 0.8); fill(0.2, '#ffffff', 0.85); hdOut(); } catch (e) { hdErr(e); } return true; }
+/* the thrown hammer itself in hi-res: the same turn, drawn as a smooth shaded hammer (shaft, double head, bevel) instead of the 1x sprite */
+function fxhdHamDraw(s, a) { if (!fxhd()) return false; try { hdIn(); g.save(); g.translate(s.x, s.y); g.rotate(a); const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r); g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath(); };
+    g.fillStyle = '#1a0e04'; rr(-10, -2, 21, 4, 1.5); g.fill(); g.fillStyle = '#8a5a2a'; rr(-9.3, -1.3, 19, 2.6, 1); g.fill(); g.fillStyle = '#c8963c'; rr(-9.3, -1.3, 19, 1, 0.5); g.fill();
+    g.fillStyle = '#1a0e04'; rr(3.5, -9, 9, 18, 2.2); g.fill(); let gr = g.createLinearGradient(4, 0, 12, 0); gr.addColorStop(0, '#fff6d0'); gr.addColorStop(0.4, '#ffd870'); gr.addColorStop(1, '#a86c14'); g.fillStyle = gr; rr(4.3, -8.2, 7.4, 16.4, 1.6); g.fill();
+    g.fillStyle = '#5a3a0a'; rr(3.8, -9.4, 8.4, 3, 1); g.fill(); rr(3.8, 6.4, 8.4, 3, 1); g.fill(); g.fillStyle = '#ffe9a8'; rr(4.6, -8.8, 6.8, 1.2, 0.5); g.fill(); rr(4.6, 7, 6.8, 1.2, 0.5); g.fill(); g.fillStyle = '#fff6d0'; g.globalAlpha = 0.8; rr(5.2, -4.5, 1.4, 9, 0.6); g.fill(); g.globalAlpha = 1;
+    g.restore(); hdGlow(s.x + cos(a) * 8, s.y + sin(a) * 8, 11, '#ffd870', 0.35); hdOut(); } catch (e) { try { g.restore(); } catch (x) { } hdErr(e); } return true; }
+/* the hero put back on top of his own back effects during an ultimate (uxHero stamps the old 1x body picture): a 3D figure is drawn again by its own drawing, at full resolution */
+function fxhdHero(h) { if (!fxhd() || !(h.id ? window.P3D : window.W3D) || h.st === 'dead') return false; try { g.save(); g.translate(camX, 0); drawHero(h, true); g.restore(); hdOut(); } catch (e) { try { g.restore(); } catch (x) { } hdErr(e); } return true; }

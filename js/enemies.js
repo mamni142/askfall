@@ -73,13 +73,13 @@ const ENM_SL = { husk: 20, lancer: 20, brute: 26, riddare: 16, pest: 12, bodel: 
    between limbs and the undersides stay dark. */
 function enmLit(e, fn, rimCol, hot) {
   const B = ENM_BUF; if (typeof mk !== 'function' || !B.m) return false; const old = g, f = e.face < 0 ? -1 : 1;
-  try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; B.m.set(e, K); }
+  try { let K = B.m.get(e); if (!K) { K = { cv: mk(B.W, B.H), f: 0, fr: -9, k: (B.n++) & 1 }; try { K.cv.getContext('2d', { willReadFrequently: true }); } catch (x) { } B.m.set(e, K); }
     const fr = round(time * 60), hf = enmHitT(e); if (hf > (K.hf || 0) + 1e-6 || fr < K.hs) K.hs = fr; K.hf = hf; const imp = hf > 0 ? (fr - K.hs < 1 ? 2 : 1) : 0, key = e.st + (e.atk || '') + imp + (hot ? 'h' : '');
     if (K.f !== f || K.key !== key || fr - K.fr >= 2 || fr < K.fr || ((fr & 1) === K.k && fr !== K.fr)) {
-      enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1, hot, e); if (imp === 2) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; if (e.elite === 'snabb') enmGhBuild(K); }
+      const hdE = typeof fxhdEnm === 'function' && fxhdEnm(); enmBuild(K.cv, f, fn, hot ? '#ffe6ae' : rimCol, imp === 1 || imp === 2 && hdE, hot, e); if (imp === 2 && !hdE) enmTwoTone(K.cv); K.f = f; K.fr = fr; K.key = key; if (e.elite === 'snabb') enmGhBuild(K); }
     g.save(); g.scale(f, 1); const ln = e.elite === 'snabb' && K.gh ? 1 : 0;
     if (e.elite === 'eld') enmAfxBack(e, f); else if (ln) { const sp = 5 + min(4, round(abs(e.vx) / 30)); for (let i = 3; i >= 1; i--) enmBlit(K.gh[i - 1], e, f, -f * sp * i, 0, 1); }
-    enmBlit(K.cv, e, f, hf > 0 ? f * enmHitD(e) * 2 : 0, hf > 0, ln); g.restore(); return true;
+    enmBlit(K.cv, e, f, hf > 0 ? f * enmHitD(e) * 2 : 0, hf > 0, ln); if (hf > 0 && typeof fxhdEnmRim === 'function') fxhdEnmRim(e, K.cv, f, hf, enmHitD(e), f * enmHitD(e) * 2); g.restore(); return true;
   } catch (x) { g = old; B.bad = (B.bad | 0) + 1; if (B.bad > 3) enmLit = function () { return false; }; return false; }
 }
 /* BEING STRUCK (js/game.js sets e.hitF seconds left, e.hitD direction, e.hitW weight; until it does, e.flash and the
@@ -166,7 +166,7 @@ function enmTwoTone(cv) { const x = cv.getContext('2d'), I = x.getImageData(0, 0
   const th = n ? sum / n : 60; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const hi = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 > th; d[i] = hi ? 255 : 42; d[i + 1] = hi ? 244 : 8; d[i + 2] = hi ? 214 : 22; d[i + 3] = 255; }
   x.putImageData(I, 0, 0); }
 function enmBuild(out, f, fn, rimCol, struck, hot, el) { const B = ENM_BUF, old = g; {
-      const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = out.getContext('2d');
+      const S = B.c || (B.c = [0, 1, 2].map(() => { const c = mk(B.W, B.H); try { c.getContext('2d', { willReadFrequently: true }); } catch (x) { } return c; })), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), kx = out.getContext('2d');
       ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
       g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0); if (struck) { ax.globalCompositeOperation = 'source-atop'; ax.fillStyle = 'rgba(255,236,208,0.3)'; ax.fillRect(0, 0, B.W, B.H); ax.globalCompositeOperation = 'source-over'; } if (el && (el.elite === 'eld' || el.elite === 'skold')) enmAfxBody(ax, el, el.elite, f);
       bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
@@ -178,7 +178,7 @@ function enmBuild(out, f, fn, rimCol, struck, hot, el) { const B = ENM_BUF, old 
    marks. { cv, ox, oy, face }: the feet are at (ox, oy) in cv and it already faces the way the creature does (face is for
    information). Returns null if it cannot be made. enmBody(e) is the cheap one: the sprite as last shown, effects included. */
 function enmCutBody(e) { if (!e || typeof mk !== 'function') return null; const B = ENM_BUF, old = g, fl = e.flash, f = e.face < 0 ? -1 : 1;
-  try { const cv = mk(B.W, B.H); e.flash = 0; enmBuild(cv, f, () => drawEnemy(e, true), e.type === 'wraith' ? '#9a5ae0' : null); return { cv, ox: B.ox, oy: B.oy, face: f }; } catch (x) { g = old; return null; } finally { e.flash = fl; WH = false; } }
+  try { const cv = mk(B.W, B.H); try { cv.getContext('2d', { willReadFrequently: true }); } catch (x) { } e.flash = 0; enmBuild(cv, f, () => drawEnemy(e, true), e.type === 'wraith' ? '#9a5ae0' : null); return { cv, ox: B.ox, oy: B.oy, face: f }; } catch (x) { g = old; return null; } finally { e.flash = fl; WH = false; } }
 /* Where and how each kind comes apart. Plain data, one entry per kind (enmCut(e) looks it up, with a fallback):
      at     heights where the body may split, as fractions of its height from the feet (0) to the top (1), best cut first
      kind   'flesh' | 'bone' | 'stone' | 'ecto' (ecto: no solid halves, it tears into rags)

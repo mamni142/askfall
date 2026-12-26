@@ -36,12 +36,12 @@ const STORY = {
         intro: [['HEDENS BÖDEL', 'Ännu en som vill österut. Trädet har grenar kvar.'],
           ['HEDENS BÖDEL', 'De bad mig om det, allihop. Rep och bön, så att de skulle bli liggande. De reste sig ändå.'],
           ['HEDENS BÖDEL', { w: 'Dig känner jag igen. Du låg stillare sist.', d: 'Er känner jag igen. Ni låg stillare sist.' }]],
-        die: 'KNUTEN VAR RÄTT. JAG SVÄR.',
+        ph2: 'TRÄDET HAR GRENAR KVAR', ph3: 'DE RESTE SIG ÄNDÅ', die: 'KNUTEN VAR RÄTT. JAG SVÄR.',
         after: [[K, 'Fyrtioen på en natt, för att de bad honom. Den sista snaran knöt han åt sig själv.'],
           [K, { w: 'Det var aldrig på repet det hängde. Minns det, när du möter de andra.', d: 'Det var aldrig på repet det hängde. Minns det, när ni möter de andra.' }],
           [K, { w: 'Vägen till katedralen går genom nedre staden. Håll dig ovanför vattnet.', d: 'Vägen till katedralen går genom nedre staden. Håll er ovanför vattnet.' }]] },
-      found: [{ id: 'sten', x: 200, x0: 122, k: 'stone', head: 'MILSTENEN', text: ['ASKFALL. EN HALV DAGS VÄG.', 'GRÄSET INTILL ÄR NEDLEGAT, SOM EFTER NÅGON SOM LEGAT LÄNGE.'] },
-        { id: 'lapp', x: 862, k: 'note', head: 'LAPP, SPIKAD I GALGEN', text: ['FYRTIOEN I NATT. ALLA BAD OM DET. REP OCH BÖN, SOM SIG BÖR.', { w: 'EN EDSVUREN VID MILSTENEN, REDAN KALL. HONOM BEHÖVDE JAG INTE HÄNGA.', d: 'TVÅ EDSVURNA VID MILSTENEN, REDAN KALLA. DEM BEHÖVDE JAG INTE HÄNGA.' }] }] },
+      found: [{ id: 'sten', x: 200, x0: 122, k: 'stone', head: 'MILSTENEN', text: ['Askfall. En halv dags väg.', 'Gräset intill är nedlegat, som efter någon som legat länge.'] },
+        { id: 'lapp', x: 862, k: 'note', head: 'LAPP, SPIKAD I GALGEN', text: ['Fyrtioen i natt. Alla bad om det. Rep och bön, som sig bör.', { w: 'En edsvuren vid milstenen, redan kall. Honom behövde jag inte hänga.', d: 'Två edsvurna vid milstenen, redan kalla. Dem behövde jag inte hänga.' }] }] },
     plague: {
       card: 'När den stora klockan tystnade stängde någon slussarna. Nedre staden drunknade i sitt eget vatten. De som bodde där bor där än.',
       talk: [[K, 'De ringde pestklockan tills repet ruttnade. Sedan kom vattnet.'],
@@ -54,12 +54,12 @@ const STORY = {
           ['PESTDOKTORN', 'Jag låste slussen själv. En dränkt stad smittar ingen.'],
           ['PESTDOKTORN', 'Trehundratolv namn i liggaren, och inte ett dödsfall sedan nionde natten. Vet du vad det gör med en läkare?'],
           ['PESTDOKTORN', { w: null, p: 'Lägg undan ljuset, paladin. Jag har sett vad böner botar.', d: null }]],
-        die: 'SKRIV UPP MIG. SIST I LIGGAREN.',
+        ph2: 'VATTNET STIGER FÄRDIGT', ph3: 'FEBERN GÅR ÖVER', die: 'SKRIV UPP MIG. SIST I LIGGAREN.',
         after: [[K, 'Nyckeln satt i hans bälte hela tiden. Han stannade hos dem han dränkte. Det ska sägas om honom.'],
           [K, 'Nu sjunker vattnet. De ligger inte stilla för det. Det gör ingen, förrän klockan slår.'],
           [K, { w: 'Kläppen är uppe i passet, hos vakten. Klä dig varmt, edsvuren.', d: 'Kläppen är uppe i passet, hos vakten. Klä er varmt, edsvurna.' }]] },
-      found: [{ id: 'liggare', x: 790, k: 'book', head: 'DOKTORNS LIGGARE', text: ['KVARNGRÄND: FJORTON SJUKA, FJORTON DÖDA.', 'NIONDE NATTEN: TRETTIOEN SJUKA, INGEN DÖD.', 'TIONDE: DE DÖDA FRÅN I GÅR STÅR I KÖN IGEN.', 'KLOCKAN RINGER INTE FÖR NÅGON. JAG SKRIVER UPP DEM ÄNDÅ.'] },
-        { id: 'krita', x: 1336, k: 'chalk', head: 'KRITAT PÅ SLUSSPORTEN', text: ['LÅST PÅ MIN ORDER. ÖPPNA INTE.', 'DE SOM KNACKAR INIFRÅN ÄR REDAN RÄKNADE.', 'FÖRLÅT MIG.'] }] },
+      found: [{ id: 'liggare', x: 790, k: 'book', head: 'DOKTORNS LIGGARE', text: ['Kvarngränd: fjorton sjuka, fjorton döda.', 'Nionde natten: trettioen sjuka, ingen död.', 'Tionde: de döda från i går står i kön igen.', 'Klockan ringer inte för någon. Jag skriver upp dem ändå.'] },
+        { id: 'krita', x: 1336, k: 'chalk', head: 'KRITAT PÅ SLUSSPORTEN', text: ['Låst på min order. Öppna inte.', 'De som knackar inifrån är redan räknade.', 'Förlåt mig.'] }] },
     fortress: {
       card: 'Uppe i passet tände vakten sina vårdkasar och väntade på en avlösning som aldrig kom. Eldarna brinner än. Vakten står kvar. Det är bara värmen som har gått.',
       talk: [[K, { w: 'De svor samma ed som du. Se vad kylan gjorde av den.', d: 'De svor samma ed som ni. Se vad kylan gjorde av den.' }],
@@ -75,8 +75,8 @@ const STORY = {
         after: [[K, 'Han höll sin post längre än någon bad honom om. Ordern var en lögn, och han lydde den väl.'],
           [K, 'Ta kläppen. Den är tyngre än den ser ut.'],
           [K, 'Bär den ner till katedralen. Fråga prästen vem lögnen var till för.']] },
-      found: [{ id: 'logg', x: 800, k: 'log', head: 'VAKTLOGG, FASTFRUSEN', text: ['ORDER UNDER ÖVERSTEPRÄSTENS SIGILL: KLÄPPEN FÖRVARAS I PASSET. KLOCKAN FÅR INTE SLÅ.', 'DAG TOLV: INGEN AVLÖSNING.', 'DAG TRETTIO: KOMMENDANTEN SVARAR INTE LÄNGRE. HAN STÅR KVAR ÄNDÅ.'] },
-        { id: 'rist', x: 1338, k: 'carve', head: 'RISTAT I BRÖSTVÄRNET', text: ['VI TÄNDE ALLA UTOM DEN SISTA.', 'HAN SOM GICK MED FACKLAN KOM TILLBAKA UTAN ATT ANDAS.', 'HAN HÄLSADE INTE.'] }] },
+      found: [{ id: 'logg', x: 800, k: 'log', head: 'VAKTLOGG, FASTFRUSEN', text: ['Order under översteprästens sigill: kläppen förvaras i passet. Klockan får inte slå.', 'Dag tolv: ingen avlösning.', 'Dag trettio: kommendanten svarar inte längre. Han står kvar ändå.'] },
+        { id: 'rist', x: 1338, k: 'carve', head: 'RISTAT I BRÖSTVÄRNET', text: ['Vi tände alla utom den sista.', 'Han som gick med facklan kom tillbaka utan att andas.', 'Han hälsade inte.'] }] },
     cathedral: {
       card: 'Glaset i katedralen glöder ännu, fast ingen sol lyser genom det. Under valven går församlingen kvar mellan bänkraderna. Mässan tog aldrig slut.',
       talk: [[K, 'Här bad de om ljus när solen slocknade. Något annat svarade.'],
@@ -84,7 +84,7 @@ const STORY = {
         [K, { w: 'Jag har aldrig frågat vad han bad om. Gör det du, när du hittar honom.', d: 'Jag har aldrig frågat vad han bad om. Gör det ni, när ni hittar honom.' }]],
       mid: [{ id: 'a', z: 1, lines: [[K, 'Prästen kallade det ett under när de första reste sig. Sedan lät han ta kläppen, så att ingen skulle ringa bort hans under.']] }],
       tower: [[K, { w: 'Bär kläppen upp i tornet. Skynda dig, de har tänt eld på bänkarna.', d: 'Bär kläppen upp i tornet. Skynda er, de har tänt eld på bänkarna.' }], [K, { w: 'Jag föll från den trappan en gång. Fall inte du.', d: 'Jag föll från den trappan en gång. Fall inte ni.' }]],
-      boss: { who: 'ÖVERSTEPRÄSTEN', ph3: 'INGEN SKALL RINGAS BORT',
+      boss: { who: 'ÖVERSTEPRÄSTEN', ph2: 'RES ER, FÖRSAMLING', ph3: 'INGEN SKALL RINGAS BORT',
         intro: [['ÖVERSTEPRÄSTEN', { w: 'Du bär järn in i Guds hus, edsvuren. Lägg ner det.', d: 'Ni bär järn in i Guds hus, edsvurna. Lägg ner det.' }],
           ['ÖVERSTEPRÄSTEN', 'Vi bad om ljus och fick dem tillbaka, var och en. Jag låter ingen ringa bort dem.'],
           ['ÖVERSTEPRÄSTEN', { w: 'Jag har läst över dig en gång redan. Det tog inte. Förstår du inte att det är nåd?', d: 'Jag har läst över er båda en gång redan. Det tog inte. Förstår ni inte att det är nåd?' }]],
@@ -92,8 +92,8 @@ const STORY = {
         after: [[K, 'Kläppen hänger där den ska, och ändå tiger klockan.'],
           [K, 'Repet löper ner genom tornet, ända ner i kryptan. Någon håller i det.'],
           [K, { w: 'Du hörde vad prästen sade om dig. Fråga mig inte än. Gå ner.', d: 'Ni hörde vad prästen sade om er. Fråga mig inte än. Gå ner.' }]] },
-      found: [{ id: 'predikan', x: 800, k: 'paper', head: 'PREDIKAN, KVARGLÖMD I BÄNKEN', text: ['DE KOM TILLBAKA TILL OSS. KALLA DET INTE DÖD.', 'DEN SOM RINGER SJÄLARINGNING RINGER BORT ERA EGNA.', 'KLOCKAN SKALL TIGA.'] },
-        { id: 'troskel', x: 1846, k: 'carve', head: 'RISTAT VID TORNDÖRREN', text: ['HÄR FÖLL KLOCKAREN DEN NATT DE TOG KLÄPPEN. HAN STOD I VÄGEN.', 'INGEN HAR RINGT FÖR HONOM.'] }] },
+      found: [{ id: 'predikan', x: 800, k: 'paper', head: 'PREDIKAN, KVARGLÖMD I BÄNKEN', text: ['De kom tillbaka till oss. Kalla det inte död.', 'Den som ringer själaringning ringer bort era egna.', 'Klockan skall tiga.'] },
+        { id: 'troskel', x: 1846, k: 'carve', head: 'RISTAT VID TORNDÖRREN', text: ['Här föll klockaren den natt de tog kläppen. Han stod i vägen.', 'Ingen har ringt för honom.'] }] },
     crypt: {
       card: 'Under klocktornet finns en trappa som ingen präst talade om. Kylan där nere kommer inte från stenen.',
       talk: [[K, 'Här nere vaktar han en grav som han själv grävde. Den är tom.'],
@@ -107,7 +107,7 @@ const STORY = {
           ['GRAVVAKTEN', { w: 'Du gick ut på heden igen och kände inte igen mig. Det gjorde ingenting. Du gick.', p: 'Du lärde mig bönen själv. Klandra mig inte för att den blev hörd.', d: 'Vi var tre som svor. Jag tänker inte bli den ende som är kvar.' }],
           ['GRAVVAKTEN', { w: 'Så länge jag håller repet får du gå kvar. Gå upp igen. Jag ber dig.', d: 'Så länge jag håller repet får ni gå kvar. Gå upp igen. Jag ber er.' }]],
         die: { w: 'JAG ORKAR INTE HÅLLA DIG LÄNGRE', d: 'JAG ORKAR INTE HÅLLA ER LÄNGRE' } },
-      found: [{ id: 'grav', x: 706, k: 'grave', head: 'ÖPPEN GRAV. STENEN ÄR REDAN HUGGEN', text: [{ w: 'HÄR VILAR ASKFALLS EDSVURNE. FALLEN VID MILSTENEN, FÖRSTA NATTEN.', d: 'HÄR VILAR ASKFALLS EDSVURNA. FALLNA VID MILSTENEN, FÖRSTA NATTEN.' }, 'UNDER, RISTAT MED KNIV: INTE ÄN.'] }] }
+      found: [{ id: 'grav', x: 706, k: 'grave', head: 'ÖPPEN GRAV. STENEN ÄR REDAN HUGGEN', text: [{ w: 'Här vilar Askfalls edsvurne. Fallen vid milstenen, första natten.', d: 'Här vilar Askfalls edsvurna. Fallna vid milstenen, första natten.' }, 'Under, ristat med kniv: INTE ÄN.'] }] }
   },
   end: {
     say: [[K, { w: 'Jag hör dig genom repet, edsvuren. Han har släppt det.', d: 'Jag hör er genom repet, edsvurna. Han har släppt det.' }],
@@ -131,7 +131,9 @@ function stApply(who) {
   ACTS.forEach((A, i) => { const S = stAct(i); if (!S) return;
     if (S.talk) A.talk = stL(S.talk, who);
     if (i === 0) A.card = stV(STORY.open, who); else if (S.card) A.card = stV(S.card, who);
-    if (A.boss && S.boss) { if (S.boss.intro) A.boss.intro = stL(S.boss.intro, who); if (S.boss.after) A.boss.after = stL(S.boss.after, who); }
+    if (A.boss && S.boss) { if (S.boss.intro) A.boss.intro = stL(S.boss.intro, who); if (S.boss.after) A.boss.after = stL(S.boss.after, who);
+      /* the cries at the second and third phase: boss.js reads T.boss.p2 / p3 (ph2 / ph3 are the same lines under the longer name) */
+      for (const n of [2, 3]) { const v = stV(S.boss['ph' + n], who); if (v) A.boss['p' + n] = A.boss['ph' + n] = v; } }
     if (A.flood && S.flood) A.flood.talk = stL(S.flood, who);
     if (A.beacon && S.beacon) A.beacon.talk = stL(S.beacon, who);
     if (A.tower && S.tower) A.tower.talk = stL(S.tower, who); });
@@ -263,7 +265,7 @@ function stRead(dt) { const R = ST.rd, S = T && state === 'play' ? stS(T.key) : 
   R.near = nf ? nf.id : ''; if (!nf) { R.still = 0; return; } R.hi = heroes.indexOf(nh); if (R.id === nf.id) return;
   let press = false, still = false; const fx = stX(nf); for (const h of heroes) if (h.st !== 'dead' && abs(h.x - fx) < 30 && h.y > GY - 12) { for (const c of stDropKeys(h)) if (keys[c]) press = true; if (h.st === 'idle' && abs(h.vx) < 4) still = true; }
   R.still = still ? R.still + dt : 0;
-  if (press || R.still > 0.9) { R.id = nf.id; R.t = time; R.still = 0; stMark(nf); if (ST.dbg) try { ST.dbg('found', nf); } catch (e) { } } }
+  if (press || R.still > 0.9) { R.id = nf.id; R.t = time; R.still = 0; try { $('ban').style.opacity = 0; } catch (e) { } stMark(nf); if (ST.dbg) try { ST.dbg('found', nf); } catch (e) { } } }
 if (typeof update === 'function') { const u1 = update; update = function (dt) { const r = u1.apply(this, arguments); try { stRead(dt); } catch (e) { } return r; }; }
 
 /* ---- in the world, behind the heroes: the thing itself where the world does not draw one, and a glint on it until it has been read ---- */
@@ -280,22 +282,24 @@ function stCap(x, y, code) { const w = stCapW(code); stP(x - 1, y - 1, w + 2, 14
   if (/^Arrow/.test(code)) { const c = x + 5, m = y + 2, up = code === 'ArrowUp', side = code === 'ArrowLeft' ? -1 : code === 'ArrowRight' ? 1 : 0;
     for (const [dx, dy] of [[0, 0], [0, 1], [0, 2], [0, 3], [-2, 3], [-1, 3], [1, 3], [2, 3], [-1, 4], [0, 4], [1, 4], [0, 5]]) { const v = up ? 5 - dy : dy; if (side) stP(c - 3 + (side > 0 ? v : 5 - v) + 1, m + 3 + dx, 1, 1, '#ffe6a0'); else stP(c + dx, m + v, 1, 1, '#ffe6a0'); } }
   else hfText(HF5, stCapL(code), x + (w >> 1) + 1, y + 2, '#ffe6a0', 1, 3); }
-function stPrompt(f, h) { const vy = typeof VY === 'number' ? VY : 0, code = stKeyName(h), lab = 'LÄS', cw = stCapW(code), tot = cw + 5 + hfW(HF5, lab), X = round(stX(f) - ST.cx), bob = floor(time * 2.5) % 2,
+function stPrompt(f, h) { const vy = typeof VY === 'number' ? VY : 0, code = stKeyName(h), lab = 'LÄS', kit = typeof uiCap === 'function' && typeof uiKeyName === 'function', kn = kit ? uiKeyName(code) : '', cw = kit ? uiCapW(kn) : stCapW(code), tot = cw + 5 + hfW(HF5, lab), X = round(stX(f) - ST.cx), bob = floor(time * 2.5) % 2,
     x = clamp(X - (tot >> 1), 4, W - tot - 4), y = vy + GY - (f.k === 'chalk' ? 84 : 66) - bob;
-  stCap(x, y, code); hfText(HF5, lab, x + cw + 5, y + 2, '#f0dcc0', 0, 0); stP(X - 1, y + 15, 3, 4, STINK); stP(X, y + 15, 1, 3, '#ffe6a0'); }
-const STBW = 300;
-function stPlateLines(f, who) { const out = []; for (const t of f.text) { const v = stV(t, who); if (v) out.push(hudWrap(hudTxt(v), HF5, STBW - 28)); } return out; }
-function stPlateH(pars) { let n = 0; for (const p of pars) n += p.length * 10 + 4; return 24 + n + 9; }
+  if (kit) uiCap(x, y, kn); else stCap(x, y, code); hfText(HF5, lab, x + cw + 5, y + 2, '#f0dcc0', 0, 0); stP(X - 1, y + 15, 3, 4, STINK); stP(X, y + 15, 1, 3, '#ffe6a0'); }
+/* the plate: an iron panel from the interface kit (js/charui.js) under the heroes' bars, the heading in gold capitals, the text in the reading font */
+const STBW = 300, STBY = 50;
+const stRF = () => typeof HFL !== 'undefined' && typeof hudTxtL === 'function';
+function stPlateLines(f, who) { const out = [], rf = stRF(); for (const t of f.text) { const v = stV(t, who); if (v) out.push(rf ? hudWrap(hudTxtL(v), HFL, STBW - 30) : hudWrap(hudTxt(v), HF5, STBW - 30)); } return out; }
+function stPlateH(pars) { const lh = stRF() ? 12 : 10; let n = 0; for (const p of pars) n += p.length * lh + 4; return 25 + n + 10; }
 function stPlate(f, S) { const who = stWho(), P = ST.pan, R = ST.rd, key = T.key + ':' + f.id + who; if (P.key !== key || !P.lines) { P.key = key; P.lines = stPlateLines(f, who); }
-  const bw = STBW, bh = stPlateH(P.lines), age = time - R.t, x0 = (W - bw) >> 1, y0 = 5 - (age < 0.04 ? 4 : age < 0.08 ? 2 : 0), head = hudTxt(f.head), hw = hfW(HF5, head);
-  stP(x0 - 1, y0 - 1, bw + 2, bh + 2, STINK); stP(x0, y0, bw, bh, '#100c16'); stP(x0, y0, bw, 1, '#5e5c78'); stP(x0, y0 + 1, bw, 1, '#383646'); stP(x0, y0 + bh - 2, bw, 1, '#1c1a26'); stP(x0, y0 + bh - 1, bw, 1, '#2e2c3c');
-  for (let py = y0 + 4; py < y0 + bh - 3; py += 2) for (let px = x0 + 4 + (py & 2); px < x0 + bw - 3; px += 4) if (hash(px, py) > 0.8) stP(px, py, 1, 1, '#1a1622');
-  for (const [cx2, cy2] of [[x0 - 2, y0 - 2], [x0 + bw - 3, y0 - 2], [x0 - 2, y0 + bh - 3], [x0 + bw - 3, y0 + bh - 3]]) { stP(cx2, cy2, 5, 5, STINK); stP(cx2 + 1, cy2 + 1, 3, 3, '#c8963c'); stP(cx2 + 1, cy2 + 1, 2, 1, '#ffe6a0'); }
-  hfText(HF5, head, W >> 1, y0 + 6, '#ffe6a0', 1, 2); stP((W >> 1) - (hw >> 1) - 8, y0 + 16, hw + 16, 1, '#5a1420'); stP((W >> 1) - 1, y0 + 15, 3, 3, '#8a0e16'); stP(W >> 1, y0 + 16, 1, 1, '#e02a2a');
-  let y = y0 + 23; for (const p of P.lines) { for (const ln of p) { hfText(HF5, ln, W >> 1, y, '#e8dcd0', 1, 3); y += 10; } y += 4; }
+  const rf = stRF(), lh = rf ? 12 : 10, bw = STBW, bh = stPlateH(P.lines), age = time - R.t, x0 = (W - bw) >> 1, y0 = STBY - (age < 0.04 ? 4 : age < 0.08 ? 2 : 0), head = hudTxt(f.head), hw = hfW(HF5, head);
+  if (typeof uiPanel === 'function') uiPanel(x0, y0, bw, bh, 2);
+  else { stP(x0 - 1, y0 - 1, bw + 2, bh + 2, STINK); stP(x0, y0, bw, bh, '#100c16'); stP(x0, y0, bw, 1, '#5e5c78'); stP(x0, y0 + bh - 1, bw, 1, '#2e2c3c'); }
+  hfText(HF5, head, W >> 1, y0 + 7, '#ffe6a0', 1, 2); stP((W >> 1) - (hw >> 1) - 8, y0 + 17, hw + 16, 1, '#5a1420'); stP((W >> 1) - 1, y0 + 16, 3, 3, '#8a0e16'); stP(W >> 1, y0 + 17, 1, 1, '#e02a2a');
+  let y = y0 + 25; for (const p of P.lines) { for (const ln of p) { hfText(rf ? HFL : HF5, ln, W >> 1, y, '#e8dcd0', 1, 3); y += lh; } y += 4; }
   let got = 0; for (const q of S.found) if (ST.found[T.key + ':' + q.id]) got++;
-  hfText(HF3, 'FUNNA ORD ' + got + '/' + S.found.length, x0 + bw - 7, y0 + bh - 8, '#c8963c', 2, 3); if (time - R.nw < 3 && floor(time * 3) % 2) hfText(HF3, 'NYTT', x0 + 7, y0 + bh - 8, '#e02a2a', 0, 3); }
-function stDraw() { if (state !== 'play' || !T || charUI || dlgQ.length || typeof hfText !== 'function') return; const S = stS(T.key), R = ST.rd; if (!S || !S.found || (!R.id && !R.near)) return;
+  hfText(HF3, 'FUNNA ORD ' + got + '/' + S.found.length, x0 + bw - 8, y0 + bh - 9, '#c8963c', 2, 3); if (time - R.nw < 3 && floor(time * 3) % 2) hfText(HF3, 'NYTT', x0 + 9, y0 + bh - 9, '#e02a2a', 0, 3); }
+function stDraw() { if (state !== 'play' || !T || charUI || dlgQ.length || typeof hfText !== 'function' || (typeof SET !== 'undefined' && SET && SET.open)) return; const S = stS(T.key), R = ST.rd; if (!S || !S.found || (!R.id && !R.near)) return;
   const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   try { if (R.id) { const f = S.found.find(q => q.id === R.id); if (f) stPlate(f, S); } else { const f = S.found.find(q => q.id === R.near), h = heroes[R.hi]; if (f && h) stPrompt(f, h); } } finally { g.imageSmoothingEnabled = sm; } }
 if (typeof render === 'function') { const r0 = render; render = function () { const r = r0.apply(this, arguments); try { stDraw(); } catch (e) { if (!ST.err) { ST.err = 1; console.error('story draw:', e); } } return r; }; }
+{ try { const e = document.getElementById('stf'); if (e) e.classList.add('hide'); } catch (e) { } }

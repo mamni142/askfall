@@ -13,7 +13,7 @@ const FINACT = {
   cathedral: { sh: [196, 150, 160], lit: [255, 246, 232], grade: 'rgba(170,92,80,0.12)' },
   crypt: { sh: [146, 158, 208], lit: [244, 252, 255], grade: 'rgba(84,112,176,0.14)' },
 };
-const finQ = r => { r = r < 3 ? 3 : r; return r < 24 ? round(r) : r < 72 ? round(r / 2) * 2 : round(r / 4) * 4; };
+const finQ = r => { r = r < 3 ? 3 : r; return r < 16 ? round(r) : r < 40 ? round(r / 2) * 2 : r < 96 ? round(r / 4) * 4 : round(r / 8) * 8; };
 /* a colour given as 'rgba(r,g,b,a)', 'rgba(r,g,b,' or '#rrggbb' */
 function finCol(s) {
   let c = FIN.cols.get(s); if (c) return c; if (FIN.cols.size > 600) FIN.cols.clear();
@@ -22,7 +22,7 @@ function finCol(s) {
 }
 /* a light shape: an ellipse that falls off in lv flat steps, each step meeting the next in a narrow band of ordered dither */
 function finDisc(rx, ry, c, lv, pw) {
-  const key = rx + '|' + ry + '|' + c.k + '|' + lv + '|' + pw; let s = FIN.sp.get(key); if (s) return s; if (FIN.sp.size > 500) FIN.sp.clear();
+  const key = rx + '|' + ry + '|' + c.k + '|' + lv + '|' + pw; let s = FIN.sp.get(key); if (s) return s; if (FIN.sp.size > 700) FIN.sp.clear();
   const w = rx * 2 + 1, h = ry * 2 + 1; s = mk(w, h); const x = s.getContext('2d'), im = x.createImageData(w, h), d = im.data, Z = 0.36;
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) { const dx = (px - rx) / (rx + 0.5), dy = (py - ry) / (ry + 0.5), dd = sqrt(dx * dx + dy * dy); if (dd >= 1) continue;
     const q = (1 - dd) ** pw * lv, b = floor(q), f = q - b, L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (py & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)); if (L <= 0) continue;
@@ -115,15 +115,17 @@ chromaPass = function (k) {
 };
 
 /* ---------- presentation: whole pixels on the display ----------
-   When a whole multiple of 480x270 nearly fills the window, the canvas is shown at exactly that multiple (in device pixels).
-   Otherwise the picture is first enlarged by a whole number with hard pixels onto the #hi canvas, and that is fitted to the
-   window: every game pixel keeps the same size, with at most one display pixel of blend on its edge, never 3-then-4 stripes. */
+   The canvas is shown at an exact whole multiple of 480x270 in device pixels (see finFit). Only in a window too small for 3x is the
+   picture first enlarged by a whole number with hard pixels onto the #hi canvas and that fitted to the window, so every game pixel
+   keeps the same size, never 3-then-4 stripes. Title, hero select, lobby and character screen share the one canvas, so all follow. */
 const HI = { cv: null, x: null, n: 0 };
 function finFit() {
-  const dpr = window.devicePixelRatio || 1, s = min(innerWidth * dpr / W, innerHeight * dpr / H), n = max(1, floor(s + 0.001)), st = $('stage') && $('stage').style; if (!st) return;
-  FIN.whole = n / s >= 0.94 || s < 1;
-  if (FIN.whole) { st.width = cv.style.width = W * n / dpr + 'px'; st.height = cv.style.height = H * n / dpr + 'px'; HI.n = 0; if (HI.cv) HI.cv.style.display = 'none'; }
-  else { const sc = max(1, min(innerWidth / W, innerHeight / H)); st.width = cv.style.width = floor(W * sc) + 'px'; st.height = cv.style.height = floor(H * sc) + 'px'; HI.n = min(8, Math.ceil(s)); }
+  const dpr = window.devicePixelRatio || 1, dw = round(innerWidth * dpr), dh = round(innerHeight * dpr), s = min(dw / W, dh / H), n = max(1, floor(s + 0.001)), st = $('stage') && $('stage').style; if (!st) return;
+  /* hard pixels whenever they can be had: the next multiple up if the window is only a few pixels short of it (the picture is cropped
+     by at most 2.5%), else the multiple below from 3x up or when it nearly fills the window; only small windows take the enlarged copy */
+  const k = s < 1 ? 1 : (n + 1) / s <= 1.025 ? n + 1 : n >= 3 || n / s >= 0.94 ? n : 0; FIN.whole = k > 0; FIN.k = k;
+  if (k) { st.width = cv.style.width = W * k / dpr + 'px'; st.height = cv.style.height = H * k / dpr + 'px'; st.marginLeft = (dw - W * k) & 1 ? 1 / dpr + 'px' : '0'; st.marginTop = (dh - H * k) & 1 ? 1 / dpr + 'px' : '0'; HI.n = 0; if (HI.cv) HI.cv.style.display = 'none'; }
+  else { const sc = max(1, min(innerWidth / W, innerHeight / H)); st.width = cv.style.width = floor(W * sc) + 'px'; st.height = cv.style.height = floor(H * sc) + 'px'; st.marginLeft = st.marginTop = '0'; HI.n = min(8, Math.ceil(s)); }
 }
 function finPresent() {
   if (!HI.n) return; if (!HI.cv) { HI.cv = document.createElement('canvas'); HI.cv.id = 'hi'; cv.after(HI.cv); HI.x = HI.cv.getContext('2d'); }

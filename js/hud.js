@@ -1,5 +1,5 @@
 /* Askfall: status display and damage numbers. Everything here is pixel art drawn in code on the 480x270 canvas:
-   an action bar of bone, iron and gold at the foot of the screen (blood in a lancet vial on the left, the abilities and the
+   an action bar of bone, iron and gold in the top corner of the screen (blood in a lancet vial on the left, the abilities and the
    rune gem in the middle, mana on the right), the hit chain in the top corner, and bitmap fonts for every figure and word. */
 
 /* ---------- bitmap pixel fonts: 3x5 for labels, 5x7 for words and hits, 7x9 numerals for heavy hits and the chain ---------- */
@@ -97,7 +97,9 @@ function hb(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fi
 const HUDBL = ['#ff8a7a', '#e02a2a', '#c8141e', '#b01420', '#8a0e16', '#5a0810'], HUDBP = ['#ffffff', '#ff8a7a', '#e02a2a', '#c8141e', '#b01420', '#8a0e16'], HUDBW = ['#fff0b0', '#ffb04a', '#ff7a3a', '#e8401c', '#c8280e', '#8a1408'], HUDMN = ['#e8eeff', '#9ab0ff', '#5a72f0', '#3a52e0', '#2636b0', '#1c2a90'];
 const HUDGEM = [[['#bff8ee', '#3fd0c0', '#1a7a8a'], ['#ffd27a', '#ff5a2a', '#a01018']], [['#fff8dc', '#ffd060', '#c8963c'], ['#ffffff', '#fff0b0', '#ffd060']]];
 const hudDg = n => HUD.dg[n] || String(n);
-const hudKey = k => { k = String(k || ''); return k === 'Comma' ? ',' : k === 'Period' ? '.' : k === 'Slash' ? '/' : k.replace(/^Key|^Digit/, '').toUpperCase().slice(0, 2); };
+/* the label of a bound key as it is printed on a Swedish keyboard, in at most two glyphs the 3x5 font has */
+const HUDKN = { Comma: ',', Period: '.', Slash: '-', Minus: '+', Space: 'SP', Enter: 'EN', Tab: 'TB', Backspace: 'BS', ArrowLeft: 'VÄ', ArrowRight: 'HÖ', ArrowUp: 'UP', ArrowDown: 'NE', ShiftLeft: 'SK', ShiftRight: 'SK', ControlLeft: 'CT', ControlRight: 'CT', AltLeft: 'AL', AltRight: 'AG', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Å', CapsLock: 'CL', NumpadEnter: 'NE', NumpadAdd: 'N+', NumpadSubtract: 'N-', NumpadDecimal: 'N.' };
+const hudKey = k => { if (Array.isArray(k)) k = k[0]; k = String(k || ''); if (HUDKN[k]) return HUDKN[k]; if (/^Numpad\d$/.test(k)) return 'N' + k[6]; if (/^F\d+$/.test(k)) return k.slice(0, 2); const t = k.replace(/^Key|^Digit/, '').toUpperCase(); return /^[A-Z0-9]$/.test(t) ? t : t.replace(/[^A-Z0-9]/g, '').slice(0, 2) || '!'; };
 /* a lancet of liquid: lv and lag in rows (0..30); the surface tilts with sl, ripples, and carries a bright meniscus */
 function hudVial(cx, lv, lag, sl, C, ph) {
   const n = round(lv), ln = round(lag);
@@ -112,12 +114,14 @@ function hudHero(h, sl, dt) {
   const S = HUD.s[sl], p = h.pg || PROG[0], cls = h.id ? 1 : 0, A = hudBuild(cls), dead = h.st === 'dead', mhp = h.mhp || 100, hp = dead ? 0 : clamp(h.hp / mhp, 0, 1), mn = clamp(h.mana / (h.mmana || 100), 0, 1), SK = SKILLS[h.id] || [], km = h.km || {};
   /* state kept between frames: the slosh of the liquids, the jolt of a hit, the start of wrath, abilities coming back, the rank climbing */
   if (S.h !== h) { S.h = h; S.hp = hp; S.mn = mn; S.sl = S.sv = S.ml = S.mv = S.hit = S.wrT = S.rkT = 0; S.wr = h.wrath > 0; S.rk = -1; const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { S.ok[i] = -1; S.bl[i] = 0; S.kc[i] = KC[i] || ''; S.kl[i] = hudKey(KC[i]) || 'JKLUOP'[i]; } S.kb = hudKey(km.burst) || 'I'; }
+  /* the labels follow the player's own bindings, also when they are changed in the middle of a game */
+  { const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { const c = String(Array.isArray(KC[i]) ? KC[i][0] : KC[i] || ''); if (S.kc[i] !== c) { S.kc[i] = c; S.kl[i] = hudKey(c) || 'JKLUOP'[i]; } } const kb = String(km.burst || ''); if (S.kbc !== kb) { S.kbc = kb; S.kb = hudKey(kb) || 'I'; } }
   if (hp !== S.hp) { const d = hp - S.hp; S.sv += d * 260; if (d < -0.004) S.hit = min(0.5, 0.26 - d * 1.2); S.hp = hp; } if (mn !== S.mn) { S.mv += clamp((mn - S.mn) * 200, -40, 40); S.mn = mn; }
   S.sv += (-260 * S.sl - 7 * S.sv) * dt; S.sl = clamp(S.sl + S.sv * dt, -4, 4); S.mv += (-260 * S.ml - 7 * S.mv) * dt; S.ml = clamp(S.ml + S.mv * dt, -3, 3); S.hit = max(0, S.hit - dt);
   const wr = h.wrath > 0 && !dead, wmax = h.wrathMax || 8; if (wr && !S.wr) S.wrT = 0.7; S.wr = wr; S.wrT = max(0, S.wrT - dt); S.rkT = max(0, S.rkT - dt);
   const low = hp < 0.35 && !dead, beat = (time * 1.25) % 1, pulse = low && (beat < 0.12 || (beat > 0.24 && beat < 0.36)), warn = wr && h.wrath < 2, won = wr && !(warn && floor(time * 8) % 2), wfr = wr ? clamp(h.wrath / wmax, 0, 1) : 0, tick = floor(time * 8);
   const jx = S.hit > 0.14 ? round((hash(floor(time * 40), sl + 3) - 0.5) * (S.hit > 0.3 ? 5 : 3)) : 0, jy = S.hit > 0.14 ? round((hash(floor(time * 40), sl + 9) - 0.5) * 3) : 0;
-  HUD.ox = (heroes.length > 1 ? (sl ? 279 : 40) : 160) + jx; HUD.oy = H - HUDH - 1 + jy; const ox = HUD.ox, oy = HUD.oy;
+  const right = heroes.length > 1 && sl === 1; HUD.ox = (right ? W - HUDW - 3 : 3) + jx; HUD.oy = 5 + jy; const ox = HUD.ox, oy = HUD.oy;
   /* behind the bar: in wrath, a halo of rays and a fire along the upper edge that burns inward like a fuse as the time runs out */
   if (won) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6; g.drawImage(A.rays[floor(time * 7) & 1], ox + 80 - 32, oy + 8 - 32); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     const n = round(50 * wfr); for (let fx2 = -n; fx2 < n; fx2 += 2) { const fh = 2 + floor((sin(time * 11 + fx2 * 0.9) + sin(time * 7.3 - fx2 * 0.37) + 2) * (cls ? 1.2 : 1.8)); hb(80 + fx2, 7 - fh, 2, fh, cls ? '#c8963c' : '#c8280e'); if (fh > 2) hb(80 + fx2, 9 - fh, 2, fh - 2, cls ? '#ffe6a0' : '#ff7a3a'); if (fh > 4) hb(80 + fx2, 11 - fh, 2, fh - 4, cls ? '#ffffff' : '#ffd27a'); } }
@@ -146,7 +150,7 @@ function hudHero(h, sl, dt) {
   if (wr) hfText(HF3, hudDg(Math.ceil(h.wrath)), ox + 81, oy + 17, warn ? (tick % 2 ? '#ffffff' : '#ff3a2a') : '#ffffff', 1);
   hfText(HF3, S.kb, ox + 81, oy + 27, full ? (tick % 2 ? '#ffffff' : GC[0]) : wr ? GC[1] : '#6a6880', 1);
   /* abilities: the icon is lit when it can be used, dim when it cannot be paid for, absent while locked; it blinks as it comes back and answers the key */
-  for (let i = 0; i < 6; i++) { const sx = HUDSX[i] + 2, own = !dead && (i < 4 || has(h, SK[i - 4])), ok = !own ? 0 : i === 2 ? h.stam >= 12 : i < 4 ? 1 : SK[i - 4] === 'virvel' ? h.stam >= 30 : h.mana >= (SK[i - 4] === 'vigd' ? 40 : 25);
+  for (let i = 0; i < 6; i++) { const sx = HUDSX[i] + 2, own = !dead && (i < 4 || has(h, SK[i - 4])), ok = !own ? 0 : i === 1 ? h.stam >= 25 : i === 2 ? h.stam >= 22 : i === 3 ? h.mana >= 34 : i < 4 ? 1 : SK[i - 4] === 'virvel' ? h.stam >= 30 : h.mana >= (SK[i - 4] === 'vigd' ? 40 : 25);
     const o = ok ? 1 : 0; if (own && o && S.ok[i] === 0) S.bl[i] = 0.45; S.ok[i] = own ? o : -1; S.bl[i] = max(0, S.bl[i] - dt); const bl = (S.bl[i] > 0 && floor(S.bl[i] * 14) % 2 === 0) || (own && o && keys[S.kc[i]]);
     if (own) { hb(sx, 16, 7, 7, !o ? '#0c0a12' : i < 3 ? '#2a1418' : cls ? '#3a2a10' : '#0a2a30'); g.drawImage(A.ic, i * 7, bl ? 14 : o ? 0 : 7, 7, 7, ox + sx, oy + 16, 7, 7); if (bl) { hb(sx - 1, 15, 9, 1, '#ffffff'); hb(sx - 1, 23, 9, 1, '#ffffff'); hb(sx - 1, 15, 1, 9, '#ffffff'); hb(sx + 7, 15, 1, 9, '#ffffff'); } }
     hfText(HF3, S.kl[i], ox + sx + 4, oy + 27, bl ? '#ffffff' : o ? '#ffe6a0' : own ? '#8a8474' : '#4a4858', 1); }
@@ -159,21 +163,25 @@ function hudHero(h, sl, dt) {
       const d = floor(min(1, ph * 1.6) * len); hb(dx, y0, 1, d, '#8a0e16'); hb(dx, y0 + d, 1, 2, ph > 0.8 && tick % 2 ? '#8a0e16' : '#e02a2a'); } }
   if (dead) g.drawImage(A.veil, ox, oy);
   /* flashes over the whole bar: white then red on a hit, white as wrath starts and on a new level, with a burst of gold from the shield */
-  const la = h.lvlT > 0 && !dead ? 2.4 - h.lvlT : 9, fa = S.hit > 0.38 ? 0.9 : S.wrT > 0.55 ? 0.95 : S.wrT > 0.4 ? 0.6 : S.wrT > 0.25 ? 0.3 : la < 0.1 ? 0.95 : la < 0.22 ? 0.6 : la < 0.36 ? 0.3 : 0;
-  if (fa) { g.globalAlpha = fa; g.drawImage(A.white, ox, oy); g.globalAlpha = 1; } else if (S.hit > 0.2) { g.globalAlpha = S.hit > 0.3 ? 0.6 : 0.35; g.drawImage(A.red, ox, oy); g.globalAlpha = 1; }
+  const la = h.lvlT > 0 && !dead ? 2.4 - h.lvlT : 9, part = (im, a, px, py, w, hh) => { g.globalAlpha = a; g.drawImage(im, px, py, w, hh, ox + px, oy + py, w, hh); g.globalAlpha = 1; };
+  /* each flash stays on the part it is about: the blood vial on a hit, the rune gem as wrath starts, the shield and its channels on a new level */
+  if (S.hit > 0.4) part(A.white, 0.9, 0, 0, 31, HUDH); else if (S.hit > 0.2) part(A.red, S.hit > 0.3 ? 0.6 : 0.35, 0, 0, 31, HUDH);
+  if (S.wrT > 0.62) part(A.white, 0.9, 68, 9, 25, 22); else if (S.wrT > 0.52) part(A.heat, 0.6, 68, 9, 25, 22);
+  if (la < 0.07) part(A.white, 0.9, 41, 0, 79, 14); else if (la < 0.16) part(A.white, 0.45, 73, 0, 15, 13);
   if (la < 1.1) { for (let i = 0; i < 14; i++) { const a = -PI * (i + 0.5) / 14, sp = 40 + hash(i, sl + 20) * 50, life = 0.5 + hash(i, sl + 30) * 0.6; if (la > life) continue; const big = la < 0.25 ? 2 : 1; hb(round(80 + cos(a) * sp * la), round(5 + sin(a) * sp * la + 70 * la * la), big, big, i % 3 === 0 || la > life - 0.12 ? '#ffffff' : i % 3 === 1 ? '#ffe6a0' : '#c8963c'); }
     if (la < 0.4) { const L = 6 + round(la * 70); hb(80 - L, 5, L * 2 + 1, 1, '#ffe6a0'); hb(80, 5 - L, 1, L, '#ffe6a0'); } }
   /* the line above the bar: wrath and its seconds, a new level, or points waiting to be spent */
-  if (wr) { if (won || !warn) hfText(HF5, 'VREDE', ox + 81, oy - (S.wrT > 0.58 ? 22 : 13), warn ? '#ffffff' : cls ? '#ffe6a0' : '#ffb04a', 1, S.wrT > 0.5 ? 0 : cls ? 2 : 1, 0, S.wrT > 0.58 ? 2 : 1); }
-  else if (la < 2.4) hfText(HF5, 'NY NIVÅ', ox + 81, oy - 9 - (la < 0.12 ? 1 : 0), floor(time * 10) % 2 && la < 1 ? '#ffffff' : '#ffe6a0', 1, 2);
-  else if ((p.ap || p.tp) && !dead) hfText(HF3, twoP && sl ? 'BACKSTEG · NYA POÄNG' : 'TAB · NYA POÄNG', ox + 81, oy - 6, floor(time * 2.5) % 2 ? '#ffe6a0' : '#c8963c', 1);
+  const lx = right ? ox - jx - 5 : ox - jx + HUDW + 5, lal = right ? 2 : 0;
+  if (wr) { if (won || !warn) hfText(HF5, 'VREDE', lx, oy - jy + (S.wrT > 0.58 ? 6 : 10), warn ? '#ffffff' : cls ? '#ffe6a0' : '#ffb04a', lal, S.wrT > 0.5 ? 0 : cls ? 2 : 1, 0, S.wrT > 0.58 ? 2 : 1); }
+  else if (la < 2.4) hfText(HF5, 'NY NIVÅ', lx, oy - jy + 10 - (la < 0.12 ? 2 : 0), floor(time * 10) % 2 && la < 1 ? '#ffffff' : '#ffe6a0', lal, 2);
+  else if ((p.ap || p.tp) && !dead) { hfText(HF3, twoP && sl ? 'BACKSTEG' : 'TAB', lx, oy - jy + 8, floor(time * 2.5) % 2 ? '#ffffff' : '#ffe6a0', lal); hfText(HF3, 'NYA POÄNG', lx, oy - jy + 16, floor(time * 2.5) % 2 ? '#ffe6a0' : '#c8963c', lal); }
   /* hit chain in the top corner: big numerals that punch in, the rank beneath, and a fuse of blood that burns down */
   if (h.chain >= 3 && h.chainT > 0 && !dead) { let ri = -1; for (let i = 0; i < RANKS.length; i++) if (h.chain >= RANKS[i][0]) ri = i; if (ri > S.rk) S.rkT = 0.4; S.rk = ri;
-    const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = pop ? 2 : 1, wn = hfW(HF7, s) * sc, al = sl ? 2 : 0, x0 = sl ? W - 8 : 8, y0 = 18, col = rk ? rk[2] : '#8a8474';
+    const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = pop ? 2 : 1, wn = hfW(HF7, s) * sc, al = right ? 2 : 0, x0 = right ? W - 8 : 8, y0 = HUDH + 21, col = rk ? rk[2] : '#8a8474';
     hfText(HF7, s, x0, y0 - (pop ? 9 : h.chainPop > 0.2 ? 1 : 0), h.chainPop > 0.2 ? '#ffffff' : '#f0e0d0', al, ri >= 2 ? 1 : 0, 0, sc);
-    hfText(HF3, 'TRÄFFAR', sl ? x0 - wn - 3 : x0 + wn + 3, y0 + 4, '#b8b09a', al);
+    hfText(HF3, 'TRÄFFAR', right ? x0 - wn - 3 : x0 + wn + 3, y0 + 4, '#b8b09a', al);
     if (rk) hfText(HF5, rk[1], x0, y0 + 14 - (S.rkT > 0.3 ? 1 : 0), S.rkT > 0.2 && floor(time * 14) % 2 ? '#ffffff' : rk[2], al);
-    const tw = round(58 * clamp(h.chainT / 2.8, 0, 1)), bx = sl ? W - 70 : 7, by = y0 + 24; g.fillStyle = '#050308'; g.fillRect(bx, by, 62, 3); g.fillStyle = '#2a0a10'; g.fillRect(bx + 1, by + 1, 60, 1); g.fillStyle = col; g.fillRect(sl ? bx + 60 - tw : bx + 2, by + 1, tw, 1); g.fillStyle = '#ffffff'; if (tw > 1) g.fillRect(sl ? bx + 60 - tw : bx + 1 + tw, by + 1, 1, 1); g.fillStyle = '#8a8474'; g.fillRect(bx, by, 1, 3); g.fillRect(bx + 61, by, 1, 3); }
+    const tw = round(58 * clamp(h.chainT / 2.8, 0, 1)), bx = right ? W - 70 : 7, by = y0 + 24; g.fillStyle = '#050308'; g.fillRect(bx, by, 62, 3); g.fillStyle = '#2a0a10'; g.fillRect(bx + 1, by + 1, 60, 1); g.fillStyle = col; g.fillRect(right ? bx + 60 - tw : bx + 2, by + 1, tw, 1); g.fillStyle = '#ffffff'; if (tw > 1) g.fillRect(right ? bx + 60 - tw : bx + 1 + tw, by + 1, 1, 1); g.fillStyle = '#8a8474'; g.fillRect(bx, by, 1, 3); g.fillRect(bx + 61, by, 1, 3); }
   else S.rk = -1;
 }
 
@@ -181,15 +189,20 @@ function hudHero(h, sl, dt) {
 function hudNums() {
   HUD.numsDone = true; const N = HUD.nums; if (!N || !N.length) return;
   const cx = round(camX) + round(kickX), zx = round(W / 2 * (1 - zoom)), zy = round(H * 0.7 * (1 - zoom)) + round(kickY);
-  for (let i = 0; i < N.length; i++) { const n = N[i]; let s = n._s; if (s === undefined) { s = n._s = String(n.v).toUpperCase(); n._k = s.indexOf('XP') >= 0 ? 2 : /^[0-9+\-!]+$/.test(s) ? 1 : 0; }
-    const age = n.max - n.life, u = age / n.max, xp = n._k === 2, big = !!n.big, f = xp ? HF3 : big && n._k === 1 && u < 0.76 ? HF7 : HF5, st = xp ? 0 : big ? (n.c === '#ffe08a' || n.c === '#ffd060' ? 2 : 1) : 0;
-    const sc = !xp && age < (big ? 0.07 : 0.045) && s.length <= 4 ? 2 : 1, d = u > 0.9 ? 3 : u > 0.8 ? 2 : u > 0.7 ? 1 : 0, col = age < (big ? 0.13 : 0.08) ? '#ffffff' : n.c;
-    const X = round((n.x - cx) * zoom) + zx, Y = round(n.y * zoom) + zy - f.h * sc - (sc === 1 && age < 0.14 ? 1 : 0); if (X < -40 || X > W + 40 || Y < -20 || Y > H + 10) continue;
+  /* hits first, then the experience labels, each label stepping up out of the way of whatever is already written there */
+  const rc = HUD.rc || (HUD.rc = []); rc.length = 0;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N.length; i++) { const n = N[i]; let s = n._s; if (s === undefined) { s = n._s = String(n.v).toUpperCase(); n._k = s.indexOf('XP') >= 0 ? 2 : /^[0-9+\-!]+$/.test(s) ? 1 : 0; }
+    if ((n._k === 2) !== (pass === 1)) continue; const age = n.max - n.life, u = age / n.max, xp = n._k === 2, big = !!n.big, f = xp ? HF3 : big && n._k === 1 && u < 0.76 ? HF7 : HF5, st = xp ? 0 : big ? (n.c === '#ffe08a' || n.c === '#ffd060' ? 2 : 1) : 0;
+    const sc = !xp && !big && age < 0.04 && s.length <= 3 ? 2 : 1, d = u > 0.9 ? 3 : u > 0.8 ? 2 : u > 0.7 ? 1 : 0, col = age < (big ? 0.13 : 0.08) ? '#ffffff' : n.c;
+    const X = round((n.x - cx) * zoom) + zx; let Y = round(n.y * zoom) + zy - f.h * sc - (sc === 1 && age < 0.14 ? (big ? 2 : 1) : 0); if (X < -40 || X > W + 40 || Y < -20 || Y > H + 10) continue;
+    const bw = hfW(f, s) * sc + 2, bh = f.h * sc + 3; if (pass) for (let t = 0; t < 7; t++) { let hit = false; for (let j = 0; j < rc.length; j += 4) if (abs(X - rc[j]) * 2 < bw + rc[j + 2] && abs(Y + bh / 2 - rc[j + 1]) * 2 < bh + rc[j + 3]) { hit = true; break; } if (!hit) break; Y -= 8; }
+    rc.push(X, Y + bh / 2, bw, bh);
     hfText(f, s, X, Y, col, 1, st, d, sc);
     if (st === 1 && sc === 1 && u > 0.2 && u < 0.76) { const w = hfW(f, s), dl = 1 + floor((u - 0.2) * 7); g.fillStyle = '#b01420'; g.fillRect(X - (w >> 1) + 2, Y + f.h + 1, 1, dl); g.fillRect(X + (w >> 1) - 2, Y + f.h + 1, 1, max(1, dl - 2)); } }
 }
 
 /* ---------- the boss: a long trough of blood under its name, with gold studs at the phase marks that shatter when a phase breaks ---------- */
+const HUDBY = 252;
 function hudBoss(dt) {
   const b = typeof bossRef === 'undefined' ? null : bossRef; if (!b || b.dead) { HUD.bph = 0; HUD.bT = 0; return; } if (typeof cineT === 'number' && cineT >= 1.2) return;
   if (!HUD.bfr) { const c = HUD.bfr = mk(240, 16), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
@@ -197,7 +210,7 @@ function hudBoss(dt) {
     for (let i = 0; i < 11; i++) { const tx = 20 + i * 20; P(tx - 1, 1, 3, 3, '#050308'); P(tx, 1, 1, 3, '#d8d0b8'); }
     for (const sd of [0, 1]) { const ex = sd ? 232 : 0; P(ex, 1, 8, 14, '#050308'); P(ex + 1, 2, 6, 11, '#d8d0b8'); P(ex + 1, 2, 6, 1, '#f0e8d0'); P(ex + 5, 4, 2, 9, '#8a8474'); P(ex + 2, 6, 2, 2, '#0a0408'); P(ex + 5, 6, 2, 2, '#0a0408'); P(ex + 4, 9, 1, 2, '#0a0408'); P(ex + 2, 12, 1, 2, '#0a0408'); P(ex + 4, 12, 1, 2, '#0a0408'); P(ex + 6, 12, 1, 2, '#0a0408'); P(ex + 3, 0, 2, 2, '#c8963c'); } }
   const ph = b.phase || 1; if (HUD.bph && ph > HUD.bph) HUD.bT = 0.9; HUD.bph = ph; HUD.bT = max(0, (HUD.bT || 0) - dt);
-  const w = 220, bT = HUD.bT, tk = floor(time * 40), jx = bT > 0.45 ? round((hash(tk, 7) - 0.5) * 7) : b.flash > 0 ? round((hash(tk, 8) - 0.5) * 2) : 0, jy = bT > 0.45 ? round((hash(tk, 11) - 0.5) * 4) : 0, x = W / 2 - w / 2 + jx, y = 32 + jy,
+  const w = 220, bT = HUD.bT, tk = floor(time * 40), jx = bT > 0.45 ? round((hash(tk, 7) - 0.5) * 7) : b.flash > 0 ? round((hash(tk, 8) - 0.5) * 2) : 0, jy = bT > 0.45 ? round((hash(tk, 11) - 0.5) * 4) : 0, x = W / 2 - w / 2 + jx, y = HUDBY + jy,
     fr = clamp(b.hp / (b.max || 1), 0, 1), fw = round(w * fr), lw = round(w * clamp(typeof bossLag === 'number' ? bossLag : fr, 0, 1)), C = ph > 2 ? ['#ffd27a', '#ff7a3a', '#c8280e', '#7a1408'] : ph > 1 ? ['#ff8a6a', '#e02a2a', '#a01018', '#5a0810'] : ['#ff5a4a', '#b01420', '#8a0e16', '#4a0610'];
   const R2 = (px, py, ww, hh, c) => { if (ww > 0 && hh > 0) { g.fillStyle = c; g.fillRect(px, py, ww, hh); } };
   g.drawImage(HUD.bfr, x - 10, y - 5);
@@ -208,7 +221,7 @@ function hudBoss(dt) {
   for (let k = 1; k <= 2; k++) { const mx = x + round(w * (1 - k / 3)), broke = ph > k; R2(mx, y, 1, 6, '#050308'); R2(mx - 1, y - 3, 3, 3, '#050308'); R2(mx - 1, y + 6, 3, 3, '#050308'); if (broke) { R2(mx, y - 2, 1, 1, '#5a5048'); R2(mx, y + 7, 1, 1, '#5a5048'); R2(mx - 1, y + 1, 1, 2, '#050308'); R2(mx + 1, y + 3, 1, 2, '#050308'); } else { R2(mx - 1, y - 2, 3, 2, '#c8963c'); R2(mx, y - 2, 1, 1, '#ffe6a0'); R2(mx - 1, y + 6, 3, 2, '#7a5a20'); } }
   if (ph > 1 || fr < 0.2) { const ec = ph > 2 ? (tk % 4 < 2 ? '#ffffff' : '#ffd27a') : '#ff3a2a'; for (const ex of [x - 8, x + w + 4]) { R2(ex, y + 1, 2, 2, ec); R2(ex + 3, y + 1, 2, 2, ec); } }
   if (bT > 0) { const age = 0.9 - bT, mx = x - jx + round(w * (1 - (ph - 1) / 3)); if (age < 0.1 || (age < 0.3 && tk % 2)) R2(x - 4, y - 1, w + 8, 8, '#ffffff');
-    for (let i = 0; i < 16; i++) { const a = i * 0.3927 + 0.2, sp = 50 + hash(i, 50) * 90, life = 0.45 + hash(i, 51) * 0.45; if (age > life) continue; const s2 = age < 0.2 ? 2 : 1; R2(round(mx + cos(a) * sp * age), round(32 + 3 + sin(a) * sp * age * 0.6 + 90 * age * age), s2, s2, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe6a0' : C[1]); }
+    for (let i = 0; i < 16; i++) { const a = i * 0.3927 + 0.2, sp = 50 + hash(i, 50) * 90, life = 0.45 + hash(i, 51) * 0.45; if (age > life) continue; const s2 = age < 0.2 ? 2 : 1; R2(round(mx + cos(a) * sp * age), round(HUDBY + 3 + sin(a) * sp * age * 0.6 + 90 * age * age), s2, s2, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe6a0' : C[1]); }
     if (age < 0.35) { const L = round(age * 160); R2(mx - L, y + 2, L * 2, 1, '#ffffff'); R2(mx, y + 3 - round(L / 3), 1, round(L / 1.5), '#ffffff'); } }
 }
 
@@ -222,3 +235,5 @@ function hudBoss(dt) {
 { const r5 = render; render = function () { HUD.nums = fxNums; fxNums = HUD.none; HUD.numsDone = false; try { r5(); } finally { fxNums = HUD.nums; }
     if (!HUD.numsDone && state === 'play' && !charUI) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; hudNums(); g.imageSmoothingEnabled = sm; } }; }
 { const e = $('hud'); if (e) { e.textContent = ''; e.classList.add('hide'); } }
+/* the heroes' bars sit in the top corners, clear of the fight; the boss has the foot of the screen: its name stands just over its bar */
+{ const e = $('boss'); if (e && e.style) e.style.top = '85.5%'; }

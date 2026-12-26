@@ -10,7 +10,7 @@
    Only the room code is given to the broker; names, keys and game state go directly between the two players.
    Nothing here touches the game until the online panel is used: the load-time hooks are pass-throughs. */
 const NET = {
-  v: 7, on: false, open: false, view: '', role: null, phase: 'off', /* off | connecting | lobby | game */
+  v: 8, on: false, open: false, view: '', role: null, phase: 'off', /* off | connecting | lobby | game */
   code: '', peer: null, conn: null, pc: null, inp: null, broker: true, up: false, bye: false,
   names: ['SPELARE 1', 'SPELARE 2'], ready: [false, false], emo: ['', ''], emoT: [0, 0],
   ping: -1, app: -1, st: {}, rx: 0, beat: 0, retry: 0, tm: 0, peerHid: false, hash: '', hashP: null,
@@ -304,7 +304,7 @@ const NS = { ids: { map: new WeakMap(), next: 1 }, sent: new Map(), dict: new Ma
   vf: { heroes: {}, ens: {} }, vfH: { heroes: {}, ens: {} }, vfNew: false, rf: 0, cpu: 0, cpuF: 0, boss: false, gbKey: '', gbT: 0, wxT: 0, wxK: '', del: {}, out: 0, inn: 0, corr: 0, snaps: 0, tout: 0, tin: 0, big: 0, snapB: 0, snapN: 0, snapMax: 0 };
 /* the globals that make up the shared game. Lists first, single references after, so an enemy exists as a list member before anything points at it.
    Names that do not exist in this version of the game are skipped; names of new systems can simply be added. */
-const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT'];
+const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT', 'slow'];
 /* game functions that only the host decides to call; the guest runs them when the host says so, so their effects and sounds still happen there */
 const NEV = ['spawnWave'];
 const NHK = {}; /* the game's own functions, as they were before the online wrappers */
@@ -496,8 +496,8 @@ function netPrim(L, k, sv, S, own, cx, ent, M) {
     if ((cx.hard && !cx.soft) || typeof lv !== 'number') { L[k] = tg; M.ag[k] = sv; return; }
     const d = tg - lv, ad = Math.abs(d);
     if (ent && (k === 'x' || k === 'y') && typeof L.x === 'number' && typeof L.y === 'number') { /* positions glide; only a large error snaps */
-      if (own) { if (ad > 90) { L[k] = tg; NS.corr++; NS.big++; } else if (ad > 24 || (ad > 1 && !r && k === 'x' && Math.abs(L.vx || 0) < 5)) L[k] = lv + d * 0.12; }
-      else if (ad > 64) { L[k] = tg; NS.corr++; NS.big++; } else if (ad > 0.6) L[k] = lv + d * (M.hold ? 0.08 : 0.3);
+      if (own) { if (ad > 220) { L[k] = tg; NS.corr++; NS.big++; } else if (ad > 90) { L[k] = lv + d * 0.3; NS.corr++; } /* far off: glide home in a few frames, no jump on screen */ else if (ad > 24 || (ad > 1 && !r && k === 'x' && Math.abs(L.vx || 0) < 5)) L[k] = lv + d * 0.12; }
+      else if (ad > 160) { L[k] = tg; NS.corr++; NS.big++; } else if (ad > 64) { L[k] = lv + d * 0.5; NS.corr++; } else if (ad > 0.6) L[k] = lv + d * (M.hold ? 0.08 : 0.3);
       return; }
     if (k === 'hp' && cx.root === 'heroes' && ent && ad > 0.006) return netHp(L, sv, lv, S, M);
     if (cx.hard) { L[k] = tg; M.ag[k] = sv; return; }
@@ -593,6 +593,7 @@ function netPre() {
 }
 /* the guest's own game may not move the story on by itself: wave, zone, lock, gate and scene are put back to the host's word every frame */
 function netPin() {
+  try { for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (!f || typeof f.x !== 'number' || f.x !== f.x) fires.splice(i, 1); } } catch (e) { } /* a fire still without a place would break the light pass */
   const S = NS.sh.get(NS.rootId); if (!S || S.arr || !T || NS.hard > 0) return; const R = NS.root, f = S.f;
   for (const k in f) { const sv = f[k], t = typeof sv; if (t === 'string') continue; if (t === 'number' && (!Number.isInteger(sv) || S.rate[k])) continue; const lv = R[k]; if (lv !== sv && (lv === null || typeof lv !== 'object' || sv === null)) R[k] = sv; }
   if (typeof f.lock === 'string' && f.lock.charCodeAt(0) === 1) { const A = NS.sh.get(+f.lock.slice(1)); if (A && A.arr && A.f.length === 2) { const l = R.lock; if (!l || l[0] !== A.f[0] || l[1] !== A.f[1]) R.lock = [A.f[0], A.f[1]]; } }
@@ -745,8 +746,8 @@ function netDraw() {
     if (NET.pre) netBtn('retry', 'FÖRSÖK IGEN', 170, y + h - 36, 120, 22); netBtn('menu', 'OK', 300, y + h - 36, 90, 22, { pri: true });
   } else if (v === 'pause') {
     const host = NET.role === 'host';
-    const SL = netStatLines(); if (host) { netPanel(70, 24, 340, 222, 'ONLINE', 'SPELET FORTSÄTTER'); big('resume', 'FORTSÄTT SPELA', 60, { pri: true }); big('tolobby', 'TILL LOBBYN', 90, { sub: 'AVBRYTER SPELET FÖR ER BÅDA' }); big('leave', 'AVSLUTA ONLINE', 128, { sub: 'MEDSPELAREN KOPPLAS BORT · SPELET FORTSÄTTER HÄR' }); netTx('MÄTVÄRDEN', 240, 172, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 185 + i * 12, '#b8a890', 1, 1)); netTx('BÅDA DATORERNA KÖR SPELET · VÄRDEN AVGÖR', 240, 213, '#8a7a80', 1, 1); }
-    else { netPanel(70, 14, 340, 246, 'ONLINE', 'GÄST HOS ' + NET.names[0]); big('resume', 'FORTSÄTT SPELA', 50, { pri: true }); big('leave', 'LÄMNA SPELET', 80); netTx('DINA TANGENTER', 240, 116, '#d03038', 1, 1); netLegendLines().forEach((l, i) => netTx(l, 240, 129 + i * 12, '#b8a890', 1, 1)); netTx('TAB: DINA EGNA EGENSKAPER OCH TALANGER (MUS ELLER TANGENTER)', 240, 167, '#8a7a80', 1, 1); netTx('MÄTVÄRDEN', 240, 190, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 203 + i * 12, '#b8a890', 1, 1)); }
+    const SL = netStatLines(); if (host) { netPanel(70, 24, 340, 222, 'ONLINE', 'SPELET FORTSÄTTER'); big('resume', 'FORTSÄTT SPELA', 60, { pri: true }); big('tolobby', 'TILL LOBBYN', 90, { sub: 'AVBRYTER SPELET FÖR ER BÅDA' }); big('leave', 'AVSLUTA ONLINE', 128, { sub: 'MEDSPELAREN KOPPLAS BORT · SPELET FORTSÄTTER HÄR' }); netTx('MÄTVÄRDEN', 240, 172, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 185 + i * 12, '#b8a890', 1, 1)); netTx('BÅDA DATORERNA KÖR SPELET · VÄRDEN AVGÖR', 240, 213, '#8a7a80', 1, 1); netBtn('set', 'TANGENTER', 296, 224, 100, 16); }
+    else { netPanel(70, 14, 340, 246, 'ONLINE', 'GÄST HOS ' + NET.names[0]); big('resume', 'FORTSÄTT SPELA', 50, { pri: true }); big('leave', 'LÄMNA SPELET', 80); netTx('DINA TANGENTER', 240, 116, '#d03038', 1, 1); netLegendLines().forEach((l, i) => netTx(l, 240, 129 + i * 12, '#b8a890', 1, 1)); netTx('TAB: DINA EGNA EGENSKAPER OCH TALANGER (MUS ELLER TANGENTER)', 240, 167, '#8a7a80', 1, 1); netTx('MÄTVÄRDEN', 240, 190, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 203 + i * 12, '#b8a890', 1, 1)); netBtn('set', 'TANGENTER', 296, 234, 100, 16); }
   }
 }
 function netLoop() { NUI.raf = 0; if (!NET.open) return; try { netDraw(); } catch (e) { } NUI.raf = requestAnimationFrame(netLoop); }
@@ -777,6 +778,7 @@ function netClick(b) {
   if (b === 'back' || b === 'menu') { NET.pre = ''; NUI.code = ''; return netView('menu'); }
   if (b === 'leave') { const g = NET.phase === 'game' && NET.role === 'host'; netLeave(); return g ? netShow(false) : netView('menu'); }
   if (b === 'resume') return netShow(false);
+  if (b === 'set') { netShow(false); try { setShow(true); } catch (e) { } return; } /* this player's own key bindings; the game runs on meanwhile */
   if (b === 'tolobby') return netToLobby(true);
 
   if (b === 'cpc') return netCopy(NET.code, b);

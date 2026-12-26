@@ -1,12 +1,13 @@
 /* Askfall: story layer (texts, story beats). Loaded after boss.js. Owned by the story team.
    The spine is unchanged (dead sun, silent bell, the clapper fetched from the pass, the tower, the crypt). What this file adds:
    the whole script, written into the game's own data (ACTS) and into its say / banner / card calls; one short word from the
-   bell-ringer between fights; each boss's last words; found texts in the world (small props with a text panel, never a pause);
+   bell-ringer between fights; each boss's last words; found texts in the world (a key cap over the thing, a plate of text while a hero
+   reads, never a pause; what has been read is kept in ST.found and listed by stFoundList);
    and an ending in two cards. The one idea: the bell does not wake the city, it rings the dead to rest, and the oath-sworn
    fell at the milestone on the first night. Every text has a form for the warrior (w), the paladin (p) and two players (d).
    Story state (ST) is plain data and nothing here is random: what is said depends only on act, zone, class and death count.
    Online: say() and banner() go through the host as before; the found texts are drawn by each machine from hero positions. */
-const ST = { deaths: 0, actDeaths: 0, calm: 0, sum: '', beat: {}, died: -1, seen: {}, pan: { id: '', ban: 0, key: '' }, dbg: null };
+const ST = { deaths: 0, actDeaths: 0, calm: 0, sum: '', beat: {}, died: -1, found: {}, log: [], rd: { id: '', near: '', hi: 0, still: 0, t: 0, nw: -9 }, pan: { ban: -9, key: '', lines: null }, cx: 0, noBan: 0, onFound: null, dbg: null };
 const stWho = () => { try { return twoP ? 'd' : (typeof SEL !== 'undefined' && SEL.pick && SEL.pick[0]) ? 'p' : 'w'; } catch (e) { return 'w'; } };
 const stV = (x, who) => x == null ? null : typeof x === 'string' ? x : (x[who] !== undefined ? x[who] : x.w);
 const stL = (lines, who) => { const out = []; for (const l of lines || []) { const t = stV(l[1], who); if (t) out.push([l[0], t]); } return out; };
@@ -17,9 +18,9 @@ const stS = key => STORY.acts[key] || null;
 const STORY = {
   /* the lines under the title's opening pictures (js/title.js reads STORY_OPENING); its font has capitals, digits, + - ! . : / and a comma */
   opening: ['Solen dog över Askfall.', 'Den stora klockan teg.', 'Sedan dess ligger ingen död stilla.', 'Kvar finns bara eden.'],
-  open: { w: 'Solen dog över Askfall, och den stora klockan teg. Under den röda ringen ligger ingen död stilla. Du svor en gång att skydda staden. Eden minns du. Svärdet minns du. Mer minns du inte.',
-    p: 'Solen dog över Askfall, och den stora klockan teg. Under den röda ringen ligger ingen död stilla. Du svor en gång att skydda staden. Eden minns du. Bönen minns du. Mer minns du inte.',
-    d: 'Solen dog över Askfall, och den stora klockan teg. Under den röda ringen ligger ingen död stilla. Ni svor en gång att skydda staden. Eden minns ni, och varandra. Mer minns ni inte.' },
+  open: { w: 'Du svor en gång att skydda staden. Eden minns du. Svärdet minns du. Mer minns du inte.',
+    p: 'Du svor en gång att skydda staden. Eden minns du. Bönen minns du. Mer minns du inte.',
+    d: 'Ni svor en gång att skydda staden. Eden minns ni, och varandra. Mer minns ni inte.' },
   /* said by the bell-ringer when the heroes rise after falling: first, second, third time; after that he says nothing */
   retry: [[[K, { w: 'Upp igen, edsvuren. Askan släpper dig lika lätt som den tog dig.', d: 'Upp igen, edsvurna. Askan släpper er lika lätt som den tog er.' }]],
     [[K, { w: 'Du reser dig fortare för var gång. Har du undrat varför?', d: 'Ni reser er fortare för var gång. Har ni undrat varför?' }]],
@@ -39,7 +40,7 @@ const STORY = {
         after: [[K, 'Fyrtioen på en natt, för att de bad honom. Den sista snaran knöt han åt sig själv.'],
           [K, { w: 'Det var aldrig på repet det hängde. Minns det, när du möter de andra.', d: 'Det var aldrig på repet det hängde. Minns det, när ni möter de andra.' }],
           [K, { w: 'Vägen till katedralen går genom nedre staden. Håll dig ovanför vattnet.', d: 'Vägen till katedralen går genom nedre staden. Håll er ovanför vattnet.' }]] },
-      found: [{ id: 'sten', x: 122, k: 'stone', head: 'MILSTENEN', text: ['ASKFALL. EN HALV DAGS VÄG.', 'GRÄSET INTILL ÄR NEDLEGAT, SOM EFTER NÅGON SOM LEGAT LÄNGE.'] },
+      found: [{ id: 'sten', x: 200, x0: 122, k: 'stone', head: 'MILSTENEN', text: ['ASKFALL. EN HALV DAGS VÄG.', 'GRÄSET INTILL ÄR NEDLEGAT, SOM EFTER NÅGON SOM LEGAT LÄNGE.'] },
         { id: 'lapp', x: 862, k: 'note', head: 'LAPP, SPIKAD I GALGEN', text: ['FYRTIOEN I NATT. ALLA BAD OM DET. REP OCH BÖN, SOM SIG BÖR.', { w: 'EN EDSVUREN VID MILSTENEN, REDAN KALL. HONOM BEHÖVDE JAG INTE HÄNGA.', d: 'TVÅ EDSVURNA VID MILSTENEN, REDAN KALLA. DEM BEHÖVDE JAG INTE HÄNGA.' }] }] },
     plague: {
       card: 'När den stora klockan tystnade stängde någon slussarna. Nedre staden drunknade i sitt eget vatten. De som bodde där bor där än.',
@@ -140,22 +141,34 @@ const stCardIs = (text, v) => typeof text === 'string' && (typeof v === 'string'
 const stBossKey = () => { try { return T && T.boss && T.boss.key ? T.key : ''; } catch (e) { return ''; } };
 
 /* a new act: the texts take the form for who is playing; a rise after a fall gets a short word in place of the act's opening */
-if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh) {
-    try { const retry = !!fresh && state === 'play' && T && i === act && heroes.length > 0 && !alive().length, who = stWho(); stApply(who);
-      if (retry) { ST.deaths++; ST.actDeaths++; const S = stAct(i), A = ACTS[i], r = (S && S.retry && ST.actDeaths === 1) ? S.retry : STORY.retry[ST.deaths - 1]; if (A) A.talk = r ? stL(r, who) : []; }
-      else { ST.actDeaths = 0; if (fresh && i === 0) { ST.deaths = 0; ST.seen = {}; ST.beat = {}; } const k = ACTS[i] && ACTS[i].key; for (const b in ST.beat) if (b.indexOf(k + ':') === 0) delete ST.beat[b]; }
-      ST.died = -1; ST.calm = 0; ST.sum = ''; ST.pan.id = ''; } catch (e) { }
-    return a0.apply(this, arguments); }; }
+/* the word for a rise after a fall: the crypt's own the first time there, else the first, second, third; after that nothing */
+function stRetryLines(i) { ST.deaths++; ST.actDeaths++; const S = stAct(i), r = (S && S.retry && ST.actDeaths === 1) ? S.retry : STORY.retry[ST.deaths - 1]; return r ? stL(r, stWho()) : []; }
+/* for a rise that does not go through startAct (a checkpoint): the bell-ringer stands a little ahead and says his word, then done() */
+function stRetry(done) { let lines = []; try { lines = stRetryLines(act); ST.calm = 0; ST.sum = ''; ST.rd.id = '';
+    if (lines.length) { const hs2 = alive().length ? alive() : heroes, lx = hs2.reduce((a, h) => h.x > a ? h.x : a, 0); npc = { x: clamp(lx + 64, 40, L - 40), a: 0, leave: false }; } } catch (e) { }
+  if (!lines.length) { if (done) done(); return false; }
+  say(lines, () => { if (npc) npc.leave = true; if (done) done(); }); return true; }
+/* a rise through startAct: startAct(i, true, true) says so outright; without the third argument it is a rise when the act restarts with every hero dead.
+   On a rise the act's name is not announced again. */
+if (typeof startAct === 'function') { const a0 = startAct; startAct = function (i, fresh, again) {
+    let retry = false;
+    try { retry = !!again || (!!fresh && state === 'play' && T && i === act && heroes.length > 0 && !alive().length); const who = stWho(); stApply(who);
+      if (retry) { const A = ACTS[i], l = stRetryLines(i); if (A) A.talk = l; }
+      else { ST.actDeaths = 0; if (fresh && i === 0) { ST.deaths = 0; ST.found = {}; ST.log = []; ST.beat = {}; } const k = ACTS[i] && ACTS[i].key; for (const b in ST.beat) if (b.indexOf(k + ':') === 0) delete ST.beat[b]; }
+      ST.died = -1; ST.calm = 0; ST.sum = ''; ST.rd.id = ''; ST.rd.still = 0; } catch (e) { }
+    ST.noBan = retry ? 1 : 0; try { return a0.apply(this, arguments); } finally { ST.noBan = 0; } }; }
 
 /* say: an empty script is no dialogue at all; the ending speaks the new lines */
 if (typeof say === 'function') { const s0 = say; say = function (lines, done) {
     try { if (lines && lines.length && lines[0] && typeof lines[0][1] === 'string' && lines[0][1].indexOf(STORIG.end) === 0 && stS('crypt')) lines = stL(STORY.end.say, stWho()); } catch (e) { }
     if (!lines || !lines.length) { if (done) done(); return; }
+    try { if (T && T.beacon && T.beacon.talk && T.beacon.talk[0] && lines[0] && lines[0][1] === T.beacon.talk[0][1]) ST.beat[T.key + ':beacon'] = 1; } catch (e) { }
     if (ST.dbg) try { ST.dbg('say', lines); } catch (e) { }
     return s0.call(this, lines, done); }; }
 
 /* banner: the bosses that still borrow Gravvakten's phase cries get their own */
 if (typeof banner === 'function') { const b0 = banner; banner = function (a, b) {
+    try { if (ST.noBan && a && T && a === T.name) return; } catch (e) { }
     try { if (!a && b) { const S = stS(stBossKey()), n = STORIG.ph.indexOf(b); if (S && S.boss && n >= 0) { const v = stV(n ? S.boss.ph3 : S.boss.ph2, stWho()); if (v) b = v; } } } catch (e) { }
     ST.pan.ban = time; if (ST.dbg) try { ST.dbg('banner', [a, b]); } catch (e) { }
     return b0.call(this, a, b); }; }
@@ -185,8 +198,10 @@ function stUpdate(dt) { if (state !== 'play' || !T) return; const S = stS(T.key)
   /* the bell-ringer between fights: he fades in a little way ahead, and speaks once the heroes stand on the ground */
   if (S.mid) for (const b of S.mid) { const k = T.key + ':' + b.id; if (ST.beat[k] || zoneI !== b.z) continue;
       if (ST.calm > 0.3 && ST.sum !== k && !npc) { const lead = alive().reduce((a, h) => h.x > a.x ? h : a); npc = { x: clamp(lead.x + 70 + max(0, lead.vx), 40, L - 40), a: 0, leave: false }; ST.sum = k; }
-      if (ST.calm > 1.3 && ST.sum === k && stSettled()) { ST.beat[k] = 1; ST.sum = ''; ST.calm = 0; { const lx = alive().reduce((a, h) => h.x > a ? h.x : a, 0); if (npc && npc.x < lx + 34) npc.x = clamp(lx + 56, 40, L - 40); } say(stL(b.lines, stWho()), () => { if (npc) npc.leave = true; }); return; }
+      if (ST.calm > 1.3 && ST.sum === k && stSettled() && time - ST.pan.ban > 1.6) { try { $('ban').style.opacity = 0; } catch (e) { } ST.beat[k] = 1; ST.sum = ''; ST.calm = 0; { const lx = alive().reduce((a, h) => h.x > a ? h.x : a, 0); if (npc && npc.x < lx + 34) npc.x = clamp(lx + 56, 40, L - 40); } say(stL(b.lines, stWho()), () => { if (npc) npc.leave = true; }); return; }
       break; }
+  /* the word at the lit beacon: the world skips it when the fire is lit in the middle of a fight, so it is said when the fight is over */
+  try { const X = typeof WX !== 'undefined' ? WX : null, k = T.key + ':beacon'; if (X && X.k === 'beacon' && X.st >= 2 && T.beacon && T.beacon.talk && T.beacon.talk.length && !ST.beat[k] && !ST.sum && ST.calm > 0.8 && stSettled()) { ST.beat[k] = 1; ST.calm = 0; say(T.beacon.talk); return; } } catch (e) { }
   if (ST.sum && lock) { ST.beat[ST.sum] = 1; ST.sum = ''; if (npc) npc.leave = true; } }
 if (typeof update === 'function') { const u0 = update; update = function (dt) { const r = u0.apply(this, arguments); try { stUpdate(dt); } catch (e) { } return r; }; }
 
@@ -221,28 +236,66 @@ function stProp(f, X, A, who) { const y = GY, k = f.k, Q = STSTONE[T.key] || STS
       stP(gx - 8, y - 25, 13, 25, STINK); stP(gx - 7, y - 26, 11, 1, STINK); stP(gx - 7, y - 24, 11, 24, Q[1]); stP(gx - 6, y - 25, 9, 1, Q[3]); stP(gx - 7, y - 24, 2, 24, Q[2]); stP(gx - 7, y - 24, 1, 12, Q[3]); stP(gx + 2, y - 23, 2, 23, Q[0]);
       stP(gx - 3, y - 21, 1, 5, Q[0]); stP(gx - 5, y - 19, 5, 1, Q[0]); stP(gx - 4, y - 13, 6, 1, Q[0]); stP(gx - 4, y - 10, 5, 1, Q[0]); stP(gx - 4, y - 6, 2, 1, '#e8dcd0'); stP(gx - 1, y - 6, 3, 1, '#e8dcd0'); stP(gx - 3, y - 4, 4, 1, '#e8dcd0'); } }
 }
-/* where a thing stands: its place in the script, moved aside if one of the level's own props (urn, coffin, statue, pillar) stands there */
-const stOwn = f => { try { return typeof WF !== 'undefined' && WF && WF.found && WF.found[f.id]; } catch (e) { return false; } };
-function stX(f) { if (f.k === 'chalk' || stOwn(f)) return f.x; const free = x => { for (const p of props) if (abs(p.x - x) < 17) return false; return true; }; for (const d of [0, 20, -20, 38, -38, 56, -56]) if (free(f.x + d)) return f.x + d; return f.x; }
-function stNear(f) { const fx = stX(f); for (const h of heroes) if (h.st !== 'dead' && abs(h.x - fx) < 26 && h.y > GY - 12) return true; return false; }
-function stQuiet(f) { if (state !== 'play' || dlgQ.length || charUI || lock || !T) return false; if (cineT > 0 || bossDie > 0) return false; for (const e of ens) if (!e.dead && abs(e.x - f.x) < 240) return false; try { const X = WX; if (X && X.k === 'flood' && X.st >= 1 && X.st <= 3 && f.x > X.x0 - 80) return false; if (X && X.k === 'tower' && X.st >= 1 && X.st <= 3) return false; } catch (e) { } return true; }
-function stWorld(cx) { if (!T || state !== 'play') return; const S = stS(T.key); if (!S || !S.found) return; const A = T.ramp, who = stWho();
+/* where a thing stands: where the world draws it (WF.found[id]: a number above 1 is its x, 1 means the spot it had before), else its
+   place in the script, moved aside if one of the level's loose props (urn, coffin, statue, pillar) stands there */
+const stOwn = f => { try { return (typeof WF !== 'undefined' && WF && WF.found && WF.found[f.id]) || 0; } catch (e) { return 0; } };
+function stX(f) { const w = stOwn(f); if (w) return typeof w === 'number' && w > 1 ? w : (f.x0 || f.x); if (f.k === 'chalk') return f.x;
+  const free = x => { for (const p of props) if (abs(p.x - x) < 17) return false; return true; }; for (const d of [0, 20, -20, 38, -38, 56, -56]) if (free(f.x + d)) return f.x + d; return f.x; }
+/* the living hero nearest the thing, within r, standing on the ground */
+function stHeroAt(f, r) { const fx = stX(f); let b = null; for (const h of heroes) if (h.st !== 'dead' && abs(h.x - fx) < r && h.y > GY - 12 && (!b || abs(h.x - fx) < abs(b.x - fx))) b = h; return b; }
+/* reading is for quiet moments only: no fight, no scene, no enemy near, not in the flood or on the climb */
+function stQuiet(f) { if (state !== 'play' || dlgQ.length || charUI || lock || !T) return false; if (cineT > 0 || bossDie > 0) return false; const fx = stX(f); for (const e of ens) if (!e.dead && abs(e.x - fx) < 240) return false;
+  try { const X = WX; if (X && X.k === 'flood' && X.st >= 1 && X.st <= 3 && fx > X.x0 - 80) return false; if (X && X.k === 'tower' && X.st >= 1 && X.st <= 3) return false; } catch (e) { } return true; }
+
+/* ---- what has been read is kept: ST.found is { 'act:id': 1 }, ST.log the order it was read in; both start empty with a new game ---- */
+function stFoundText(key, f) { const who = stWho(); return { act: key, id: f.id, head: f.head, lines: f.text.map(t => stV(t, who)).filter(Boolean), got: !!ST.found[key + ':' + f.id] }; }
+/* for the character screen: one entry per act, in act order: { key, name, got, total, texts: [{ act, id, head, lines, got }] } */
+function stFoundList() { return ACTS.map(A => { const S = stS(A.key), texts = ((S && S.found) || []).map(f => stFoundText(A.key, f)); return { key: A.key, name: A.name, got: texts.filter(t => t.got).length, total: texts.length, texts }; }); }
+function stMark(f) { const k = T.key + ':' + f.id; if (ST.found[k]) return; ST.found[k] = 1; ST.log.push(k); ST.rd.nw = time; if (ST.onFound) try { ST.onFound(stFoundText(T.key, f)); } catch (e) { } }
+
+/* ---- reading: near a thing a key cap shows; the hero's own "down" key (or standing still a moment) opens the plate, and it stays until he walks off ---- */
+function stDropKeys(h) { const sl = h.slot ?? heroes.indexOf(h), d = h.km && h.km.drop; return d ? (Array.isArray(d) ? d : [d]) : sl === 1 ? ['ArrowDown'] : twoP ? ['KeyS'] : ['KeyS', 'ArrowDown']; }
+function stKeyName(h) { let km = h.km || {}; try { if ((h.slot ?? heroes.indexOf(h)) === 1 && typeof netGuest === 'function' && netGuest() && KM[0]) km = KM[0]; } catch (e) { }
+  const d = km.drop; return (Array.isArray(d) ? d[0] : d) || stDropKeys(h)[0]; }
+function stRead(dt) { const R = ST.rd, S = T && state === 'play' ? stS(T.key) : null; if (!S || !S.found) { R.id = R.near = ''; R.still = 0; return; }
+  if (R.id) { const f = S.found.find(q => q.id === R.id); if (!f || !stQuiet(f) || !stHeroAt(f, 48)) R.id = ''; }
+  let nf = null, nh = null; for (const f of S.found) { const h = stHeroAt(f, 30); if (h && stQuiet(f)) { nf = f; nh = h; break; } }
+  R.near = nf ? nf.id : ''; if (!nf) { R.still = 0; return; } R.hi = heroes.indexOf(nh); if (R.id === nf.id) return;
+  let press = false, still = false; const fx = stX(nf); for (const h of heroes) if (h.st !== 'dead' && abs(h.x - fx) < 30 && h.y > GY - 12) { for (const c of stDropKeys(h)) if (keys[c]) press = true; if (h.st === 'idle' && abs(h.vx) < 4) still = true; }
+  R.still = still ? R.still + dt : 0;
+  if (press || R.still > 0.9) { R.id = nf.id; R.t = time; R.still = 0; stMark(nf); if (ST.dbg) try { ST.dbg('found', nf); } catch (e) { } } }
+if (typeof update === 'function') { const u1 = update; update = function (dt) { const r = u1.apply(this, arguments); try { stRead(dt); } catch (e) { } return r; }; }
+
+/* ---- in the world, behind the heroes: the thing itself where the world does not draw one, and a glint on it until it has been read ---- */
+function stWorld(cx) { ST.cx = cx; if (!T || state !== 'play') return; const S = stS(T.key); if (!S || !S.found) return; const A = T.ramp, who = stWho();
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   for (const f of S.found) { const X = round(stX(f) - cx); if (X < -40 || X > W + 40) continue; if (!stOwn(f)) stProp(f, X, A, who);
-    if (!ST.seen[T.key + ':' + f.id] && stQuiet(f) && !stNear(f)) { const tw = (time * 1.6 + f.x * 0.13) % 1, top = f.k === 'note' ? 52 : f.k === 'chalk' ? 46 : f.k === 'grave' ? 32 : 28; if (tw < 0.5) { const yy = GY - top - (tw < 0.25 ? 1 : 0); stP(X, yy - 2, 1, 5, STINK); stP(X - 2, yy, 5, 1, STINK); stP(X, yy - 1, 1, 3, '#ffe6a0'); stP(X - 1, yy, 3, 1, '#ffe6a0'); stP(X, yy, 1, 1, '#ffffff'); } } } }
-/* the panel is a DOM box in the dialogue box's own style and type, so it stays sharp at any window size; it never takes input */
-const STEL = (() => { try { const st = document.createElement('style');
-    st.textContent = '#stf{top:7%;left:23%;right:23%;text-align:center;background:radial-gradient(ellipse at 50% 0,#3a0810cc,transparent 60%),linear-gradient(#120a0ef2,#050306f2);border:.15rem solid #a87a2c;box-shadow:inset 0 0 0 .3rem #0a0608,inset 0 0 0 .42rem #5a0c14,inset 0 0 4rem #000,0 0 0 .3rem #000,0 0 4rem #000;padding:1.2rem 2.4rem 1.5rem;transition:opacity .22s;opacity:0}' +
-      "#stf b{display:block;font:normal 2.5rem 'Old English Text MT',Georgia,serif;letter-spacing:.06em;color:#e8c070;text-shadow:0 0 1.2rem #c02020aa,0 .2rem 0 #3a0608;border-bottom:.12rem solid #5a0c14;padding-bottom:.5rem;margin-bottom:.8rem}" +
-      '#stf p{margin:.55rem 0 0;font:2.1rem/1.4 Georgia,serif;letter-spacing:.03em;font-style:italic;color:#e8dcd0;text-shadow:0 .15rem 0 #000}';
-    document.head.appendChild(st); const e = document.createElement('div'); e.id = 'stf'; e.className = 'ov hide'; const dl = $('dlg'); if (dl && dl.before) dl.before(e); else document.body.appendChild(e); return e; } catch (e) { return null; } })();
-/* the texts are kept in capitals in the script; on the panel they are set as written sentences */
-function stCase(v) { let t = v.toLowerCase().replace(/(^|[.:!?] )([a-zåäö])/g, (m, p, c) => p + c.toUpperCase()); for (const n of ['Askfall', 'Kvarngränd', 'INTE ÄN']) t = t.split(n.toLowerCase()).join(n); return t; }
-function stPanel() { const E = STEL; if (!E) return; const P = ST.pan, S = T && state === 'play' ? stS(T.key) : null; let cur = null;
-  if (S && S.found && !dlgQ.length && !charUI && time - (P.ban || 0) > 3.6) for (const f of S.found) if (stNear(f) && stQuiet(f)) { cur = f; break; }
-  if (cur) { const who = stWho(), key = T.key + ':' + cur.id + who; ST.seen[T.key + ':' + cur.id] = 1;
-    if (P.key !== key) { P.key = key; const b = document.createElement('b'); b.textContent = cur.head; E.textContent = ''; E.appendChild(b); for (const t of cur.text) { const v = stV(t, who); if (v) { const p = document.createElement('p'); p.textContent = stCase(v); E.appendChild(p); } } }
-    if (P.id !== cur.id) { P.id = cur.id; E.classList.remove('hide'); E.style.opacity = 1; if (ST.dbg) try { ST.dbg('found', cur); } catch (e) { } } }
-  else if (P.id) { P.id = ''; E.style.opacity = 0; E.classList.add('hide'); } }
+    if (!ST.found[T.key + ':' + f.id] && ST.rd.near !== f.id && stQuiet(f)) { const tw = (time * 1.6 + f.x * 0.13) % 1, top = f.k === 'note' ? 52 : f.k === 'chalk' ? 68 : f.k === 'grave' ? 32 : 30; if (tw < 0.5) { const yy = GY - top - (tw < 0.25 ? 1 : 0); stP(X, yy - 2, 1, 5, STINK); stP(X - 2, yy, 5, 1, STINK); stP(X, yy - 1, 1, 3, '#ffe6a0'); stP(X - 1, yy, 3, 1, '#ffe6a0'); stP(X, yy, 1, 1, '#ffffff'); } } } }
 if (typeof drawBackFx === 'function') { const b0 = drawBackFx; drawBackFx = function (cx) { const r = b0.apply(this, arguments); try { stWorld(cx); } catch (e) { } return r; }; }
-if (typeof render === 'function') { const r0 = render; render = function () { const r = r0.apply(this, arguments); try { stPanel(); } catch (e) { } return r; }; }
+
+/* ---- on the picture, in the status display's own fonts (hud.js): the key cap over the thing, and the plate between the heroes' bars ---- */
+const stCapW = code => /^Arrow/.test(code) ? 11 : max(11, hfW(HF5, stCapL(code)) + 6);
+const stCapL = code => hudTxt(String(code).replace(/^(Key|Digit|Numpad)/, '')).slice(0, 6);
+function stCap(x, y, code) { const w = stCapW(code); stP(x - 1, y - 1, w + 2, 14, STINK); stP(x, y, w, 12, '#1c1a26'); stP(x, y, w, 10, '#383646'); stP(x, y, w, 1, '#8a88a4'); stP(x, y + 1, 1, 9, '#5e5c78'); stP(x + w - 1, y + 1, 1, 9, '#2e2c3c');
+  if (/^Arrow/.test(code)) { const c = x + 5, m = y + 2, up = code === 'ArrowUp', side = code === 'ArrowLeft' ? -1 : code === 'ArrowRight' ? 1 : 0;
+    for (const [dx, dy] of [[0, 0], [0, 1], [0, 2], [0, 3], [-2, 3], [-1, 3], [1, 3], [2, 3], [-1, 4], [0, 4], [1, 4], [0, 5]]) { const v = up ? 5 - dy : dy; if (side) stP(c - 3 + (side > 0 ? v : 5 - v) + 1, m + 3 + dx, 1, 1, '#ffe6a0'); else stP(c + dx, m + v, 1, 1, '#ffe6a0'); } }
+  else hfText(HF5, stCapL(code), x + (w >> 1) + 1, y + 2, '#ffe6a0', 1, 3); }
+function stPrompt(f, h) { const vy = typeof VY === 'number' ? VY : 0, code = stKeyName(h), lab = 'LÄS', cw = stCapW(code), tot = cw + 5 + hfW(HF5, lab), X = round(stX(f) - ST.cx), bob = floor(time * 2.5) % 2,
+    x = clamp(X - (tot >> 1), 4, W - tot - 4), y = vy + GY - (f.k === 'chalk' ? 84 : 66) - bob;
+  stCap(x, y, code); hfText(HF5, lab, x + cw + 5, y + 2, '#f0dcc0', 0, 0); stP(X - 1, y + 15, 3, 4, STINK); stP(X, y + 15, 1, 3, '#ffe6a0'); }
+const STBW = 300;
+function stPlateLines(f, who) { const out = []; for (const t of f.text) { const v = stV(t, who); if (v) out.push(hudWrap(hudTxt(v), HF5, STBW - 28)); } return out; }
+function stPlateH(pars) { let n = 0; for (const p of pars) n += p.length * 10 + 4; return 24 + n + 9; }
+function stPlate(f, S) { const who = stWho(), P = ST.pan, R = ST.rd, key = T.key + ':' + f.id + who; if (P.key !== key || !P.lines) { P.key = key; P.lines = stPlateLines(f, who); }
+  const bw = STBW, bh = stPlateH(P.lines), age = time - R.t, x0 = (W - bw) >> 1, y0 = 5 - (age < 0.04 ? 4 : age < 0.08 ? 2 : 0), head = hudTxt(f.head), hw = hfW(HF5, head);
+  stP(x0 - 1, y0 - 1, bw + 2, bh + 2, STINK); stP(x0, y0, bw, bh, '#100c16'); stP(x0, y0, bw, 1, '#5e5c78'); stP(x0, y0 + 1, bw, 1, '#383646'); stP(x0, y0 + bh - 2, bw, 1, '#1c1a26'); stP(x0, y0 + bh - 1, bw, 1, '#2e2c3c');
+  for (let py = y0 + 4; py < y0 + bh - 3; py += 2) for (let px = x0 + 4 + (py & 2); px < x0 + bw - 3; px += 4) if (hash(px, py) > 0.8) stP(px, py, 1, 1, '#1a1622');
+  for (const [cx2, cy2] of [[x0 - 2, y0 - 2], [x0 + bw - 3, y0 - 2], [x0 - 2, y0 + bh - 3], [x0 + bw - 3, y0 + bh - 3]]) { stP(cx2, cy2, 5, 5, STINK); stP(cx2 + 1, cy2 + 1, 3, 3, '#c8963c'); stP(cx2 + 1, cy2 + 1, 2, 1, '#ffe6a0'); }
+  hfText(HF5, head, W >> 1, y0 + 6, '#ffe6a0', 1, 2); stP((W >> 1) - (hw >> 1) - 8, y0 + 16, hw + 16, 1, '#5a1420'); stP((W >> 1) - 1, y0 + 15, 3, 3, '#8a0e16'); stP(W >> 1, y0 + 16, 1, 1, '#e02a2a');
+  let y = y0 + 23; for (const p of P.lines) { for (const ln of p) { hfText(HF5, ln, W >> 1, y, '#e8dcd0', 1, 3); y += 10; } y += 4; }
+  let got = 0; for (const q of S.found) if (ST.found[T.key + ':' + q.id]) got++;
+  hfText(HF3, 'FUNNA ORD ' + got + '/' + S.found.length, x0 + bw - 7, y0 + bh - 8, '#c8963c', 2, 3); if (time - R.nw < 3 && floor(time * 3) % 2) hfText(HF3, 'NYTT', x0 + 7, y0 + bh - 8, '#e02a2a', 0, 3); }
+function stDraw() { if (state !== 'play' || !T || charUI || dlgQ.length || typeof hfText !== 'function') return; const S = stS(T.key), R = ST.rd; if (!S || !S.found || (!R.id && !R.near)) return;
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  try { if (R.id) { const f = S.found.find(q => q.id === R.id); if (f) stPlate(f, S); } else { const f = S.found.find(q => q.id === R.near), h = heroes[R.hi]; if (f && h) stPrompt(f, h); } } finally { g.imageSmoothingEnabled = sm; } }
+if (typeof render === 'function') { const r0 = render; render = function () { const r = r0.apply(this, arguments); try { stDraw(); } catch (e) { if (!ST.err) { ST.err = 1; console.error('story draw:', e); } } return r; }; }

@@ -43,7 +43,7 @@ const MON = { fx: [], fxDef: {}, errs: {}, rend: false, atkN: 0,
       atk: { dyk: { wind: 0.55, st: 0.75, rec: 0.7 }, sitta: { wind: 0.1, st: 0.1, rec: 2.0 } } },
     bodel: { hp: 24, spd: 19, w: 17, h: 52, range: 52, dmg: 20, dmg2: 14, reach: 56, reach2: 42, xp: 45, eye: [3, -44],
       atk: { klyv: { wind: 0.8, st: 0.22, rec: 1.0 }, snurr: { wind: 0.9, st: 2.0, rec: 1.5 } } } },
-  pal: { ol: '#07050a', h0: '#1d1719', h1: '#3a2d2e', h2: '#5a4644', h3: '#7a6258', b0: '#474236', b1: '#746d5a', b2: '#a0987f', tt: '#d8d0b8', g0: '#3a0810', g1: '#74101a', g2: '#b3202a',
+  pal: { ol: '#07050a', h0: '#261a20', h1: '#4c383a', h2: '#735652', h3: '#a08070', b0: '#474236', b1: '#746d5a', b2: '#a0987f', tt: '#d8d0b8', g0: '#3a0810', g1: '#74101a', g2: '#b3202a',
     s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', p0: '#14141c', p1: '#2a2b38', p2: '#454759', p3: '#6f728a', p4: '#a9acc4', r1: '#5a3020', r2: '#8a4a2a', au: '#8a6a2c',
     c0: '#15101a', c1: '#261c2a', c2: '#3a2a3c', l0: '#5a534e', l1: '#8a8074', l2: '#b4aa98', w0: '#1a1210', w1: '#2e2018', w2: '#4a3424', w3: '#6a4c30', x0: '#a89c80', x1: '#d8d0b8', k0: '#0a0a10',
     v0: '#1c221f', v1: '#34423a', v2: '#566a56', v3: '#869878', bi0: '#9ac83c', bi1: '#d8f070', rp0: '#6a5a3a', rp1: '#9a8a5a', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650',
@@ -133,7 +133,7 @@ function monDraw(e, raw) {
 /* ================= LIKHUND: a flayed grave hound on a snapped chain =================
    prowls at a distance, then either darts in for a bite or vaults clean over the hero, skids round and bites from behind */
 function monHund(e, q) {
-  const P = MON.pal, { ol, h0, h1, h2, h3, b0, b1, b2, tt, g1, g2, s1, s2, s3 } = P, { st, a, wl, wu, su, hu, ru, raw, vl, ph } = q;
+  const P = MON.pal, { ol, h0, h1, h2, h3, b0, b1, b2, b3, tt, g1, g2, s1, s2, s3 } = P, { st, a, wl, wu, su, hu, ru, raw, vl, ph } = q;
   const run = st === 'mv' && abs(e.vx) > 46, walk = st === 'mv' && !run && abs(e.vx) > 5, wind = st === 'wind', strike = st === 'strike';
   const jump = a === 'hopp' || a === 'sprang', air = strike && jump, k = air ? clamp(e.vy / 220, -1, 1) * 0.5 + 0.5 : 0, s = sin(ph), c = cos(ph);
   let hipX = -9, hipY = -12, shX = 6, shY = -13 + round(q.br * 0.6), hdX = 14, hdY = -15 + round(sin(time * 1.5 + e.ph) * 0.8), jaw = q.tw > 0 ? 1 : 0, arch = 0, ta = -2.2, hack = 0, earB = 0, eye = '#ff3a2a';
@@ -149,7 +149,7 @@ function monHund(e, q) {
     FN = [shX + 3 + s * 7, -max(0, c) * 4]; FF = [shX + 1 + sin(ph - 0.5) * 7, -max(0, cos(ph - 0.5)) * 4]; HN = [hipX - 1 + sin(g2p) * 7, -max(0, cos(g2p)) * 4]; HF = [hipX + 1 + sin(g2p - 0.5) * 7, -max(0, cos(g2p - 0.5)) * 4]; }
   else if (walk) { hdY = -13 + round(s * 0.6); hipY = -12 + round(abs(s) * 0.8); ta = -2.4;
     FN = [shX + 2 + s * 4, -max(0, c) * 2]; FF = [shX - 1 - s * 4, -max(0, -c) * 2]; HN = [hipX - 1 - s * 4, -max(0, -c) * 2]; HF = [hipX + 2 + s * 4, -max(0, c) * 2]; }
-  const leg = (ax, ay, F, l1, l2, col, hi) => { const [jx, jy, fx, fy] = monIK(ax, ay, F[0], F[1], l1, l2, 1); monSeg(ax, ay, jx, jy, 2, col); monSeg(jx, jy, fx, fy - 1, 2, col, hi); R(fx - 1, fy - 2, 4, 3, ol); R(fx, fy - 1, 2, 1, col); R(fx + 2, fy - 1, 1, 1, b1); };
+  const leg = (ax, ay, F, l1, l2, col, hi) => { const [jx, jy, fx, fy] = monIK(ax, ay, F[0], F[1], l1, l2, 1); monSeg(ax, ay, jx, jy, hi ? 3 : 2, col, hi); monSeg(jx, jy, fx, fy - 1, 2, col); if (hi) R(jx - 1, jy - 1, 2, 2, hi); R(fx - 1, fy - 2, 6, 3, ol); R(fx, fy - 1, 3, 1, col); if (hi) R(fx, fy - 1, 1, 1, hi); R(fx + 3, fy - 1, 1, 1, tt); R(fx + 1, fy, 1, 1, tt); };
   if ((strike || air) && !WH && !raw) for (let i = 0; i < 3; i++) R(hipX - 14 - i * 3, hipY - 1 + i * 3, 11 - i * 2, 1, i & 1 ? 'rgba(255,90,70,0.28)' : 'rgba(215,205,180,0.25)');
   // far legs, then the tail: a string of bare vertebrae that lashes on its own
   leg(shX - 1, shY + 5, FF, 6.5, 6.8, h0); leg(hipX + 1, hipY + 3, HF, 7, 8, h0);
@@ -157,13 +157,14 @@ function monHund(e, q) {
     for (let i = 0; i < 6; i++) R(tx[i] - 1, ty[i] - 1, 3, 3, ol); for (let i = 0; i < 6; i++) R(tx[i], ty[i], 1, 1, i & 1 ? b0 : b1); }
   // body: deep chest, tucked waist, mangy hide over a ridge of spine knobs, ribs showing through the flank
   for (let x = hipX - 3; x <= shX + 3; x++) {
-    const u = clamp((x - hipX) / (shX - hipX), 0, 1); let top = round(hipY + (shY - hipY) * u - arch * sin(u * PI)), d = round(5 + 3 * u * u - (u > 0.15 && u < 0.5 ? 1 : 0));
+    const u = clamp((x - hipX) / (shX - hipX), 0, 1); let top = round(hipY + (shY - hipY) * u - arch * sin(u * PI)) - (u > 0.62 && u < 0.98 ? 1 : 0), d = round(5 + 4.5 * u * u - (u > 0.12 && u < 0.5 ? 1 : 0)) + (u > 0.62 && u < 0.98 ? 1 : 0);
     if (x < hipX) { d = 5 - (hipX - x); top += hipX - x - 1; } else if (x > shX) { d = 8 - (x - shX) * 2; top += x - shX > 1 ? 1 : 0; }
-    R(x, top - 1, 1, d + 2, ol); R(x, top, 1, d, h1); R(x, top, 1, 1, x * 7 % 5 < 2 ? h2 : h3); if (d > 3) R(x, top + d - 2, 1, 2, h0);
-    if (u > 0.5 && u < 0.97 && (x & 1)) { R(x, top + 2, 1, max(1, d - 4), b1); R(x, top + d - 2, 1, 1, b0); }
-    if (x >= hipX && x <= shX + 1 && ((x - hipX) & 1) === 0) { const hk = u > 0.55 ? hack : 0; R(x, top - 3 - hk, 1, 1, ol); R(x, top - 2 - hk, 1, 1 + hk, b2); }
+    R(x, top - 1, 1, d + 2, ol); R(x, top, 1, d, h1); R(x, top, 1, 1, h3); if (d > 4) R(x, top + 1, 1, 1 + (u > 0.6 ? 1 : 0), h2); if (d > 3) R(x, top + d - 2, 1, 2, h0);
+    { const rx = x - hipX, L = shX - hipX; if (rx === round(L * 0.58) || rx === round(L * 0.74) || rx === round(L * 0.9)) { R(x, top + 2, 1, max(1, d - 4), b1); R(x, top + 2, 1, 1, b2); R(x - 1, top + d - 3, 1, 1, b0); } else if (rx === round(L * 0.58) + 1 || rx === round(L * 0.74) + 1) R(x, top + 3, 1, max(1, d - 5), h0); }
+    { const rx = x - hipX; if (rx >= 2 && x <= shX + 1 && rx % 4 === 0) { const hk = u > 0.55 ? hack : 0, big = u > 0.5 ? 1 : 0; R(x - 1, top - 3 - hk - big, 4, 3 + hk + big, ol); R(x, top - 2 - hk - big, 2, 2 + hk + big, b1); R(x, top - 2 - hk - big, 2, 1, b2); R(x + 1, top - 1, 1, 1, b0); } }
     if (x >= hipX + 3 && x <= hipX + 5) R(x, top + 2, 1, 2, x === hipX + 4 ? g2 : g1);
   }
+  { const hy0 = hipY - round(arch * 0.3); R(hipX - 3, hy0, 7, 6, ol); R(hipX - 2, hy0 + 1, 5, 4, h1); R(hipX - 2, hy0 + 1, 4, 1, h3); R(hipX - 2, hy0 + 2, 2, 1, h2); R(hipX - 1, hy0 + 4, 4, 1, h0); }
   // neck and the iron collar with its snapped chain
   monSeg(shX + 2, shY + 2, hdX - 2, hdY + 2, 4, h1, h3);
   { const nx = round((shX + hdX) / 2) + 1, ny = round((shY + hdY) / 2); R(nx - 1, ny - 1, 3, 7, ol); R(nx, ny, 1, 5, s2); R(nx, ny, 1, 1, s3);
@@ -171,11 +172,12 @@ function monHund(e, q) {
   leg(hipX - 1, hipY + 3, HN, 7, 8, h1, h2); leg(shX + 2, shY + 5, FN, 6.5, 6.8, h1, h3);
   // head: a bare skull with a long jaw; the eye is the only warm thing on it
   { const hx = hdX, hy = hdY;
-    if (earB) { R(hx - 6, hy - 4, 4, 3, ol); R(hx - 5, hy - 3, 3, 1, h2); } else { R(hx - 4, hy - 7, 3, 5, ol); R(hx - 3, hy - 6, 1, 3, h2); R(hx - 3, hy - 6, 1, 1, h3); }
-    if (jaw > 1) monLn(hx + 2, hy + 3, hx + 6, hy + 2 + jaw * 0.6, g1, 2);
-    monSeg(hx, hy + 3, hx + 6, hy + 3 + jaw, 1, b0); R(hx + 5, hy + 2 + jaw, 1, 1, tt); R(hx + 3, hy + 2 + round(jaw * 0.5), 1, 1, tt);
-    R(hx - 3, hy - 3, 6, 6, ol); R(hx - 2, hy - 2, 4, 4, b1); R(hx - 2, hy - 2, 4, 1, b2); R(hx - 2, hy + 1, 4, 1, b0);
-    R(hx + 2, hy - 1, 7, 4, ol); R(hx + 2, hy, 6, 2, b1); R(hx + 2, hy, 5, 1, b2); R(hx + 7, hy, 1, 1, '#12080c'); R(hx + 4, hy + 2, 1, 1, tt); R(hx + 6, hy + 2, 1, 2, tt);
+    if (earB) { R(hx - 7, hy - 4, 5, 3, ol); R(hx - 6, hy - 3, 4, 1, h2); R(hx - 6, hy - 3, 2, 1, h3); } else { R(hx - 4, hy - 8, 3, 6, ol); R(hx - 3, hy - 7, 1, 4, h2); R(hx - 3, hy - 7, 1, 2, h3); R(hx - 5, hy - 5, 2, 3, ol); R(hx - 4, hy - 4, 1, 1, h1); }
+    if (jaw > 1) { monLn(hx + 2, hy + 3, hx + 6, hy + 2 + jaw * 0.6, g1, 2); R(hx + 3, hy + 3, 2, max(1, jaw - 1), '#3a0810'); }
+    monSeg(hx - 1, hy + 3, hx + 7, hy + 3 + jaw, 2, b0); R(hx + 1, hy + 3 + round(jaw * 0.3), 5, 1, b1); R(hx + 6, hy + 1 + jaw, 1, 2, tt); R(hx + 4, hy + 1 + round(jaw * 0.6), 1, 2, tt); R(hx + 2, hy + 2 + round(jaw * 0.3), 1, 1, tt);
+    R(hx - 4, hy - 4, 8, 8, ol); R(hx - 3, hy - 3, 6, 6, b1); R(hx - 3, hy - 3, 5, 1, b3 || b2); R(hx - 3, hy - 2, 3, 1, b2); R(hx - 3, hy + 2, 6, 1, b0); R(hx + 2, hy - 2, 1, 4, b0); R(hx - 1, hy - 2, 4, 1, ol);
+    R(hx + 2, hy - 2, 8, 5, ol); R(hx + 3, hy - 1, 6, 3, b1); R(hx + 3, hy - 1, 5, 1, b2); R(hx + 3, hy + 1, 6, 1, b0); R(hx + 8, hy - 1, 1, 1, '#12080c'); R(hx + 9, hy, 1, 2, ol);
+    R(hx + 4, hy + 2, 1, 2, tt); R(hx + 6, hy + 2, 1, 1, tt); R(hx + 8, hy + 2, 1, 3, tt); R(hx + 8, hy + 2, 1, 1, '#ffffff');
     R(hx, hy - 1, 2, 2, '#12080c'); R(hx + 1, hy - 1, 1, 1, eye);
     if (jaw > 2 && !WH && !raw && sin(time * 9 + e.ph) > 0) R(hx + 5, hy + 4 + jaw, 1, 2, 'rgba(200,190,170,0.6)');
     q.GL.push([hx + 1, hy - 1, 6, 'rgba(255,60,40,0.9)', 0.5 + wu * 0.35]); q.TG = [hx + 3, hy, a === 'hopp' ? '#ffb04a' : '#ffffff']; }
@@ -346,12 +348,13 @@ function monHang(e, q) {
   { const nx = xo(42), tx = raw ? xo(62) : round((e.ax - e.x) * e.face), ty = raw ? -62 : -round(e.y) - 6; monLn(nx - 1, -41, tx - 1, ty, '#1a140c', 3); monLn(nx, -41, tx, ty, rp0, 1); for (let i = 1; i < 4; i++) R(nx + (tx - nx) * i / 14, -41 - (i * 7) % 20 - i * 2, 1, 1, rp1); }
   // far arm, bound legs with a snapped shackle, winding rags
   { const [ex, ey, hx, hy] = monIK(xo(29) - 3, -29, H2[0], H2[1], 9, 9, -1); monSeg(xo(29) - 3, -29, ex, ey, 2, v0); monSeg(ex, ey, hx, hy, 2, v0); for (let i = 0; i < 3; i++) monLn(hx, hy, hx + i - 1, hy + 3, b1, 1); }
-  for (let h = 0; h < LL; h += 2) { const x = lx(h + (14 - LL)), y = -h - 2 - (14 - LL); R(x - 3, y, 6, 2, ol); R(x - 2, y, 2, 2, v0); R(x, y, 2, 2, v1); R(x + 1, y, 1, 2, v2); if (h === 4 || h === 8) { R(x - 2, y, 4, 1, rp0); R(x, y, 1, 1, rp1); } }
+  for (let h = 0; h < LL; h++) { const x = lx(h + (14 - LL)), y = -h - 1 - (14 - LL), w = h < 3 ? 3 : h > 9 ? 5 : 4, knee = h === 6 || h === 7; R(x - 3, y, w + 2, 1, ol); R(x - 2, y, w, 1, v1); R(x - 2, y, 1, 1, v0); R(x - 2 + w - 1, y, 1, 1, knee ? v3 : v2); if (knee) R(x - 1, y, w - 2, 1, v2); if (h === 4 || h === 9) { R(x - 2, y, w, 1, rp0); R(x - 1, y, 1, 1, rp1); } }
   { const x = lx(14 - LL), y = -(14 - LL); R(x - 3, y - 1, 7, 2, ol); R(x - 2, y - 1, 5, 1, v1); R(x + 2, y - 1, 1, 1, v2); R(x - 4, y - 5, 3, 3, ol); R(x - 3, y - 4, 1, 1, s3); for (let j = 0; j < 4; j++) R(x - 3 + round(sin(time * 5 + e.ph + j * 0.6) * j * 0.4 + lg * j * 0.2), y - 2 + j, 1, 1, j & 1 ? s2 : s3); }
   for (let i = 0; i < 4; i++) { const len = 4 + (i * 5) % 4 + round(sin(time * 4 + e.ph + i * 1.3) * 0.8), x = xo(15) - 3 + i * 2 + round(lg * 0.4); R(x, -15, 1, len, i & 1 ? c2 : c1); R(x, -15 + len, 1, 1, c0); }
   // torso: a shift of grave cloth over a hollow belly and a cage of ribs
-  for (let h = 14; h < 32; h += 2) { const w = h < 18 ? 5 : h >= 28 ? 9 : 7 + (h === 20 || h === 22 ? bulge : 0), x = xo(h + 1) - (w >> 1), y = -h - 2, rag = h < 22;
-    R(x - 1, y, w + 2, 2, ol); R(x, y, w, 2, rag ? c1 : v1); R(x + w - 2, y, 2, 2, rag ? c2 : v2); R(x, y, 1, 2, rag ? c0 : v0); if (!rag && h < 28) { R(x + 1, y, w - 2, 1, b1); R(x + w - 1, y, 1, 1, v3); } else if (rag && (h & 2)) R(x + 2, y + 1, 2, 1, c0); }
+  for (let h = 14; h < 32; h++) { const w = (h < 17 ? 5 : h < 20 ? 6 : h < 26 ? 7 : h < 28 ? 8 : h < 31 ? 9 : 7) + (h >= 20 && h <= 23 ? bulge : 0), x = xo(h + 1) - (w >> 1), y = -h - 1, rag = h < 22;
+    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, rag ? c1 : v1); R(x + w - 2, y, 2, 1, rag ? c2 : v2); R(x, y, 1, 1, rag ? c0 : v0);
+    if (!rag && h < 29) { if (h & 1) { R(x + 1, y, w - 2, 1, b1); R(x + w - 2, y, 1, 1, v3); } else R(x + 2, y, w - 4, 1, v0); } else if (rag && h % 3 === 0) R(x + 1 + (h & 1), y, 2, 1, c0); if (h >= 30) R(x, y, w, 1, v2); if (h === 31) R(x + 1, y, w - 3, 1, v3); }
   // head in a sack, neck broken forward; one eye still looks out
   { const hx = xo(36) + hdx, hy = -32 + hdy; R(xo(32) - 2, -34, 5, 3, ol); R(xo(32) - 1, -33, 3, 1, rp1); R(xo(32) - 1, -32, 3, 1, rp0);
     R(hx - 3, hy - 9, 7, 9, ol); R(hx - 2, hy - 8, 5, 7, l0); R(hx + 1, hy - 7, 2, 5, l1); R(hx - 2, hy - 8, 5, 1, l2); R(hx - 3, hy - 1, 7, 1, rp0); R(hx - 1, hy - 10, 2, 2, ol); R(hx - 1, hy - 9, 1, 1, l1);

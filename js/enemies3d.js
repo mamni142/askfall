@@ -268,7 +268,7 @@ const BRU_M = [null,
   ['#1c070a', '#56141a', '#8a2e24', 0.15, 0.94, 1.0, 0], // 3 oxblood apron leather, lit fold (the one warm colour)
   ['#17070a', '#40100f', '#6a221a', 0.0, 1, 0.6, 0],     // 4 apron, shaded fold
   ['#13111a', '#2c2834', '#474352', 0.0, 1, 0.8, 0],     // 5 breeches
-  ['#1b1513', '#45362d', '#77634f', 0.12, 0.94, 1.0, 0], // 6 boots
+  ['#120e0c', '#33261f', '#5e4a3a', 0.12, 0.94, 1.0, 0], // 6 boots
   ['#1a1a24', '#555866', '#a2a6b4', 0.5, 0.9, 1.0, 0],   // 7 iron
   ['#6c7078', '#c6cace', '#ffffff', 0.8, 0.88, 1.0, 0],  // 8 honed bevel
   ['#ffb040', '#ffd070', '#fff0c0', 0, 1, 0, 1],         // 9 eye
@@ -280,10 +280,12 @@ const BRU_M = [null,
   ['#241c16', '#5c4a36', '#917854', 0.0, 1, 1.0, 0],     // 15 sackcloth hood
   ['#28241f', '#676054', '#9b917c', 0.0, 1, 0.8, 0],     // 16 dirty linen (shirt, forearm wraps)
   ['#3a2a10', '#9a7430', '#e2c264', 0.5, 0.9, 0.8, 0],   // 17 brass
-  ['#20202a', '#6c7088', '#e4e8f4', 0.85, 0.84, 1.0, 0]]; // 18 the nails of the crown
+  ['#20202a', '#6c7088', '#e4e8f4', 0.85, 0.84, 1.0, 0],  // 18 the nails of the crown
+  ['#0c0a10', '#1f1b26', '#383342', 0.0, 1, 1.0, 0],     // 19 far leg: breeches, darker, rim kept
+  ['#0c0a08', '#231b16', '#44372c', 0.1, 0.94, 1.0, 0]]; // 20 far boot
 const BK = 1.18, BSL = 26 / BK;
 const BRU_IDLE = { px: -2, py: 18.6, l1: 0.1, l2: 0.16, hp: 0, jw: 0.2, nx: 5.5, ny: 0, np: 0, fx: -6.5, fy: 0, fp: 0, ax: 5.5, ay: -15, ba: -0.72, ox: -4.5, oy: -15, sw: 0, yw: 0, bl: 0, tw: 0 };
-const BLEG_N = [10, 9.5, 4.2, 3.4, 3.1, 6.4, 2.9, 5, 6, 6], BLEG_F = [10, 9.5, 4.0, 3.2, 2.9, 6.0, 2.8, 5, 6, 6];
+const BLEG_N = [10, 9.5, 4.2, 3.4, 3.1, 6.4, 2.9, 5, 6, 6], BLEG_F = [10, 9.5, 4.0, 3.2, 2.9, 6.0, 2.8, 19, 20, 20];
 function bruteDraw(P, F) {
   setView(F, 0.5 + P.yw, BK);
   const px = P.px, py = P.py, s1 = sin(P.l1), c1 = cos(P.l1), s2 = sin(P.l2), c2 = cos(P.l2), mx = px + 10 * s1, my = py + 10 * c1, shx = mx + 12 * s2, shy = my + 12 * c2, sw = P.sw;
@@ -295,7 +297,7 @@ function bruteDraw(P, F) {
   const bx = px + 6 * s1 + 3.0, by = py + 6.5 * c1 + P.bl, BRX = 10.6, BRY = 9.6, BRZ = 9.4, ta = P.l1 * 0.5;
   ell(bx, by, 0, ta, BRX, BRY, BRZ, 16); ell(bx + 3.0, by - 0.6, 0, ta, BRX - 0.4, BRY + 0.5, BRZ + 0.35, 3);
   const ccx = mx + 5.5 * s2, ccy = my + 5.5 * c2; ell(ccx, ccy, 0, P.l2, 9.4, 7.8, 9.4, 16); ell(ccx + 2.6, ccy - 0.5, 0, P.l2, 8.6, 7.6, 9.2, 3);
-  rag(px + 2, px + 13, py + 1.5, 1.5, 15.5, sw * 0.8, 3, 1.4, 6.5); rag(px - 2.5, px + 5.5, py + 1, 8.2, 13, sw * 0.6 + 0.05, 3, -1.6, 0.6);
+  rag(px + 3, px + 13, py + 1.5, 1.5, 11, sw * 0.8, 3, 1.4, 6.5); rag(px - 1.5, px + 5.5, py + 1, 8.2, 8.5, sw * 0.6 + 0.05, 3, -1.6, 0.6);
   { const sp = (ux, uy) => { const x = bx + 3.0 + ux * (BRX - 0.4), y = by - 0.6 + uy * (BRY + 0.5); return [x, y, (BRZ + 0.35) * sqrt(max(0.02, 1 - ux * ux - uy * uy))]; };   // stains: old blood in the leather, one fresh run
     let p = sp(0.1, -0.25); ell(p[0], p[1], p[2] - 0.25, 0.3, 2.8, 2.0, 0.5, 4); p = sp(0.42, 0.3); ell(p[0], p[1], p[2] - 0.25, -0.2, 2.0, 2.6, 0.5, 4);
     p = sp(0.3, -0.05); ell(p[0], p[1], p[2] - 0.1, 0, 1.5, 1.2, 0.4, 12); const q = sp(0.28, -0.5); seg(p[0], p[1], p[2] + 0.1, 0.45, q[0], q[1], q[2] + 0.1, 0.3, 12); }
@@ -338,9 +340,9 @@ function bruteDraw(P, F) {
 }
 function bruteGait(p, run) { const q = mkPose(BRU_IDLE), w = p * TAU, sl = run ? BSL * 1.5 : BSL, a = stepFoot(p, sl, run ? 9 : 6.5, run ? 4.5 : 2.6), b = stepFoot(p + 0.5, sl, run ? 9 : 6.5, run ? 4 : 2.2);
   q.nx = a[0]; q.ny = a[1]; q.np = a[2]; q.fx = b[0] - 1.5; q.fy = b[1]; q.fp = b[2];
-  q.px = (run ? 0 : -2) + 0.7 * sin(w); q.py = (run ? 17.2 : 18.3) + (run ? 1.0 : 0.7) * cos(2 * w - 0.5); q.bl = (run ? 1.1 : 0.7) * sin(2 * w - 1.6); q.l1 = run ? 0.42 : 0.14; q.l2 = (run ? 0.72 : 0.2) + 0.05 * sin(2 * w + 0.4); q.hp = (run ? -0.25 : 0) + 0.05 * sin(2 * w - 1); q.jw = run ? 0.9 : 0.3 + 0.2 * sin(w);
+  q.px = (run ? 0 : -2) + 0.7 * sin(w); q.py = (run ? 17.2 : 17.9) + (run ? 1.0 : 1.3) * cos(2 * w - 0.5); q.yw = run ? 0.1 : 0.13 * sin(w + 0.4); q.bl = (run ? 1.1 : 0.7) * sin(2 * w - 1.6); q.l1 = run ? 0.42 : 0.14; q.l2 = (run ? 0.72 : 0.22) + (run ? 0.05 : 0.09) * sin(2 * w + 0.4); q.hp = (run ? -0.25 : 0) + 0.05 * sin(2 * w - 1); q.jw = run ? 0.9 : 0.3 + 0.2 * sin(w);
   if (run) { q.ax = -5 + 1.2 * sin(w); q.ay = -13 + 0.8 * cos(2 * w); q.ba = -2.55 + 0.1 * sin(2 * w); q.ox = 6 - 4 * sin(w); q.oy = -13; q.sw = 0.8 + 0.15 * sin(2 * w); q.yw = 0.1; }
-  else { q.ax = 5.5 + 2.2 * sin(w + 0.3); q.ay = -15 + 0.5 * cos(2 * w); q.ba = -0.72 + 0.1 * sin(w - 0.4); q.ox = -4.5 - 2.6 * sin(w + 0.3); q.oy = -15; q.sw = 0.3 + 0.12 * sin(2 * w - 1.3); }
+  else { q.ax = -2.5 + 3.2 * sin(w + 0.3); q.ay = -15.5 + 0.6 * cos(2 * w); q.ba = -1.95 + 0.14 * sin(w - 0.4);   /* walking, the cleaver hangs at the hip and trails behind: the legs are seen stepping */ q.ox = -4.5 - 2.6 * sin(w + 0.3); q.oy = -15; q.sw = 0.3 + 0.12 * sin(2 * w - 1.3); }
   return q; }
 function bruteIdle(u) { const q = mkPose(BRU_IDLE), w = u * TAU, b = sin(w); q.py = 18.6 + 0.3 * b; q.bl = 0.5 * sin(w - 0.8); q.l2 = 0.16 + 0.03 * b; q.hp = 0.05 * sin(w - 1.4); q.jw = 0.2 + 0.25 * max(0, sin(w - 0.5)); q.ax = 5.5 + 0.4 * sin(w - 1); q.ay = -15 + 0.35 * b; q.ba = -0.72 + 0.04 * sin(w - 0.7); q.oy = -15 + 0.3 * b; q.sw = 0.05 * sin(w - 1.5); return q; }
 const B_UP = { px: -3.5, py: 19.2, l1: -0.08, l2: -0.25, hp: 0.15, jw: 0.9, ax: -3.5, ay: 13, ba: 2.2, ox: -7, oy: -10, nx: 6.5, yw: -0.1, sw: 0.3, bl: 0.8 };
@@ -353,7 +355,7 @@ const B_LAID = { px: 0, py: 7.6, l1: 1.25, l2: 1.5, hp: -0.4, jw: 1, ax: 12, ay:
 function bruteFrame(q) { if (q.hurt >= 0) return [q.hd > 0 ? 'hurtf' : 'hurtb', q.hurt]; const st = q.st, ch = q.a === 'charge', qk = q.a === 'quake';
   if (st === 'wind') return [ch ? 'cwind' : qk ? 'qwind' : 'wind', q.wl]; if (st === 'strike') return ch ? ['run', time * 2.6, 1] : [qk ? 'qstrike' : 'strike', q.su]; if (st === 'rec') return [ch ? 'crec' : qk ? 'qrec' : 'rec', q.ru];
   return q.mov ? ['walk', q.ph, 1] : ['idle', q.idle, 1]; }
-const BRUTE = { rim: '#a4bcd8', mats: BRU_M, draw: bruteDraw, frame: bruteFrame, glint: '#fff4d8', tell: 'rgba(255,200,110,0.95)', stride: 26, idleT: 2.4, dieT: 1.0, cut: 'hurtb', snap: { hurtb: 1, hurtf: 1, run: 1 }, clips: {
+const BRUTE = { rim: '#a4bcd8', noTint: 1, stay: 1, noGib: { head: 1, limb: 1, rib: 1, plate: 1 }, mats: BRU_M, draw: bruteDraw, frame: bruteFrame, glint: '#fff4d8', tell: 'rgba(255,200,110,0.95)', stride: 26, idleT: 2.4, dieT: 1.0, cut: 'hurtb', snap: { hurtb: 1, hurtf: 1, run: 1 }, clips: {
   idle: { n: 10, f: bruteIdle, loop: 1 }, walk: { n: 14, f: p => bruteGait(p, 0), loop: 1 }, run: { n: 8, f: p => bruteGait(p, 1), loop: 1 },
   wind: { n: 8, f: seq(BRU_IDLE, [[0, {}], [0.22, { py: 17.4, l2: 0.3, ax: 7, ay: -15, ba: -0.8, bl: -0.6 }], [0.62, mkPose(B_UP, { ax: -2, ay: 13.5, ba: 2.0, l2: -0.2 }), 'out'], [1, B_UP, 'lin']]) },
   strike: { n: 6, f: seq(BRU_IDLE, [[0, B_UP], [0.35, { px: -1, py: 18, l1: 0.2, l2: 0.45, ax: 10, ay: 9, ba: 0.9, jw: 1, nx: 7.5, ox: -8, oy: -9 }, 'in'], [0.7, { px: 1, py: 15.5, l1: 0.4, l2: 0.85, ax: 14, ay: -9, ba: -0.75, ox: -8, oy: -8, nx: 8, yw: 0.12, sw: -0.4, jw: 1, bl: -1.5 }, 'lin'], [1, B_DOWN, 'out']]) },
@@ -372,11 +374,11 @@ TYPES.brute = BRUTE;
    coif, a torn teal surcoat over mail, a tall oxblood tower shield with the pale ring on it carried in front, a long straight
    spear in the near fist and two spare javelins in a quiver on the back. ═════════════ */
 const LAN_M = [null,
-  ['#0c1820', '#1c4252', '#3e7a8a', 0.0, 1, 0.9, 0],     // 1 surcoat, lit fold (the cool colour)
-  ['#0a121a', '#152e3c', '#2a5666', 0.0, 1, 0.7, 0],     // 2 surcoat, shaded fold
+  ['#0c2434', '#16708a', '#3cb8c4', 0.0, 1, 0.9, 0],     // 1 surcoat, lit fold (the cool colour)
+  ['#08121c', '#0e3e52', '#207486', 0.0, 1, 0.7, 0],     // 2 surcoat, shaded fold
   ['#16161e', '#444a58', '#828a9a', 0.4, 0.9, 0.9, 0],   // 3 mail
   ['#2a1a16', '#70493a', '#b48c6a', 0.5, 0.9, 1.0, 0],   // 4 rusted helm
-  ['#4e453e', '#a89f88', '#efe7cf', 0.25, 0.93, 1.0, 0], // 5 bone
+  ['#8a8070', '#dcd2b6', '#fff8e4', 0.25, 0.93, 1.0, 0], // 5 bone
   ['#2a080c', '#7e1a1c', '#ba3a28', 0.15, 0.94, 0.9, 0], // 6 shield face (the one red)
   ['#1c1c26', '#5a5c6a', '#a6aab6', 0.5, 0.9, 1.0, 0],   // 7 iron
   ['#747882', '#ccd0d4', '#ffffff', 0.8, 0.88, 1.0, 0],  // 8 honed
@@ -386,8 +388,10 @@ const LAN_M = [null,
   ['#22160e', '#5c3c22', '#8c6238', 0.0, 1, 0.8, 0],     // 12 shaft
   ['#14121a', '#302c3a', '#4e485a', 0.0, 1, 0.9, 0],     // 13 hose
   ['#201816', '#52423a', '#86725e', 0.1, 0.94, 1.0, 0],  // 14 boots
-  ['#6a6250', '#cfc6a8', '#fff6dc', 0.0, 1, 0.6, 0]];    // 15 the ring on the shield
-const LK = 1.08, LSL = 20 / LK;
+  ['#6a6250', '#cfc6a8', '#fff6dc', 0.0, 1, 0.6, 0],     // 15 the ring on the shield
+  ['#1a0e0a', '#3e241a', '#5e3a28', 0.0, 1, 0.5, 0],     // 16 shield wood (back and edge)
+  ['#3a2a10', '#9a7430', '#e2c264', 0.5, 0.9, 0.8, 0]];  // 17 brass
+const LK = 1.13, LSL = 20 / LK;
 const LAN_IDLE = { px: -1.5, py: 17.6, l1: 0.06, l2: 0.12, hp: 0, nx: 4, ny: 0, np: 0, fx: -5, fy: 0, fp: 0, ax: 3, ay: -8.5, ba: 1.25, sx: 9, sy: 19, sr: 0.25, st: 0, sp: 1, sw: 0, yw: 0 };
 const LLEG_N = [9, 9, 2.6, 2.1, 1.8, 4.6, 1.9, 13, 13, 14], LLEG_F = [9, 9, 2.5, 2.0, 1.7, 4.4, 1.8, 13, 13, 14];
 function lancerDraw(P, F) {
@@ -398,25 +402,27 @@ function lancerDraw(P, F) {
   { const qx = shx - 3.6, qy = shy - 1.5; seg(qx + 1.2, qy - 9, -1.5, 1.7, qx - 1.4, qy + 2.5, -1.5, 1.9, 10);
     for (let i = 0; i < 2; i++) { const ox = i * 1.3 - 0.6, tx = qx - 3.4 + ox, ty = qy + 12.5 + i * 1.6; seg(qx - 1.2 + ox, qy + 2, -1.5 - i, 0.42, tx, ty, -1.5 - i, 0.42, 12); qp(0, tx - 0.9, ty, -1.5 - i); qp(1, tx + 0.9, ty + 0.2, -1.5 - i); qp(2, tx - 0.9, ty + 4.2, -1.3 - i); tri(0, 1, 2, 8); } }
   // hips, mail at the waist, surcoat over the chest, its skirts torn at the hem
-  ell(px, py, 0, P.l1, 4.2, 4.2, 4.4, 3); seg(px + 1.5 * s1, py + 1.5 * c1, 0, 3.7, mx, my, 0, 3.9, 1);
-  ell(mx + 4.2 * s2, my + 4.2 * c2, 0, P.l2, 4.9, 5.6, 4.9, 1); ell(px + 2.2 * s1, py + 2.4 * c1, 0, P.l1, 4.5, 1.1, 4.7, 10);
+  ell(px, py, 0, P.l1, 4.2, 4.2, 4.4, 3); seg(px + 1.5 * s1, py + 1.5 * c1, 0, 4.3, mx, my, 0, 4.7, 1);
+  ell(mx + 4.2 * s2, my + 4.2 * c2, 0, P.l2, 5.9, 6.0, 5.8, 1); ell(shx - 0.3, shy - 0.9, 0, P.l2 * 0.6, 6.3, 2.7, 6.9, 1); ell(shx - 0.4, shy - 0.4, -5.6, 0, 2.9, 2.5, 2.6, 7);
+  ell(px + 2.2 * s1, py + 2.6 * c1, 0, P.l1, 5.1, 1.25, 5.3, 10); ell(px + 2.2 * s1 + 4.6, py + 2.6 * c1, 3.0, P.l1, 1.1, 1.5, 1.1, 17);
   rag(px - 0.5, px + 4.6, py + 1.6, 3.4, 10.5, sw, 1, 2.2, 0.8); rag(px - 4.8, px - 0.2, py + 1.4, 1.2, 11.5, sw * 1.2 - 0.06, 1, -2.4, 2.2); rag(px + 1.5, px + 5.2, py + 1.4, -2.6, 9.5, sw * 0.9, 1, -1.8, 1.2);
   // mail coif, the skull, the kettle helm with its wide brim
   { const hx = shx + 1.0 + 1.6 * sin(P.hp), hy = shy + 4.4, c = cos(P.hp), s = sin(P.hp), L = (x, y) => [hx + x * c - y * s, hy + x * s + y * c];
     ell(shx + 0.3, shy + 0.6, 0, 0, 4.4, 2.6, 4.6, 3); seg(shx + 0.3, shy + 0.5, 0, 2.5, hx - 0.4, hy - 1.2, 0, 2.6, 3);
     ell(hx, hy, 0, P.hp, 3.0, 3.1, 2.9, 5); let p = L(1.5, -2.1); ell(p[0], p[1], 0, P.hp - 0.15, 2.3, 1.3, 2.0, 5);
-    p = L(1.9, 0.3); ell(p[0], p[1], 1.7, P.hp, 1.25, 1.05, 1.0, 11); p = L(2.2, 0.3); ell(p[0], p[1], 2.2, 0, 0.6, 0.6, 0.5, 9); mark('e', p[0], p[1], 2.2); p = L(3.0, -0.9); ell(p[0], p[1], 0.8, 0, 0.45, 0.6, 0.6, 11);
-    p = L(-0.2, 1.9); ell(p[0], p[1], 0, P.hp, 3.5, 3.0, 3.4, 4); p = L(-0.1, 1.3); ell(p[0], p[1], 0, P.hp, 5.6, 0.75, 5.5, 4); p = L(3.4, 0.6); const q = L(3.0, 2.6); seg(p[0], p[1], 0.3, 0.45, q[0], q[1], 0.3, 0.5, 4); }
+    p = L(1.9, 0.2); ell(p[0], p[1], 1.7, P.hp, 1.4, 1.2, 1.0, 11); p = L(2.3, 0.2); ell(p[0], p[1], 2.3, 0, 0.8, 0.75, 0.6, 9); mark('e', p[0], p[1], 2.2); p = L(3.0, -0.9); ell(p[0], p[1], 0.8, 0, 0.45, 0.6, 0.6, 11);
+    p = L(-0.2, 2.6); ell(p[0], p[1], 0, P.hp, 3.5, 2.9, 3.4, 4); p = L(-0.1, 2.1); ell(p[0], p[1], 0, P.hp, 5.7, 0.8, 5.6, 4); p = L(3.5, 0.9); const q = L(3.0, 2.8); seg(p[0], p[1], 0.3, 0.45, q[0], q[1], 0.3, 0.5, 4); }
   mark('s', shx - 1, shy + 2, 0);
   // the shield: a tall slab carried in front on the far arm. u = its long axis, w = across it, n = out of its face
   { const cx = px + P.sx, cy = P.sy, cz = -0.8, ux = sin(P.st), uy = cos(P.st), wx = -sin(P.sr) * cos(P.st), wy = sin(P.sr) * sin(P.st), wz = cos(P.sr), nx = uy * wz, ny = -ux * wz, nz = ux * wy - uy * wx, HH = 12.5, HW = 5.6;
     const C = (a, b, o, k) => qp(k, cx + ux * a * HH + wx * b * HW + nx * o, cy + uy * a * HH + wy * b * HW + ny * o, cz + wz * b * HW + nz * o);
     arm(shx - 0.6, shy - 1, -4.6, cx - nx * 1.6, cy + 2.5 - ny * 1.6, cz - nz * 1.6, 7.4, 7.2, 2.2, 1.8, 1.6, 3, 3, -1);
-    C(1, -1, 0, 0); C(1, 1, 0, 1); C(-0.82, 1, 0, 2); C(-0.82, -1, 0, 3); quad(6); C(-0.82, -1, 0, 0); C(-0.82, 1, 0, 1); C(-1.1, 0, 0, 2); tri(0, 1, 2, 6);
-    const E = (a0, b0, a1, b1) => seg(cx + ux * a0 * HH + wx * b0 * HW + nx * 0.2, cy + uy * a0 * HH + wy * b0 * HW + ny * 0.2, cz + wz * b0 * HW + nz * 0.2, 0.7, cx + ux * a1 * HH + wx * b1 * HW + nx * 0.2, cy + uy * a1 * HH + wy * b1 * HW + ny * 0.2, cz + wz * b1 * HW + nz * 0.2, 0.7, 7);
+    C(1, -1, -1.3, 0); C(1, 1, -1.3, 1); C(-0.82, 1, -1.3, 2); C(-0.82, -1, -1.3, 3); quad(16); C(1, -1, 0, 0); C(1, 1, 0, 1); C(-0.82, 1, 0, 2); C(-0.82, -1, 0, 3); quad(6); C(-0.82, -1, 0, 0); C(-0.82, 1, 0, 1); C(-1.1, 0, 0, 2); tri(0, 1, 2, 6);
+    for (const d of [[0.62, -0.45, 1.3, 0.9], [-0.35, 0.4, 1.0, 1.4], [-0.6, -0.35, 0.8, 0.8]]) ell(cx + ux * d[0] * HH + wx * d[1] * HW + nx * 0.15, cy + uy * d[0] * HH + wy * d[1] * HW + ny * 0.15, cz + wz * d[1] * HW + nz * 0.15, 0.4, d[2], d[3], 0.35, 16);   // dents and a split in the paint
+    const E = (a0, b0, a1, b1) => seg(cx + ux * a0 * HH + wx * b0 * HW + nx * 0.2, cy + uy * a0 * HH + wy * b0 * HW + ny * 0.2, cz + wz * b0 * HW + nz * 0.2, 1.05, cx + ux * a1 * HH + wx * b1 * HW + nx * 0.2, cy + uy * a1 * HH + wy * b1 * HW + ny * 0.2, cz + wz * b1 * HW + nz * 0.2, 1.05, 7);
     E(1, -1, 1, 1); E(1, 1, -0.82, 1); E(-0.82, 1, -1.1, 0); E(-1.1, 0, -0.82, -1); E(-0.82, -1, 1, -1);
     for (let i = 0; i < 8; i++) { const a0 = i * TAU / 8, a1 = (i + 1) * TAU / 8, ra = 0.3, rb = 0.62; seg(cx + ux * (0.2 + cos(a0) * ra) * HH + wx * sin(a0) * rb * HW + nx * 0.5, cy + uy * (0.2 + cos(a0) * ra) * HH + wy * sin(a0) * rb * HW + ny * 0.5, cz + wz * sin(a0) * rb * HW + nz * 0.5, 0.55, cx + ux * (0.2 + cos(a1) * ra) * HH + wx * sin(a1) * rb * HW + nx * 0.5, cy + uy * (0.2 + cos(a1) * ra) * HH + wy * sin(a1) * rb * HW + ny * 0.5, cz + wz * sin(a1) * rb * HW + nz * 0.5, 0.55, 15); }
-    ell(cx + ux * 0.2 * HH + nx * 0.9, cy + uy * 0.2 * HH + ny * 0.9, cz + nz * 0.9, 0, 1.2, 1.2, 1.2, 7); }
+    ell(cx + ux * 0.2 * HH + nx * 0.9, cy + uy * 0.2 * HH + ny * 0.9, cz + nz * 0.9, 0, 2.0, 2.0, 1.8, 7); }
   // the spear arm: mail sleeve, a small iron shoulder cap, leather glove closed round the shaft
   { const ax = shx + 0.5, ay = shy - 1, z = 5; ell(ax, ay + 0.6, z, 0, 2.8, 2.5, 2.6, 7); arm(ax, ay, z, ax + P.ax, ay + P.ay, z + 1.2, 7.4, 7.2, 2.3, 1.9, 1.7, 3, 3, P.ay > 2 ? 1 : -1); const wx = HAND[0], wy = HAND[1], dx = cos(P.ba), dy = sin(P.ba), zz = z + 1.6;
     if (P.sp > 0.5) { seg(wx - dx * 15, wy - dy * 15, zz, 0.55, wx + dx * 24, wy + dy * 24, zz, 0.5, 12); seg(wx + dx * 22.5, wy + dy * 22.5, zz, 0.9, wx + dx * 24.5, wy + dy * 24.5, zz, 0.8, 7);
@@ -436,7 +442,7 @@ const L_LAID = { px: 0, py: 4.2, l1: 1.3, l2: 1.6, hp: -0.5, ax: 9, ay: -2.5, ba
 function lancerFrame(q) { if (q.hurt >= 0) return [q.hd > 0 ? 'hurtf' : 'hurtb', q.hurt]; const st = q.st, th = q.a === 'throw';
   if (st === 'wind') return [th ? 'twind' : 'wind', q.wl]; if (st === 'strike') return [th ? 'tstrike' : 'strike', q.su]; if (st === 'rec') return [th ? 'trec' : 'rec', q.ru];
   return q.mov ? ['walk', q.ph, 1] : ['idle', q.idle, 1]; }
-const LANCER = { mats: LAN_M, draw: lancerDraw, frame: lancerFrame, glint: '#fff4d8', tell: 'rgba(255,80,50,0.95)', stride: 20, idleT: 2.0, dieT: 0.9, noGib: { spear: 1, plate: 1 }, snap: { hurtb: 1, hurtf: 1 }, clips: {
+const LANCER = { rim: '#ffc890', noTint: 1, mats: LAN_M, draw: lancerDraw, frame: lancerFrame, glint: '#fff4d8', tell: 'rgba(255,80,50,0.95)', stride: 20, idleT: 2.0, dieT: 0.9, noGib: { spear: 1, plate: 1 }, snap: { hurtb: 1, hurtf: 1 }, clips: {
   idle: { n: 10, f: lancerIdle, loop: 1 }, walk: { n: 12, f: lancerWalk, loop: 1 },
   wind: { n: 8, f: seq(LAN_IDLE, [[0, {}], [0.25, { py: 16.8, l2: 0.22, ay: -7.5, ba: 0.9 }], [0.75, mkPose(L_COIL, { ax: -7 }), 'out'], [1, L_COIL, 'lin']]) },
   strike: { n: 5, f: seq(LAN_IDLE, [[0, L_COIL], [0.6, mkPose(L_LUNGE, { ax: 10.5 }), 'in'], [1, L_LUNGE, 'out']]) },
@@ -521,11 +527,11 @@ function draw3(e, s, TY, fade) {
   const X = round((e.x - camX) * n) / n, Y = round(e.y * n) / n, sp = st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, u = 1 - sp;
   if (typeof enmShadow === 'function') { const M0 = typeof MON !== 'undefined' ? MON : null, r0 = M0 && M0.rend; if (M0) M0.rend = true; try { enmShadow(e, X0, D, base ? 0 : 1); } finally { if (M0) M0.rend = r0; } }
   /* this creature's build: width, height, lean and tint from its own phase number */
-  const vr = TY.plain ? VAR[0] : VAR[hsh(e, 3.7) % VAR.length], vx = vr[0], vy = vr[1], lean = vr[2], tint = TY.plain ? null : TINT[hsh(e, 5.3) % TINT.length], el = e.elite === 'eld' || e.elite === 'skold' ? e.elite : '';
+  const vr = TY.plain ? VAR[0] : VAR[hsh(e, 3.7) % VAR.length], vx = vr[0], vy = vr[1], lean = vr[2], tint = TY.plain || TY.noTint ? null : TINT[hsh(e, 5.3) % TINT.length], el = e.elite === 'eld' || e.elite === 'skold' ? e.elite : '';
   const AX = i => F * (f.an[i] * vx + lean * f.an[i + 1] * vy), AY = i => -f.an[i + 1] * vy;
   /* a change of clip is cross-faded over four frames (blows and flinches cut hard) */
   let r = REC.get(e); if (!r) REC.set(e, r = { k: '', f: null, pf: null, t0: -9, F });   /* r.s: the set it wears (setFor) */
-  if (r.k !== f.k || r.F !== F) { r.pf = r.k && r.F === F && !(TY.snap && TY.snap[f.k]) && st !== 'spawn' && time - r.tl < 0.1 ? r.f : null; r.t0 = time; r.k = f.k; r.F = F; }
+  if (r.k !== f.k || r.F !== F) { r.pf = r.F === F && (r.k === 'idle' || r.k === 'walk') && (f.k === 'idle' || f.k === 'walk') && st !== 'spawn' && time - r.tl < 0.1 ? r.f : null;   /* only walk <-> idle is cross-faded: every other clip starts on the pose the last one ended on */ r.t0 = time; r.k = f.k; r.F = F; }
   const bk = r.pf ? clamp((time - r.t0) / 0.066, 0, 1) : 1; if (bk >= 1) r.pf = null; r.f = f; r.tl = time; r.ex = AX(2); r.ey = AY(2);
   g.save(); g.translate(X, Y); if (fade < 1) g.globalAlpha *= fade;
   const tell = q.st === 'wind' && !q.fe, hold = tell ? clamp((q.wl - 0.6) / 0.4, 0, 1) : 0, rl = !tell || D.fly ? 0 : base ? (a === '' || a === 'charge' ? (a === 'charge' ? 150 : D.reach || 0) : 0) : a === 'snurr' ? D.reach2 : a === 'bett' || a === 'bak' || a === 'hugg' || a === 'spy' || a === 'klyv' ? D.reach : 0;
@@ -554,7 +560,7 @@ function draw3(e, s, TY, fade) {
   g.restore();
   if (el === 'skold' && st !== 'spawn') { const bx = AX(4) + push, by = AY(4), k = D.h < 24 ? 0.6 : 1; stone(SLAB, SLAB_L, SLAB_D, bx - F * 1.5, by - 1, 10 * k, 7.5 * k, n); stone(SLAB, SLAB_L, SLAB_D, bx + F * 6, by + 3.5, 8 * k, 5.5 * k, n); }
   if (tell && st !== 'spawn') { const k = q.wl, a0 = g.globalAlpha;   // the tell, on the figure: the eye flares, a glint grows on the weapon's point
-    if (TY.tell && (f.an[2] || f.an[3])) { glow(AX(2), AY(2), 3 + 5.5 * k, TY.tell, (0.35 + 0.6 * k) * a0); glow(AX(2), AY(2), 1.2 + 1.6 * k, 'rgba(255,236,200,0.95)', 0.9 * k * a0); }
+    if (TY.tell && (f.an[2] || f.an[3])) { glow(AX(2), AY(2), 2 + 3.2 * k, TY.tell, (0.35 + 0.55 * k) * a0); glow(AX(2), AY(2), 0.9 + 1.1 * k, 'rgba(255,236,200,0.95)', 0.9 * k * a0); }
     g.globalAlpha = a0; g.globalCompositeOperation = 'source-over';
     if (TY.glint && k > 0.5 && (f.an[0] || f.an[1])) { const kk = (k - 0.5) * 2; star(AX(0), AY(0), 1.5 + 3.5 * kk * kk + sin(time * 40) * 0.4, TY.glint, 0.5 + 0.4 * kk); } }
   if (TY.eye && st !== 'spawn' && (f.an[2] || f.an[3])) { const a0 = g.globalAlpha; glow(AX(2), AY(2), TY.eyeR || 5, TY.eye, 0.5 * a0); g.globalAlpha = a0; g.globalCompositeOperation = 'source-over'; }
@@ -589,31 +595,31 @@ if (typeof enmCutBody === 'function') { const c0 = enmCutBody;
     return c0.apply(this, arguments); }; }
 /* a performed death: the creature's own baked collapse, played where it fell, then the ground takes it. The game's cut halves
    (1x pixel pieces) are taken out of the gib list for our kinds; blood and scraps stay the effects code's. Display only. */
-const CORPSE = [];
+const CORPSE = []; let RFR = 0, CFR = -1;   /* render counter, and the render the fallen were last drawn in (once per frame, at the first hero) */
 if (typeof kill === 'function') { const k0 = kill;
   kill = function (e, dir, heavy) { let s = null, n0 = 0, m0 = 0;
-    try { if (e && !e.dead && TYPES[e.type] && !e.giant && win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1) { const rc = REC.get(e); s = rc && rc.s && SETS[rc.s.key] === rc.s ? rc.s : setOf(e.type, HIRES_NOW, true); if (!(s && s.ready && !s.bad && s.fr.die1 && rc && time - rc.tl < 0.5)) s = null; }
+    try { if (e && !e.dead && TYPES[e.type] && !e.giant && win.E3D) { const rc = REC.get(e); s = rc && rc.s && SETS[rc.s.key] === rc.s ? rc.s : null;   /* the set it was last drawn from: whatever the scale is this very frame */ if (!(s && s.ready && !s.bad && s.fr.die1 && rc && time - rc.tl < 0.5)) s = null; }
       n0 = typeof gibs !== 'undefined' ? gibs.length : 0; m0 = typeof MON !== 'undefined' && MON.fx ? MON.fx.length : 0; } catch (x) { s = null; }
     const r = k0.apply(this, arguments);
     if (s) try { const TY = TYPES[s.type]; for (let i = gibs.length - 1; i >= n0; i--) { const q = gibs[i]; if (q && (q.cv || (TY.noGib && TY.noGib[q.kind]))) gibs.splice(i, 1); }
       if (typeof MON !== 'undefined' && MON.fx) for (let i = MON.fx.length - 1; i >= m0; i--) if (MON.fx[i] && MON.fx[i].k === 'die') MON.fx.splice(i, 1);
-      { const d = dir < 0 ? -1 : 1; let tx = e.x + d * (heavy ? 22 : 14); if (typeof heroes !== 'undefined') for (const hh of heroes) if (hh && abs(tx - hh.x) < 28) tx = hh.x + d * 28;   // thrown clear of whoever struck it, never left lying inside a hero
+      { const d = dir < 0 ? -1 : 1; let tx = e.x + (TY.stay ? 0 : d * (heavy ? 22 : 14)); if (typeof heroes !== 'undefined') for (const hh of heroes) if (hh && abs(tx - hh.x) < 28) tx = hh.x + d * 28;   // thrown clear of whoever struck it, never left lying inside a hero
         CORPSE.push({ s, e, x: e.x, y: e.y, F: e.face < 0 ? -1 : 1, sl: tx - e.x, t0: time }); } if (CORPSE.length > 20) CORPSE.shift(); } catch (x) { STAT.err++; }
     return r; }; }
 function drawCorpses() { const n = HIRES_NOW, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
   for (let i = CORPSE.length - 1; i >= 0; i--) { const c = CORPSE[i], tt = time - c.t0, TY = TYPES[c.s.type], D = EDEF[c.s.type] || EDEF[TY.of] || MON.def[c.s.type]; if (tt < 0 || tt > 4.4 || SETS[c.s.key] !== c.s) { CORPSE.splice(i, 1); continue; }
     const L = c.s.fr['die' + c.F], dur = TY.dieT || 0.8, f = L[clamp(round(tt / dur * (L.length - 1)), 0, L.length - 1)]; if (!f) continue;
     const gy = typeof GY !== 'undefined' ? GY : c.y, y = c.y < gy ? min(gy, c.y + 420 * tt * tt) : c.y, sl = c.sl * (1 - (1 - min(1, tt / 0.42)) ** 2), X = round((c.x + sl - camX) * n) / n; if (X < -90 || X > W + 90) continue;
-    const e = c.e, vr = TY.plain ? VAR[0] : VAR[hsh(e, 3.7) % VAR.length], tint = TY.plain ? null : TINT[hsh(e, 5.3) % TINT.length], sink = tt > 3.3 ? ez(min(1, (tt - 3.3) / 1.1)) * ((D && D.h || 30) * 0.5 + 6) : 0;
+    const e = c.e, vr = TY.plain ? VAR[0] : VAR[hsh(e, 3.7) % VAR.length], tint = TY.plain || TY.noTint ? null : TINT[hsh(e, 5.3) % TINT.length], sink = tt > 3.3 ? ez(min(1, (tt - 3.3) / 1.1)) * ((D && D.h || 30) * 0.5 + 6) : 0;
     g.save(); g.translate(X, round(y * n) / n); g.beginPath(); g.rect(-90, -150, 180, 150.7); g.clip(); g.translate(0, sink); g.transform(1, 0, -c.F * vr[2] * max(0, 1 - tt / 0.5), 1, 0, 0); g.scale(vr[0], vr[1]);
     const cv = tint ? wear(f, 0, tint, '', n) : null; if (cv) g.drawImage(cv, 0, 0, f.w, f.h, f.dx, f.dy, f.w / n, f.h / n); else g.drawImage(f.c, f.sx, f.sy, f.w, f.h, f.dx, f.dy, f.w / n, f.h / n);
     g.restore(); }
   g.imageSmoothingEnabled = sm; }
 /* the fallen are drawn in the creatures' layer: just before the first hero of the frame */
-if (typeof drawHero === 'function') { const h0 = drawHero; drawHero = function (hh, bodyOnly) { if (CORPSE.length && !hh && !bodyOnly) { try { if (active() && typeof heroes !== 'undefined' && H0 === heroes[0] && typeof state !== 'undefined' && state === 'play') drawCorpses(); } catch (x) { STAT.err++; try { g.restore(); } catch (y) { } CORPSE.length = 0; } } return h0.apply(this, arguments); }; }
+if (typeof drawHero === 'function') { const h0 = drawHero; drawHero = function (hh, bodyOnly) { if (CORPSE.length && !bodyOnly && CFR !== RFR) { try { if (active() && typeof state !== 'undefined' && state === 'play') { CFR = RFR; drawCorpses(); } } catch (x) { STAT.err++; try { g.restore(); } catch (y) { } CORPSE.length = 0; } } return h0.apply(this, arguments); }; }
 /* one or two bake jobs per rendered frame; an act's kinds are asked for (and the first jobs done) when the act starts */
 if (typeof render === 'function') { const r0 = render; let lab = '', labT = 0;
-  render = function () { let worn = null, r;
+  render = function () { let worn = null, r; RFR++;
     /* render() draws a 1x hairline cross over every creature in its wind-up: ours carry their own tell, so for that pass they wear the state it skips (js/monsters.js does the same for its kinds) */
     try { if (win.E3D && typeof HIRES_NOW !== 'undefined' && HIRES_NOW > 1 && typeof ens !== 'undefined') { const tn = now(); for (const e of ens) if (e && !e.dead && e.st === 'wind' && !e._st && EDEF[e.type] && TYPES[e.type] && !e.giant) { const s = setOf(e.type, HIRES_NOW, true); if (s && s.ready && !s.bad && tn - s.rt > 350) { (worn || (worn = [])).push(e); e._st = e.st; e.st = 'spawn'; } } } } catch (x) { STAT.err++; }
     try { r = r0.apply(this, arguments); } finally { if (worn) for (const e of worn) { e.st = e._st; e._st = null; } }

@@ -421,7 +421,7 @@ function tongues(x0, y0, x1, y1, n, k, C, drift, sd) { for (let i = 0; i < n; i+
 function blade(hx, hy, ang, L2, wr, k, cut, drift, lv = 1, beat = 0) { const ca = cos(ang), sa = sin(ang), e = ca >= 0 ? -1 : 1, O = '#030206', P = (t, q) => [round(hx + ca * t - sa * q * e), round(hy + sa * t + ca * q * e)];
   const full = !(cut < L2 - 10), c1 = full ? L2 - 10 : cut, body = full ? [P(8, 4), P(L2 - 10, 4), P(L2, -1), P(L2 - 4, -4), P(8, -4)] : [P(8, 4), P(cut, 4), P(cut, -4), P(8, -4)];
   if (!WH && k >= 5) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = wr ? 0.2 : 0.16 + 0.1 * min(1, lv); polyFill([P(7, -6), P(c1 + 5, -6), P(c1 + 8, 6 + k * 0.45), P(5, 6 + k * 0.45)], wr ? '#c8400e' : '#7a1a8a', 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
-  { const a = P(-6, 0), b = P(3, 0), pm = P(-8, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], wr ? '#4a2014' : '#4a2630', 2); for (let t = -5; t < 2; t += 3) { const q = P(t, 0); R(q[0], q[1], 1, 1, wr ? '#a85a2a' : '#8a4654'); }
+  { const a = P(-4, 0), b = P(3, 0), pm = P(-5, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], wr ? '#4a2014' : '#4a2630', 2); for (let t = -5; t < 2; t += 3) { const q = P(t, 0); R(q[0], q[1], 1, 1, wr ? '#a85a2a' : '#8a4654'); }
     R(pm[0] - 2, pm[1] - 2, 5, 5, O); R(pm[0] - 1, pm[1] - 1, 3, 3, wr ? '#4a1a14' : '#3a3650'); R(pm[0], pm[1], 1, 1, wr ? '#ffb04a' : '#e03464'); }
   polyFill([P(3, 3), P(9, 3), P(9, -3), P(3, -3)], O, 1); polyFill(body, O, 1);
   polyFill(body, wr ? '#100606' : '#232032', 0); polyFill([P(8, 2), P(c1, 2), P(c1, 4), P(8, 4)], wr ? '#2a0e0a' : lv > 0.95 ? '#7a4a80' : lv > 0.45 ? '#5a4270' : '#4a4666', 0); polyFill([P(8, -4), P(c1 + (full ? 5 : 0), -4), P(c1 + (full ? 4 : 0), -3), P(8, -3)], wr ? '#0a0404' : '#0c0a14', 0);
@@ -457,9 +457,9 @@ function burstS(h) { const b = h.bst, fr = floor((time - b.t) / 0.04); if (!(fr 
 function hammer(hx, hy, ang, len, lit, lv = 0, beat = 0, wx = 0) { const ca = cos(ang), sa = sin(ang), O = lit ? '#1a1004' : '#05060c', k0 = len - 3, P = (t, q) => [round(hx + ca * t - sa * q), round(hy + sa * t + ca * q)], S = lit ? ['#86641c', '#c2942c', '#ecc858', '#fff4c0'] : ['#262d40', '#434c66', '#727c98', '#c4cce0'],
     GD = lit ? '#f0b838' : '#c88a1c', hot = lit ? 1 : max(0.25, lv), RN = hot > 0.9 ? '#ffffff' : hot > 0.5 ? '#ffe690' : '#e8a020', cx = hx + ca * k0, cy = hy + sa * k0;
   if (!WH) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.05 + 0.09 * hot + 0.04 * beat; const r = round(14 + hot * 4), cxr = round(cx), cyr = round(cy);  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } // a hard-edged aura behind the head
-  { const a = P(-9, 0), b = P(k0 + 4, 0), pm = P(-11, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], '#2a1c12', 2); seg(a[0], a[1], b[0], b[1], '#5a4028');
+  { const a = P(-5, 0), b = P(k0 + 4, 0), pm = P(-6, 0); seg(a[0], a[1], b[0], b[1], O, 4); seg(a[0], a[1], b[0], b[1], '#2a1c12', 2); seg(a[0], a[1], b[0], b[1], '#5a4028');
     for (let t = -6; t < k0 - 8; t += 3) { const q = P(t, 0); R(q[0], q[1], 1, 1, t < 8 ? '#9a7a4a' : '#15100c'); }
-    for (const t of [-8, k0 - 8]) { const q = P(t, 0); R(q[0] - 1, q[1] - 1, 3, 3, GD); R(q[0] - 1, q[1] - 1, 1, 1, '#ffd870'); }
+    for (const t of [k0 - 8]) { const q = P(t, 0); R(q[0] - 1, q[1] - 1, 3, 3, GD); R(q[0] - 1, q[1] - 1, 1, 1, '#ffd870'); }
     R(pm[0] - 2, pm[1] - 2, 5, 5, O); R(pm[0] - 1, pm[1] - 1, 3, 3, S[2]); R(pm[0] - 1, pm[1] - 1, 1, 1, S[3]); }
   const spike = [P(k0 + 4, -3), P(k0 + 4, 3), P(k0 + 12, 0)], core = [P(k0 - 4, -4), P(k0 + 4, -4), P(k0 + 4, 4), P(k0 - 4, 4)], HD = s => [P(k0 - 3, 3 * s), P(k0 + 3, 3 * s), P(k0 + 6, 7 * s), P(k0 + 6, 12 * s), P(k0 - 6, 12 * s), P(k0 - 6, 7 * s)];
   polyFill(spike, O, 1); polyFill(HD(1), O, 1); polyFill(HD(-1), O, 1); polyFill(core, O, 1); polyFill(spike, S[2], 0); polyFill(core, S[0], 0);

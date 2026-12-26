@@ -41,7 +41,7 @@ function finAct() {
   const key = T.key || 'k' + act; let A = FIN.acts[key]; if (A) { if (T.grade !== A.grade) T.grade = A.grade; return A; }
   const D = FINACT[T.key] || FINACT[['moor', 'cathedral', 'crypt'][act] || 'moor'], sh = D.sh, lit = D.lit, add = { r: lit[0] - sh[0], g: lit[1] - sh[1], b: lit[2] - sh[2] }; add.k = add.r + ',' + add.g + ',' + add.b;
   const base = mk(W, H), x = base.getContext('2d'), im = x.createImageData(W, H), d = im.data, lv = 3, Z = 0.18;
-  for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + VY + 8)) / 52, 0, 1)) * lv, b = floor(v), f = v - b;
+  for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + VY + 8)) / 52, 0, 1) * 0.5) * lv,   /* the band under the floor darkens half as much as the sky */ b = floor(v), f = v - b;
     for (let px = 0; px < W; px++) { const L = min(lv, b + (f > 1 - Z && FINBAY[(px & 3) + (y & 3) * 4] < (f - (1 - Z)) / Z ? 1 : 0)), k = 1 - 0.26 * L / lv, i = (y * W + px) * 4; d[i] = sh[0] * k; d[i + 1] = sh[1] * k; d[i + 2] = sh[2] * k; d[i + 3] = 255; } }
   x.putImageData(im, 0, 0);
   /* window shaft: runs from the window down to the right, the way the hall's own shafts fall; two steps with dithered flanks */
@@ -65,6 +65,11 @@ function finAir(A) {
 }
 /* called by game.js after the whole backdrop is drawn and before the hall wall: the haze lies on the far world, never on the fighters */
 function fxBetween(cx) { try { if (!T) return; const A = finAct(); if (A.haze) { const a = g.globalAlpha; g.globalAlpha = 1; g.drawImage(A.haze, 0, GY - 92); g.globalAlpha = a; } } catch (e) { } }
+/* what a stained window throws on the floor: hard-edged lozenges in four tones of the act's light, lying skewed along the shaft (66x10) */
+function finLoz(A) { const w = 78, h = 10, c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, a = A.add, wm = A.warm, tn = [[a.r, a.g, a.b], [a.r * 0.7, a.g * 0.7, a.b * 0.7], [wm.r * 0.45, wm.g * 0.3, wm.b * 0.2], [a.r * 0.45, a.g * 0.4, a.b * 0.5]];
+  for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) { const u = px - y * 1.2; if (u < 0 || u >= 66) continue; const gx = u / 6, gy = y / 2.5, ci = floor((gx + gy) / 2), cj = floor((gx - gy + 40) / 2), fu = (gx + gy) / 2 - ci, fv = (gx - gy + 40) / 2 - cj; if (fu < 0.14 || fv < 0.14) continue;   /* the lead between the panes stays dark */
+    const t = tn[floor(hash(ci, cj + 7) * 4) % 4], e = min(u, 65 - u) < 3 || y === 0 || y === h - 1 ? 0.6 : 1, i = (y * w + px) * 4; d[i] = min(255, t[0] * e); d[i + 1] = min(255, t[1] * e); d[i + 2] = min(255, t[2] * e); d[i + 3] = 255; }
+  x.putImageData(im, 0, 0); return c; }
 const FINK = { r: 0, g: 0, b: 0, k: '0,0,0' }, FINW = { r: 255, g: 255, b: 255, k: '255,255,255' };
 /* ---------- the light map: act shadow, stepped light from every source, contact shadows; multiplied over the scene ---------- */
 function lightPass(cx) {
@@ -74,7 +79,7 @@ function lightPass(cx) {
   const L = (wx, y, rx, ry, a, c, pw) => { const X = round(wx - cx); rx = finQ(rx); ry = finQ(ry); if (X < -rx || X > W + rx || !(a > 0) || y !== y) return; x.globalAlpha = min(1, a); x.drawImage(finDisc(rx, ry, c || A.add, 4, pw || 1.2), X - rx, round(y) - ry); };
   for (let k = 0; k < ACC.length; k++) { const a = ACC[k], r = a[2] * 2.7 * fk(k); L(a[0], a[1], r, r, a[3] * 1.1); }
   const TL = T.lights || []; for (let k = 0; k < TL.length; k++) { const a = TL[k], r = (a[2] || 30) * 2.3 * fk(k + 40); L(a[0], a[1] - 10, r, r, 0.95); L(a[0], GY + 2, r * 0.8, 9, 0.5); }
-  for (const wx of T.wins) { L(wx, 108, 104, 104, 0.8); L(wx + 62, GY + 3, 66, 11, 0.7); const X = round(wx - cx) - 24; if (X > -150 && X < W) { x.globalAlpha = 0.75 + 0.25 * (hash(floor(time * 3), wx) > 0.5); x.drawImage(A.shaft, X, 58); } }
+  for (const wx of T.wins) { L(wx, 108, 104, 104, 0.8); L(wx + 62, GY + 3, 66, 11, 0.3); { const lz = A.loz || (A.loz = finLoz(A)), lx2 = round(wx - cx) + 30; if (lx2 > -80 && lx2 < W) { x.globalAlpha = 1; x.drawImage(lz, lx2, GY - 1); } } const X = round(wx - cx) - 24; if (X > -150 && X < W) { x.globalAlpha = 0.75 + 0.25 * (hash(floor(time * 3), wx) > 0.5); x.drawImage(A.shaft, X, 58); } }
   for (const f of fires) { const r = 74 * fk(f.x); L(f.x, (f.y ?? GY) - 8, r, r, 0.9); L(f.x, GY + 2, 56, 8, 0.6); }
   for (let k = 0; k < ACC.length; k++) { const a = ACC[k]; if (a[1] > GY - 110 && a[1] < GY) L(a[0], GY + 2, a[2] * 1.9, 8, 0.45 * a[3]); }
   for (const h of heroes) if (h.st !== 'dead') { const r = h.wrath > 0 ? 88 : h.id ? 80 : 68; L(h.x, h.y - 22, r, r, 1, null, 1.5);

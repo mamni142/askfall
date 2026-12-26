@@ -10,18 +10,19 @@
    Only the room code is given to the broker; names, keys and game state go directly between the two players.
    Nothing here touches the game until the online panel is used: the load-time hooks are pass-throughs. */
 const NET = {
-  v: 8, on: false, open: false, view: '', role: null, phase: 'off', /* off | connecting | lobby | game */
+  v: 9, on: false, open: false, view: '', role: null, phase: 'off', /* off | connecting | lobby | game */
   code: '', peer: null, conn: null, pc: null, inp: null, broker: true, up: false, bye: false,
   names: ['SPELARE 1', 'SPELARE 2'], ready: [false, false], emo: ['', ''], emoT: [0, 0],
   ping: -1, app: -1, st: {}, rx: 0, beat: 0, retry: 0, tm: 0, peerHid: false, hash: '', hashP: null,
   el: null, btn: null, ind: null, wk: null, indT: 0, allow: 0, replay: 0, hooked: false, fc: 0, errN: 0,
   R: { have: false, seq: 0, held: 0, cnt: null, t: 0 }, /* the other player's input as received */
   G: { keys: new Set(), cnt: new Uint8Array(13), seq: 0, held: 0 }, /* this player's input as sent */
-  pre: '', store: 'askfall.net.', cfg: (typeof window !== 'undefined' && window.ASKFALL_NET) || {}
+  pre: '', store: 'askfall.net.', get cfg() { return (typeof window !== 'undefined' && window.ASKFALL_NET) || NCFG0; } /* read late: a script loaded after this one may add roots */
 };
 /*<codec>*/
 /* a player's input as compact state: which actions are held, and how many times each has been pressed (mod 256),
    so a lost packet never loses a press or a release: the next packet that arrives carries the same state */
+const NCFG0 = {};
 const NACT = ['l', 'r', 'jump', 'drop', 'atk', 'heavy', 'roll', 'cast', 'burst', 'sk1', 'sk2', 'ok', 'char'];
 function netEnc(seq, held, cnt) { const b = new Uint8Array(5 + NACT.length); b[0] = 1; b[1] = seq & 255; b[2] = (seq >> 8) & 255; b[3] = held & 255; b[4] = (held >> 8) & 255; for (let i = 0; i < NACT.length; i++) b[5 + i] = cnt[i] & 255; return b; }
 function netDec(b) { if (!b || b.length < 5 + NACT.length || b[0] !== 1) return null; return { seq: b[1] | (b[2] << 8), held: b[3] | (b[4] << 8), cnt: b.slice(5, 5 + NACT.length) }; }
@@ -45,7 +46,7 @@ function netHashStr(s, h) { h = h === undefined ? 2166136261 : h; for (let i = 0
    Guest: netShadow() folds a delta into its copy of the host's table and estimates how fast each number changes. */
 const NSKIP = { km: 1, cape: 1 };
 /* entities that each machine rebuilds itself from other state (the giant bosses' helper parts, tower ledges, flood landings) are not sent */
-function netLoc(o) { return o.part === true || !!o.led || !!o.fl; }
+function netLoc(o) { return o.part === true || !!o.led || !!o.fl || (typeof o.id === 'string' && /^(fl|ld)\d+$/.test(o.id)); }
 function netWalk(root, ids, stat, vf) {
   const pass = new Map(), code = ids.code || (ids.code = new WeakMap());
   const enc = (v, depth, top) => {
@@ -289,6 +290,9 @@ function netMsg(m) {
     case 'selk': if (!host && NET.phase === 'game') try { if (state === 'select' && typeof m.code === 'string') { SEL.just = false; NHK.selKey(m.code); } } catch (e) { } break;
     case 'sels': if (!host && NET.phase === 'game') netSelState(m); break;
     case 'card': if (!host && NET.phase === 'game') try { $('sel').classList.add('hide'); for (const id of ['title', 'sub', 'start', 'keys']) $(id).classList.add('hide'); NHK.card(String(m.a || ''), String(m.b || ''), null); } catch (e) { } break;
+    case 'fx': if (!host && NET.phase === 'game' && typeof m.n === 'string' && NFX.concat(NET.cfg.fx || []).includes(m.n)) netFxPlay(m); break;
+    case 'rpc': if (host && NET.phase === 'game' && typeof m.n === 'string') netHostRpc(m); break;
+    case 'loot': if (host && NET.phase === 'game' && typeof ltNetMsg === 'function') { try { ltNetMsg(m); } catch (e) { if (NET.errN++ < 10) console.error('net loot', e); } } break;
     case 'ev': if (!host && NET.phase === 'game' && typeof m.n === 'string' && NEV.concat(NET.cfg.events || []).includes(m.n) && NHK[m.n] && T && state === 'play') { const h0 = H0; NET.allow++; try { if (Array.isArray(m.z)) { zoneI = m.z[0] | 0; waveI = m.z[1] | 0; lock = Array.isArray(m.z[2]) ? [+m.z[2][0], +m.z[2][1]] : null; } if (heroes[0]) H0 = heroes[0]; NHK[m.n].apply(null, Array.isArray(m.a) ? m.a : []); } catch (e) { if (NET.errN++ < 10) console.error('net ev', e); } NET.allow--; H0 = h0; } break;
     case 'ban': if (!host && NET.phase === 'game') try { NHK.banner(String(m.a || ''), m.b ? String(m.b) : ''); } catch (e) { } break;
     /* host side: requests from the guest */
@@ -304,9 +308,22 @@ const NS = { ids: { map: new WeakMap(), next: 1 }, sent: new Map(), dict: new Ma
   vf: { heroes: {}, ens: {} }, vfH: { heroes: {}, ens: {} }, vfNew: false, rf: 0, cpu: 0, cpuF: 0, boss: false, gbKey: '', gbT: 0, wxT: 0, wxK: '', del: {}, out: 0, inn: 0, corr: 0, snaps: 0, tout: 0, tin: 0, big: 0, snapB: 0, snapN: 0, snapMax: 0 };
 /* the globals that make up the shared game. Lists first, single references after, so an enemy exists as a list member before anything points at it.
    Names that do not exist in this version of the game are skipped; names of new systems can simply be added. */
-const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT', 'slow'];
+const NROOT = ['time', 'heroes', 'PROG', 'ens', 'shots', 'hazards', 'holyZ', 'fires', 'rocks', 'props', 'plats', 'traps', 'souls', 'beams', 'mists', 'GB', 'GBC', 'MON', 'WX', 'WPL', 'zoneI', 'waveI', 'lock', 'gateOpen', 'deadT', 'npc', 'bossRef', 'cineT', 'finT', 'bossDie', 'bossDT', 'bossDX', 'bossLag', 'rockT', 'slow', 'ckZ', 'ST.found', 'ST.log', 'ST.deaths', 'ST.actDeaths', 'LOOT']; /* a name that does not exist (yet) is skipped */
 /* game functions that only the host decides to call; the guest runs them when the host says so, so their effects and sounds still happen there */
 const NEV = ['spawnWave'];
+/* feel events: both machines run them for what they simulate themselves; the host's are also replayed on the guest, and the
+   guest plays each only once (the same body within 1.5 s, or the same kind of punch within a quarter second plus the ping) */
+const NFX = ['camPunch', 'cutBody'], NFXS = {}, NFXT = {};
+/* requests: on the guest these become a message and the host runs them for the guest's hero (first argument forced to 1) */
+const NRPC = ['lootPick', 'lootEquip', 'lootUse', 'lootDrop'], NHOST = ['lootRoll'];
+function netFxSeen(n, o, mine) { const now = performance.now(), w = 250 + Math.max(0, NET.ping || 0);
+  if (o) { const m = NFXS[n] || (NFXS[n] = new WeakMap()); if (now - (m.get(o) || -1e9) < 1500) return true; m.set(o, now); return false; }
+  if (now - (NFXT[n + (mine ? 'r' : 'l')] || -1e9) < w) return true; NFXT[n + (mine ? 'l' : 'r')] = now; return false; }
+function netFxPlay(m) { const f = NHK[m.n]; if (!f || !Array.isArray(m.a) || !T || state !== 'play') return; const a = []; let o = null;
+  for (const x of m.a) { if (x && typeof x === 'object') { const b = NS.bind.get(+x.r); if (!b) return; a.push(b); if (!o) o = b; } else a.push(x); }
+  if (netFxSeen(m.n, o, false)) return; NET.allow++; try { f.apply(null, a); } catch (e) { if (NET.errN++ < 10) console.error('net fx', e); } NET.allow--; }
+function netHostRpc(m) { const f = NHK[m.n]; if (!f || !NRPC.concat(NET.cfg.rpcs || []).includes(m.n) || !Array.isArray(m.a) || m.a.length > 8 || state !== 'play') return; const a = m.a.map(x => x === null || typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean' ? x : null); a[0] = 1;
+  try { f.apply(null, a); } catch (e) { if (NET.errN++ < 10) console.error('net rpc', e); } }
 const NHK = {}; /* the game's own functions, as they were before the online wrappers */
 function netSyncReset() { NS.sent.clear(); NS.dict.clear(); NS.sh.clear(); NS.kn = []; NS.bind.clear(); NS.rev = new WeakMap(); NS.meta = new WeakMap(); NS.seen = new WeakMap(); NS.off = Infinity; NS.hard = 0; NS.dq = '[]'; NS.st = ''; NS.rootId = 0; }
 /* the roots as one object with live getters and setters, so the generic walk can treat global variables as fields */
@@ -334,6 +351,22 @@ function netHook() {
     if (NET.role === 'host' && NET.phase === 'game') netHostAct(i, fresh);
     return r; });
   for (const n of NEV.concat(NET.cfg.events || [])) { const f = G(n); if (!f) continue; NHK[n] = f; S(n, function () { if (netGuest() && !NET.allow) return; const r = f.apply(this, arguments); if (NET.role === 'host' && NET.phase === 'game' && !NET.allow) { const a = []; for (const x of arguments) a.push(x === null || typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean' ? x : null); netSend({ t: 'ev', n, a, z: [zoneI, waveI, lock ? [lock[0], lock[1]] : null] }); } return r; }); }
+  for (const n of NFX.concat(NET.cfg.fx || [])) { const f = G(n); if (!f) continue; NHK[n] = f; S(n, function () {
+    if (NET.phase !== 'game' || !NET.role || NET.allow) return f.apply(this, arguments);
+    const o = arguments[0] && typeof arguments[0] === 'object' ? arguments[0] : null;
+    if (netGuest()) { if (netFxSeen(n, o, true)) return; return f.apply(this, arguments); }
+    const r = f.apply(this, arguments), a = []; for (const x of arguments) a.push(x === null || typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean' ? x : x && typeof x === 'object' && NS.ids.map.has(x) ? { r: NS.ids.map.get(x) } : null);
+    netSend({ t: 'fx', n, a }); return r; }); }
+  for (const n of NRPC.concat(NET.cfg.rpcs || [])) { const f = G(n); if (!f) continue; NHK[n] = f; S(n, function () {
+    if (netGuest() && !NET.allow) { const a = []; for (const x of arguments) a.push(x === null || typeof x === 'number' || typeof x === 'string' || typeof x === 'boolean' ? x : null); netSend({ t: 'rpc', n, a }); return; }
+    return f.apply(this, arguments); }); }
+  for (const n of NHOST.concat(NET.cfg.hostOnly || [])) { const f = G(n); if (!f) continue; NHK[n] = f; S(n, function () { if (netGuest() && !NET.allow) return; return f.apply(this, arguments); }); }
+  /* death is the host's call: on the guest a blow that would kill an enemy the host knows leaves it standing until the host says it is dead */
+  if (NHK.kill) S('kill', function (e) { if (netGuest() && NET.phase === 'game' && !NET.replay && !NET.allow && e && typeof e === 'object' && NS.rev.has(e) && !netLoc(e)) return; return NHK.kill.apply(this, arguments); });
+  /* experience is counted by the host alone; the guest only shows the little pop and receives the numbers */
+  { const f = G('gainXp'); if (f) { NHK.gainXp = f; S('gainXp', function () { if (netGuest() && NET.phase === 'game' && !NET.allow) { try { for (const h of heroes) h.xpPop = 0.6; } catch (e) { } return; } return f.apply(this, arguments); }); } }
+  /* leaving for the title from the pause list also leaves the room */
+  { const f = G('setToTitle'); if (f) S('setToTitle', function () { if (NET.on) { try { netLeave(); netShow(false); } catch (e) { } } return f.apply(this, arguments); }); }
   if (NHK.say) S('say', function () { if (netGuest() && !NET.allow) return; return NHK.say.apply(this, arguments); });
   if (NHK.ending) S('ending', function () { if (netGuest() && !NET.allow) return; return NHK.ending.apply(this, arguments); });
   if (NHK.card) S('card', function (a, b) { if (netGuest() && !NET.allow) return; const r = NHK.card.apply(this, arguments); if (NET.role === 'host' && NET.phase === 'game') netSend({ t: 'card', a, b }); return r; });
@@ -563,7 +596,7 @@ function netHold() {
 /* the guest's keyboard: its one-player layout drives player two, here at once and on the host a moment later */
 function netGuestKey(e, down) {
   const c = e.code; if (['F5', 'F11', 'F12'].includes(c) || e.ctrlKey || e.metaKey) return;
-  e.preventDefault(); if (c === 'F2' || c === 'Escape') { if (down && !e.repeat) { if (c === 'Escape' && charUI) try { NHK.charKey('Tab'); } catch (er) { } else netView('pause'); } return; }
+  e.preventDefault(); if (c === 'F2' || c === 'Escape') { if (down && !e.repeat) { if (c === 'Escape' && charUI) try { NHK.charKey('Tab'); } catch (er) { } else if (c === 'Escape' && typeof setShow === 'function') { try { setShow(true, 'pause'); } catch (er) { netView('pause'); } } /* the game's own pause list: egenskaper, kontroller, ljud, bild; the world runs on */ else netView('pause'); } return; }
   const a = netActs(c, 0); if (!a.length || e.repeat) return;
   if (!down) { NET.G.keys.delete(c); netInputSend(); return; }
   NET.G.keys.add(c); for (const i of a) netGuestDo(NACT[i]); netInputSend();
@@ -588,14 +621,16 @@ function netHostKey(e, down) {
 /* once a frame during an online game, around the game's own frame */
 function netPre() {
   try { netHold(); } catch (e) { }
+  if (netGuest() && charUI && charUI.p !== 1 && heroes[1]) charUI.p = 1; /* however the screen was opened, the guest sees its own hero */
   /* online the character screen does not stop the world: the game runs on underneath, with this player's hero standing still */
   NS.cu = null; try { if (charUI && state === 'play' && !dlgQ.length) { NS.cu = charUI; charUI = null; if (NET.role === 'host') for (let i = 0; i < 11; i++) for (const c of netCodes(1, NACT[i])) keys[c] = false; } } catch (e) { }
 }
 /* the guest's own game may not move the story on by itself: wave, zone, lock, gate and scene are put back to the host's word every frame */
 function netPin() {
-  try { for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (!f || typeof f.x !== 'number' || f.x !== f.x) fires.splice(i, 1); } } catch (e) { } /* a fire still without a place would break the light pass */
+  try { for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (!f || typeof f.x !== 'number' || f.x !== f.x) { if (!NET.badFire) try { NET.badFire = JSON.stringify(f) + ' id ' + NS.rev.get(f) + ' sh ' + JSON.stringify((NS.sh.get(NS.rev.get(f)) || {}).f); } catch (e) { NET.badFire = 'x'; } fires.splice(i, 1); } } } catch (e) { } /* a fire still without a place would break the light pass */
   const S = NS.sh.get(NS.rootId); if (!S || S.arr || !T || NS.hard > 0) return; const R = NS.root, f = S.f;
   for (const k in f) { const sv = f[k], t = typeof sv; if (t === 'string') continue; if (t === 'number' && (!Number.isInteger(sv) || S.rate[k])) continue; const lv = R[k]; if (lv !== sv && (lv === null || typeof lv !== 'object' || sv === null)) R[k] = sv; }
+  { const sv = f.npc; if (typeof sv === 'string' && sv.charCodeAt(0) === 1 && !R.npc) { const b = NS.bind.get(+sv.slice(1)); if (b) R.npc = b; } } /* the bell-ringer stays as long as the host has him */
   if (typeof f.lock === 'string' && f.lock.charCodeAt(0) === 1) { const A = NS.sh.get(+f.lock.slice(1)); if (A && A.arr && A.f.length === 2) { const l = R.lock; if (!l || l[0] !== A.f[0] || l[1] !== A.f[1]) R.lock = [A.f[0], A.f[1]]; } }
   if ((NS.st === 'play' || NS.st === 'card') && (state === 'play' || state === 'card') && state !== NS.st) state = NS.st;
 }
@@ -746,8 +781,8 @@ function netDraw() {
     if (NET.pre) netBtn('retry', 'FÖRSÖK IGEN', 170, y + h - 36, 120, 22); netBtn('menu', 'OK', 300, y + h - 36, 90, 22, { pri: true });
   } else if (v === 'pause') {
     const host = NET.role === 'host';
-    const SL = netStatLines(); if (host) { netPanel(70, 24, 340, 222, 'ONLINE', 'SPELET FORTSÄTTER'); big('resume', 'FORTSÄTT SPELA', 60, { pri: true }); big('tolobby', 'TILL LOBBYN', 90, { sub: 'AVBRYTER SPELET FÖR ER BÅDA' }); big('leave', 'AVSLUTA ONLINE', 128, { sub: 'MEDSPELAREN KOPPLAS BORT · SPELET FORTSÄTTER HÄR' }); netTx('MÄTVÄRDEN', 240, 172, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 185 + i * 12, '#b8a890', 1, 1)); netTx('BÅDA DATORERNA KÖR SPELET · VÄRDEN AVGÖR', 240, 213, '#8a7a80', 1, 1); netBtn('set', 'TANGENTER', 296, 224, 100, 16); }
-    else { netPanel(70, 14, 340, 246, 'ONLINE', 'GÄST HOS ' + NET.names[0]); big('resume', 'FORTSÄTT SPELA', 50, { pri: true }); big('leave', 'LÄMNA SPELET', 80); netTx('DINA TANGENTER', 240, 116, '#d03038', 1, 1); netLegendLines().forEach((l, i) => netTx(l, 240, 129 + i * 12, '#b8a890', 1, 1)); netTx('TAB: DINA EGNA EGENSKAPER OCH TALANGER (MUS ELLER TANGENTER)', 240, 167, '#8a7a80', 1, 1); netTx('MÄTVÄRDEN', 240, 190, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 203 + i * 12, '#b8a890', 1, 1)); netBtn('set', 'TANGENTER', 296, 234, 100, 16); }
+    const SL = netStatLines(); if (host) { netPanel(-50, 24, 580, 222, 'ONLINE', 'SPELET FORTSÄTTER'); big('resume', 'FORTSÄTT SPELA', 60, { pri: true }); big('tolobby', 'TILL LOBBYN', 90, { sub: 'AVBRYTER SPELET FÖR ER BÅDA' }); big('leave', 'AVSLUTA ONLINE', 128, { sub: 'MEDSPELAREN KOPPLAS BORT · SPELET FORTSÄTTER HÄR' }); netTx('MÄTVÄRDEN', 240, 172, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 185 + i * 12, '#b8a890', 1, 1)); netTx('BÅDA DATORERNA KÖR SPELET · VÄRDEN AVGÖR', 240, 213, '#8a7a80', 1, 1); netBtn('set', 'TANGENTER', 296, 224, 100, 16); }
+    else { netPanel(-50, 14, 580, 246, 'ONLINE', 'GÄST HOS ' + NET.names[0]); big('resume', 'FORTSÄTT SPELA', 50, { pri: true }); big('leave', 'LÄMNA SPELET', 80); netTx('DINA TANGENTER', 240, 116, '#d03038', 1, 1); netLegendLines().forEach((l, i) => netTx(l, 240, 129 + i * 12, '#b8a890', 1, 1)); netTx('TAB: DINA EGNA EGENSKAPER OCH TALANGER (MUS ELLER TANGENTER)', 240, 167, '#8a7a80', 1, 1); netTx('MÄTVÄRDEN', 240, 190, '#d03038', 1, 1); SL.forEach((l, i) => netTx(l, 240, 203 + i * 12, '#b8a890', 1, 1)); netBtn('set', 'TANGENTER', 296, 234, 100, 16); }
   }
 }
 function netLoop() { NUI.raf = 0; if (!NET.open) return; try { netDraw(); } catch (e) { } NUI.raf = requestAnimationFrame(netLoop); }
@@ -804,15 +839,12 @@ function netHit(e) { const r = NUI.cv.getBoundingClientRect(); if (!r.width) ret
 /* small pixel plates outside the panel: the title button, the in-game indicator and the key legend */
 function netMini(id, w, h, css) { const c = document.createElement('canvas'); c.id = id; c.width = w; c.height = h; c.className = 'ov hide'; c.style.cssText = css + `;width:${w / NUI.W * 100}%;height:${h / NUI.H * 100}%`; ($('stage') || document.body).appendChild(c); return c; }
 function netOn(c, fn) { const cv0 = NUI.cv, x0 = NUI.x; NUI.x = c.getContext('2d'); NUI.x.clearRect(0, 0, c.width, c.height); try { fn(); } finally { NUI.x = x0; } }
-function netTitleBtn() {
-  const b = NET.btn; if (!b) return; const show = state === 'title' && !NET.on && !NET.open && !netSetOpen(); if (show !== NET.btnOn) { NET.btnOn = show; b.classList.toggle('hide', !show); }
-  if (show && NET.btnHov !== NET.btnDrawn) { NET.btnDrawn = NET.btnHov; netOn(b, () => { const sv = [NUI.btns, NUI.hover]; NUI.hover = NET.btnHov ? 'online' : ''; netBtn('online', 'ONLINE', 2, 2, 62, 18); netRc(66, 1, 17, 20, '#000'); netRc(67, 2, 15, 18, '#1c1218'); netRc(67, 2, 15, 1, '#d89a28'); netRc(67, 19, 15, 1, '#7a4e12'); netTx('O', 74, 8, '#ffe690', 1, 1); NUI.btns = sv[0]; NUI.hover = sv[1]; }); }
-}
+function netTitleBtn() { }
 function netToast(lines, ms) { let t = NET.toast; if (!t) t = NET.toast = netMini('nettoast', 400, 50, 'left:' + ((NUI.W - 400) / 2 / NUI.W * 100) + '%;bottom:2%;pointer-events:none;z-index:8;transition:opacity .8s'); netOn(t, () => { netFrame(1, 1, 398, 48, 0, 'rgba(2,1,4,0.6)'); netTx('DINA TANGENTER', 200, 5, '#d03038', 1, 1); lines.forEach((l, i) => netTx(l, 200, 16 + i * 11, '#d8c8a8', 1, 1)); }); t.classList.remove('hide'); t.style.opacity = 1; clearTimeout(NET.toT); NET.toT = setTimeout(() => { t.style.opacity = 0; NET.toT = setTimeout(() => t.classList.add('hide'), 900); }, ms); }
 /* small indicator at the top during play: connection lamp, the other player's name, ping, how to open the menu */
 function netInd(force) {
   const e = NET.ind; if (!e) return; const now = netNow(); if (!force && now - NET.indT < 500) return; NET.indT = now;
-  const show = NET.on && NET.phase === 'game' && !NET.open; e.classList.toggle('hide', !show); if (!show) return;
+  let show = NET.on && NET.phase === 'game' && !NET.open; try { if (ST.rd.id && state === 'play') show = false; } catch (er) { } /* a found-text plate uses the top centre */ e.classList.toggle('hide', !show); if (!show) return;
   const p = Math.round(NET.ping), host = NET.role === 'host', gone = host && !NET.up, blink = Math.floor(now / 500) % 2;
   const s = gone ? `MEDSPELAREN ÄR BORTA · KOD ${NET.code} GÄLLER` : `${NET.names[host ? 1 : 0]} · ${p < 0 ? '–' : p} MS${NET.st.path === 'VIA RELÄ' ? ' · VIA RELÄ' : ''}${NET.peerHid ? (host ? ' · HENS FLIK ÄR DOLD' : ' · VÄRDENS FLIK ÄR DOLD') : ''}${host && document.hidden ? ' · DIN FLIK ÄR DOLD' : ''} · F2 MENY`, sig = s + (gone || NET.peerHid ? blink : '');
   if (sig === NET.indH) return; NET.indH = sig; NET.indS = s; const w = netTW(s, 1) + 20; if (e.width !== w) { e.width = w; e.style.width = w / NUI.W * 100 + '%'; }
@@ -828,7 +860,7 @@ function netInd(force) {
   document.head.appendChild(css); const st = $('stage') || document.body;
   const el = NET.el = document.createElement('div'); el.id = 'net'; el.className = 'ov hide'; st.appendChild(el);
   const uc = NUI.cv = document.createElement('canvas'); uc.id = 'netcv'; NUI.W = typeof W === 'number' && W >= 480 ? W : 480; NUI.H = typeof H === 'number' && H >= 270 ? H : 270; NUI.ox = Math.floor((NUI.W - 480) / 2); NUI.oy = Math.floor((NUI.H - 270) / 2); uc.width = NUI.W; uc.height = NUI.H; el.appendChild(uc); NUI.x = uc.getContext('2d');
-  const bt = NET.btn = netMini('netbtn', 84, 22, 'right:2%;bottom:3%;left:auto;z-index:7');
+  /* the title menu has its own ONLINE row now (title.js opens netView('menu')); the O key below still works */
   const ind = NET.ind = netMini('netind', 100, 13, 'left:50%;right:auto;top:0;transform:translateX(-50%);z-index:8');
   /* the title menu must not react while the panel is open or while this page is a guest */
   if (typeof tmBusy === 'function') { const tb0 = tmBusy; tmBusy = function () { return NET.open || NET.role === 'guest' || tb0(); }; }
@@ -858,8 +890,6 @@ function netInd(force) {
   el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const b = netHit(e); NUI.hover = b ? b.id : ''; NUI.down = b ? b.id : ''; NUI.kb = false; if (b) NUI.focus = b.id; else netNameEnd(true); });
   el.addEventListener('pointerup', e => { const b = netHit(e), d = NUI.down; NUI.down = ''; if (b && b.id === d) netClick(b.id); });
   for (const ev of ['mousedown', 'click']) el.addEventListener(ev, e => e.stopPropagation());
-  bt.addEventListener('pointerenter', () => { NET.btnHov = true; netTitleBtn(); }); bt.addEventListener('pointerleave', () => { NET.btnHov = false; netTitleBtn(); });
-  bt.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (state === 'title' && !NET.open) { netView('menu'); netBeep(false); } });
   ind.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); netView('pause'); });
   NET.btnHov = false; NET.btnDrawn = null;
   setInterval(netBeat, 250);

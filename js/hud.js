@@ -28,6 +28,7 @@ function hfAtlas(f, col, st, d) {
 function hfW(f, s) { let w = 0; for (let i = 0; i < s.length; i++) { const G = f.g[s[i]]; w += (G ? G.w : f.sp) + 1; } return w - 1; }
 /* y is the top of the capital height; al 0 left, 1 centred, 2 right; sc is a whole-number scale */
 function hfText(f, s, x, y, col, al, st, d, sc) {
+  if (typeof uihdText === 'function' && uihdText(f, s, x, y, col, al, st, d, sc)) return;
   st = st || 0; d = d || 0; sc = sc || 1; const A = hfAtlas(f, col, st, d); if (al) x -= al === 1 ? (hfW(f, s) * sc) >> 1 : hfW(f, s) * sc;
   for (let i = 0; i < s.length; i++) { const G = f.g[s[i]]; if (!G) { x += (f.sp + 1) * sc; continue; } g.drawImage(A, G.i * f.cw, 0, G.w + 2, f.ch, x - sc, y - 3 * sc, (G.w + 2) * sc, f.ch * sc); x += (G.w + 1) * sc; }
 }

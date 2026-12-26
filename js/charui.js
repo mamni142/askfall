@@ -92,6 +92,7 @@ const UICAP = [['#f0e8d0', '#d8d0b8', '#8a8474', '#5a5048', '#14121c'], ['#fffff
 function uiCapW(s, small) { return max(small ? 9 : 13, hfW(small ? HF3 : HF5, s) + (small ? 4 : 6)); }
 function uiCap(x, y, s, st, small, wmin) {
   const f = small ? HF3 : HF5, tw = hfW(f, s), w = max(uiCapW(s, small), wmin | 0), hh = small ? 9 : 13, C = UICAP[st | 0] || UICAP[0];
+  if (typeof uihdCap === 'function' && uihdCap(x, y, w, hh, s, C, f, tw, small)) return w;
   uiR(x, y - 1, w, hh + 2, UIK); uiR(x - 1, y, w + 2, hh, UIK); uiR(x, y, w, hh - 3, C[1]); uiR(x + 1, y, w - 2, 1, C[0]); uiR(x, y + 1, 1, hh - 5, C[0]); uiR(x, y + hh - 3, w, 2, C[2]); uiR(x + 1, y + hh - 1, w - 2, 1, C[3]); uiR(x + w - 1, y + 1, 1, hh - 4, C[2]);
   hfText(f, s, x + ((w - tw) >> 1), y + (small ? 1 : 2), C[4], 0, 3); return w;
 }
@@ -187,7 +188,7 @@ function charDraw() {
   /* ----- the hero in the alcove ----- */
   { const AW = LW, AH = clamp(PH - 150, 96, 176), ax = LX, ay = Y0 + 10, A = charAlcove(cls, AW, AH); g.drawImage(A.c, ax, ay);
     uiFlame(ax + 15, ay + 52, 3); uiFlame(ax + AW - 16, ay + 52, 8);
-    if (typeof heroBody === 'function') { let e = null; try { e = heroBody(h); } catch (er) { e = null; }
+    if (typeof uihd === 'function' && uihd() && typeof charFigHD === 'function' && charFigHD(h, ax, ay, AW, AH, A)) { } else if (typeof heroBody === 'function') { let e = null; try { e = heroBody(h); } catch (er) { e = null; }
       if (e && e.c) { g.save(); g.beginPath(); g.rect(ax + 4, ay + 4, AW - 8, AH - 8); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(e.c, 0, 0, HB_W, HB_H, ax + A.cx - HB_X * 2, ay + A.fy - HB_Y * 2, HB_W * 2, HB_H * 2); g.restore(); } }
     if (twoP) { const tg = 'SPELARE ' + (slot + 1), w = hfW(HF5, tg) + 8; uiR(ax + 5, ay + 5, w + 2, 13, UIK); uiR(ax + 6, ay + 6, w, 11, slot ? '#7a5a20' : '#8a0e16'); uiR(ax + 6, ay + 6, w, 1, slot ? '#ffe6a0' : '#e02a2a'); hfText(HF5, tg, ax + 10, ay + 8, '#ffffff', 0, 3); }
     let y = ay + AH + 6; const nm = cls ? 'PALADINEN' : 'KRIGAREN'; hfText(HF5, nm, LX + (LW >> 1), y, cls ? '#ffe6a0' : '#f0dcc0', 1, cls ? 2 : 1, 0, 2); y += 21;

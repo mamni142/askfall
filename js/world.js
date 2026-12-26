@@ -609,7 +609,7 @@ function buildAct(ai) {
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
   { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
-    for (const [ax, ay, r] of ACC) st(ax, ay, r * 1.4, 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
+    for (const [ax, ay, r] of ACC) st(ax, ay, min(14, r * 0.4), 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); }
   fore = bFore(i);
 
@@ -621,7 +621,8 @@ function buildAct(ai) {
   /* ---- living things ---- */
   { const lg = { e: MFIRE + 3, b: MBONE + 2, B: MBONE + 3, f: MBONE + 1 }, two = (rows, m) => [0, 1].map(fl => { const S = WPB(rows[0].length, rows.length); S.s(rows, 0, 0, m, lg, fl); return S.cv(); });
     for (const k in WCROW) F.spr[k] = two(WCROW[k], MIRON); F.spr.rat = WRAT.map(r => two(r, MRAG)); }
-  F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? 0.95 : 0.5) : -1; }, T.fogc);
+  F.wisp = paint(120, 30, (x, y) => { const dx = (x - 60) / 60, dy = (y - 15) / 15, v = fbm(x * 0.06 + i * 3, y * 0.16) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
+  F.wisp2 = paint(220, 44, (x, y) => { const dx = (x - 110) / 110, dy = (y - 22) / 22, v = fbm(x * 0.04 + i * 5, y * 0.12 + 3) * 1.3 - (dx * dx + dy * dy) * 0.9 - 0.3; return v > 0.04 ? (v > 0.22 ? (y % 2 === 0 ? 1 : -1) : (y % 4 === 0 && (x + y) % 7 < 4 ? 1 : -1)) : -1; }, T.fogc);
   for (let k = 0; k < 7; k++) F.mist.push({ x: rnd(-100, W + 100), y: GY - 6 - rnd(0, 46), v: rnd(5, 16) * (k % 2 ? 1 : -1), a: rnd(0.16, 0.34), s: k % 3 === 0 ? 2 : 1 });
   if (i !== 2) { for (let x = 210; x < L - 150; x += 46) { const te = topEdge[floor(x)]; if (te > 96 && te < 186 && abs(topEdge[floor(x) + 4] - te) < 1 && hash(x, 31) < 0.5) perch.push([x + 2, te]); } for (const q of plats) if (hash(q.x, 32) < 0.4) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.6), q.y]); }
   else { perch.length = 0; for (const q of plats) if (hash(q.x, 32) < 0.7) perch.push([q.x + round((hash(q.x, 33) - 0.5) * q.w * 0.5), q.y + 7]); }
@@ -689,7 +690,7 @@ function drawBackFx(cx) {
 }
 function drawFrontFx(cx) {
   const F = WF; if (!F || !T) return; const AC = T.ac; wMechFront(cx);
-  if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; g.globalAlpha = m.a * (0.75 + 0.25 * sin(time * 0.5 + m.y)); g.drawImage(F.wisp, X, round(m.y - 15 * m.s + sin(time * 0.4 + m.x * 0.01) * 3), 120 * m.s, 30 * m.s); } g.globalAlpha = 1;
+  if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; g.drawImage(m.s > 1 ? F.wisp2 : F.wisp, X, round(m.y - (m.s > 1 ? 22 : 15) + sin(time * 0.4 + m.x * 0.01) * 3)); } g.globalAlpha = 1;
   if (WS !== 1 && WS !== 4) { g.globalCompositeOperation = 'source-over'; /* light through the cloud breaks: hard-stepped bands falling down and to the right, the same way as the engine's window light */
   if (WS === 0 || WS === 3) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = round((((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 340), ph = sin(time * 0.35 + k * 2.1), a = ph > 0.3 ? 0.05 : ph > -0.5 ? 0.035 : 0, w = 22 + k * 7; if (!a || x > W + 20 || x < -200) continue; g.fillStyle = T.glowc + a + ')'; for (let y = 0; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o, y, w + round(y * 26 / GY / 4) * 4, 6); } g.fillStyle = T.glowc + (a * 0.8) + ')'; for (let y = 0; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o + 6, y, max(4, (w >> 1) - 2), 6); } } g.globalCompositeOperation = 'source-over'; } }
   const n = WS === 1 ? 16 : WS === 4 ? 46 : 12;
@@ -971,7 +972,7 @@ function wFireRow(row, X0, yb, wd, sx0, li, ph) { const fr = floor(time * 11), h
 /* a landing of scaffold timber: deck planks on a heavy beam, iron straps, rope lashings, knee braces into the wall.
    v: 0 sound, 1 charred and smoking, 2 alight (embers in the cracks) */
 function wLedgeSpr(w, v) { const S = WPB(w + 2, 24), em = MGL2;
-  for (let x = 0; x < w; x++) { const gap = x % 13 === 12; S.p(x + 1, 0, MWOOD + (gap ? 1 : 5)); S.p(x + 1, 1, MWOOD + (gap ? 0 : 4)); S.p(x + 1, 2, MWOOD + (gap ? 0 : 3)); if (x % 13 === 3 || x % 13 === 9) S.p(x + 1, 1, MIRON + 5);
+  for (let x = 0; x < w; x++) { const gap = x % 13 === 12; S.p(x + 1, 0, gap ? MWOOD + 1 : MBONE + 4); S.p(x + 1, 1, MWOOD + (gap ? 0 : 4)); S.p(x + 1, 2, MWOOD + (gap ? 0 : 3)); if (x % 13 === 3 || x % 13 === 9) S.p(x + 1, 1, MIRON + 5);
     for (let y = 3; y < 10; y++) S.p(x + 1, y, MWOOD + (y === 3 ? 1 : y === 9 ? 1 : y === 4 ? (hash(x >> 2, w) < 0.6 ? 4 : 3) : 3 - (hash(x >> 2, y + w) < 0.34 ? 1 : 0) + (x > w - 6 && y < 8 ? 1 : 0))); }
   S.r(1, 4, 2, 5, MWOOD + 4); S.p(1, 6, MWOOD + 2); S.r(w - 1, 4, 2, 5, MWOOD + 5); S.p(w, 6, MWOOD + 3);
   for (const sx of [6, w - 9]) { S.r(sx, 2, 4, 9, MIRON + 3); S.r(sx, 2, 4, 1, MIRON + 5); S.r(sx + 3, 3, 1, 7, MIRON + 4); S.r(sx, 10, 4, 1, MIRON + 1); S.p(sx + 1, 4, MIRON + 5); S.p(sx + 1, 8, MIRON + 5);
@@ -987,7 +988,7 @@ function wTowerInit() {
   /* the shaft: coursed stone between two piers, darker toward the corners and sooty toward the bottom */
   B.f(0, 0, 520, RS, (x, y) => { if (x < 26) return wPier(x, y + 4); if (x >= 494) return wPier(x - 494, y + 4);
     const rw = floor(y / 12), o = (rw % 2) * 14, jx = (x + o) % 28; if (y % 12 === 11 || jx === 0) return MWALL + 1;
-    let t = 2 + (hash(floor((x + o) / 28), rw + 900) < 0.3 ? 1 : 0); if (x < 64 || x > 456) t--; if (y > RS - 150 && hash(floor((x + o) / 28), rw + 901) < (y - RS + 150) / 200) t--; return MWALL + max(1, t) + (y % 12 === 0 && jx > 1 && t > 1 ? 1 : 0); });
+    let t = 2 + (hash(floor((x + o) / 28), rw + 900) < 0.3 ? 1 : 0) + (hash(floor((x + o) / 28), rw + 902) < 0.28 ? 1 : 0); if (x < 64 || x > 456) t--; if (y > RS - 150 && hash(floor((x + o) / 28), rw + 901) < (y - RS + 150) / 200) t--; return MWALL + max(1, t) + (y % 12 === 0 && jx > 1 && t > 1 ? 1 : 0); });
   /* ribs up the wall and a string course on corbels every storey, so the height can be counted as it passes */
   for (const rx of [150, 364]) { B.r(rx, 214, 6, RS - 214, MSTONE + 2); B.r(rx + 4, 214, 2, RS - 214, MSTONE + 3); B.r(rx, 214, 1, RS - 214, MSTONE + 1); }
   for (let y = 300; y < RS - 20; y += 196) { B.r(26, y, 468, 5, MSTONE + 3); B.r(26, y, 468, 1, MSTONE + 5); B.r(26, y + 5, 468, 2, MSTONE + 1); for (let x = 40; x < 486; x += 26) { B.r(x, y + 7, 7, 3, MSTONE + 2); B.r(x + 1, y + 10, 5, 2, MSTONE + 2); B.p(x + 6, y + 7, MSTONE + 4); B.r(x + 2, y + 12, 3, 2, MSTONE + 1); } }
@@ -1198,7 +1199,13 @@ function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.
    act's pale ramp; in this act the list is kept from it while it updates and renders (WBL holds it) and drawn here. */
 let WBL = null;
 for (const nm of ['render', 'update']) { const f0 = globalThis[nm] || (nm === 'render' ? render : update), w = function () { if (!T || T.key !== 'fortress' || !T.lights.length) return f0.apply(this, arguments); const l = WBL = T.lights; T.lights = []; try { return f0.apply(this, arguments); } finally { T.lights = l; } }; if (nm === 'render') render = w; else update = w; }
-function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, ['#3a0608', '#8a120c', '#d02c12', '#ff6a1e', '#ff8a2a', '#ffb030', '#ffe890'], 120 + v * 9, 4))), fr = floor(time * 11); (WBL || T.lights).forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -70 || X1 > W + 70) return; wglow(X1, l[1] - 8, 58 + round(sin(time * 11 + l[0]) * 3), '255,130,60', 0.34); g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);
+/* a single standing flame for a brazier or torch: a teardrop that leans, pinches and throws a lick, in n looping frames */
+function wTorchFlames(w, h, n, cols, sd) { const out = [], top = cols.length - 1; for (let f = 0; f < n; f++) { const a = f / n * 6.283, c = mk(w, h), x = c.getContext('2d'), v = new Float32Array(w * h), set = (px, py, b) => { px = round(px); py = h - 1 - floor(py); if (px >= 0 && px < w && py >= 0 && py < h && b > v[py * w + px]) v[py * w + px] = b; };
+    for (const [ox, sc, ph] of [[0, 1, 0], [-0.22 * w, 0.55, 2.1], [0.2 * w, 0.62, 4.0]]) { const hh = (h - 6) * sc * (0.8 + 0.2 * sin(a + ph + sd)), lean = sin(a + ph * 1.3 + sd) * w * 0.16, bw = w * 0.34 * (0.6 + 0.4 * sc);
+      for (let y = 0; y < hh; y += 0.5) { const u = y / hh, cxp = w / 2 + ox * (1 - u * 0.5) + lean * u * u + sin(u * 5 - a * 2 + ph) * 1.1 * u, hw = bw * (u < 0.25 ? 0.7 + u * 1.2 : (1 - u) ** 0.75 * 1.33) + 0.3; for (let px = floor(cxp - hw); px <= cxp + hw; px++) { const e = abs(px - cxp) / (hw + 0.5); set(px, y, (1 - u) ** 0.8 * (1 - e * e) * (0.55 + 0.45 * sc) + 0.1); } } }
+    { const lk = (f / n + hash(sd, 7)) % 1; if (lk < 0.6) { const r = lk / 0.6, ly = h - 9 + r * 7, lx = w / 2 + sin(a + sd) * w * 0.16 + sin(r * 4) * 2; set(lx, ly, 0.3); set(lx, ly + 1, 0.3); if (r < 0.5) { set(lx, ly - 1, 0.45); set(lx + 1, ly, 0.3); } } }
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) { const b = v[py * w + px]; if (b <= 0) continue; x.fillStyle = cols[min(top, floor(b * (top + 0.999)))]; x.fillRect(px, py, 1, 1); } out.push(c); } return out; }
+function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wTorchFlames(18, 30, 8, ['#5a0a08', '#a81c0c', '#e8441a', '#ff7a1e', '#ffa030', '#ffcc50', '#fff0a0'], 120 + v * 9))), fr = floor(time * 11); (WBL || T.lights).forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -70 || X1 > W + 70) return; wglow(X1, l[1] - 8, 58 + round(sin(time * 11 + l[0]) * 3), '255,130,60', 0.34); g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 9, l[1] + 3 - 30);
     for (let n = 0; n < 5; n++) { const cyc = (time * (0.5 + n * 0.13) + hash(n, k + 60)) % 1; R(X1 + round(sin(cyc * 6 + n + k) * 5), round(l[1] - 22 - cyc * 34), 1, 1, cyc < 0.4 ? '#ffe890' : cyc < 0.7 ? '#ff6a1e' : '#8a120c'); } }); }
 /* the last beacon: a tall iron cresset on a stepped stone platform, taller than a man, that was never lit. Whoever
    reaches it lights it: it mends them a little, roars for the rest of the act, pushes the blue back, melts the snow at
@@ -1257,7 +1264,7 @@ let WLT = 0;
 const wGust = wx => sin(wx * 0.012 - time * 1.6) + 0.5 * sin(wx * 0.031 - time * 2.7) + 0.3 * sin(time * 0.37);
 function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; /* the story team's found texts stand at fixed spots: nudge the level's loose props aside so nothing lands on them */
   try { const S = typeof stS === 'function' ? stS(T.key) : null; for (const f of (S && S.found) || []) for (const q of props) { const d = q.x - f.x; if (abs(d) < 32) q.x = clamp(f.x + (d >= 0 ? 32 : -32), 20, L - 20); } } catch (e) {}
-  if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); else if (T.key === 'cathedral') wCathInit(A); return A; }
+  if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); else if (T.key === 'cathedral') wCathInit(A); else if (T.key === 'crypt') wCryptInit(A); return A; }
 function wMoorInit(A) { const F = WF;
   /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
      and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
@@ -1323,7 +1330,7 @@ function wAmbFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor')
     if (f.n) { const fr = floor(time * 8 + k) % 4; R(x, y, fr & 1 ? 3 : 4, fr & 1 ? 2 : 1, '#4a2c1a'); R(x + (fr > 1 ? 1 : 0), y + (fr & 1 ? 0 : -1), 2, 1, '#9a5a24'); if (fr === 2) R(x + 2, y + 1, 1, 1, '#c8843a'); } else { R(x, y, gv > 0.8 ? 4 : 2, 1, k % 3 ? '#a8b4a4' : '#e0642a'); if (gv > 0.8) R(x - 3, y, 2, 1, k % 3 ? '#5a665a' : '#8a2c14'); } }
   /* low fog in front of the feet, thin and quick */
   for (let k = 0; k < 6; k++) { const wx = ((k * 397 + time * (16 + (k % 2) * 7)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.fogF[(k + 1) % 3], 0, 6, 150, 12, X, GY + 4 + (k % 3) * 9, 150, 12); } }
-{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wAmb(dt); }; wMechBack = function (cx) { wAmbBack(cx); wPlagueBack(cx); wFrostBack(cx); wCathBack(cx); b0(cx); }; wMechFront = function (cx) { f0(cx); wAmbFront(cx); wPlagueFront(cx); wFrostFront(cx); wCathFront(cx); };
+{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wAmb(dt); }; wMechBack = function (cx) { wAmbBack(cx); wPlagueBack(cx); wFrostBack(cx); wCathBack(cx); wCryptBack(cx); b0(cx); }; wMechFront = function (cx) { f0(cx); wAmbFront(cx); wPlagueFront(cx); wFrostFront(cx); wCathFront(cx); wCryptFront(cx); };
   const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || !A.ring || state === 'title') return r0.apply(this, arguments);
     const s0 = sky, f0 = far, east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sky = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; if (A.far) far = A.far[floor(time * 5) & 3]; if (A.cl) { const x = A.skx; x.drawImage(sky, 0, 0); for (const [c, v, y] of A.cl) { const o = floor(((time * v + camX * 0.04) % c.width + c.width) % c.width); x.drawImage(c, -o, y); x.drawImage(c, c.width - o, y); } sky = A.skc; } try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; lightning = lt; } }; }
 /* low fog banks for any act: body, a clearly lit upper edge, a shadow foot */
@@ -1444,3 +1451,53 @@ function wCathFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'cathe
   T.wins.forEach((wx, i) => { const X = round(wx - cx); if (X < -140 || X > W + 20 || wx > (T.ruinFrom || L)) return; for (let k = 0; k < 12; k++) { const t = (time * (0.04 + hash(k, i) * 0.04) + hash(i, k + 20)) % 1, x = X - 14 + round(hash(k, i + 40) * 44 + t * 84 + sin(time * 0.8 + k) * 3), y = round(64 + t * 146), tw = sin(time * 2.2 + k * 1.9 + i); if (tw > 0.2) R(x, y, tw > 0.85 ? 2 : 1, 1, tw > 0.85 ? '#ffe8b0' : k % 3 ? '#e8a060' : '#c85a3a'); } });
   /* embers and ash carried from the tower: few at the west door, a steady stream by the end */
   const n = round(70 * near); for (let k = 0; k < n; k++) { const f = A.em[k], x = round(((W + 40 - (time * (30 + f.v * 50) + f.s * (W + 40) + cx * 1.2)) % (W + 40) + W + 40) % (W + 40)) - 20, y = round(GY + 20 - ((time * (22 + f.v * 30) + f.y * 240) % 240) + sin(time * 2 + f.p) * 5), hot = k % 3; if (hot) { R(x, y, f.v > 0.7 ? 2 : 1, f.v > 0.7 ? 2 : 1, sin(time * 9 + f.p) > 0 ? '#ffb040' : '#ff5a1e'); if (f.v > 0.7) R(x + 2, y + 1, 2, 1, '#8a120c'); } else R(x, y, 2, 1, '#5a4a4a'); } }
+/* ---------- the crypt under the bell ---------- */
+function wCryptInit(A) { const F = WF; A.wn = T.wins.slice();
+  /* the arches glow by themselves: each gets a light of its own in the light map, which the draw code makes breathe */
+  A.al = A.wn.map(wx => { const a = [wx, 112, 36, 0.7]; ACC.push(a); return a; });
+  /* roots that have come down through the vault, three shapes, and iron chains with a hook */
+  A.root = [0, 1, 2].map(v => w_obj(28, 64, S => { const br = (x, y, a, len, wd, dep) => { let px = x, py = y; for (let k = 0; k < len; k++) { const nx = px + sin(a + sin(k * 0.5 + v + dep) * 0.5) * 1, ny = py + 1; S.r(round(nx), round(ny), wd, 1, MWOOD + (wd > 1 ? 3 : 2)); if (wd > 1) { S.p(round(nx), round(ny), MWOOD + 1); S.p(round(nx) + wd - 1, round(ny), MWOOD + 4); } px = nx; py = ny; if (dep < 2 && k > 5 && k % (7 + dep * 3) === 0) br(px, py, a + (k % 2 ? 0.7 : -0.7), floor(len * 0.4), 1, dep + 1); } S.p(round(px), round(py) + 1, MWOOD + 4); };
+      br(13, 0, 0.1 * (v - 1), 44 + v * 8, 3, 0); br(8 + v * 4, 0, -0.2, 22 + v * 5, 2, 1); br(19 - v * 2, 0, 0.25, 16 + v * 7, 1, 1); S.edge(); }).cv());
+  A.chain = [0, 1].map(v => w_obj(9, 70 + v * 18, S => { const n = 62 + v * 18; for (let y = 0; y < n; y++) S.p(4 + ((y >> 1) & 1 ? 0 : (y & 1)), y, MIRON + ((y % 4) < 2 ? 4 : 2)); S.r(3, n, 3, 2, MIRON + 3); S.r(4, n + 2, 1, 3, MIRON + 4); S.r(4, n + 5, 4, 1, MIRON + 4); S.r(7, n + 2, 1, 3, MIRON + 2); S.p(6, n + 1, MIRON + 5); S.edge(); }).cv());
+  A.hp = []; for (let k = 0; k < A.wn.length; k++) { const wx = A.wn[k]; A.hp.push({ x: wx + 72, t: 0, v: k % 3, p: hash(k, 1001) * 6.28 }); A.hp.push({ x: wx + 128, t: 1, v: k % 2, p: hash(k, 1002) * 6.28 }); if (k % 2) A.hp.push({ x: wx - 62, t: 0, v: (k + 1) % 3, p: hash(k, 1003) * 6.28 }); }
+  /* wisps: a cold flame in six frames */
+  A.wf = wFlames(9, 14, 6, ['#0a1c3a', '#16407a', '#2a78c8', '#5ab8f0', '#a8e8ff', '#f0fcff'], 1011, 3);
+  A.wp = [...Array(5)].map((_, k) => ({ x0: 140 + k * (L - 280) / 4, p: hash(k, 1012) * 6.28, r: 50 + hash(k, 1013) * 50 }));
+  /* seeps: where water comes through the wall and runs down it */
+  A.seep = []; for (let k = 0; k < A.wn.length; k++) A.seep.push({ x: A.wn[k] + 40 + floor(hash(k, 1021) * 20), y0: 34 + floor(hash(k, 1022) * 30), p: hash(k, 1023) });
+  A.fog = wFogs('#1c3a6a', '#6ab0e8', '#0e1e3e');
+  /* the open grave the story hangs its last text on (x 706; a second beside it for two players): a cut stone, the heap of earth, a spade left in it */
+  A.grave = w_obj(44, 34, S => { S.r(4, 6, 14, 24, MSTONE + 3); S.r(5, 4, 12, 2, MSTONE + 3); S.r(7, 2, 8, 2, MSTONE + 3); S.r(4, 6, 2, 24, MSTONE + 2); S.r(16, 5, 2, 25, MSTONE + 4); S.r(7, 2, 8, 1, MSTONE + 5); S.r(10, 7, 2, 9, MSTONE + 1); S.r(8, 10, 6, 2, MSTONE + 1); for (let y = 19; y < 27; y += 3) S.r(7, y, 8 - (y % 2), 1, MSTONE + 1);
+    for (let x = 22; x < 44; x++) { const u = (x - 33) / 11, hh = round(9 * (1 - u * u) + sin(x * 1.3) * 1); for (let y = 0; y < hh; y++) S.p(x, 29 - y, MEARTH + (y === hh - 1 ? 4 : y > hh - 4 ? 3 : (x + y) % 5 === 0 ? 1 : 2)); } S.p(30, 24, MBONE + 4); S.p(37, 26, MBONE + 3);
+    S.l(38, 4, 34, 22, MWOOD + 3, 2); S.r(36, 3, 5, 2, MWOOD + 4); S.r(31, 21, 6, 5, MIRON + 3); S.r(31, 21, 6, 1, MIRON + 5); S.r(1, 30, 42, 4, MEARTH + 1); S.r(2, 30, 20, 1, MEARTH + 3); S.edge(); }).cv();
+  F.found = { grav: 1 };
+  A.dust = [...Array(90)].map((_, k) => ({ s: hash(k, 1031), y: hash(k, 1032), v: hash(k, 1033) })); A.toll = 0; }
+function wCryptBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'crypt') return; const fr = floor(time * 10);
+  /* the cold glow in the ossuary arches: it swells from the bones up in hard steps, each arch on its own slow breath */
+  g.globalCompositeOperation = 'lighter'; A.wn.forEach((wx, i) => { const ph = sin(time * 0.9 + i * 1.7), lv = ph > 0.5 ? 3 : ph > -0.1 ? 2 : ph > -0.7 ? 1 : 0; A.al[i][3] = 0.45 + lv * 0.14; const X = round(wx - cx); if (X < -40 || X > W + 40) return;
+    for (let q = 0; q <= lv; q++) { const hh = 34 + q * 26, hw = 18 - q * 2; g.fillStyle = 'rgba(70,150,255,0.1)'; g.fillRect(X - hw, 174 - hh, hw * 2, hh); }
+    g.fillStyle = 'rgba(150,220,255,0.16)'; for (let q = 0; q < 5; q++) { const cyc = (time * 0.25 + q / 5 + i * 0.13) % 1; g.fillRect(X - 14 + ((q * 7 + i * 3) % 28), round(170 - cyc * (50 + lv * 20)), 1, 2 + (lv > 1 ? 1 : 0)); } });
+  g.globalCompositeOperation = 'source-over';
+  /* water coming through the wall: a wet track, a bead running down it, a drop let go at the bottom, a ring on the floor */
+  for (const s of A.seep) { const X = round(s.x - cx); if (X < -10 || X > W + 10) continue; const len = 150 - s.y0; for (let y = s.y0; y < 150; y += 2) R(X + ((y * 7 + (s.x | 0)) % 13 === 0 ? 1 : 0), y, 1, 2, (y >> 2) % 3 ? '#0c1a34' : '#122444');
+    for (let b = 0; b < 2; b++) { const cyc = (time * 0.22 + s.p + b * 0.5) % 1, by = round(s.y0 + min(1, cyc / 0.7) * len); if (cyc < 0.7) { R(X, by, 1, 3, '#8ad0ff'); R(X, by - 4, 1, 3, '#2a78c8'); R(X, by + 2, 1, 1, '#e8fbff'); } else if (cyc < 0.86) { const u = (cyc - 0.7) / 0.16; R(X, round(150 + u * u * (GY - 150)), 1, 3, '#8ad0ff'); } else { const u = (cyc - 0.86) / 0.14, r = 1 + floor(u * 5); R(X - r, GY + 1, r * 2 + 1, 1, u < 0.5 ? '#8ad0ff' : '#2a78c8'); if (u < 0.4) { R(X - 2, GY - 2 - floor(u * 6), 1, 1, '#e8fbff'); R(X + 2, GY - 1 - floor(u * 8), 1, 1, '#e8fbff'); } } }
+    R(X - 1, s.y0 - 2, 3, 2, '#05080f'); }
+  for (let q = 0; q < (twoP ? 2 : 1); q++) { const X = round(706 + q * 52 - cx); if (X > -50 && X < W + 50) { g.drawImage(A.grave, X - 22, GY - 29); R(X - 2, GY + 1, 24, 5, '#03050a'); R(X - 2, GY + 1, 24, 1, '#0c1a34'); R(X - 3, GY, 1, 6, '#2a3c5a'); R(X + 22, GY, 1, 6, '#16243e'); } }
+  /* roots and chains hanging from the vault, stirring in the draught; they jump when the great bell above is struck */
+  const jolt = A.toll > 0 ? sin(A.toll * 9) * A.toll * 0.05 : 0;
+  for (const h of A.hp) { const X = round(h.x - cx); if (X < -30 || X > W + 30) continue; if (h.t) w_sway(A.chain[h.v], X - 4, 12, sin(time * 1.3 + h.p) * 0.06 + jolt * 1.4); else w_sway(A.root[h.v], X - 14, 12, sin(time * 0.8 + h.p) * 0.03 + sin(time * 2.1 + h.p * 2) * 0.012 + jolt); }
+  /* wisps wandering between the arches: a cold flame, a hard halo, sparks falling off behind */
+  for (const w of A.wp) { const t = time * 0.35 + w.p, wx = w.x0 + sin(t) * w.r + sin(t * 2.3) * 14, wy = 96 + sin(t * 1.7 + w.p) * 30 + sin(t * 4.1) * 5, X = round(wx - cx), Y = round(wy); if (X < -30 || X > W + 30) continue;
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(60,140,255,0.1)'; const pr = (fr + (w.x0 | 0)) % 5 < 2 ? 1 : 0; g.fillRect(X - 9 - pr, Y - 7 - pr, 18 + pr * 2, 14 + pr * 2); g.fillRect(X - 6, Y - 10 - pr, 12, 20 + pr * 2); g.fillRect(X - 5, Y - 5, 10, 10); g.globalCompositeOperation = 'source-over';
+    g.drawImage(A.wf[(fr + (w.x0 | 0)) % 6], X - 4, Y - 10);
+    for (let q = 1; q < 6; q++) { const tq = t - q * 0.05, qx = w.x0 + sin(tq) * w.r + sin(tq * 2.3) * 14, qy = 96 + sin(tq * 1.7 + w.p) * 30 + sin(tq * 4.1) * 5 + q * 2; if ((q + fr) % 2) R(round(qx - cx), round(qy), 1, 1, q < 3 ? '#a8e8ff' : '#2a78c8'); } }
+  /* cold mist lying on the floor behind the fight */
+  for (let k = 0; k < 8; k++) { const wx = ((k * 201 + time * (5 + (k % 3) * 3)) % (L + 300)) - 150, X = round(wx - cx); if (X < -160 || X > W + 10) continue; g.drawImage(A.fog[k % 3], X, GY - 13 + (k % 2) * 3 + round(sin(time * 0.4 + k) * 1.5)); } }
+function wCryptFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'crypt') return;
+  /* the bell above is struck now and then: everything hanging jumps and bone dust comes down from the vault in curtains */
+  const cyc = (time / 17 + 0.35) % 1; A.toll = cyc < 0.14 ? 1 - cyc / 0.14 : 0; const n = A.toll > 0 ? 90 : 14;
+  for (let k = 0; k < n; k++) { const d = A.dust[k], col = floor(d.s * 24), x = round(((col * 37 + d.v * 9 - cx * 1.1) % (W + 40) + W + 40) % (W + 40)) - 20, fall = (time * (40 + d.v * 50) + d.y * 300) % 300; if (fall > GY + 10) continue; const y = round(10 + fall); R(x + round(sin(time * 2 + k) * 1.5), y, 1, d.v > 0.6 ? 2 : 1, d.v > 0.6 ? '#d8d0b8' : '#8a8a8a'); if (A.toll > 0.5 && k % 6 === 0) R(x, 10, 3, 1, '#d8d0b8'); }
+  /* mist over the feet */
+  for (let k = 0; k < 4; k++) { const wx = ((k * 371 + time * (9 + (k % 2) * 5)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.fog[(k + 1) % 3], 0, 6, 150, 12, X, GY + 5 + (k % 3) * 9, 150, 12); } }
+/* underground there is no window light: keep the list from the engine's slanting shafts and from the light map's window shafts while the frame is drawn */
+{ const r1 = render; render = function () { if (!T || T.key !== 'crypt' || !T.wins.length || state === 'title') return r1.apply(this, arguments); const w = T.wins; T.wins = []; try { return r1.apply(this, arguments); } finally { T.wins = w; } }; }

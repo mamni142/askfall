@@ -7,11 +7,11 @@ const FIN = { sp: new Map(), cols: new Map(), lm: null, lx: null, acts: {}, fl: 
 const FINBAY = BAYER.map(v => (v + 0.5) / 16);
 /* per act: sh = what the unlit picture is multiplied by (the shadow hue), lit = the same at full light, grade = the overlay tint */
 const FINACT = {
-  moor: { sh: [160, 188, 194], lit: [255, 252, 240], grade: 'rgba(92,140,132,0.14)' },
-  plague: { sh: [170, 168, 190], lit: [255, 255, 232], grade: 'rgba(150,146,86,0.14)' },
-  fortress: { sh: [150, 172, 214], lit: [255, 248, 236], grade: 'rgba(96,124,170,0.14)' },
-  cathedral: { sh: [216, 172, 176], lit: [255, 246, 232], grade: 'rgba(170,92,80,0.12)' },
-  crypt: { sh: [146, 158, 208], lit: [244, 252, 255], grade: 'rgba(84,112,176,0.14)' },
+  moor: { air: [64, 112, 106], floor: '#060a0b', wet: 1, sh: [160, 188, 194], lit: [255, 252, 240], grade: 'rgba(92,140,132,0.14)' },
+  plague: { air: [112, 116, 72], floor: '#0a0a06', wet: 1, sh: [170, 168, 190], lit: [255, 255, 232], grade: 'rgba(150,146,86,0.14)' },
+  fortress: { air: [92, 116, 158], floor: '#06080e', sh: [150, 172, 214], lit: [255, 248, 236], grade: 'rgba(96,124,170,0.14)' },
+  cathedral: { air: [140, 62, 54], floor: '#0e0607', sh: [216, 172, 176], lit: [255, 246, 232], grade: 'rgba(170,92,80,0.12)' },
+  crypt: { air: [56, 80, 146], floor: '#06070f', sh: [146, 158, 208], lit: [244, 252, 255], grade: 'rgba(84,112,176,0.14)' },
 };
 const finQ = r => { r = r < 3 ? 3 : r; return r < 16 ? round(r) : r < 40 ? round(r / 2) * 2 : r < 96 ? round(r / 4) * 4 : round(r / 8) * 8; };
 /* a colour given as 'rgba(r,g,b,a)', 'rgba(r,g,b,' or '#rrggbb' */
@@ -50,19 +50,28 @@ function finAct() {
     for (let px = 0; px < sw; px++) { const e = 1 - abs(px - mid) / hw; if (e <= 0) continue; const q = min(1, e * 2.2) * (1 - u * 0.55) * 2, b = floor(q), f = q - b, L = min(2, b + (f > 0.5 && FINBAY[(px & 3) + (y & 3) * 4] < (f - 0.5) * 2 ? 1 : 0)); if (!L) continue;
       const i = (y * sw + px) * 4; sd[i] = add.r; sd[i + 1] = add.g; sd[i + 2] = add.b; sd[i + 3] = L * 70; } }
   sx.putImageData(si, 0, 0);
-  A = FIN.acts[key] = { base, add, shaft, grade: D.grade, warm: finCol('rgba(' + (T.ac && T.ac.rgb || '255,170,80') + ',1)'), acc: finCol((T.glowc || 'rgba(255,170,80,') + '1)') }; T.grade = A.grade; return A;
+  /* puddles for the rain acts: a strip of thin mirror streaks that repeats every 256 px and travels with the ground */
+  let wet = null; if (D.wet) { wet = mk(W + 256, 22); const wx = wet.getContext('2d'); wx.fillStyle = '#fff'; for (let px = 0; px < W + 256; px++) { const u = px & 255; for (let p = 0; p < 7; p++) { const c = hash(p, 31) * 256, hw = 14 + hash(p, 32) * 30, dp = 6 + hash(p, 33) * 15, e = 1 - ((u - c) / hw) ** 2; if (e <= 0) continue; const hh = round(dp * e); for (let y = 0; y < hh; y++) if (y < 3 || (y & 1) === 0 && FINBAY[(px & 3) + (y & 3) * 4] > y / 30) wx.fillRect(px, y, 1, 1); } } }
+  A = FIN.acts[key] = { base, add, shaft, wet, air: D.air, floor: D.floor, grade: D.grade, warm: finCol('rgba(' + (T.ac && T.ac.rgb || '255,170,80') + ',1)'), acc: finCol((T.glowc || 'rgba(255,170,80,') + '1)') }; T.grade = A.grade; return A;
+}
+/* depth by air: each time an act's layers are built, the far layer is washed towards the act's horizon colour (lighter, flatter),
+   the middle layer a little, and the near foreground silhouettes are pushed darker. Done once per layer, on the layer itself. */
+function finAir(A) {
+  if (!A.air) return; const wash = (c, col, a) => { if (!c || c._fin || !c.getContext) return; c._fin = 1; try { const x = c.getContext('2d'); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = a; x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.restore(); } catch (e) { } }, ac = 'rgb(' + A.air.join(',') + ')';
+  if (typeof far !== 'undefined') wash(far, ac, 0.26); if (typeof mid !== 'undefined') wash(mid, ac, 0.11); if (typeof fore !== 'undefined') wash(fore, '#020106', 0.3);
 }
 const FINK = { r: 0, g: 0, b: 0, k: '0,0,0' }, FINW = { r: 255, g: 255, b: 255, k: '255,255,255' };
 /* ---------- the light map: act shadow, stepped light from every source, contact shadows; multiplied over the scene ---------- */
 function lightPass(cx) {
   if (!T) return; if (!FIN.lm) { FIN.lm = mk(W, H); FIN.lx = FIN.lm.getContext('2d'); }
-  const A = finAct(), x = FIN.lx, tq = floor(time * 8), fk = k => 1 + (hash(tq, k) - 0.5) * 0.12, play = state === 'play';
+  const A = finAct(); finAir(A); const x = FIN.lx, tq = floor(time * 8), fk = k => 1 + (hash(tq, k) - 0.5) * 0.12, play = state === 'play';
   x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'copy'; x.drawImage(A.base, 0, 0); x.globalCompositeOperation = 'lighter';
   const L = (wx, y, rx, ry, a, c, pw) => { const X = round(wx - cx); rx = finQ(rx); ry = finQ(ry); if (X < -rx || X > W + rx || !(a > 0) || y !== y) return; x.globalAlpha = min(1, a); x.drawImage(finDisc(rx, ry, c || A.add, 4, pw || 1.2), X - rx, round(y) - ry); };
   for (let k = 0; k < ACC.length; k++) { const a = ACC[k], r = a[2] * 2.7 * fk(k); L(a[0], a[1], r, r, a[3] * 1.1); }
   const TL = T.lights || []; for (let k = 0; k < TL.length; k++) { const a = TL[k], r = (a[2] || 30) * 2.3 * fk(k + 40); L(a[0], a[1] - 10, r, r, 0.95); L(a[0], GY + 2, r * 0.8, 9, 0.5); }
   for (const wx of T.wins) { L(wx, 108, 104, 104, 0.8); L(wx + 62, GY + 3, 66, 11, 0.7); const X = round(wx - cx) - 24; if (X > -150 && X < W) { x.globalAlpha = 0.75 + 0.25 * (hash(floor(time * 3), wx) > 0.5); x.drawImage(A.shaft, X, 58); } }
-  for (const f of fires) { const r = 74 * fk(f.x); L(f.x, (f.y ?? GY) - 8, r, r, 0.9); }
+  for (const f of fires) { const r = 74 * fk(f.x); L(f.x, (f.y ?? GY) - 8, r, r, 0.9); L(f.x, GY + 2, 56, 8, 0.6); }
+  for (let k = 0; k < ACC.length; k++) { const a = ACC[k]; if (a[1] > GY - 110 && a[1] < GY) L(a[0], GY + 2, a[2] * 1.9, 8, 0.45 * a[3]); }
   for (const h of heroes) if (h.st !== 'dead') { const r = h.wrath > 0 ? 88 : h.id ? 80 : 68; L(h.x, h.y - 22, r, r, 1, null, 1.5);
     /* the weapon carries its own light, so a blade at full reach never leaves the lit circle */
     const tp = h.tp; if (tp && tp[0] === tp[0] && tp[1] === tp[1] && abs(tp[0] - h.x) < 140 && abs(tp[1] - h.y) < 140) { L((h.x + tp[0]) / 2, (h.y - 22 + tp[1]) / 2, 44, 44, 0.9, null, 1.5); L(tp[0], tp[1], 38, 38, 1, null, 1.5); } }
@@ -75,11 +84,19 @@ function lightPass(cx) {
   const big = max(FIN.fl.a || 0, lightning > 0.66 ? 0.5 : lightning > 0.3 ? 0.25 : 0); if (big > 0) { x.globalAlpha = min(1, big * 1.6); x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); }
   /* contact shadows: a small stepped ellipse on the floor under every hero and creature, shrinking as they leave the ground */
   if (play) { x.globalCompositeOperation = 'source-over'; const PL = (typeof WPL !== 'undefined' && WPL) || plats;
-    const sh = (wx, y, w, k) => { const X = round(wx - cx); if (X < -30 || X > W + 30 || y !== y) return; let fy = GY; for (const q of PL) if (q.y >= y - 3 && q.y < fy && abs(wx - q.x) <= q.w / 2 + 2) fy = q.y;
-      const lift = clamp((fy - y) / 64, 0, 1), rx = max(3, round(w * (1 - 0.55 * lift))); x.globalAlpha = k * (1 - 0.65 * lift); x.drawImage(finDisc(rx, 2, FINK, 2, 0.7), X - rx, fy - 1); };
+    const LX = []; for (const a of ACC) LX.push(a[0]); for (const a of TL) LX.push(a[0]); for (const f of fires) LX.push(f.x); for (const wx of T.wins) LX.push(wx);
+    /* the shadow grows long and leans away from the nearest strong light */
+    const sh = (wx, y, w, k) => { const X = round(wx - cx); if (X < -40 || X > W + 40 || y !== y) return; let fy = GY, ld = 0, lk = 0; for (const lx of LX) { const d = abs(wx - lx); if (d < 170 && 1 - d / 170 > lk) { lk = 1 - d / 170; ld = wx >= lx ? 1 : -1; } } for (const q of PL) if (q.y >= y - 3 && q.y < fy && abs(wx - q.x) <= q.w / 2 + 2) fy = q.y;
+      const lift = clamp((fy - y) / 64, 0, 1), r0 = max(3, round(w * (1 - 0.55 * lift))), rx = round(r0 * (1 + 0.9 * lk)); x.globalAlpha = k * (1 - 0.65 * lift); x.drawImage(finDisc(rx, 2, FINK, 2, 0.7), X - rx + round(ld * (rx - r0)), fy - 1); };
     for (const h of heroes) if (h.st !== 'dead') sh(h.x, h.y, 11, 0.62);
     for (const e of ens) if (!e.dead && e.st !== 'spawn' && e.type !== 'boss' && !e.gb) { const D = typeof EDEF !== 'undefined' && EDEF[e.type], fly = D && D.fly; sh(e.x, fly ? min(e.y, GY - 40) : e.y, clamp(round((e.w || (e.h || 30) * 0.5) * 0.6), 6, 18), fly ? 0.4 : 0.58); } }
   x.globalAlpha = 1; const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.drawImage(FIN.lm, 0, 0); g.globalCompositeOperation = 'source-over';
+  /* wet ground: the lit scene just above the ground line stands mirrored in thin puddle streaks */
+  if (A.wet && g.canvas && play) { const R = FIN.rf || (FIN.rf = mk(W, 22)), rx = R.getContext('2d'); rx.setTransform(1, 0, 0, -1, 0, 22); rx.globalCompositeOperation = 'copy'; rx.imageSmoothingEnabled = false; rx.drawImage(g.canvas, 0, GY - 22, W, 22, 0, 0, W, 22); rx.setTransform(1, 0, 0, 1, 0, 0); rx.globalCompositeOperation = 'destination-in'; rx.drawImage(A.wet, -(((cx % 256) + 256) % 256), 0); g.globalAlpha = 0.42; g.drawImage(R, 0, GY + 3); g.globalAlpha = 1; }
+  /* bounce: the ground under a fire takes the fire's colour */
+  if (fires.length) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16; const bd = finDisc(36, 5, A.warm, 3, 1.2); for (const f of fires) { const X = round(f.x - cx); if (X > -40 && X < W + 40) g.drawImage(bd, X - 36, GY - 3); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  /* a hard glint runs out on the weapon's tip now and then while it is held still */
+  if (play) for (const h of heroes) { const tp = h.tp; if (h.st === 'dead' || !tp || tp[0] !== tp[0] || tp[1] !== tp[1] || (h.st !== 'idle' && h.st !== 'run')) continue; const ph = (time * 0.38 + (h.id ? 0.5 : 0)) % 1; if (ph > 0.1) continue; const n = ph < 0.025 ? 1 : ph < 0.05 ? 3 : ph < 0.075 ? 2 : 1, X = round(tp[0] - cx), Y = round(tp[1]); g.fillStyle = '#ffffff'; g.fillRect(X - n, Y, n * 2 + 1, 1); g.fillRect(X, Y - n, 1, n * 2 + 1); }
   /* wrath and the weapons carry a small stepped tint of their own; the flames need none: taking the shadow off is their light */
   for (const h of heroes) if (h.st !== 'dead' && h.wrath > 0) glow(h.x - cx, h.y - 22, 34 + (tq & 1) * 2, h.id ? 'rgba(255,215,130,1)' : 'rgba(255,80,50,1)', 0.16);
   for (const h of heroes) { const tp = h.tp; if (h.st !== 'dead' && tp && tp[0] === tp[0] && tp[1] === tp[1] && abs(tp[0] - h.x) < 140 && abs(tp[1] - h.y) < 140) glow(tp[0] - cx, tp[1], 15 + (tq & 1), h.id ? 'rgba(255,205,110,1)' : 'rgba(200,44,110,1)', h.wrath > 0 ? 0.26 : 0.17); }
@@ -99,7 +116,10 @@ if (typeof GRADE !== 'undefined') { GRADE[0] = FINACT.moor.grade; GRADE[1] = FIN
 /* the game calls this at the head of its screen pass. There is no bloom any more (it was a blurred copy of the picture laid
    over itself); the stepped glows carry the light. The flash is drawn here instead: two frames of light, two short steps down, gone. */
 bloomPass = function () {
-  main.imageSmoothingEnabled = false; const a = FIN.fl.a; if (!(a > 0)) return;
+  main.imageSmoothingEnabled = false; const a = FIN.fl.a;
+  /* the darkest values are lifted to a tinted near-black, so forms never crush to pure black */
+  if (T) { const A = finAct(); if (A.floor) { main.globalCompositeOperation = 'lighten'; main.fillStyle = A.floor; main.fillRect(0, 0, W, H); main.globalCompositeOperation = 'source-over'; } }
+  if (!(a > 0)) return;
   main.globalCompositeOperation = 'lighter'; main.fillStyle = `rgba(255,244,228,${a})`; main.fillRect(0, 0, W, H); main.globalCompositeOperation = 'source-over';
 };
 /* the hit kick: no colour split. A thin frame of the act's light presses in from the screen edges in hard dithered steps and

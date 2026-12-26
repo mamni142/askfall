@@ -1,6 +1,6 @@
 // Enemy and NPC sprites. Everything is drawn in local space: feet at (0,0), facing +x.
 // ol outline, b* bone, f* dead flesh, g* gore, s* iron, z* bell bronze
-const ENM = { ol: '#07050a', b0: '#474236', b1: '#746d5a', b2: '#a0987f', f0: '#2a1e23', f1: '#473437', f2: '#66494b', g0: '#3a0810', g1: '#74101a', g2: '#b3202a', s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', z0: '#1e1a12', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650', au: '#8a6a2c' };
+const ENM = { ol: '#07050a', b0: '#474236', b1: '#746d5a', b2: '#a0987f', f0: '#33222a', f1: '#553a40', f2: '#7c5652', f3: '#a67c6c', b3: '#d8d0b8', c0: '#120e14', c1: '#221a22', c2: '#3a2e38', g0: '#3a0810', g1: '#74101a', g2: '#b3202a', s0: '#191822', s1: '#2f2d3b', s2: '#4d4b60', s3: '#7d7b94', z0: '#1e1a12', z1: '#3a3222', z2: '#6a5a34', z3: '#9a8650', au: '#8a6a2c' };
 // two-bone IK: returns [jointX, jointY, endX, endY]; dir -1 bends towards +x for a hanging limb
 function enmIK(ax, ay, bx, by, l1, l2, dir) {
   let dx = bx - ax, dy = by - ay, d = max(0.01, hypot(dx, dy)); const m = l1 + l2 - 0.05;
@@ -31,13 +31,35 @@ function enmDangle(x, y, n, off, c, w, tip) {
   if (tip) R(x + round(off(n - 1)), y + n - 1, 1, 1, tip);
 }
 // cloth hanging behind a figure: columns run backwards from x0, a wave travels to the trailing edge
-function enmCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn) {
+function enmCloth(x0, y0, n, len, stream, c0, c1, hem, taper, ph, torn, hi) {
   for (let i = 0; i < n; i++) {
     const a = time * 5 - i * 0.55 + ph, top = y0 + round(i * (0.8 - stream * 0.5)), hh = max(2, round(len - i * (taper + stream * 0.3) - stream * len * 0.3 + sin(a) * (0.6 + i * 0.2 * (0.5 + stream))) - (torn && i * 5 % 7 < 3 ? torn : 0));
-    R(x0 - i, top, 1, hh, cos(a) > 0.3 ? c1 : c0); R(x0 - i, top + hh - 1, 1, 1 + (i * 7 % 5 < 2 ? 1 + i % 3 : 0), hem);
+    R(x0 - i, top, 1, hh, hi && cos(a) > 0.86 ? hi : cos(a) > 0.3 ? c1 : c0); R(x0 - i, top + hh - 1, 1, 1 + (i * 7 % 5 < 2 ? 1 + i % 3 : 0), hem);
   }
   R(x0 - n, y0 + round(n * (0.8 - stream * 0.5)), 1, max(2, round(len - n * taper - stream * len * 0.3) - 3), ENM.ol);
 }
+/* THE FINISH EVERY CREATURE GETS (also the six in js/monsters.js): the figure is drawn into a buffer the way it faces on
+   screen, then put down with (1) a closed 1 px near-black outline, and (2) a 1 px lit edge in the act's rim colour (T.rim)
+   on every edge that faces the key light, upper left. Whole pixels only: no scaling, no blur, no alpha ramps.
+   fn draws the figure in its local space (feet at 0,0, facing +x). Returns false when it could not be done (then draw plainly). */
+const ENM_BUF = { c: null, W: 240, H: 300, ox: 120, oy: 270 };
+const ENM_SL = { husk: 20, lancer: 20, brute: 26, riddare: 16, pest: 12, bodel: 16, hund: 60 };   // ground covered by one full walk cycle, so a planted foot stays planted
+function enmLit(e, fn, rimCol) {
+  if (typeof mk !== 'function') return false; const old = g, B = ENM_BUF;
+  try { const S = B.c || (B.c = [mk(B.W, B.H), mk(B.W, B.H), mk(B.W, B.H)]), a = S[0], b = S[1], c = S[2], ax = a.getContext('2d'), bx = b.getContext('2d'), cx = c.getContext('2d'), f = e.face < 0 ? -1 : 1;
+    ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalAlpha = 1; ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, B.W, B.H); ax.translate(B.ox, B.oy); ax.scale(f, 1);
+    g = ax; try { fn(); } finally { g = old; } ax.setTransform(1, 0, 0, 1, 0, 0);
+    bx.globalCompositeOperation = 'copy'; bx.drawImage(a, 0, 0); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = ENM.ol; bx.fillRect(0, 0, B.W, B.H);
+    cx.globalCompositeOperation = 'copy'; cx.drawImage(b, -1, 0); cx.globalCompositeOperation = 'source-over'; cx.drawImage(b, 0, -1); cx.globalCompositeOperation = 'destination-out'; cx.drawImage(b, 0, 0); cx.drawImage(b, 0, 0);
+    cx.globalCompositeOperation = 'source-in'; cx.fillStyle = rimCol || (typeof T !== 'undefined' && T && T.rim) || '#a8c0d2'; cx.fillRect(0, 0, B.W, B.H);
+    g.save(); g.scale(f, 1); const x = -B.ox, y = -B.oy;
+    g.drawImage(b, x + 1, y); g.drawImage(b, x, y + 1); g.drawImage(b, x - 1, y); g.drawImage(b, x, y - 1); g.drawImage(a, x, y); g.drawImage(c, x, y); g.restore(); return true;
+  } catch (x) { g = old; ENM_BUF.bad = (ENM_BUF.bad | 0) + 1; if (ENM_BUF.bad > 3) enmLit = function () { return false; }; return false; }
+}
+/* where a blow will land: a row of ticks on the ground from the attacker to the end of its reach, filling in as the wind-up
+   runs and turning white for the last fifth. Local space. */
+function enmReach(len, wl, c0, c1) { if (WH || wl <= 0.15) return; const n = floor(len / 4), k = Math.ceil(n * min(1, wl * 1.3)), hot = wl > 0.8;
+  for (let i = 1; i <= k; i++) R(i * 4, 0, 2, 1, hot && (i === k || sin(time * 40) > 0) ? '#ffffff' : i === k ? c1 : c0); if (k >= n) { R(n * 4 + 2, -2, 1, 3, hot ? '#ffffff' : c1); R(n * 4 + 1, 0, 3, 1, hot ? '#ffffff' : c1); } }
 function enmArc(cx, cy, r, a0, a1, col) { const n = max(2, round(abs(a1 - a0) * r / 3)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, w = 1 + round(2 * i / n); R(cx + cos(a) * r, cy + sin(a) * r, w, w, col); } }
 // elites: tongues of affix-coloured fire rising behind the body and a burning sigil on the ground, then a floating crown in front
 const ENM_EL = { husk: [9, -40], lancer: [2, -61], wraith: [2, -53], brute: [6, -67], boss: [1, -112] };
@@ -58,9 +80,9 @@ function drawEnemy(e, raw) {
   const fast = (boss ? [1, 1.15, 1.4][(e.phase || 1) - 1] : 1) * (e.elite === 'snabb' ? 1.6 : 1);
   const wd = a === 'roar' ? 0.8 : a === 'pillars' ? 0.6 : D.wind / fast, sd = a === 'charge' ? 0.62 : a === 'pillars' ? 0.5 : a === 'roar' ? 0.6 : D.st;
   // 'mv' is the walking state the director in js/monsters.js keeps the four original kinds in; e.wo is wind-up time it added in front of the stock one
-  const wo = boss ? 0 : e.wo || 0, vl = clamp(e.vx * e.face / 40, -3, 3), mov = (st === 'walk' || st === 'mv') && abs(e.vx) > 4, ph = (time * (boss ? 5 : ty === 'brute' ? 6 : 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp((t + wo) / (wd + wo), 0, 1) : 0;
+  const wo = boss ? 0 : e.wo || 0, vl = clamp(e.vx * e.face / 40, -3, 3), mov = (st === 'walk' || st === 'mv') && abs(e.vx) > 4, ph = ENM_SL[ty] && e.wd != null ? e.wd * 6.2832 / ENM_SL[ty] + e.ph : (time * (boss ? 5 : ty === 'brute' ? 6 : 8) + e.ph) * (vl < 0 ? -1 : 1), wl = st === 'wind' ? clamp((t + wo) / (wd + wo), 0, 1) : 0;
   const q = { st, t, a, raw, mov, ph, vl, wl, s: mov ? sin(ph) : 0, c: mov ? cos(ph) : 1, wu: ease(wl), su: st === 'strike' ? clamp(t / sd, 0, 1) : 0, hu: raw ? 1 : st === 'hurt' ? 1 - min(1, t / 0.32) : 0, rec: st === 'rec', ru: st === 'rec' ? clamp(t / (D.rec / fast), 0, 1) : 0,
-    sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [] };
+    sp: st === 'spawn' ? 1 - clamp(t / 0.7, 0, 1) : 0, br: sin(time * 2.2 + e.ph), tw: sin(time * 1.7 + e.ph * 5) > 0.9 ? sin(time * 46) : 0, GL: [], lx: e.face < 0 ? 1 : -1, reach: D.reach || 0 };
   let X = 0;
   if (!raw) {
     X = round(e.x - camX); if (X < -90 || X > W + 90) return; if (st === 'spawn' && e.t < 0) return;
@@ -80,7 +102,9 @@ function drawEnemy(e, raw) {
     if (e.elite || e.pack) { const al0 = g.globalAlpha; glow(0, -D.h / 2, D.h * (e.elite ? 1 : 0.8), AFX[e.elite || e.pack].c, (e.elite ? 0.42 : 0.2) + 0.12 * sin(time * 8)); g.globalAlpha = al0; enmEliteBack(e, D); }
   }
   WH = e.flash > 0;
-  if (ty === 'husk') enmHusk(e, q); else if (ty === 'lancer') enmLancer(e, q); else if (ty === 'wraith') enmWraith(e, q); else if (ty === 'brute') enmBrute(e, q); else enmBoss(e, q);
+  const body = () => { if (ty === 'husk') enmHusk(e, q); else if (ty === 'lancer') enmLancer(e, q); else if (ty === 'wraith') enmWraith(e, q); else if (ty === 'brute') enmBrute(e, q); else enmBoss(e, q); };
+  if (raw || WH || boss || !enmLit(e, body, ty === 'wraith' ? '#9a5ae0' : null)) body();   // the shade is lit by its own violet, not by the hall
+  if (!raw && !boss && st === 'wind' && !D.fly && (a === '' || a === 'charge') && q.reach) enmReach(a === 'charge' ? 150 : q.reach, wl, '#74101a', '#e02a2a');
   const fl = WH; WH = false;
   if (!raw) { if (e.elite && st !== 'spawn') enmEliteCrown(e); g.restore(); if (!fl && st !== 'spawn') for (const G of q.GL) glow(X + e.face * round(G[0]), round(e.y) + round(G[1]), G[2], G[3], G[4]); }
 }
@@ -90,7 +114,7 @@ function ceilW(w) { return round(w * 2 / 7) + 1; }
 // slash: blade cocked overhead, whipped through. pounce: coils low with the blade trailing, springs, comes down blade first.
 const ENM_BX = new Float32Array(32), ENM_BY = new Float32Array(32);
 function enmHusk(e, q) {
-  const { ol, b0, b1, b2, f0, f1, f2, g0, g1, g2 } = ENM, { st, a, s, c, wl, wu, su, hu, ru, mov, tw, vl } = q;
+  const { ol, b0, b1, b2, b3, f0, f1, f2, f3, g0, g1, g2, c0, c1, c2 } = ENM, { st, a, s, c, wl, wu, su, hu, ru, mov, tw, vl, lx } = q;
   const v = (e.ph * 97 | 0) % 3, tall = [20, 23, 17][v], hunch = [7, 4, 9][v], bl = [18, 17, 19][v];
   const wind = st === 'wind', strike = st === 'strike', pn = a === 'pounce', air = pn && strike, fall = air ? clamp(e.vy / 240, -1, 1) : 0;
   let crouch = 0, lean = 3 + q.br * 0.6 - hu * 7, aa = 1.12 + s * 0.16 + tw * 0.05, jo = 1 + (tw > 0.4 ? 1 : 0), hf = 0, hup = 0, spread = 0, ram = 0;
@@ -107,19 +131,20 @@ function enmHusk(e, q) {
   const legF = (bx, sg, col, bone, lf) => {
     const fxT = air ? bx + (lf ? 4 : -7 + fall * 2) : bx + sg * (s * 5 + spread) + (lf ? 1 : -1), fyT = air ? hipY + (lf ? 9 : 13) + round(max(0, fall) * 3) : -max(0, sg * c) * (lf ? 3 : 1);
     const [kx, ky, fx, fy] = enmIK(bx, hipY, fxT, fyT, 8, 8.5, -1); enmSeg(bx, hipY, kx, ky, 2, col); enmSeg(kx, ky, fx, fy - 1, 2, col); if (bone) enmLn(kx, ky + 1, fx, fy - 2, b0, 1);
-    R(fx - 2, fy - 2, 6, 3, ol); R(fx - 1, fy - 1, 4, 1, col); R(fx + 2, fy - 1, 2, 1, b0); };
+    R(fx - 2, fy - 3, 3, 2, ol); R(fx - 2, fy - 2, 7, 3, ol); R(fx - 1, fy - 2, 2, 1, col); R(fx - 1, fy - 1, 5, 1, col); R(fx, fy - 2, 1, 1, lf ? f2 : f1); R(fx + 2, fy - 1, 1, 1, b1); R(fx + 4, fy - 1, 1, 1, b2); };
   if (air && !WH && !q.raw) for (let i = 0; i < 3; i++) R(-22 + i * 3 - round(fall * 3), hipY - 14 + i * 6 + round(fall * (i - 1) * 3), 12 - i * 2, 1, i & 1 ? 'rgba(255,90,70,0.3)' : 'rgba(215,205,180,0.28)');
   // rear leg and the long rear arm: knuckles drag, claw forward, plant like a sprinter, or fling back
   legF(hipX - 1, -1, f0, 0, 0);
   { const tX = ram === 1 ? Sx + 9 : ram === 2 ? Sx + 7 : ram === 3 ? Sx - 7 : Sx + 3 - s * 5, tY = ram === 1 ? Sy + 3 - wu * 4 : ram === 3 ? Sy + 2 - hu * 6 : min(gnd, 0) - (ram === 2 ? 1 : 4);
     const [ex, ey, hx, hy] = enmIK(Sx - 1, Sy + 1, tX, tY, 10, 11, ram === 3 ? -1 : 1); enmSeg(Sx - 1, Sy + 1, ex, ey, 2, f0); enmSeg(ex, ey, hx, hy, 2, f0); for (let i = 0; i < 3; i++) enmLn(hx, hy, hx + i * 2 - 1 + (ram === 1 ? 2 : 0), hy + (ram === 2 ? 1 : 3), b0, 1); }
   // torn shroud and a loop of gut swinging from the belly
-  for (let i = 0; i < 4; i++) { const len = 4 + (i * 3 + v) % 3 * 2; R(hipX - 4 + i * 2, hipY, 1, len, '#1c161c'); R(hipX - 4 + i * 2 + sway, hipY + len, 1, 2, '#120e14'); }
+  for (let i = 0; i < 5; i++) { const len = 5 + (i * 3 + v) % 3 * 2, lit = lx < 0 ? i === 0 : i === 4; R(hipX - 5 + i * 2, hipY - 1, 2, len, lit ? c2 : i & 1 ? c0 : c1); R(hipX - 5 + i * 2 + sway, hipY - 1 + len, 1, 2 + (i & 1), c0); }
+  R(hipX - 5, hipY - 2, 10, 2, c1); R(hipX - 5, hipY - 2, 10, 1, c2); R(hipX + 1, hipY - 2, 2, 2, b0);
   legF(hipX + 2, 1, f1, 1, 1);
   // torso: knotted spine down the back, open ribs at the front; the chest swells as it breathes
   for (let i = 0; i < tall; i++) {
     const k = i / (tall - 1), y = hipY - i, w = 5 + round(4 * sin(k * 2.6) + (k > 0.45 && k < 0.85 ? max(0, q.br) * 0.8 : 0)), x = tx(k), rib = k > 0.4 && k < 0.92;
-    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 5 === 3 ? f0 : f1); if (!rib || !(i & 1)) R(x + w - 1, y, 1, 1, f2);
+    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, i % 5 === 3 ? f0 : f1); { const le = lx < 0 ? x : x + w - 1, se = lx < 0 ? x + w - 1 : x; R(se, y, 1, 1, f0); if (w > 5) R(se - lx, y, 1, 1, i & 1 ? f0 : f1); if (!rib || !(i & 1)) R(le, y, 1, 1, k > 0.8 ? f3 : f2); if (k > 0.93) R(x + 1, y, w - 2, 1, f2); }
     if (i % 3 === 1) R(x - 1, y, 2, 1, b1);
     if (rib) { if (v === 1) { R(x + 2, y, w - 2, 1, '#0e0408'); if (i & 1) { R(x + 2, y, 1, 1, b1); R(x + w - 1, y, 2, 1, b2); } } else { R(x + 2, y, w - 3, 1, i & 1 ? b1 : '#0e0408'); if (i & 1) R(x + w - 2, y, 1, 1, b2); } }
     else if (k > 0.08 && k <= 0.4) R(x + w - 2, y, 2, 1, i & 1 ? g1 : g0);
@@ -132,7 +157,7 @@ function enmHusk(e, q) {
   enmSeg(Sx, Sy, ex, ey, 3, f1, f2); R(Sx - 2, Sy - 2, 4, 4, ol); R(Sx - 1, Sy - 1, 2, 2, b1);
   { let px = ex, py = ey; for (let k = 0; k < bl; k++) { const a2 = aa + 0.3 - k * 0.062, wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; px += cos(a2); py = min(py + sin(a2), gnd - wd - 1); ENM_BX[k] = px; ENM_BY[k] = py; }
     for (let k = 0; k < bl; k += 2) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; R(ENM_BX[k] - 1, ENM_BY[k] - 1, wd + 3, wd + 2, ol); }
-    for (let k = 0; k < bl; k++) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1, x = ENM_BX[k], y = ENM_BY[k]; R(x, y, wd, wd, k % 4 === 3 ? b0 : b1); if (k & 1) R(x, y, 1, 1, k > bl * 0.6 ? g1 : b2); if (k % 6 === 4 && k < bl - 4) { const a2 = aa + 0.3 - k * 0.062; R(x + sin(a2) * 3, min(gnd - 1, y - cos(a2) * 3), 1, 1, b2); } }
+    for (let k = 0; k < bl; k++) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1, x = ENM_BX[k], y = ENM_BY[k]; R(x, y, wd, wd, k % 4 === 3 ? b0 : b1); if (wd > 1) R(x, y, wd, 1, k > bl * 0.6 ? b2 : b3); if (k & 1) R(x, y + wd - 1, 1, 1, k > bl * 0.6 ? g1 : b0); if (k % 6 === 4 && k < bl - 4) { const a2 = aa + 0.3 - k * 0.062; R(x + sin(a2) * 3, min(gnd - 1, y - cos(a2) * 3), 1, 1, b2); } }
     const tipX = ENM_BX[bl - 1], tipY = ENM_BY[bl - 1], dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -4) R(tipX, tipY + 2 + dr, 1, 2, g1); if (mov && tipY >= -3 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, b1);
     if (wind && sin(time * 30) > 0 && wl > 0.5) { R(tipX - 1, tipY, 3, 1, '#ffffff'); R(tipX, tipY - 1, 1, 3, '#ffffff'); } }
   // neck and head (snaps on a twitch, rears before a blow, whips back when hurt)
@@ -172,7 +197,7 @@ function enmLancer(e, q) {
     else { const k = ease((ru - 0.45) / 0.55); lean = k; sa = -1.35 + 1.26 * k; gx = -5 + 10 * k; gy = -41 + 16 * k; off = -6 * (1 - k); } }
   else if (q.rec) { const k = ease(min(1, ru * 1.4)); off = 14 * (1 - k); lean = 1 + 5 * (1 - ease(ru)); sh = 1 - ease(ru); spread = 4 * (1 - k); }
   const by = round(abs(s) * 1.4 + spread * 0.5) + (mov ? 0 : round(q.br * 0.6 + 0.5)), hipY = -17 + by, L = round(lean);
-  enmCloth(-3 + L, -35 + by, 7, 25, clamp(0.1 + abs(vl) * 0.25 + (strike ? 0.5 : 0), 0, 0.9), '#120a10', '#22101a', '#4a1018', 1.7, e.ph);
+  enmCloth(-3 + L, -35 + by, 7, 25, clamp(0.1 + abs(vl) * 0.25 + (strike ? 0.5 : 0), 0, 0.9), '#120a10', '#22101a', '#4a1018', 1.7, e.ph, 0, '#3c1a2a');
   // spare spears slung across the back
   enmLn(-7 + L, -22 + by, -11 + L, -50 + by, '#2a2018', 1); enmLn(-5 + L, -24 + by, -7 + L, -52 + by, '#33261c', 1); R(-12 + L, -53 + by, 2, 3, '#8d90a0'); R(-8 + L, -55 + by, 2, 3, '#b9bcc8');
   const leg = (bx, sg, dark) => { const [kx, ky, fx, fy] = enmIK(bx, hipY, bx + sg * (s * 5 + spread), -max(0, sg * c) * 3, 9, 9, -1); enmSeg(bx, hipY, kx, ky, 3, dark ? s0 : s1); enmSeg(kx, ky, fx, fy - 2, 3, dark ? s0 : s1, dark ? s2 : s3); R(kx - 2, ky - 2, 4, 4, ol); R(kx - 1, ky - 1, 2, 2, dark ? s1 : s2); R(fx - 2, fy - 3, 7, 4, ol); R(fx - 1, fy - 2, 5, 2, dark ? s0 : s1); R(fx + 3, fy - 2, 1, 1, s3); };

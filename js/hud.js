@@ -4,7 +4,7 @@
 
 /* ---------- bitmap pixel fonts: 3x5 for labels, 5x7 for words and hits, 7x9 numerals for heavy hits and the chain ---------- */
 const HF3 = hfMake(5, 'A30205070505 B30605060506 C30304040403 D30605050506 E30704060407 F30704060404 G30304050503 H30505070505 I30702020207 J30101010502 K30505060505 L30404040407 M30507070505 N30605050505 O30205050502 P30605060404 Q30205050703 R30605060505 S30304020106 T30702020202 U30505050507 V30505050502 W30505070705 X30505020505 Y30505020202 Z30701020407 030705050507 130206020207 230601020407 330601020106 430505070101 530704060106 630304070507 730701020202 830705070507 930705070106 +30002070200 -30000070000 :10001000100 .10000000001 ,20000000102 !10101010001 /30101020404 ·10000010000');
-const HF5 = hfMake(7, 'A5040a11111f1111 B51e11111e11111e C50f10101010100f D51e11111111111e E51f10101e10101f F51f10101e101010 G50f10101311110f H51111111f111111 I307020202020207 J50702020202120c K511121418141211 L51010101010101f M5111b1515111111 N511191515131111 O50e11111111110e P51e11111e101010 Q50e11111115120d R51e11111e141211 S50f10100e01011e T51f040404040404 U51111111111110e V51111110a0a0404 W511111115151b11 X511110a040a1111 Y511110a04040404 Z51f01020408101f 050e11131519110e 15040c040404040e 250e11010204081f 351e01010e01011e 4502060a121f0202 551f101e0101110e 650e10101e11110e 751f010204040808 850e11110e11110e 950e11110f01010e +50004041f040400 -40000000f000000 !101010101010001 .100000000000001 :100000100000100 /501010204081010');
+const HF5 = hfMake(7, 'A5040a11111f1111 B51e11111e11111e C50f10101010100f D51e11111111111e E51f10101e10101f F51f10101e101010 G50f10101311110f H51111111f111111 I307020202020207 J50702020202120c K511121418141211 L51010101010101f M5111b1515111111 N511191515131111 O50e11111111110e P51e11111e101010 Q50e11111115120d R51e11111e141211 S50f10100e01011e T51f040404040404 U51111111111110e V51111110a0a0404 W511111115151b11 X511110a040a1111 Y511110a04040404 Z51f01020408101f 050e11131519110e 15040c040404040e 250e11010204081f 351e01010e01011e 4502060a121f0202 551f101e0101110e 650e10101e11110e 751f010204040808 850e11110e11110e 950e11110f01010e +50004041f040400 -40000000f000000 !101010101010001 .100000000000001 :100000100000100 /501010204081010 ,200000000000102 ?50e110102040004 \'101010000000000 "305050000000000 (201020202020201 )202010101010102 ;200000100000102 ·100000001000000');
 const HF7 = hfMake(9, '073e636363636363633e 160c1c3c0c0c0c0c0c3f 273e6303060c1830607f 373e6303031e0303633e 47060e1e36667f060606 577f60607e030303633e 671e30607e636363633e 777f0306060c0c181818 873e6363633e6363633e 973e6363633f0303063c +600000c0c3f3f0c0c00 -5000000001f1f000000 !2030303030303000303');
 function hfMake(h, data) {
   const f = { h, g: {}, list: [], cw: 0, ch: h + 5, sp: h > 5 ? 3 : 2, cache: [new Map(), new Map(), new Map(), new Map()] };
@@ -214,6 +214,7 @@ function hudBoss(dt) {
     fr = clamp(b.hp / (b.max || 1), 0, 1), fw = round(w * fr), lw = round(w * clamp(typeof bossLag === 'number' ? bossLag : fr, 0, 1)), C = ph > 2 ? ['#ffd27a', '#ff7a3a', '#c8280e', '#7a1408'] : ph > 1 ? ['#ff8a6a', '#e02a2a', '#a01018', '#5a0810'] : ['#ff5a4a', '#b01420', '#8a0e16', '#4a0610'];
   const R2 = (px, py, ww, hh, c) => { if (ww > 0 && hh > 0) { g.fillStyle = c; g.fillRect(px, py, ww, hh); } };
   g.drawImage(HUD.bfr, x - 10, y - 5);
+  { const be = $('boss'), nm = be && be.classList && !be.classList.contains('hide') ? hudTxt(be.textContent) : ''; if (nm) hfText(HF5, nm, W / 2, HUDBY - 16, '#f0d8b0', 1, 2, 0, 1); }
   if (lw > fw) { R2(x + fw, y, lw - fw, 3, '#f0d8c8'); R2(x + fw, y + 3, lw - fw, 3, '#b89888'); R2(x + lw - 1, y, 1, 6, '#ffffff'); }
   if (fw > 0) { R2(x, y, fw, 1, C[0]); R2(x, y + 1, fw, 2, C[1]); R2(x, y + 3, fw, 2, C[2]); R2(x, y + 5, fw, 1, C[3]); if (fw < w) for (let r = 1; r < 6; r++) R2(x + fw - 1 + round(sin(time * 5 + r * 1.3)), y + r, 1, 1, C[0]);
     if (fw > 10) { const gx = floor((time * 60) % (w + 80)); if (gx < fw - 3) { R2(x + gx, y + 1, 3, 1, '#ffd0c8'); R2(x + gx + 1, y + 2, 1, 1, '#ffd0c8'); } } if (ph > 2) for (let i = 0; i < 6; i++) { const bx = floor(hash(i, 40) * w); if (bx < fw - 1) R2(x + bx, y + 5 - floor((time * (4 + i) + i) % 6), 1, 1, '#fff0b0'); } }
@@ -225,6 +226,32 @@ function hudBoss(dt) {
     if (age < 0.35) { const L = round(age * 160); R2(mx - L, y + 2, L * 2, 1, '#ffffff'); R2(mx, y + 3 - round(L / 3), 1, round(L / 1.5), '#ffffff'); } }
 }
 
+/* ---------- words on the picture: the dialogue box, the banners and the boss's name, drawn with the bitmap fonts.
+   The page's own #dlg, #ban and #boss elements stay the source of truth (every team's say and banner wrappers keep working);
+   they are hidden, and what they hold is read each frame and drawn here. ---------- */
+const HUI = { ban: null, banA: '', banB: '', banT: -9, banOff: -9, banOn: false, wk: null, lines: [], dOn: false, dT: -9 };
+const hudTxt = s => String(s || '').toUpperCase().replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"').replace(/[\u2018\u2019`\u00b4]/g, "'").replace(/[\u00c9\u00c8]/g, 'E').replace(/\u00dc/g, 'U').replace(/\s+/g, ' ');
+function hudWrap(s, f, wmax) { const out = []; let cur = ''; for (const w of s.split(' ')) { const t = cur ? cur + ' ' + w : w; if (cur && hfW(f, t) > wmax) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
+function hudWords() {
+  const R2 = (px, py, w, h, c) => { g.fillStyle = c; g.fillRect(px, py, w, h); };
+  /* banner: the title in double-size capitals over a blood rule, the line beneath it in red; it arrives and leaves in dither steps */
+  const be = $('ban'); if (be && be.style) { const html = String(be.innerHTML || ''), on = +be.style.opacity > 0.5; if (html !== HUI.ban) { HUI.ban = html; const m = html.split(/<small>/i); HUI.banA = hudTxt(m[0].replace(/<[^>]*>/g, '')); HUI.banB = hudTxt((m[1] || '').replace(/<[^>]*>/g, '')); if (on) HUI.banT = time; }
+    if (on && !HUI.banOn) HUI.banT = time; if (!on && HUI.banOn) HUI.banOff = time; HUI.banOn = on; const tin = time - HUI.banT, tout = time - HUI.banOff;
+    if ((on || tout < 0.24) && (HUI.banA || HUI.banB)) { const d = on ? (tin < 0.06 ? 3 : tin < 0.12 ? 2 : tin < 0.18 ? 1 : 0) : tout < 0.08 ? 1 : tout < 0.16 ? 2 : 3, A2 = HUI.banA, B2 = HUI.banB, sc = A2 && hfW(HF5, A2) * 2 <= W - 40 ? 2 : 1, y = A2 ? 74 : 88, aw = A2 ? hfW(HF5, A2) * sc : 0;
+      if (A2) { hfText(HF5, A2, W / 2, y - (on && tin < 0.1 ? 2 : 0), '#f0dcc0', 1, 0, d, sc); const rw = min(round(aw / 2) + 14, on ? round(tin * 520) : 999); if (d < 2 && rw > 3) { const ry = y + 7 * sc + 5; R2(W / 2 - rw - 1, ry - 1, rw * 2 + 2, 3, '#050308'); R2(W / 2 - rw, ry, rw * 2, 1, '#b01420'); R2(W / 2 - 3, ry - 2, 7, 5, '#050308'); R2(W / 2 - 2, ry - 1, 5, 3, '#c8963c'); R2(W / 2 - 1, ry - 1, 2, 1, '#ffe6a0'); } }
+      if (B2) hfText(HF5, B2, W / 2, A2 ? y + 7 * sc + 12 : y, A2 ? '#e02a2a' : '#f0dcc0', 1, A2 ? 0 : 1, d, hfW(HF5, B2) > W - 20 ? 1 : 1); } }
+  /* dialogue: an iron plate at the foot of the picture, the speaker in gold, the line typed out as the game types it */
+  const de = $('dlg'), shown = de && de.classList && !de.classList.contains('hide') && typeof dlgQ !== 'undefined' && dlgQ.length > 0; if (shown && !HUI.dOn) HUI.dT = time; HUI.dOn = !!shown;
+  if (shown) { const sp = de.querySelector('span'), name = hudTxt(dlgQ[0][0]), full = hudTxt(dlgQ[0][1]), n = hudTxt(sp ? sp.textContent : '').length, bw = 380, x0 = (W - bw) >> 1;
+    if (HUI.wk !== full) { HUI.wk = full; HUI.f = HF5; HUI.lines = hudWrap(full, HF5, bw - 26); if (HUI.lines.length > 5) { HUI.f = HF3; HUI.lines = hudWrap(full, HF3, bw - 26); } }
+    const f = HUI.f, lh = f === HF5 ? 10 : 7, bh = 22 + max(2, HUI.lines.length) * lh, age = time - HUI.dT, y0 = H - 7 - bh + (age < 0.04 ? 4 : age < 0.08 ? 2 : 0);
+    R2(x0 - 1, y0 - 1, bw + 2, bh + 2, '#050308'); R2(x0, y0, bw, bh, '#100c16'); R2(x0, y0, bw, 1, '#5e5c78'); R2(x0, y0 + 1, bw, 1, '#383646'); R2(x0, y0 + bh - 2, bw, 1, '#1c1a26'); R2(x0, y0 + bh - 1, bw, 1, '#2e2c3c'); R2(x0, y0 + 2, 3, bh - 4, '#8a0e16'); R2(x0, y0 + 2, 1, bh - 4, '#e02a2a'); R2(x0 + bw - 3, y0 + 2, 3, bh - 4, '#1c1a26');
+    for (let py = y0 + 4; py < y0 + bh - 3; py += 2) for (let px = x0 + 6 + (py & 2); px < x0 + bw - 5; px += 4) if (hash(px, py) > 0.8) R2(px, py, 1, 1, '#1a1622');
+    for (const [cx2, cy2] of [[x0 - 2, y0 - 2], [x0 + bw - 3, y0 - 2], [x0 - 2, y0 + bh - 3], [x0 + bw - 3, y0 + bh - 3]]) { R2(cx2, cy2, 5, 5, '#050308'); R2(cx2 + 1, cy2 + 1, 3, 3, '#c8963c'); R2(cx2 + 1, cy2 + 1, 2, 1, '#ffe6a0'); }
+    if (name) { hfText(HF5, name, x0 + 10, y0 + 5, '#ffe6a0', 0, 2); R2(x0 + 9, y0 + 14, min(bw - 18, hfW(HF5, name) + 12), 1, '#5a1420'); }
+    let left = n; for (let i = 0; i < HUI.lines.length && left > 0; i++) { const ln = HUI.lines[i], t = left >= ln.length ? ln : ln.slice(0, left); hfText(f, t, x0 + 12, y0 + 18 + i * lh, '#e8dcd0', 0, 3); left -= ln.length + 1; }
+    if (n >= full.length && floor(time * 2.5) % 2) hfText(HF3, 'ENTER', x0 + bw - 8, y0 + bh - 9, '#c8963c', 2, 3); }
+}
 /* ---------- hook-up: this file draws the whole status display, the boss bar included ---------- */
 { drawHud = function () { const sm = g.imageSmoothingEnabled, dt = clamp(time - HUD.t, 0, 0.05); HUD.t = time; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     hudNums();
@@ -233,7 +260,10 @@ function hudBoss(dt) {
     hudBoss(dt); g.imageSmoothingEnabled = sm; }; }
 /* game.js must never draw the numbers in its own system font: take them away while it renders, and draw them here */
 { const r5 = render; render = function () { HUD.nums = fxNums; fxNums = HUD.none; HUD.numsDone = false; try { r5(); } finally { fxNums = HUD.nums; }
-    if (!HUD.numsDone && state === 'play' && !charUI) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; hudNums(); g.imageSmoothingEnabled = sm; } }; }
+    if (!HUD.numsDone && state === 'play' && !charUI) { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; hudNums(); g.imageSmoothingEnabled = sm; }
+    if (state === 'play') { const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; try { hudWords(); } catch (e) { if (!HUI.err) { HUI.err = 1; console.error('hud words:', e); } } g.globalAlpha = 1; g.imageSmoothingEnabled = sm; } }; }
 { const e = $('hud'); if (e) { e.textContent = ''; e.classList.add('hide'); } }
 /* the heroes' bars sit in the top corners, clear of the fight; the boss has the foot of the screen: its name stands just over its bar */
 { const e = $('boss'); if (e && e.style) e.style.top = '85.5%'; }
+/* the page's own dialogue box, banner and boss name are kept as data and not shown: the canvas draws them */
+try { const st = document.createElement('style'); st.textContent = '#dlg,#ban,#boss{visibility:hidden!important}'; document.head.appendChild(st); } catch (e) { }

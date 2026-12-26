@@ -224,7 +224,7 @@ function w_deadTree(B, x, yb, h, sd, m = MWOOD, wd0 = 5, o = {}) {
 function bSky(i) {
   if (T.sky === 'none') return null; if (i > 2) return WLV[i].sky(); const B = WPB(W, H, VY), EX = 318, EY = 78, ER = 30;
   if (i === 0) B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - 340, y - 64), cl = fbm(x * 0.011 + 3, y * 0.045), c2 = fbm(x * 0.03 + 9, y * 0.11);
-    if (d < 13 && cl + c2 * 0.3 < 0.74) return MSKYM + (hypot(x - 336, y - 60) < 2.6 || hypot(x - 345, y - 69) < 2 || hypot(x - 334, y - 69) < 1.5 || hypot(x - 344, y - 58) < 1.2 ? 9 : (x - 340) - (y - 64) > -5 ? 11 : 10);
+    if (d < 0 && cl + c2 * 0.3 < 0.74) return MSKYM + (hypot(x - 336, y - 60) < 2.6 || hypot(x - 345, y - 69) < 2 || hypot(x - 334, y - 69) < 1.5 || hypot(x - 344, y - 58) < 1.2 ? 9 : (x - 340) - (y - 64) > -5 ? 11 : 10);
     return MSKYM + clamp(floor((0.2 + 0.52 * ((y + VY) / (215 + VY)) + (cl - 0.5) * 0.85 + (c2 - 0.5) * 0.16 + (d < 24 ? 0.2 : d < 40 ? 0.12 : d < 62 ? 0.06 : 0) + (y > 196 ? 0.08 : 0)) * 10), 0, 9); });
   else B.f(0, -VY, W, HW, (x, y) => { const d = hypot(x - EX, y - EY), a = Math.atan2(y - EY, x - EX); if (d < ER - 1) return MSKYM; if (d < ER + 1.5) return MSKYM + 11; if (d < ER + 3.5 + sin(a * 9 + sin(a * 3) * 2) * 1.5) return MSKYM + 10;
     if (y < 150 && d > ER + 30 && hash(x * 1.3, y * 0.7) > 0.9975) return MSKYM + 9;
@@ -493,7 +493,7 @@ function bDecor(C) {
   }
 
   /* ----- the slots between windows and pillars ----- */
-  for (const s of slots) { const x = s.x, k = s.kind;
+  for (const s of slots) { const x = s.x, k = s.kind; if (i === 0 && abs(x - 200) < 30) continue; /* the milestone stands here (wMoorInit) */
     if (k === 'sconce') { const y = 150; HB.put(obj(15, 20, S => { S.r(6, 5, 3, 11, MIRON + 2); S.r(7, 4, 1, 13, MIRON + 3); S.r(4, 10, 7, 2, MIRON + 3); S.r(2, 6, 11, 1, MIRON + 4); S.p(12, 6, MIRON + 5); S.r(3, 7, 9, 1, MIRON + 3); S.r(4, 8, 7, 1, MIRON + 2); S.r(2, 3, 1, 3, MIRON + 3); S.r(12, 3, 1, 3, MIRON + 4); S.r(7, 17, 1, 2, MIRON + 3); S.r(5, 6, 5, 1, MFIRE + 2); S.edge(); }), x - 7, y - 6); F.sc.push({ x, y }); }
     else if (k === 'niche') { const yb = 168, v = s.n % 3;
       for (let yy = 0; yy < 38; yy++) { const hw = yy < 11 ? round(sqrt(1 - ((11 - yy) / 11) ** 2) * 11) : 11, y = yb - 38 + yy; if (hw < 1) { HB.r(x - 2, y, 4, 1, MSTONE + 4); continue; } HB.r(x - hw, y, hw * 2, 1, MWALL); HB.p(x - hw, y, MWALL + 2); if (yy > 10) HB.p(x - hw + 1, y, MWALL + 1); HB.p(x - hw - 1, y, MSTONE + 2); HB.p(x - hw - 2, y, MSTONE + 3); HB.p(x + hw, y, MSTONE + 4); HB.p(x + hw + 1, y, MSTONE + 3); if (yy < 11) { HB.p(x - hw - 1, y - 1, MSTONE + 3); HB.p(x + hw, y - 1, MSTONE + 4); } }
@@ -1378,10 +1378,12 @@ function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; /* the story team'
 function wMoorInit(A) { const F = WF;
   /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
      and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
-  const ring = (src, k, strong) => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.translate(0, VY); const cols = strong ? ['#4a0a12', '#8a1418', '#d02c1c', '#ff6a3a'] : ['#2e0a12', '#4a0a12', '#8a1418', '#c02a1c'];
-    for (let a = 0; a < 6.2832; a += 0.012) { const fl = sin(a * 7 + k * 1.57) * 0.9 + sin(a * 3 - k * 0.8) * 0.6, r0 = 15.5 + (k === 1 || k === 3 ? 0.5 : k === 2 ? 1 : 0), ca = cos(a), sa = sin(a);
-      for (let r = r0 - 1; r <= r0 + 2.4 + max(0, fl) * (strong ? 2.6 : 1.4); r += 0.5) { const d = r - r0, px = round(340 + ca * r), py = round(64 + sa * r); x.fillStyle = cols[d < 0 ? 1 : d < 1 ? (k === 2 ? 3 : 2) : d < 2 ? 1 : 0]; x.fillRect(px, py, 1, 1); } }
-    if (strong) for (let q = 0; q < 5; q++) { const a = q * 1.2566 + k * 0.11, len = 5 + ((q + k) % 3) * 2; for (let r = 19; r < 19 + len; r++) { x.fillStyle = r < 21 ? cols[2] : cols[1]; x.fillRect(round(340 + cos(a) * r), round(64 + sin(a) * r), 1, 1); } }
+  const ring = (src, k, strong) => { const c = mk(W, H), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.translate(0, VY); const cols = strong ? ['#5a0c12', '#a81a18', '#e0341e', '#ff7a3a'] : ['#4a0a12', '#8a1418', '#c02a1c', '#e8482a'];
+    /* the dead sun: a black disc, a blood-red corona that breathes in four frames, eight broken rays; the bell tower of Askfall stands in front of it (wDepthInit) */
+    const RX = 250, RY = 60; x.fillStyle = '#03070a'; for (let dy = -26; dy <= 26; dy++) { const hw = floor(sqrt(26 * 26 - dy * dy)); x.fillRect(RX - hw, RY + dy, hw * 2 + 1, 1); }
+    for (let q = 0; q < 8; q++) { const a = q * 0.7854 + 0.26, st = 31, len = (strong ? 30 : 18) + ((q * 5 + k) % 4) * (strong ? 8 : 5); for (let r = st; r < st + len; r++) { if (r > st + 7 && (r + q * 3) % 9 < 3 + (r > st + 20 ? 2 : 0)) continue; x.fillStyle = r < st + 6 ? cols[2] : r < st + 16 ? cols[1] : cols[0]; x.fillRect(round(RX + cos(a) * r), round(RY + sin(a) * r), 1, 1); if (r < st + 10) x.fillRect(round(RX + cos(a) * r + sin(a)), round(RY + sin(a) * r - cos(a)), 1, 1); } }
+    for (let a = 0; a < 6.2832; a += 0.007) { const fl = sin(a * 7 + k * 1.57) * 0.9 + sin(a * 3 - k * 0.8) * 0.6, r0 = 25.5 + (k === 1 || k === 3 ? 0.5 : k === 2 ? 1 : 0), ca = cos(a), sa = sin(a);
+      for (let r = r0 - 1; r <= r0 + 3.4 + max(0, fl) * (strong ? 3.4 : 2); r += 0.5) { const d = r - r0, px = round(RX + ca * r), py = round(RY + sa * r); x.fillStyle = cols[d < 0 ? 1 : d < 1 ? 3 : d < 2 ? (k === 2 || (sa > 0.2 && ca < 0) ? 3 : 2) : d < 3 ? 1 : 0]; x.fillRect(px, py, 1, 1); } }
     return c; };
   A.ring = [0, 1].map(st => [0, 1, 2, 3].map(k => ring(sky, k, st)));
   const o = WCT.slice(MSKYM, MSKYM + 12), ou = WCU.slice(MSKYM, MSKYM + 12); A.lit = [2, 4].map(s => { for (let k = 0; k < 10; k++) { WCT[MSKYM + k] = o[min(k < 3 ? k + s - 1 : 9, k + s)]; WCU[MSKYM + k] = ou[min(k < 3 ? k + s - 1 : 9, k + s)]; } return ring(bSky(0), 2, 1); });
@@ -1402,13 +1404,13 @@ function wMoorInit(A) { const F = WF;
   A.fk = [...Array(64)].map((_, k) => ({ s: hash(k, 801), y: hash(k, 802), v: 50 + hash(k, 803) * 100, p: hash(k, 804) * 6.28, n: k % 3 === 0 }));
   /* dead trees that stand in the wind: three shapes, drawn each frame in bands that lean more the higher they are */
   A.tree = [0, 1, 2].map(v => { const B = WPB(110, 112); w_deadTree(B, 55, 111, 84 + v * 10, 900 + v * 7, MWOOD, 6); B.lit(); B.edge(); return B.cv(); });
-  /* two fixed things the story hangs texts on: the milestone at x 122 and the gallows post with a nailed note at x 862.
+  /* two fixed things the story hangs texts on: the milestone at x 200 and the gallows post with a nailed note at x 862.
      WF.found says which found-text ids the world draws itself, so the story layer can leave its own prop out */
   A.ms = w_obj(18, 24, S => { S.r(3, 6, 12, 17, MSTONE + 3); S.r(4, 4, 10, 2, MSTONE + 3); S.r(6, 3, 6, 1, MSTONE + 3); S.r(3, 6, 2, 17, MSTONE + 2); S.r(13, 5, 2, 18, MSTONE + 4); S.r(5, 4, 8, 1, MSTONE + 5); S.r(6, 9, 6, 1, MSTONE + 1); S.r(6, 12, 5, 1, MSTONE + 1); S.r(6, 15, 6, 1, MSTONE + 1); S.p(11, 12, MSTONE + 1); S.l(12, 4, 9, 10, MSTONE + 1, 1); S.r(1, 21, 16, 3, MMOSS + 1); S.r(2, 20, 5, 1, MMOSS + 3); S.r(11, 21, 5, 1, MMOSS + 2); S.p(4, 18, MMOSS + 2); S.p(13, 19, MMOSS + 3); S.edge(); }).cv();
   A.gpost = w_obj(30, 84, S => { S.r(8, 6, 5, 78, MWOOD + 3); S.r(8, 6, 1, 78, MWOOD + 1); S.r(12, 6, 1, 78, MWOOD + 5); for (let y = 12; y < 80; y += 9) S.p(10, y, MWOOD + 1); S.r(8, 6, 20, 4, MWOOD + 3); S.r(8, 6, 20, 1, MWOOD + 5); S.r(8, 9, 20, 1, MWOOD + 1); S.l(13, 20, 22, 10, MWOOD + 2, 2); for (let y = 10; y < 22; y++) S.p(24 + (y > 18 ? (y & 1) : 0), y, MBONE + 2); S.r(23, 21, 3, 2, MBONE + 1);
     S.r(6, 40, 9, 11, MBONE + 4); S.r(6, 40, 9, 1, MBONE + 5); S.r(14, 41, 1, 10, MBONE + 2); S.p(14, 50, -1); S.p(6, 50, -1); for (let y = 43; y < 49; y += 2) S.r(8, y, 5 - (y % 4 ? 1 : 0), 1, MBONE + 1); S.p(10, 41, MIRON + 5); S.r(5, 80, 11, 4, MEARTH + 2); S.edge(); }).cv();
-  F.found = { sten: 1, lapp: 1 };
-  A.tp = []; for (let x = 180, k = 0; x < L - 260; x += 190 + floor(hash(k, 905) * 120), k++) if (!T.lights.some(l => abs(l[0] - x) < 50) && abs(x - 862) > 70 && abs(x - 122) > 60 && (x > 760 || k % 3 === 0)) A.tp.push({ x, v: k % 3, p: hash(k, 906) * 6.28 }); A.crk = 0; }
+  F.found = { sten: 200, lapp: 1 }; // 1: at the story's old spot; above 1: the world draws it at that x
+  A.tp = []; for (let x = 180, k = 0; x < L - 260; x += 190 + floor(hash(k, 905) * 120), k++) if (!T.lights.some(l => abs(l[0] - x) < 50) && abs(x - 862) > 70 && abs(x - 200) > 60 && (x > 760 || k % 3 === 0)) A.tp.push({ x, v: k % 3, p: hash(k, 906) * 6.28 }); A.crk = 0; }
 /* a tree rooted at (X, Y) leaning by sa pixels at its top: rows move in bands, the crown most */
 function wSwayUp(s, X, Y, sa) { const h = s.height, w = s.width; if (abs(sa) < 0.5) { g.drawImage(s, X - (w >> 1), Y - h); return; } for (let y0 = 0; y0 < h;) { const u = 1 - y0 / h, o = round(sa * u * u); let y1 = y0 + 2; while (y1 < h && round(sa * (1 - y1 / h) ** 2) === o) y1 += 2; y1 = min(h, y1); g.drawImage(s, 0, y0, w, y1 - y0, X - (w >> 1) + o, Y - h + y0, w, y1 - y0); y0 = y1; } }
 /* light from a lamp lying on the ground: a pool in hard steps that gutters with the flame */
@@ -1427,7 +1429,7 @@ function wAmbBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor') 
   for (const t of A.tp) { const X = round(t.x - cx); if (X < -60 || X > W + 60) continue; const gv = wGust(t.x); wSwayUp(A.tree[t.v], X, GY + 1, 1.2 * sin(time * 1.9 + t.p) + 3.2 * max(-0.4, gv)); }
   /* a murder of crows going over low, every half minute or so */
   { const cyc = (time / 31 + 0.3) % 1; if (cyc < 0.16 && F.spr.up) { const u = cyc / 0.16; for (let k = 0; k < 9; k++) { const x = round(-40 + u * (W + 160) - k * 13 - hash(k, 921) * 20), y = round(70 + hash(k, 922) * 70 + sin(time * 3 + k * 1.7) * 6 - u * 20); if (x < -12 || x > W + 12) continue; g.drawImage(F.spr[sin(time * 17 + k * 2.1) > 0 ? 'up' : 'dn'][0], x - 6, y - 6); } } }
-  { const X = round(122 - cx); if (X > -20 && X < W + 20) g.drawImage(A.ms, X - 9, GY - 22); const X2 = round(862 - cx); if (X2 > -30 && X2 < W + 30) g.drawImage(A.gpost, X2 - 10, GY - 82); }
+  { const X = round(200 - cx); if (X > -20 && X < W + 20) g.drawImage(A.ms, X - 9, GY - 22); const X2 = round(862 - cx); if (X2 > -30 && X2 < W + 30) g.drawImage(A.gpost, X2 - 10, GY - 82); }
   wLampPools(cx, '230,170,70');
   /* ground fog rolling through the middle distance with its top edge lit, thickest over the graves mid-act */
   for (let k = 0; k < 13; k++) { const wx = ((k * 189 + time * (9 + (k % 3) * 5)) % (L + 300)) - 150, X = round(wx - cx); if (X < -160 || X > W + 10) continue; const mid = 1 - abs(wx / L - 0.5) * 1.2; if (hash(k, 811) > 0.5 + mid * 0.6) continue; g.drawImage(A.fog[k % 3], X, GY - 16 + (k % 2) * 3 + round(sin(time * 0.5 + k) * 1.5)); }
@@ -1632,8 +1634,8 @@ function wDepthInit(A) { A.skc = A.skc || mk(W, H); A.skx = A.skc.getContext('2d
         if (u > -46 && u < 46) t = min(t, 122 - max(0, 14 - abs(u) * 0.5)); /* nave */
         if (abs(u) < 13) t = min(t, 44 + (abs(u) > 10 ? 4 : 0) - max(0, (7 - abs(u)) * 4)); /* the bell tower and its spire */
         if (abs(u - 34) < 5) t = min(t, 96 - max(0, (5 - abs(u - 34)) * 5)); if (abs(u + 34) < 5) t = min(t, 100 - max(0, (5 - abs(u + 34)) * 5));
-        if (abs(px - 150) < 7) t = min(t, 128 - max(0, (5 - abs(px - 150)) * 3)); if (abs(px - 452) < 8) t = min(t, 120 - max(0, (6 - abs(px - 452)) * 3)); return t; }, tone(0.34), (x, tp) => { const sk = WCT[MSKYM + 6];
-        for (let y = 56; y < 70; y++) { P(x, 244, y, 3, 1, sk); P(x, 253, y, 3, 1, sk); } P(x, 245, 55, 1, 1, sk); P(x, 254, 55, 1, 1, sk); /* the belfry: sky through the openings */
+        if (abs(px - 150) < 7) t = min(t, 128 - max(0, (5 - abs(px - 150)) * 3)); if (abs(px - 452) < 8) t = min(t, 120 - max(0, (6 - abs(px - 452)) * 3)); return t; }, tone(0.56), (x, tp) => { const sk = WCT[MSKYM + 6];
+        for (const bx of [243, 253]) { x.clearRect(bx, 53, 4, 18); x.clearRect(bx + 1, 51, 2, 2); } for (let y = 47; y < 112; y++) if (y % 9 !== 3) { P(x, 238, y, 1, 1, '#a81a18'); if (y < 90) P(x, 262, y, 1, 1, '#8a1418'); } /* the belfry: sky through the openings */
         for (let y = 78; y < 118; y += 9) P(x, 249, y, 2, 5, wMix(Hz, D, 0.62)); for (let k = 0; k < 26; k++) { const lx = 126 + floor(hash(k, 1111) * 370), ly = tp[lx] + 5 + floor(hash(k, 1112) * 14); if (ly < 172) P(x, lx, ly, 1, 2, k % 3 ? '#c8843a' : '#8a5a2a'); }
         for (let px = 120; px < 500; px += 4) P(x, px, 160, 2, 2, wMix(Hz, D, 0.56)); });
     /* near background: standing stones, a broken arch and far gallows with their dead, sparse, on a low rise */
@@ -1642,7 +1644,7 @@ function wDepthInit(A) { A.skc = A.skc || mk(W, H); A.skx = A.skc.getContext('2d
         
         const b = wMix(Hz, D, 0.66); for (const gx of [236, 440, 610, 700]) { P(x, gx, 128, 2, 76, b); P(x, gx, 128, 22, 2, b); P(x, gx + 2, 134, 1, 1, b); P(x, gx + 3, 133, 1, 1, b); P(x, gx + 4, 132, 1, 1, b); P(x, gx + 17, 130, 1, 9, wMix(Hz, D, 0.6)); P(x, gx + 16, 139, 3, 4, b); P(x, gx + 16, 143, 3, 9, b); P(x, gx + 15, 144, 1, 5, b); P(x, gx + 19, 144, 1, 5, b); } });
     A.fb = [wFogBand(wMix(Hz, D, 0.2), 1), wFogBand(wMix(Hz, D, 0.4), 4)];
-    A.dp = [{ c: 'far', r: 0.07, y: 0 }, { c: city, r: 0.16, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.36, y: 0 }, { c: A.fb[1], r: 0.5, v: -5, y: 168 }, { c: near, r: 0.66, y: 0 }]; }
+    A.dp = [{ c: city, r: 0.05, y: 0, o: -8 }, { c: 'far', r: 0.1, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.36, y: 0 }, { c: A.fb[1], r: 0.5, v: -5, y: 168 }, { c: near, r: 0.66, y: 0 }]; }
   wDepthActs(A, Hz, D, tone, P);
   /* every other case: the two old layers with dithered fog bands between them, so no act keeps the translucent fog */
   if (!A.dp && far && mid) { A.fb = [wFogBand(wMix(Hz, D, 0.25), 1), wFogBand(wMix(Hz, D, 0.45), 4)]; A.dp = [{ c: 'far', r: 0.1, y: 0 }, { c: A.fb[0], r: 0.2, v: 3, y: 150 }, { c: 'mid', r: 0.42, y: 0 }, { c: A.fb[1], r: 0.55, v: -5, y: 168 }]; } }
@@ -1682,7 +1684,7 @@ function wDepthActs(A, Hz, D, tone, P) { const fb = (a, b) => (A.fb = [wFogBand(
 { const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || state === 'title' || !(A.ring || A.dp || A.cl || A.far)) return r0.apply(this, arguments);
     const s0 = sky, f0 = far, m0 = mid, g0 = fog; let sk = sky, fr = far; if (A.ring) { const east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sk = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; } if (A.far) fr = A.far[floor(time * 5) & 3];
     if (A.dpx && camX + W < A.dpx) { far = mid = fog = A.blank; } else if (A.cl || A.dp) { const x = A.skx; if (sk) x.drawImage(sk, 0, 0); else { x.fillStyle = A.bg || T.ramp[0]; x.fillRect(0, 0, W, H); } if (A.cl) for (const [c, v, y] of A.cl) wTileTo(x, c, time * v + camX * 0.04, y + VY);
-      if (A.dp) { for (const p of A.dp) { const c = p.c === 'far' ? fr : p.c === 'mid' ? m0 : p.c; if (c) wTileTo(x, c, camX * p.r + (p.v ? time * p.v : 0), p.y ? p.y + VY : p.dy || 0); } far = mid = fog = A.blank; } else far = fr; sky = A.skc; } else { sky = sk; far = fr; }
+      if (A.dp) { for (const p of A.dp) { const c = p.c === 'far' ? fr : p.c === 'mid' ? m0 : p.c; if (c) wTileTo(x, c, camX * p.r + (p.o || 0) + (p.v ? time * p.v : 0), p.y ? p.y + VY : p.dy || 0); } far = mid = fog = A.blank; } else far = fr; sky = A.skc; } else { sky = sk; far = fr; }
     try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; mid = m0; fog = g0; lightning = lt; } }; }
 /* ---------- the things the story's found texts hang on, in the acts that had none yet ----------
    WF.found lists the found-text ids the world draws itself; story.js leaves its own prop out for those. */

@@ -573,8 +573,10 @@ function monPest(e, q) {
   else if (hk > 0 && q.hd > 0) { lean = 6 * hk; hdY = 4 * hk; hdX = 3 * hk; jaw = 3; bell = 5 * hk; bellX = 3 * hk; sw += 0.04 * hk; }                                                // struck in the back: doubles over
   else if (hk > 0) { lean = -5 * hk; hdY = -3 * hk; hdX = -2 * hk; jaw = 3; bell = -8 * hk; bellX = -3 * hk; sw += (sin(time * 50) > 0 ? 0.05 : -0.02) * hk; }                       // thrown back, the belly quakes
   const wob = mov ? round(s * 1.2) : 0, by = mov ? round(abs(c) * 1.5) : 0, rx = 11 * sw, ry = 10 * (sw - (mov ? cos(q.ph * 2) * 0.05 : 0)), cx = 1 + wob + round(lean * 0.4), cy = -8 - round(ry) + by + round(sag), sy0 = cy - round(ry) + 2;
-  const leg = (bx, sg, fr) => { const fx = round(bx + sg * s * 3), fy = round(-max(0, sg * c) * (mov ? 2 : 0)), D = P.a, Mi = fr ? '#4e4a58' : '#3a3444', Li = fr ? '#7a7884' : '#4e4a58';
-    enmLimb(bx, cy + round(ry * 0.6), fx, fy - 3, 5, D, Mi, Li, lx); R(fx - 3, fy - 3, 8, 3, Mi); R(fx - 3, fy - 3, 7, 1, Li); R(fx - 3, fy - 1, 8, 1, D); R(fx + 4, fy - 2, 1, 1, fr ? P.d : P.c); };
+  const leg = (bx, sg, fr) => { const hy0 = cy + round(ry * 0.5), fx = round(bx + sg * s * 3 + (fr ? 1 : -2)), fy = round(-max(0, sg * c) * (mov ? 2 : 0)), [kx, ky] = monIK(bx, hy0, fx, fy - 3, 6.5, 6.5, -1), D = fr ? P.b : P.a, Mi = fr ? P.c : P.b, Li = fr ? P.d : P.c, KX = round(kx), KY = round(ky), mx = round((kx + fx) / 2), my = round((ky + fy - 3) / 2);
+    enmLimb(bx, hy0, kx, ky, 6, D, Mi, Li, lx, fr && P.K); enmLimb(kx, ky, fx, fy - 3, 4, D, Mi, Li, lx, fr && P.K); R(KX - 2, KY - 2, 5, 4, Mi); R(KX - 2, KY - 2, 4, 1, Li); R(KX + 2, KY + 1, 1, 1, D);                                                 // the thigh, the shin, a swollen knee
+    R(mx - 2, my - 1, 5, 1, fr ? P.o : P.n); R(mx - 2, my + 1, 5, 1, fr ? P.n : P.m); R(mx + 2, my, 1, 1, P.m);                                                                                                      // rags wound round the shin
+    R(fx - 3, fy - 3, 9, 3, P.K); R(fx - 2, fy - 3, 7, 2, Mi); R(fx - 2, fy - 3, 5, 1, Li); R(fx - 2, fy - 1, 8, 1, D); R(fx + 5, fy - 2, 1, 1, Li); R(fx + 3, fy - 1, 1, 1, P.K); R(fx + 1, fy - 1, 1, 1, P.K); };                                        // a bare foot, splayed, three toes
   if (fz > 0 && !raw) for (const sx of [-1, 1]) { R(sx * 38 - 1, -1, 3, 1, hot ? BI1 : '#5a7a24'); R(sx * 30, -1, 2, 1, '#5a7a24'); R(sx * 22, -1, 1, 1, '#5a7a24'); }
   // far arm hangs, far leg, the rags of a shirt under the belly, near leg
   enmLimb(cx - 5, sy0 + 1, cx - 9, sy0 + 10 + round(s), 3, P.a, P.b, P.c, lx); leg(cx - 4, -1, 0);
@@ -593,11 +595,11 @@ function monPest(e, q) {
   { const hx = cx + 6 + round(lean * 0.6 + hdX), hy = sy0 - 1 + round(hdY); enmMap(PES_HEAD, hx, hy + 3, lx);
     for (let j = 0; j < 3; j++) R(hx - 4 - (j & 1), hy - 3 + j * 2, 1, 3, j & 1 ? P.n : P.m);                                                                                    // wet hair down the back of the neck
     if (wind) { R(hx + 3, hy, 2, 3, P.d); R(hx + 3, hy, 2, 1, P.e); }                                                                                                              // the cheek bulges before it comes
-    R(hx, hy - 1, 1, 2, eye); R(hx + 3, hy - 1, 1, 2, eye);
+    R(hx + 2, hy - 3, 2, 3, P.K); R(hx - 1, hy - 3, 2, 2, P.K); R(hx + 1, hy - 4, 4, 1, P.b); R(hx + 2, hy - 2, 2, 1, eye); R(hx + 3, hy - 2, 1, 1, wind && wu > 0.6 ? '#ffffff' : BI1); R(hx + 2, hy - 3, 1, 1, BI0); R(hx, hy - 2, 1, 1, BI0);   // sunken sockets under a brow; the near eye burns, the far one is a point
     R(hx - 1, hy + 2, 5, 1 + jaw, P.K); if (jaw > 1) { R(hx, hy + 2, 1, 1, '#d8d0b8'); R(hx + 2, hy + 1 + jaw, 1, 1, '#d8d0b8'); R(hx, hy + 3, 3, jaw - 1, spew ? BI1 : '#5a1420'); }
     R(hx + 1, hy + 3 + jaw, 1, 2 + (sin(time * 2.5 + e.ph) > 0 ? 1 : 0), BI0);
     if (spew && !raw) { const fl = floor(time * 14) & 1; for (let i = 0; i < 11; i++) { const k = i / 10, x = hx + 4 + i * 3, y = hy + 3 + round(k * k * 9) + ((i + fl) & 1); R(x - 1, y - 1, 5, 4 + round(k * 3), '#1c2a10'); R(x, y, 3, 2 + round(k * 3), i % 3 ? BI0 : BI1); } R(hx + 3, hy + 2, 2, 2, '#ffffff'); }
-    q.TG = [hx + 3, hy + 2, '#d8f070']; q.GL.push([hx + 1, hy - 1, 5, 'rgba(190,230,90,0.9)', 0.35 + wu * 0.4]); if (!raw) monFlies(hx - 4, hy - 7, e, 4); }
+    q.TG = [hx + 3, hy + 2, '#d8f070']; q.GL.push([hx + 3, hy - 2, 5, 'rgba(190,230,90,0.9)', 0.35 + wu * 0.4]); if (!raw) monFlies(hx - 4, hy - 7, e, 4); }
   // the bell arm in front: he rings his own coming
   { const bx = cx + 12 + round(lean * 0.5 + bellX), byy = sy0 + 8 + round(bell) + (mov ? round(c * 1.5) : 0), cl = round(sin(time * (mov ? 9 : 2) + e.ph) * 1.6), ex = cx + 9 + round(bellX * 0.5), ey = sy0 + 5 + round(bell * 0.5);
     enmLimb(cx + 5, sy0 + 1, ex, ey, 3, P.b, P.c, P.d, lx, P.a); enmLimb(ex, ey, bx, byy, 3, P.b, P.c, P.d, lx, P.a); R(bx - 2, byy - 1, 4, 3, P.c); R(bx - 2, byy - 1, 3, 1, P.d);
@@ -662,7 +664,7 @@ function monGarg(e, q) {
   const wing = (ox, oy, far) => { const S = [sh[0] - 2 + ox, sh[1] + 1 + oy], sp = 1 - fold * 0.75, L = (1 - fold * 0.35) * 1.15, w = far ? wa - 0.12 : wa, W2 = [S[0] + cos(w) * 9 * L, S[1] + sin(w) * 9 * L], d = [0.25 * sp + fold * 1.9, 1.1 * sp + fold * 2.1, 1.9 * sp + fold * 2.3], Ln = [13, 14, 11];
     const T = d.map((dd, i) => [W2[0] + cos(w - dd) * Ln[i] * L, W2[1] + sin(w - dd) * Ln[i] * L]), mid = (p, r, k) => [(p[0] + r[0]) / 2 * k + W2[0] * (1 - k), (p[1] + r[1]) / 2 * k + W2[1] * (1 - k)], B = [hip[0] + ox, hip[1] - 3 + oy];
     const Pg = [S, W2, T[0], mid(T[0], T[1], 0.72), T[1], mid(T[1], T[2], 0.72), T[2], mid(T[2], B, 0.72), B]; monPoly(Pg, P.K, 1); monPoly(Pg, far ? P.m : P.n, 0);
-    if (!far) { monPoly([W2, T[0], mid(T[0], T[1], 0.72), T[1]], P.o, 0); monPoly([S, W2, T[2], mid(T[2], B, 0.5)], P.m, 0); monPoly([W2, T[1], mid(T[1], T[2], 0.72), T[2]], P.n, 0); }                 // the first panel takes the light, the root sinks into shadow
+    if (!far && stone) monPoly([W2, T[0], mid(T[0], T[1], 0.72), T[1]], P.o, 0); else if (!far) { monPoly([W2, T[0], mid(T[0], T[1], 0.72), T[1]], P.o, 0); monPoly([S, W2, T[2], mid(T[2], B, 0.5)], P.m, 0); monPoly([W2, T[1], mid(T[1], T[2], 0.72), T[2]], P.n, 0); }                 // the first panel takes the light, the root sinks into shadow
     for (let i = 0; i < 3; i++) monLn(W2[0], W2[1], T[i][0], T[i][1], far ? P.b : P.c, 1); monLn(S[0], S[1], W2[0], W2[1], far ? P.b : P.c, 2); if (!far) { monLn(S[0], S[1] - 1, W2[0], W2[1] - 1, P.d, 1); for (let i = 0; i < 3; i++) R(T[i][0], T[i][1], 1, 1, P.e); }
     R(W2[0] - 1, W2[1] - 3, 2, 3, far ? P.c : P.d); R(W2[0] - 1, W2[1] - 3, 1, 1, far ? P.c : P.e); };                                                                                                // the thumb claw
   if (strike && !raw) for (let i = 0; i < 4; i++) R(-24 - i * 3, -16 + i * 4, 12 - i * 2, 1, i & 1 ? 'rgba(255,150,60,0.3)' : 'rgba(200,205,220,0.28)');
@@ -683,7 +685,7 @@ function monGarg(e, q) {
   { const hx = hd[0], hy = hd[1]; enmLn(sh[0], sh[1] + 1, hx - 1, hy + 2, P.K, 5); enmLn(sh[0], sh[1] + 1, hx - 1, hy + 2, P.c, 3); enmLn(sh[0], sh[1], hx - 1, hy + 1, P.d, 1);
     enmLn(hx - 1, hy - 3, hx - 6, hy - 5, P.K, 3); enmLn(hx - 1, hy - 3, hx - 6, hy - 5, P.b, 1); R(hx - 7, hy - 6, 1, 1, P.c);
     enmLn(hx - 2, hy - 3, hx - 6, hy - 8, P.K, 3); enmLn(hx - 2, hy - 3, hx - 6, hy - 8, P.d, 1); R(hx - 7, hy - 9, 2, 2, P.K); R(hx - 7, hy - 9, 1, 1, P.e);
-    R(hx - 4, hy - 4, 12, 9, P.K); R(hx - 3, hy + 4, 4, 1, P.K); enmMap(stone ? GAR_HEAD_S : GAR_HEAD, hx, hy, lx);
+    enmMap(stone ? GAR_HEAD_S : GAR_HEAD, hx, hy, lx);
     if (jaw) { R(hx, hy + 3, 7, jaw + 2, P.K); R(hx + 1, hy + 3, 4, jaw, stone ? P.b : '#8a1420'); R(hx + 1, hy + 3 + jaw, 5, 1, P.c); R(hx + 5, hy + 3 + jaw, 1, 1, P.d); R(hx + 2, hy + 2 + jaw, 1, 1, tt); }
     R(hx + 5, hy + 2, 1, 2, tt); R(hx + 3, hy + 2, 1, 1, tt);
     R(hx, hy - 2, 3, 1, P.a); R(hx, hy - 1, 2, 2, P.K); R(hx + 1, hy - 1, 1, 1, ember); if (!stone) R(hx, hy - 1, 1, 1, '#c8501a');
@@ -761,6 +763,11 @@ const BOD_HOOD = { p: BOD_P, g: BOD_G, a: [4, 14], r: [
   '.edddccc.',
   '.eddcccc.',
   '..ddccc..'] };
+const BOD_MANT_S = { p: BOD_P, g: BOD_G, a: [5, 0], r: [   // the mantle seen from the side, in the spin
+  '..eeeddcc..',
+  '.eeedddccc.',
+  'eeeddddcccc',
+  'ttttttttttt'] };
 const BOD_MANT = { p: BOD_P, g: BOD_G, a: [8, 0], r: [
   '...eeeeddddcc....',
   '.eeeeedddddcccc..',
@@ -783,13 +790,15 @@ function monBodel(e, q) {
   const leg = (bx, sg, fr) => { const [kx, ky, fx, fy] = monIK(bx, hipY, bx + sg * (s * 4 + spread) + (fr ? 2 : -2), -max(0, sg * c) * (mov ? 2 : 0), 9.5, 10, -1), X = round(fx), Y = round(fy), D = fr ? '#1c1620' : '#120e16', Mi = fr ? '#332a38' : '#221b28', Li = fr ? '#514456' : '#332a38';
     enmLimb(bx, hipY, kx, ky, 5, D, Mi, Li, lx, fr && P.K); enmLimb(kx, ky, fx, fy - 4, 4, D, Mi, Li, lx, fr && P.K);
     R(X - 3, Y - 5, 6, 2, P.q); R(X - 3, Y - 5, 6, 1, fr ? P.r : P.q); R(X - 3, Y - 3, 8, 3, P.q); R(X - 3, Y - 3, 6, 1, fr ? P.r : P.q); R(X - 3, Y - 1, 8, 1, P.p); R(X + 3, Y - 2, 2, 1, P.p); };     // boot with a turned-down cuff
-  const axe = () => { let gx = SX + G[0], gy = SY + 3 + G[1], an = aa, hx2, hy2;
+  const axe = (part) => { let gx = SX + G[0], gy = SY + 3 + G[1], an = aa, hx2, hy2;
     if (spin) { gx = hipX + cs * 9; gy = -25 + round(sin(sp) * 1.5); an = cs >= 0 ? 0.04 : PI - 0.04; }
     const ca = cos(an), sa = sin(an), ext = spin ? max(0.25, abs(cs)) : 1, pt = (u, v) => [gx + ca * u * ext - sa * v * bs, gy + sa * u * ext + ca * v * bs];
     hx2 = gx - ca * 9 * ext; hy2 = gy - sa * 9 * ext;
-    for (const [sx0, nr] of [[SX - 3, 0], [SX + 3, 1]]) { const tx = nr ? gx : hx2, ty = nr ? gy : hy2, [ex, ey] = monIK(sx0, SY + 3, tx, ty, 10, 10, 1), D = nr ? P.g : P.f, Mi = nr ? P.h : P.g, Li = nr ? P.i : P.h;
+    const low = !spin && !front && hy2 > SY + 5;                                                    // the near hand is below the mantle: that arm is drawn in front of the body (part 2), everything else behind it (part 1)
+    for (const [sx0, nr] of [[SX - 3, 0], [SX + 3, 1]]) { if (part === 1 && nr && low) continue; if (part === 2 && !(nr && low)) continue; const butt = spin ? !nr : !!nr, tx = butt ? hx2 : gx, ty = butt ? hy2 : gy, dd = hypot(tx - sx0, ty - SY - 3), al = spin ? 10 : clamp(dd / 2 + 1.5, 5, 10), [ex, ey] = monIK(sx0, SY + 3, tx, ty, al, al, 1), D = nr ? P.g : P.f, Mi = nr ? P.h : P.g, Li = nr ? P.i : P.h;
       enmLimb(sx0, SY + 3, ex, ey, 4, D, Mi, Li, lx, nr && P.K); enmLimb(ex, ey, tx, ty, 3, D, Mi, Li, lx, nr && P.K); R(ex - 2, ey - 2, 4, 4, Mi); R(ex - 2, ey - 2, 3, 1, Li);
       R(tx - 2, ty - 2, 4, 4, P.q); R(tx - 2, ty - 2, 4, 1, P.r); R(tx - 2, ty + 1, 4, 1, P.p); }                                                                                  // fists in leather wraps
+    if (part === 2) return;
     const b = pt(-12, 0), t = pt(27, 0); enmLn(b[0] - 1, b[1] - 1, t[0] - 1, t[1] - 1, '#3a2416', 3); enmLn(b[0] - 1, b[1] - 1, t[0] - 1, t[1] - 1, '#7a5632', 1); R(b[0] - 1, b[1] - 1, 3, 3, S.c); R(b[0] - 1, b[1] - 1, 2, 1, S.d);
     const flat = spin && abs(cs) < 0.45, Pg = flat ? [[gx - 5, gy - 8], [gx + 5, gy - 8], [gx + 7, gy], [gx + 5, gy + 7], [gx - 5, gy + 7], [gx - 7, gy]] : [pt(16, 1), pt(17, 9), pt(22, 15), pt(32, 14), pt(28, 7), pt(31, 1)];
     monPoly(Pg, P.K, 1); monPoly(Pg, S.b, 0);
@@ -805,22 +814,23 @@ function monBodel(e, q) {
     for (let i = 0; i < 4; i++) R(-40 + i * 26 + round(sin(sp + i) * 4), -2 - ((i * 3 + round(q.t * 20)) % 4), 2, 2, i & 1 ? '#5a5048' : '#8a8474'); }
   // hood tail and mantle behind, the axe at rest behind the body
   enmCloth(SX - 4, SY + 3, 6, 15, clamp(abs(e.vx) / 60, 0, 1) + (spin ? 0.8 : 0), P.c, P.d, P.t, 1.6, e.ph, 2, P.e);
-  if (!front && !(spin && sin(sp) > 0)) axe();
+  if (!front && !(spin && sin(sp) > 0)) axe(1);
   leg(hipX - 2, -1, 0); leg(hipX + 3, 1, 1);
   // torso: a slab of scarred flesh; from the front a butcher's apron stiff with old blood, from behind the bare back
   { const T0 = view === 1 ? BOD_SIDE : view === 2 ? BOD_BACK : BOD_FRONT, sh = d => hipX + round(LN * d / 19); enmMap(T0, hipX, hipY, lx, LN);
     if (view === 0) { R(sh(11) + 2, hipY - 11, 3, 1, P.B); R(sh(8) + 1, hipY - 8, 2, 2, P.B); R(sh(8) + 1, hipY - 8, 1, 1, '#b3202a'); R(sh(16) - 4, hipY - 16, 3, 1, P.f); R(sh(15) - 3, hipY - 15, 1, 1, P.f); R(sh(6) + 1, hipY - 6, 2, 2, '#c8963c'); R(sh(6) + 1, hipY - 6, 1, 1, '#ffe6a0'); }   // stains, an old scar, the buckle
     else if (view === 2) { R(hipX - 4, hipY - 15, 4, 1, P.f); R(hipX - 3, hipY - 14, 4, 1, P.f); R(hipX + 1, hipY - 10, 3, 1, P.f); } }
   if (face) for (let i = 0; i < 7; i++) { const len = 9 - (i === 0 || i === 6 ? 2 : 0) + round(sin(time * 4 + e.ph + i * 0.7) * 0.8 - vl * 0.3), x = hipX + i + round(-vl * 0.5); R(x, hipY + 1, 1, len, i === (L ? 0 : 6) ? P.r : i & 1 ? P.q : P.p); R(x, hipY + len, 1, 1, i & 1 ? P.B : P.p); }
+  if (!front && !spin) axe(2);
   // ring of keys at the hip
   if (view !== 1) { const kx = hipX - 5, ky = hipY - 5; R(kx - 1, ky, 3, 3, '#7a5a20'); R(kx, ky + 1, 1, 1, P.K); R(kx - 1, ky, 2, 1, '#c8963c'); for (let j = 0; j < 4; j++) R(kx + round(sin(time * 5 + e.ph + j * 0.6) * j * 0.4 - vl * j * 0.4), ky + 3 + j, 1, 1, j & 1 ? S.c : S.d); }
   // mantle over the shoulders, then the hood
-  { const HX = SX + 1, HY = SY - 1 + headD; enmMap(BOD_MANT, SX, SY - 1, lx); for (let i = 0; i < 6; i++) R(SX - 8 + i * 3, SY + 3, 2, 1 + (i & 1), i & 1 ? P.c : P.d);
+  { const HX = SX + 1, HY = SY - 1 + headD; if (view === 1) { enmMap(BOD_MANT_S, SX, SY - 1, lx); for (let i = 0; i < 4; i++) R(SX - 5 + i * 3, SY + 3, 2, 1 + (i & 1), i & 1 ? P.c : P.d); } else { enmMap(BOD_MANT, SX, SY - 1, lx); for (let i = 0; i < 6; i++) R(SX - 8 + i * 3, SY + 3, 2, 1 + (i & 1), i & 1 ? P.c : P.d); }
     enmMap(BOD_HOOD, HX, HY, lx);
     if (face) { const ec = dz > 0 ? '#7a3a20' : wind && wu > 0.6 ? '#ffe6ae' : '#ff7a3a'; R(HX + 1, HY - 6, 1, 2, ec); R(HX + 3, HY - 6, 1, 2, ec); R(HX, HY - 2, 4, 1, P.c); if (dz <= 0) q.GL.push([HX + 2, HY - 5, 7, 'rgba(255,90,40,0.9)', 0.45 + wu * 0.4]); }
     else { R(HX + 1, HY - 6, 1, 2, P.d); R(HX + 3, HY - 6, 1, 2, P.c); }
     if (dz > 0 && !raw) for (let i = 0; i < 3; i++) { const an = time * 5 + i * 2.1; R(HX + cos(an) * 8, HY - 16 + sin(an) * 2, 1, 1, i & 1 ? '#ffe6ae' : '#ffffff'); } }
-  if (front || (spin && sin(sp) > 0)) axe();
+  if (front || (spin && sin(sp) > 0)) axe(0);
 }
 function monBodelAI(e, dt, h, X) {
   const M = MON.def.bodel, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.klyv;

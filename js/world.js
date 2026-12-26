@@ -272,7 +272,12 @@ function bMid(i) {
 function bFore(i) {
   if (i > 2) return WLV[i].fore();
   const w = 1400, B = WPB(w, H, VY), m = MDRK;
-  for (const [tx, lean] of [[70, 0.25], [700, -0.2], [1250, 0.2]]) { for (let y = -VY; y < HW; y++) { const ww = i >= 1 ? 11 + (y < 30 - VY ? (30 - VY - y) * 0.4 : y > HW - 34 ? (y - HW + 34) * 0.5 : 0) : 22 + (y / HW) * 14 + sin(y * 0.11) * 3, ox = i >= 1 ? tx : tx + sin(y * 0.03) * 8 + (270 - y) * lean * 0.3; B.row(ox - ww / 2, ox + ww / 2, y, m + 2); }
+  /* moor (round 31): the near trees have no trunk in the picture (wForeClear takes anything that stands in the fight out whole, which left their boughs floating with a sawn edge):
+     their boughs now reach in from above the top edge of the frame, so each one is held by something the eye accepts, and nothing of them comes near the fighters */
+  if (i < 1) for (const [tx, dr] of [[70, 1], [700, -1], [1150, 1]]) { const br = (px, py, s0, len, wd, d) => { const an = dr > 0 ? s0 : PI - s0; let ex = px + cos(an) * len, ey = py + sin(an) * len; if (ey > 104) { if (py > 96) return; const q = (104 - py) / (ey - py); ex = px + (ex - px) * q; ey = 104; len *= q; } B.l(px, py, ex, ey, m + 2, max(1, round(wd)));
+      if (len > 9) { const nl = len * 0.74, lim = nl > 16 ? 0.8 : 1.35; br(ex, ey, clamp(s0 - 0.2 - hash(px + d, py) * 0.6, -lim, lim), nl, max(1, wd - 1.2), d + 1); br(ex, ey, clamp(s0 + 0.25 + hash(py, px + d) * 0.6, -lim, lim), len * 0.7, max(1, wd - 1.5), d + 1); } };
+    br(tx - dr * 30, -VY - 22, 0.5, 74, 8, 0); br(tx + dr * 40, -VY - 14, 0.72, 40, 5, 1); }
+  for (const [tx, lean] of i < 1 ? [] : [[70, 0.25], [700, -0.2], [1250, 0.2]]) { for (let y = -VY; y < HW; y++) { const ww = i >= 1 ? 11 + (y < 30 - VY ? (30 - VY - y) * 0.4 : y > HW - 34 ? (y - HW + 34) * 0.5 : 0) : 22 + (y / HW) * 14 + sin(y * 0.11) * 3, ox = i >= 1 ? tx : tx + sin(y * 0.03) * 8 + (270 - y) * lean * 0.3; B.row(ox - ww / 2, ox + ww / 2, y, m + 2); }
     if (i < 1) for (const [bx, by, a, ln, wd] of [[tx + 16, 80, -0.5, 46, 6], [tx - 12, 50, -2.3, 40, 5], [tx + 12, 20, -0.2, 52, 5]]) { const br = (px, py, an, len, wdd, d) => { const ex = px + cos(an) * len, ey = py + sin(an) * len; B.l(px, py, ex, ey, m + 2, max(1, round(wdd))); if (len > 6) { br(ex, ey, an - 0.2 - hash(px + d, py) * 0.6, len * 0.74, max(1, wdd - 1), d + 1); br(ex, ey, an + 0.25 + hash(py, px + d) * 0.6, len * 0.7, max(1, wdd - 1), d + 1); } }; br(bx, by, a, ln, wd, 0); } }
   for (let k = 0; k < 12; k++) { const fx = floor(hash(k, 110 + i) * w), len = 14 + floor(hash(k, 111) * 46); if (i === 2) for (let y = 0; y < len; y++) { const wd = Math.ceil((len - y) / len * 5); B.r(fx - wd, y - VY, wd * 2, 1, m + 2); } else { for (let y = 0; y < len; y++) B.p(fx + ((y >> 1) & 1), y - VY, m + 2); B.r(fx - 2, len - VY, 1, 5, m + 2); B.r(fx + 3, len - VY, 1, 5, m + 2); B.r(fx - 1, len + 5 - VY, 4, 1, m + 2); B.r(fx - 1, len - 1 - VY, 4, 1, m + 2); } } // stalactites, or nooses left on the bough
   for (let fx = 0; fx < w; fx += 7) if ((fx > 250 && fx < 560) || (fx > 860 && fx < 1120)) { const hh = 26 + (fx % 21 === 0 ? 8 : 0); B.r(fx, HW - hh, 2, hh, m + 2); B.r(fx - 1, HW - hh - 2, 4, 2, m + 2); B.r(fx, HW - hh - 5, 2, 3, m + 2); }
@@ -280,6 +285,72 @@ function bFore(i) {
   for (let fx = 0; fx < w; fx++) B.r(fx, HW - 5 - round(sin(fx / w * 6.283 * 9) * 2 + sin(fx / w * 6.283 * 23) * 1.5 + 2), 1, 14, m + 2);
   B.lit(); { const o = B.d.slice(), og = (x, y) => x >= 0 && x < w && y + VY >= 0 && y + VY < H ? o[(y + VY) * w + x] : -1, ed = c => c === m + 3 || c === m + 4;
     B.f(0, -VY, w, HW, (x, y) => { const c = og(x, y); const th = og(x - 1, y) >= 0 && og(x, y + 1) >= 0 && og(x - 1, y + 1) >= 0; return c === m + 4 ? (th ? MMIDM + 5 : m + 1) : c === m + 3 ? (th ? m + 5 : m + 1) : c === m + 1 ? m : c === m + 2 ? (ed(og(x + 1, y)) || ed(og(x, y - 1)) || ed(og(x + 1, y - 1)) || ed(og(x + 2, y)) || ed(og(x, y - 2)) ? m + 3 : m + 1) : -1; }); } return B.cv();
+}
+
+/* ---------- the ground in section, under the floor line (round 31) ----------
+   wSec(key) gives the painter of everything from the floor line down: f(x, yy), yy = 0 on the floor line, a colour index back. Every act is the
+   same sentence in its own stone: a lit top edge to stand on, a made floor (turf, cobbles, snow on ashlar, flagstones), what it rests on, and
+   then the body going down into the dark in flat steps (a one-row checker at each seam, nothing softer). All placement is by hash on the
+   world x, so nothing repeats inside a screen except what a mason would repeat. Nothing here is gameplay: the floor line itself is GY as before. */
+function wSec(key) {
+  const ck = (x, y) => ((x + y) & 1) === 0, cl = (m, t) => m + clamp(t, 0, 5);
+  /* the joints of a course of uneven stones: cells of cw, each joint pushed 0..jit px; gives [px right of the joint, width to the next joint, cell] */
+  const jn = (x, cw, jit, sd) => { let c = floor(x / cw), a = c * cw + floor(hash(c, sd) * jit); if (x < a) { c--; a = c * cw + floor(hash(c, sd) * jit); } return [x - a, (c + 1) * cw + floor(hash(c + 1, sd) * jit) - a, c]; };
+  /* a field stone bedded in earth, one per cell at most and wholly inside its cell: 0 no stone, -1 the dark line of earth under one, 1..5 its tone
+     (lit along the top, a mid body, the underside in shade) */
+  const stn = (x, yy, cw, ch, y0, sd, dens) => { if (yy < y0) return 0; const c = floor(x / cw), r = floor((yy - y0) / ch); if (hash(c + r * 57, sd) > dens) return 0;
+    const rx = 3 + floor(hash(c, r + sd + 9) * (cw / 2 - 4.5)), ry = 2 + floor(hash(r + sd, c) * (ch / 2 - 3.2)), mx = c * cw + rx + 1 + floor(hash(c + 3, r + sd) * (cw - 2 * rx - 2)), my = y0 + r * ch + ry + 1 + floor(hash(c, r * 3 + sd + 1) * (ch - 2 * ry - 3)), dx = x - mx, dy = yy - my,
+      inn = (u, v) => (abs(u) / (rx + 0.5)) ** 2.6 + (abs(v) / (ry + 0.5)) ** 2.6 <= 1;
+    if (!inn(dx, dy)) return inn(dx, dy - 1) ? -1 : 0; if (!inn(dx, dy - 1)) return dx < -rx * 0.2 ? 5 : 4; if (!inn(dx, dy + 1)) return 1; if (!inn(dx + 1, dy)) return 2; if (!inn(dx - 1, dy)) return 4; return dy < 0 && dx < 1 ? 4 : 3; };
+  /* the moor: a turf lip, topsoil, a seam of peat, clay, and the dark; field stones all the way down, dimmer the deeper */
+  if (key === 'moor') return (x, yy) => { const lip = 3 + (hash(x >> 2, 701) < 0.4 ? 1 : 0) + (hash(x >> 3, 702) < 0.25 ? 1 : 0);
+    if (yy === 0) return MMOSS + (hash(x, 703) < 0.3 ? 4 : 5); if (yy < lip) return MMOSS + (yy === 1 ? 3 : hash(x, yy + 704) < 0.35 ? 3 : 2); if (yy === lip) return MEARTH;
+    const d = yy + round(sin(x * 0.045) * 1.5 + sin(x * 0.013 + 2) * 2.5), s = yy < 60 ? stn(x, yy, 19, 11, 7, 711, 0.42) : 0; if (s > 0) { const dm = yy > 40 ? 2 : yy > 22 ? 1 : 0; return MSTONE + max(s > 3 ? 2 : 1, s - dm); }
+    let m = MEARTH, t;
+    if (d < 15) t = d === 14 && ck(x, yy) ? -1 : d === 9 && hash(x >> 1, 705) < 0.6 ? 3 : 4; else if (d < 30) t = -1; else if (d < 45) t = d === 44 && ck(x, yy) ? 1 : d === 37 && hash(x >> 1, 707) < 0.5 ? 3 : 2; else if (d < 58) t = d === 57 && ck(x, yy) ? 0 : 1; else t = 0;
+    if (t < 0) { m = MWOOD; t = d === 29 && ck(x, yy) ? -2 : (d === 21 || d === 22) && hash(x >> 2, d + 706) < 0.55 ? 3 : 2; if (t === -2) { m = MEARTH; t = 2; } }
+    const f = hash(x >> 1, yy * 3 + 708); if (f < (t ? 0.045 : 0.02)) t++; else if (f > 0.965) t--; if (s < 0) t--; return cl(m, t); };
+  /* the plague town: a course of cobbles, their sand bed, then the sewer's brick with a culvert mouth now and then */
+  if (key === 'plague') return (x, yy) => {
+    if (yy < 8) { const [lx, w, c] = jn(x, 10, 4, 720), v = hash(c, 721) < 0.3 ? 1 : 0, e = lx === 1 || lx === w - 1;
+      if (yy === 0) return MSTONE + (lx === 0 ? 3 : hash(x, 722) < 0.25 ? 4 : 5); if (lx === 0) return MEARTH; if (yy === 1) return e ? MEARTH + 1 : MSTONE + 4 - v;
+      if (yy < 6) return MSTONE + (lx === 1 ? 4 : lx === w - 1 ? 2 : 3) - v; if (yy === 6) return e ? MEARTH : MSTONE + 2 - v; return lx < 3 || lx > w - 3 ? MEARTH : MSTONE + 1; }
+    if (yy < 14) { const f = hash(x >> 1, yy + 723); return MWALL + (yy === 8 ? 1 : yy === 13 ? 2 : f < 0.12 ? 4 : f > 0.86 ? 2 : 3); }
+    { const cc = floor(x / 240), ax = cc * 240 + 70 + floor(hash(cc, 724) * 100), R0 = 15, cy = 44, dx = x - ax; if (abs(dx) <= R0 + 5 && yy >= cy - R0 - 5) { const rr = yy < cy ? hypot(dx, yy - cy) : abs(dx);
+        if (rr <= R0) return yy >= 56 ? MGL2 + (yy === 56 ? (hash(x >> 1, 725) < 0.5 ? 4 : 3) : yy < 60 ? 2 : 1) : MEARTH + (dx < -R0 + 3 && yy > cy - 6 ? 1 : 0);
+        if (rr <= R0 + 5) { const q = yy < cy ? Math.atan2(cy - yy, dx) * 9 / PI : -1, jt = yy < cy ? q - floor(q) < 0.15 : (yy - cy) % 6 === 5; if (jt) return MEARTH; return MSTONE + (yy > 54 ? 1 : 2) + (rr > R0 + 4 && dx <= 2 && yy < cy ? 2 : rr <= R0 + 1 ? 0 : 1); } } }
+    const yb = yy - 14, r = floor(yb / 6), ly = yb % 6, sx = x + (r & 1) * 7, lx = sx % 14, base = [4, 3, 3, 2, 2, 1, 1, 1, 0, 0][min(9, r)];
+    if (hash(x >> 1, 727) < 0.07 && yb < 3 + hash(x >> 1, 728) * 16) return MMOSS + (ly === 0 ? 3 : 2);
+    if (lx === 0 || ly === 5) return MEARTH + max(0, base - 3); return cl(MEARTH, base - (hash(floor(sx / 14), r + 726) < 0.3 ? 1 : 0) + (ly === 0 ? 1 : 0) - (lx === 13 && base > 1 ? 1 : 0)); };
+  /* the fortress: a lip of snow with icicles, then dressed blocks, each with a lit top and left arris and a shaded bed */
+  if (key === 'fortress') return (x, yy) => { const s1 = 1 + fbm(x * 0.05, 7) * 2.5; if (yy < s1) return MGL2 + (yy === 0 ? 5 : 4); if (yy < s1 + 1) return MGL2 + 2;
+    { const ih = hash(x, 730); if (ih < 0.08) { const le = Math.ceil(s1 + 1), n = 2 + floor(hash(x, 731) * 5); if (yy - le < n) return MGLS + (yy - le === n - 1 ? 3 : ih < 0.03 ? 5 : 4); } }
+    const yb = yy - 2, r = floor(yb / 12), ly = yb % 12, [lx, w, c] = jn(x + r * 13, 27, 8, 732 + r), base = [4, 3, 2, 2, 1, 0][min(5, r)] - (r < 4 && hash(c, r + 733) < 0.3 ? 1 : 0);
+    if (lx === 0 || ly === 11) return r > 3 ? MSTONE : MWALL + (r > 1 ? 0 : 1); if (r === 1 && ly === 0 && hash(x >> 1, 735) < 0.25) return MGL2 + 1;
+    let t = base; if (ly === 0) t++; else if (ly === 10 || lx === w - 1) t--; else if (lx === 1 && base > 1) t++; else if (ly > 2 && ly < 9 && lx > 2 && lx < w - 3 && hash(x >> 1, ly + c * 3 + 734) < 0.07) t--; return cl(MSTONE, t); };
+  /* the cathedral: flagstones on a mortar bed over a course of brick relieving arches (one in five walled up), a footing, the foundation.
+     the crypt: the slab over packed bone (skulls, a tier of long-bone ends, skulls), a ledge, rough blocks */
+  const cr = key === 'crypt', KN = ['.44.', '4553', '3432', '.22.'];
+  return (x, yy) => {
+    if (yy < 7) { const [lx, w, c] = jn(x, 34, 10, 740), v = hash(c, 741) < 0.35 ? 1 : 0, o = cr ? 0 : 1;
+      if (yy === 0) return MSTONE + (lx === 0 ? 3 : 5) - o; if (lx === 0) return MWALL; if (yy === 1) return MSTONE + 4 - o; if (yy === 2) return MSTONE + (lx === 1 ? 4 : 3) - o; if (yy === 6) return MSTONE + 1;
+      return MSTONE + (lx === 1 ? 4 : lx === w - 1 ? 2 : 3 - v) - o; }
+    if (yy === 7) return MWALL;
+    if (cr) {
+      if (yy < 32) { const t = floor((yy - 8) / 8), ly = (yy - 8) % 8;
+        if (t !== 1) { const sx = x + t * 4, cc = floor(sx / 9), lx = sx % 9, fl = hash(cc, 751 + t) < 0.5; if (hash(cc, 750 + t) < 0.14) return lx === 8 || ly === 7 ? MSTONE : MSTONE + (ly === 0 ? 2 : 1); const ch = lx < 7 ? WSK7[ly][fl ? 6 - lx : lx] : '.'; return ch === '.' ? MSTONE : ch === '0' ? MBONE : MBONE + max(1, +ch - 2 - (t >> 1)); }
+        const ly2 = ly % 4, lx = (x + (ly >= 4 ? 2 : 0)) % 5, ch = lx < 4 ? KN[ly2][lx] : '.'; return ch === '.' ? MSTONE : MBONE + max(1, +ch - 2 - (hash(floor((x + (ly >= 4 ? 2 : 0)) / 5), 753 + (ly >> 2)) < 0.3 ? 1 : 0)); }
+      if (yy < 35) return MSTONE + (yy === 32 ? 3 : yy === 33 ? 2 : 1);
+      const yb = yy - 35, r = floor(yb / 10), ly = yb % 10, [lx, w, c] = jn(x + r * 9, 24, 9, 754 + r), base = [2, 1, 1, 0][min(3, r)] - (r < 2 && hash(c, r + 755) < 0.3 ? 1 : 0);
+      if (lx === 0 || ly === 9) return MSTONE; return cl(MSTONE, base + (ly === 0 ? 1 : 0) - (lx === w - 1 && base > 1 ? 1 : 0)); }
+    if (yy < 10) return MWALL + (yy === 8 ? (hash(x >> 1, 742) < 0.18 ? 3 : 2) : 1);
+    if (yy < 36) { const P = 28, k = floor(x / P), dx = x % P - 14, a = abs(dx), yv = yy - 23, rr = yv < 0 ? hypot(dx, yv) : a;
+      if (rr <= 10) { if (hash(k, 743) < 0.2) { const by = yy - 12, rw = floor(by / 4), bx = (x + (rw & 1) * 4) % 8; return by % 4 === 3 || bx === 0 ? MWALL : MSTONE + 1; } return MWALL + (yy > 32 ? 1 : dx < -6 && yv > -4 ? 1 : 0); }
+      if (rr <= 13) { if (yv < 0) { const q = Math.atan2(-yv, dx) * 7 / PI; if (q - floor(q) < 0.17) return MWALL; return MSTONE + (rr > 12 ? 4 : 3) - (dx > 3 ? 1 : 0); } return yv % 4 === 3 ? MWALL : MSTONE + (dx < 0 ? 3 : 2); }
+      const by = yy - 10, rw = floor(by / 4), sx = x + (rw & 1) * 5; if (by % 4 === 3 || sx % 10 === 0) return MWALL + 1; return MSTONE + (hash(floor(sx / 10), rw + 744) < 0.3 ? 1 : 2); }
+    if (yy < 39) { const [lx] = jn(x, 40, 12, 745); return lx === 0 ? MWALL : MSTONE + (yy === 36 ? 3 : yy === 37 ? 2 : 1); }
+    const yb = yy - 39, r = floor(yb / 5), ly = yb % 5, sx = x + (r & 1) * 8, base = [3, 3, 2, 2, 1, 1, 0][min(6, r)];
+    if (sx % 16 === 0 || ly === 4) return MWALL + (base > 2 ? 1 : 0); return cl(MWALL, base - (hash(floor(sx / 16), r + 746) < 0.3 ? 1 : 0) + (ly === 0 && base > 0 ? 1 : 0)); };
 }
 
 /* ---------- the playfield wall and the ground, as clean courses of stone lit block by block ---------- */
@@ -296,7 +367,7 @@ function bWall(C) {
   const flv = new Int8Array(L); for (let x = 0; x < L; x++) flv[x] = lv(floor(x / 8) * 8 + 4, GY - 4);
   const bt = new Map(), brk = T.wins.map((wx, k) => i === 1 && hash(k, 77) < 0.45);
   const arch = (dx, y, hw, spr, base) => { const a = abs(dx); if (y > base || a > hw) return false; if (y >= spr) return true; return (a + hw) ** 2 + (spr - y) ** 2 <= (2 * hw) ** 2; };
-  const ground = (x, yy) => { const l = flv[x];
+  const SEC = wSec(T.key), ground = (x, yy) => { const l = flv[x];
     /* indoors the top three rows step up two tones (crypt: into the pale stone ramp), so the fighters stand on a lit edge */
     if (i > 0 && yy < 3) return yy === 0 ? (i === 2 ? MSTONE + 5 : MWALL + 5) : yy === 1 ? (i === 2 ? MSTONE + 4 : MWALL + (l ? 5 : 4)) : i === 2 ? MSTONE + 3 : MWALL + 4;
     if (yy < 6) { const jt = hash(floor(x / 3), 91 + i) < 0.1 && x % 3 === 0; return yy === 0 ? MWALL + (l ? 5 : 4) : yy === 1 ? MWALL + (l > 1 ? 4 : 3) : yy === 5 ? MWALL + 1 : jt ? MWALL + 1 : MWALL + (l > 1 ? 3 : 2) + (yy === 2 && jt ? 0 : 0); }
@@ -325,7 +396,7 @@ function bWall(C) {
     const d2 = a - 34; if (arch(d2, y, 5, -26, -7)) return glass(d2, y, 0); if (arch(d2, y, 7, -26, -7)) return MSTONE + (arch(d2, y, 6, -26, -7) ? 1 : (dx < 0 ? -d2 : d2) < 0 || y < -32 ? 4 : 3);
     return -9; };
   HB.f(0, -VY, L, HW, (x, y) => {
-    if (y >= GY) return ground(x, y - GY);
+    if (y >= GY) return SEC(x, y - GY);
     const te = topEdge[x]; if (y < te) return -1;
     if (hoA[x] !== 99) { const dx = hoA[x]; if (arch(dx, y, 8, 86, 128)) return abs(dx) < 1 && y > 104 + hash(x, 3) * 9 || (y > 122 && abs(dx) > 5) ? MSTONE + 2 : -1; if (arch(dx, y, 11, 86, 131)) return MSTONE + (y > 128 ? 5 : dx > 0 ? 4 : arch(dx, y, 10, 86, 130) ? 2 : 3); if (y > 131 && y < 135 && abs(dx) < 14) return MSTONE + (y === 132 ? 5 : 2); }
     if (hasW && i > 0 && y < 0) { const v = clr(x, y); if (v !== -9) return v; }
@@ -409,14 +480,14 @@ function bDecor(C) {
   const cand = (x, yb, h) => { const S = WPB(8, h + 6), p = w_candle(S, 3, h + 4, h); HB.put(S.edge(), x - 3, yb - h - 4); F.cand.push({ x: x + p[0] - 3, y: yb - h - 4 + p[1] + 1, k: goldC ? 1 : 0, p: hash(x, yb) * 6 }); };
   const glow = (x, y, r, a) => { F.gl.push({ x, y, r, a, k: goldC ? 1 : 0 }); spots.push([x, y, r * 0.9, cv]); ACC.push([x, y, r * 0.8, min(0.8, a * 1.6)]); };
   const streak = (x, y, len, w2) => { if (!wall(x, y) || !wall(x, y + len)) return; HB.r(x, y, 1, len, MBLO + 2); HB.r(x, y, 1, min(3, len), MBLO + 3); HB.p(x, y + len, MBLO + 3); if (w2) { HB.r(x + 1, y, 1, len >> 1, MBLO + 1); HB.r(x - 1, y, 3, 1, MBLO + 3); } };
-  const pool = (x, w) => { HB.r(x - (w >> 1), GY, w, 1, MBLO + 3); HB.r(x - (w >> 1) + 1, GY + 1, w - 2, 1, MBLO + 2); HB.r(x - (w >> 2), GY, 2, 1, MBLO + 5); for (let k = 0; k < w / 5; k++) { const px = x - (w >> 1) + 1 + floor(hash(x, k) * (w - 2)), ln = 3 + floor(hash(k, x) * 9); HB.r(px, GY + 1, 1, ln, MBLO + 2); HB.p(px, GY + 1 + ln, MBLO + 4); } };
+  const pool = (x, w) => { HB.r(x - (w >> 1), GY, w, 1, MBLO + 3); HB.r(x - (w >> 1) + 1, GY + 1, w - 2, 1, MBLO + 2); HB.r(x - (w >> 2), GY, 2, 1, MBLO + 5); for (let k = 0; k < w / 5; k++) { const px = x - (w >> 1) + 1 + floor(hash(x, k) * (w - 2)), ln = 1 + floor(hash(k, x) * 3); HB.r(px, GY + 1, 1, ln, MBLO + 2); HB.p(px, GY + ln, MBLO + 1); } };
   const hang = (kind, x, y0, len, sd, o) => { if (y0 <= 0) { y0 -= VY; len += VY; } const h = mkHang(kind, len, sd, o), c = { x, y0, len, kind, s: h.s, px: h.px, fl: h.fl, ph: hash(x, 9) * 6, sp: 1 + hash(x, 10) * 0.6, amp: kind === 'chand' ? 0.025 : 0.04 + hash(x, 11) * 0.04, kick: 0 }; F.cages.push(c); return c; };
   const bonePile = (x, sd) => { const S = WPB(30, 14); w_bone(S, 3, 11, 15, 9); w_bone(S, 9, 12, 24, 11, 2); if (sd & 1) w_bone(S, 17, 6, 22, 11); for (let k = 0; k < 4; k++) if (sd & 2) { S.r(4 + k * 3, 6, 1, 5, MBONE + 3); S.p(5 + k * 3, 5, MBONE + 4); S.p(6 + k * 3, 6, MBONE + 2); } w_skull(S, sd & 2 ? 17 : 6, 4, sd & 4 ? 6 : 7, sd & 1); if (sd & 8) w_skull(S, 1, 6, 6, 1, 1); S.f(0, 13, 30, 14, () => -2); HB.put(S.edge(), x - 15, GY - 13); };
 
   /* ----- blood: dried runs down the wall faces, and over the front edge of the ground along the whole level ----- */
   for (let k = 0; k < L / 34; k++) { const x = 20 + floor(hash(k, 140 + i) * (L - 40)), te = max(0, topEdge[x]), y = i === 0 ? te + 2 : 32 + floor(hash(k, 141) * 110); if (te < 170 && hash(k, 142) < (i === 1 ? 0.9 : 0.55)) streak(x, y, 6 + floor(hash(k, 143) * 30), hash(k, 144) < 0.3); }
   if (i === 1) for (const wx of T.wins) for (let k = 0; k < 4; k++) { const x = wx - 26 + floor(hash(wx, k) * 52), len = 4 + floor(hash(k, wx) * 20); HB.r(x, BASE + 11, 1, len, MBLO + 2); HB.r(x, BASE + 11, 1, 3, MBLO + 3); HB.p(x, BASE + 11 + len, MBLO + 4); }
-  for (let x = 6; x < L - 6; x += 5 + floor(hash(x, 150) * (i === 1 ? 16 : 26))) { const h = hash(x, 151), ln = 2 + floor(h * h * 16), w2 = h > 0.7 ? 2 : 1; HB.r(x - 1, GY, w2 + 2, 1, MBLO + 3); HB.r(x, GY + 1, w2, ln, MBLO + 2); HB.r(x, GY + 1, 1, min(ln, 3), MBLO + 3); HB.p(x, GY + 1 + ln, MBLO + 4); if (h > 0.85) { HB.r(x + 3, GY + 1, 1, ln >> 1, MBLO + 1); HB.r(x - 3, GY, 9, 1, MBLO + 2); HB.p(x + 1, GY, MBLO + 5); } }
+  for (let x = 6; x < L - 6; x += (i === 1 ? 9 : 14) + floor(hash(x, 150) * (i === 1 ? 24 : 40))) { const h = hash(x, 151), ln = 1 + floor(h * h * 3), w2 = h > 0.7 ? 2 : 1; HB.r(x - 1, GY, w2 + 2, 1, MBLO + 3); HB.r(x, GY + 1, w2, ln, MBLO + 2); HB.p(x, GY + ln, MBLO + 1); if (h > 0.85) { HB.r(x - 3, GY, 9, 1, MBLO + 2); HB.p(x + 1, GY, MBLO + 5); HB.r(x - 2, GY + 1, 6, 1, MBLO + 2); } }
 
   /* ----- pillars: gargoyles with dripping maws, cobwebs under the capitals ----- */
   const web = (ox, oy, s, r) => { for (const [dx, dy] of [[1, 0], [0.83, 0.45], [0.45, 0.83], [0.05, 1]]) HB.l(ox, oy, ox + s * dx * r, oy + dy * r, MIRON + 4); for (const q of [0.45, 0.75, 1]) { let px = ox + s * r * q, py = oy; for (const [dx, dy] of [[0.83, 0.45], [0.45, 0.83], [0.05, 1]]) { const nx = ox + s * dx * r * q * 0.92, ny = oy + dy * r * q * 0.92; HB.l(px, py, nx, ny, MIRON + 3); px = nx; py = ny; } } };
@@ -531,8 +602,12 @@ function bDecor(C) {
   for (let k = 0; k < L / (i === 0 ? 5 : 16); k++) { const x = floor(hash(k, 60 + i) * L), h = 2 + floor(hash(k, 61) * (i === 0 ? 8 : 4)), l = C.lv(x, GY - 2); for (let q = 0; q < 3; q++) HB.l(x + q, GY - 1, x + q + (q - 1) * 2, GY - h + abs(q - 1), MMOSS + (q === 2 ? 3 + min(1, l) : q ? 2 : 1 + min(1, l))); }
   for (let k = 0; k < L / 24; k++) { const x = floor(hash(k, 70 + i) * L), y = GY - 3 - floor(hash(k, 71) * 4); HB.r(x, y + 1, 1, GY - y - 1, MMOSS + 2); HB.r(x - 1, y, 3, 1, MBLO + 4); HB.r(x, y - 1, 1, 3, MBLO + 4); HB.p(x, y, MGOLDM + 5); HB.p(x + 1, y - 1, MBLO + 5); }
   for (let k = 0; k < L / 100; k++) { const x = 60 + floor(hash(k, 80 + i) * (L - 120)); if (!lightAt(x) && !res(x)) bonePile(x, floor(hash(x, 1) * 16)); }
-  for (let x = 12; x < L; x += 24) if (i > 0 && hash(x, 9) < 0.55) { w_skull(HB, x - 3, GY + 15, 7, hash(x, 8) < 0.5, 1); if (hash(x, 19) < 0.3) F.eyes.push({ x: x + 1, y: GY + 18, p: x * 0.11 }); }
-  if (i === 0) for (let k = 0; k < L / 60; k++) { const x = 20 + floor(hash(k, 83) * (L - 40)), y = GY + 12 + floor(hash(k, 84) * 22); if (hash(k, 85) < 0.5) w_skull(HB, x, y, hash(k, 86) < 0.5 ? 7 : 6, k & 1, 1); else HB.put(obj(16, 6, S => { w_bone(S, 2, 3, 13, 2 + (k & 1), 2); S.edge(); }), x, y); for (let t = 0; t < 10 + hash(k, 87) * 18; t++) HB.p(x + 30 + round(sin(t * 0.4 + k) * 2), GY + 6 + t, MEARTH + (t & 3 ? 3 : 4)); } // what lies under the heath, and roots
+  /* (round 31: the loose skulls under the indoor floors are gone; the section painter wSec packs its own bone) */
+  if (i === 0) { const st = (x, y) => { const c = HB.g(x, y); return c >= MSTONE && c < MSTONE + WNT; }; /* what lies under the heath: roots let down from the turf (they stop at a stone), and a few bones and skulls half out of the soil, inked like every other thing */
+    for (let k = 0; k < L / 64; k++) { const x = 16 + floor(hash(k, 83) * (L - 32)), len = 9 + floor(hash(k, 84) * 20); let px = x; for (let t = 0; t < len; t++) { const y = GY + 3 + t, wd = t < len * 0.55 ? 2 : 1; if (t % 3 === 2) px += hash(k, t + 85) < 0.5 ? -1 : 1; if (t > 2 && (st(px, y) || st(px + wd - 1, y))) break; HB.r(px, y, wd, 1, MWOOD + (t < len * 0.7 ? 5 : 4)); if (wd === 2) HB.p(px + 1, y, MWOOD + 3); else if (!st(px + 1, y)) HB.p(px + 1, y, MWOOD + 1); if (t === floor(len * 0.45) && len > 14) for (let q = 1; q < 7; q++) { const bx = px + (k & 1 ? q + wd - 1 : -q), by = y + (q >> 1) + 1; if (st(bx, by)) break; HB.p(bx, by, MWOOD + 4); } } }
+    for (let k = 0; k < L / 150; k++) { const x = 30 + floor(hash(k, 86) * (L - 70)), y = GY + 13 + floor(hash(k, 87) * 22), sk = hash(k, 88) < 0.4; let hit = 0; for (let q = 0; q < 16; q += 3) for (let r = 0; r < 9; r += 2) if (st(x + q, y + r)) hit = 1; if (hit) continue;
+      if (sk) HB.put(obj(9, 10, S => { w_skull(S, 1, 1, 7, k & 1); S.f(0, 6, 9, 10, (px, py) => py > 7 || (py === 7 ? hash(px, k + 89) < 0.6 : hash(px, k + 90) < 0.25) ? -2 : -1); }), x, y);
+      else HB.put(obj(18, 8, S => { w_bone(S, 2, 4 + (k & 1), 15, 3 - (k & 1), 3); const cut = 10 + (k % 4); S.f(cut, 0, 18, 8, (px, py) => px > cut + (py & 1) ? -2 : -1); S.edge(); }), x, y); } }
   for (let k = 0; k < L / 130; k++) { const x = 70 + floor(hash(k, 85 + i) * (L - 180)), w = 9 + floor(hash(k, 86) * 14), m = i === 1 ? MBLO : i === 0 ? MSTONE : MGLS; HB.r(x, GY, w, 1, m + 3); HB.r(x + 2, GY + 1, w - 4, 1, m + 2); HB.r(x + 1, GY, 2, 1, m + 5); HB.p(x + w - 3, GY, m + 4); }
   for (let k = 0; k < L / (i === 0 ? 95 : 150); k++) { const x = 80 + floor(hash(k, 90 + i) * (L - 200)), w = 9 + floor(hash(k, 91) * 6), h = 14 + floor(hash(k, 92) * (i === 0 ? 20 : 11)), kind = floor(hash(k, 94 + i) * 5), ln = (hash(k, 93) - 0.5) * 0.3; if (lightAt(x) || res(x)) continue;
     const S = w_grave(kind, kind === 1 || kind === 2 ? w + 4 : w, kind === 4 ? h * 0.8 | 0 : h, k * 13 + i); HB.put(S, x - (S.w >> 1), GY - S.h + 2, false, ln); perch.push([x + round(ln * h) + 1, GY - S.h + 3]); if (hash(k, 95) < 0.4) { HB.r(x - 8, GY - 1, 5, 1, MEARTH + 3); HB.r(x - 7, GY - 2, 3, 1, MEARTH + 4); } }
@@ -666,7 +741,7 @@ function* wBuildG(ai) {
   if (V) V.hall(C); else { bWall(C); if (C.i > 0) wBayVar(C); yield 0; bDecor(C); if (T.key === 'cathedral') wSootPews(C); if (T.tower) wTowerBase(C); } yield 0;
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
-  { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
+  { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(GY + VY + 2, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
     for (const [ax, ay, r] of ACC) st(ax, ay, min(14, r * 0.4), 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); hc.translate(0, VY); }
   fore = wForeClear(bFore(i));
@@ -727,6 +802,8 @@ function wForeClear(c) { try { const w = c.width, h = c.height, x = c.getContext
     if (!A.nfD || A.nfD[0] !== fore && !A.nfD.includes(fore)) { if (A.nfD && fore.width < 8) return r1.apply(this, arguments); const src = fore, w = src.width, h = src.height; A.nfD = [src]; for (let k = 1; k <= 3; k++) { const c = mk(w, h), x = c.getContext('2d'); if (k < 3) { x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data; for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) { const b = ((px & 1) + ((y & 1) << 1)) ^ ((y & 1) ? 1 : 0); if (b < k * 1.5) d[(y * w + px) * 4 + 3] = 0; } x.putImageData(im, 0, 0); } A.nfD.push(c); } A.nfK = 0; A.nfT = time; }
     const dt = clamp(time - A.nfT, 0, 0.1); A.nfT = time; A.nfK = clamp(A.nfK + (lock ? dt : -dt) / 0.4, 0, 1); const lv = A.nfK <= 0 ? 0 : A.nfK < 0.4 ? 1 : A.nfK < 0.8 ? 2 : 3;
     if (fore !== A.nfD[0] || !lv) return r1.apply(this, arguments); const f0 = fore; fore = A.nfD[lv]; try { return r1.apply(this, arguments); } finally { fore = f0; } }; }
+/* a run of blood stops in the floor's lip: nothing trails down the section under the floor line (round 31) */
+if (typeof dripAdd === 'function') { const d0 = dripAdd; dripAdd = function (x, y, len, c, h) { return d0(x, y, min(len, max(0, GY + 4 - round(y))), c, h); }; }
 /* ---------- breakable props ---------- */
 const WPD = { crate: { hp: 2, w: 9, h: 17 }, barrel: { hp: 2, w: 7, h: 21 }, grave: { hp: 3, w: 7, h: 23 }, cstand: { hp: 2, w: 5, h: 38 }, bones: { hp: 2, w: 10, h: 11 }, pew: { hp: 3, w: 14, h: 20 }, banner: { hp: 2, w: 5, h: 44 }, ice: { hp: 2, w: 6, h: 25 } };
 const WPK = { moor: ['urn', 0.18, 'grave', 0.48, 'crate', 0.6, 'coffin', 0.74, 'statue', 0.9], plague: ['barrel', 0.3, 'crate', 0.56, 'urn', 0.66, 'coffin', 0.8, 'statue', 0.9], fortress: ['ice', 0.26, 'barrel', 0.44, 'crate', 0.6, 'banner', 0.72, 'statue', 0.88],
@@ -813,7 +890,7 @@ const w_obj = (w, h, fn) => { const S = WPB(w, h); fn(S); return S; };
 const w_foreFin = (B, m) => { B.lit(); B.f(0, 0, B.w, B.h, (x, y) => { const c = B.g(x, y); return c === m + 2 ? m + 1 : c === m + 1 ? m : c === m + 3 ? m + 3 : c === m + 4 ? m + 4 : -1; }); return B.cv(); };
 const w_top = HB => { for (let x = 0; x < L; x++) { let y = -VY; while (y < GY && HB.d[(y + VY) * L + x] < 0) y++; topEdge[x] = y; } };
 /* brighten the stone round every brazier by one tone, in a hard-edged pool */
-const w_pool = HB => { for (const [lx, ly, r] of T.lights) for (let y = max(-VY, ly - r * 2); y < HW; y++) for (let x = max(0, lx - r * 2); x < min(L, lx + r * 2); x++) { const c = HB.d[(y + VY) * L + x], t = c % WNT, m = c - t; if (c < 0 || t < 1 || t > 3 || (m !== MWALL && m !== MSTONE && m !== MEARTH)) continue; const d = hypot(x - lx, (y - ly) * 1.2); if (d < r * 1.7) HB.d[(y + VY) * L + x] = c + (d < r * 0.8 && t < 3 ? 2 : 1); } };
+const w_pool = HB => { for (const [lx, ly, r] of T.lights) for (let y = max(-VY, ly - r * 2); y < GY + 2; y++) for (let x = max(0, lx - r * 2); x < min(L, lx + r * 2); x++) { const c = HB.d[(y + VY) * L + x], t = c % WNT, m = c - t; if (c < 0 || t < 1 || t > 3 || (m !== MWALL && m !== MSTONE && m !== MEARTH)) continue; const d = hypot(x - lx, (y - ly) * 1.2); if (d < r * 1.7) HB.d[(y + VY) * L + x] = c + (d < r * 0.8 && t < 3 ? 2 : 1); } };
 const w_shroud = (S, x, y, sd) => { S.r(x + 2, y + 2, 19, 4, MRAG + 3); S.r(x + 3, y + 1, 16, 1, MRAG + 4); S.ball(x + 3, y + 3, 2.6, 2.4, MRAG, 2, 5); S.r(x + 19, y + 1, 3, 2, MRAG + 4); S.p(x + 21, y, MRAG + 5); for (const q of [7, 12, 17]) { S.r(x + q, y + 1, 1, 5, MWOOD + 2); S.p(x + q, y + 1, MWOOD + 4); } S.r(x + 2, y + 5, 19, 1, MRAG + 2); if (hash(sd, 7) < 0.5) { S.r(x + 9, y + 3, 3, 2, MBLO + 3); S.p(x + 10, y + 5, MBLO + 2); } };
 
 const WLV = {
@@ -885,8 +962,7 @@ const WLV = {
       S.lw = lit; S.wt = wt; return S; },
     hall(C) { const { HB, F, spots } = C, me = WLV[3], put = (S, x, y) => HB.put(S.edge ? S : S, x, y);
       /* the quay: a kerb, then cobbles in offset courses, darker toward the front */
-      HB.f(0, GY, L, HW, (x, y) => { const yy = y - GY; if (yy < 2) return MSTONE + (yy ? 2 : hash(x >> 3, 5) < 0.3 ? 4 : 5); const rw = floor((yy - 2) / 6), ox = rw % 2 ? 5 : 0, cx = floor((x + ox) / 10), lx = (x + ox) % 10, ly = (yy - 2) % 6; if (lx === 0 || ly === 5) return MEARTH + 1; if (x % 23 === 0 && yy === 2) return MSTONE + 1;
-        return MEARTH + clamp(2 + floor(hash(cx, rw + 40) * 2.4) - (yy > 32 ? 1 : 0) + (ly === 0 && lx > 1 && lx < 8 ? 1 : 0), 1, 5); });
+      { const SEC = wSec('plague'); HB.f(0, GY, L, HW, (x, y) => SEC(x, y - GY)); }
       /* the street front: leaning houses, and between some of them an alley down to the water behind a low parapet */
       let x = -30, n = 0; const gaps = [], fronts = [];
       while (x < L) { const w = 84 + floor(hash(n, 501) * 58), st = 2 + floor(hash(n, 502) * 2.6), gap = n > 0 && hash(n, 503) < 0.45 ? 30 + floor(hash(n, 504) * 22) : 0, ln = (hash(n, 505) - 0.5) * 0.075, S = me.house(w, st, n); HB.put(S, x - 7, 0, false, ln); fronts.push([x, w, st, S.wt, ln]); { const tx = (lx, ly) => x - 7 + lx + round(ln * (GY - ly)); (F.chim || (F.chim = [])).push([tx(S.ch[0], S.ch[1]), S.ch[1]]); for (const [wx, wy] of S.sw || []) (F.shut || (F.shut = [])).push([tx(wx, wy), wy]); if (n % 2 === 0 && w > 96) (F.signs || (F.signs = [])).push([tx(w - 12, GY - 42), GY - 43, n]); }
@@ -936,8 +1012,8 @@ const WLV = {
       for (let px = 1620; px < 1670; px++) { const d = abs(px - 1645) / 25, hh = round((1 - d * d) * 3); HB.r(px, GY - hh, 1, hh + 2, MBONE + (px > 1650 ? 4 : 3)); if (hash(px, 70) < 0.2) HB.p(px, GY - hh, MBONE + 5); } w_skull(HB, 1636, GY - 8, 7); HB.r(1650, GY - 5, 6, 2, MFLESH + 3);
       /* the dead laid out along the fronts, puddles, weed, a few skulls washed up against the kerb */
       for (let k = 0; k < L / 150; k++) { const px = 90 + floor(hash(k, 540) * (L - 220)); if (abs(px - 420) < 60 || abs(px - 1000) < 50 || abs(px - 1338) < 70 || abs(px - 1590) < 90 || T.lights.some(l => abs(l[0] - px) < 30) || px > L - 120) continue; HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k); S.edge(); }), px, GY - 7); if (k % 3 === 0) HB.put(w_obj(26, 9, S => { w_shroud(S, 1, 1, k + 50); S.edge(); }), px + 6, GY - 12); }
-      for (let k = 0; k < L / 46; k++) { const px = 30 + floor(hash(k, 550) * (L - 80)), pw = 10 + floor(hash(k, 551) * 22), py = GY + 6 + floor(hash(k, 552) * 40); for (let xx = 0; xx < pw; xx++) { const q = abs(xx - pw / 2) / (pw / 2), hh = q < 0.5 ? 3 : q < 0.85 ? 2 : 1; HB.r(px + xx, py - (hh >> 1), 1, hh, MGL2 + 2); } HB.r(px + 3, py - 1, pw >> 1, 1, MGL2 + 5); HB.p(px + pw - 4, py, MGL2 + 4); }
-      for (let k = 0; k < L / 90; k++) { const px = 40 + floor(hash(k, 560) * (L - 90)); if (k % 2) w_skull(HB, px, GY + 14 + (k % 4) * 6, k % 3 ? 5 : 6); else for (let q = 0; q < 4; q++) HB.l(px + q * 2, GY + 1, px + q * 2 + round((hash(k, q) - 0.5) * 6), GY - 3 - floor(hash(q, k) * 6), MMOSS + 2 + (q % 2)); }
+      /* (round 31: the pale lenses that floated in the band under the street are gone) */
+      for (let k = 0; k < L / 90; k++) { const px = 40 + floor(hash(k, 560) * (L - 90)); if (k % 2 === 0) for (let q = 0; q < 4; q++) HB.l(px + q * 2, GY + 1, px + q * 2 + round((hash(k, q) - 0.5) * 6), GY - 3 - floor(hash(q, k) * 6), MMOSS + 2 + (q % 2)); }
       w_pool(HB); wGateFires(HB, F); w_top(HB);
       for (const [fx, fw, st, wt] of fronts) if (st === 2 && fx > 200 && fx < L - 200) C.perch.push([fx + (fw >> 1) + 9, 188]); },
     live(F) { F.wisps.length = 2; },
@@ -978,8 +1054,7 @@ const WLV = {
       return w_foreFin(B, m); },
     hall(C) { const { HB, F } = C, TW = [150, 760, 1380], inT = x => TW.some(t => x >= t && x < t + 150);
       /* the wall-walk: flagstones under trodden snow */
-      HB.f(0, GY, L, HW, (x, y) => { const yy = y - GY, dr = fbm(x * 0.05, 7) * 5; if (yy < 1 + dr * 0.5) return MGL2 + (yy === 0 ? 5 : 4); if (yy < 2 + dr * 0.5) return MGL2 + 2; const rw = floor(yy / 9), jx = (x + (rw % 2) * 11) % 22; if (yy % 9 === 8 || jx === 0) return MEARTH + 1; const sn = fbm(x * 0.08 + rw, yy * 0.2) > 0.62;
-        return sn ? MGL2 + (fbm(x * 0.08 + rw + 0.3, yy * 0.2) > 0.66 ? 4 : 3) : MEARTH + clamp(2 + floor(hash(floor((x + (rw % 2) * 11) / 22), rw + 80) * 2.2) - (yy > 36 ? 1 : 0), 1, 5); });
+      { const SEC = wSec('fortress'); HB.f(0, GY, L, HW, (x, y) => SEC(x, y - GY)); }
       /* the parapet with its merlons; between the towers the storm and the mountains show over it */
       const blk = (x, y, bw, bh, m, sd) => { const rw = floor(y / bh), jx = (x + (rw % 2) * (bw >> 1)) % bw; if (y % bh === bh - 1 || jx === 0) return m + 1; return m + 2 + (hash(floor((x + (rw % 2) * (bw >> 1)) / bw) + sd, rw) < 0.34 ? 1 : 0) + (y % bh === 0 && jx > 1 ? 1 : 0); };
       HB.f(0, 140, L, GY, (x, y) => { if (inT(x)) return -1; const mer = (x % 30) < 16, top = mer ? 148 : 172; if (y < top) return -1; if (y === 190) return MSTONE + 1; return blk(x, y, 16, 8, MSTONE, 0); });
@@ -1560,7 +1635,7 @@ function wMoorInit(A) { const F = WF; Object.assign(A, WMOP && WMOP.sky === sky 
 /* a tree rooted at (X, Y) leaning by sa pixels at its top: rows move in bands, the crown most */
 function wSwayUp(s, X, Y, sa) { const h = s.height, w = s.width; if (abs(sa) < 0.5) { g.drawImage(s, X - (w >> 1), Y - h); return; } for (let y0 = 0; y0 < h;) { const u = 1 - y0 / h, o = round(sa * u * u); let y1 = y0 + 2; while (y1 < h && round(sa * (1 - y1 / h) ** 2) === o) y1 += 2; y1 = min(h, y1); g.drawImage(s, 0, y0, w, y1 - y0, X - (w >> 1) + o, Y - h + y0, w, y1 - y0); y0 = y1; } }
 /* light from a lamp lying on the ground: a pool in hard steps that gutters with the flame */
-function wLampPools(cx, rgb) { const F = WF; g.globalCompositeOperation = 'lighter'; for (const s of F.sc) { if (!s.lan || s.x < cx - 60 || s.x > cx + W + 60) continue; const X = round(s.x - cx), f = sin(time * 14 + s.x) + sin(time * 21 + s.x * 2), k = f > 0.8 ? 1.14 : f < -1 ? 0.78 : 1; for (const [hw, a] of [[46, 0.08], [32, 0.1], [19, 0.13], [9, 0.17]]) { g.fillStyle = `rgba(${rgb},${a})`; const w2 = round(hw * k); g.fillRect(X - w2, GY, w2 * 2, 3 + (hw > 30 ? 6 : hw > 15 ? 4 : 2)); } } g.globalCompositeOperation = 'source-over'; }
+function wLampPools(cx, rgb) { const F = WF; g.globalCompositeOperation = 'lighter'; for (const s of F.sc) { if (!s.lan || s.x < cx - 60 || s.x > cx + W + 60) continue; const X = round(s.x - cx), f = sin(time * 14 + s.x) + sin(time * 21 + s.x * 2), k = f > 0.8 ? 1.14 : f < -1 ? 0.78 : 1; for (const [hw, a] of [[46, 0.08], [32, 0.1], [19, 0.13], [9, 0.17]]) { g.fillStyle = `rgba(${rgb},${a})`; const w2 = round(hw * k); g.fillRect(X - w2, GY, w2 * 2, hw > 30 ? 1 : 2); } } g.globalCompositeOperation = 'source-over'; }
 function wAmb(dt) { const F = WF; if (!F || !T) return; const A = F.amb && F.amb.k === T.key ? F.amb : wAmbInit(); if (A.k !== 'moor') return; const mx = camX + W / 2;
   /* crows come back: one that has been away long enough flies in to its perch if the perch is in view */
   for (const c of F.crows) { if (c.bat) continue; if (c.st === 2 && c.t <= 0 && abs(c.hx - mx) < W / 2 - 20 && !heroes.some(h => abs(h.x - c.hx) < 90)) { c.st = 3; c.t = 0; c.f = hash(c.hx, floor(time)) < 0.5 ? 1 : -1; c.sx = c.hx - c.f * rnd(110, 170); c.sy = c.hy - rnd(70, 110); }
@@ -1631,13 +1706,13 @@ function wPlagueBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'plag
   /* signs on iron brackets, swinging */
   for (const [x, y, n] of A.sg) { if (!on(x, 30)) continue; const X = round(x - cx), sa = sin(time * 2.4 + n) * 0.1 + wGust(x) * 0.09; R(X - 10, y - 2, 21, 2, '#1c1c22'); R(X - 10, y - 2, 21, 1, '#5a5a66'); R(X - 10, y, 2, 7, '#1c1c22'); R(X - 9, y + 4, 1, 1, '#5a5a66'); for (let q = 0; q < 6; q++) R(X - 8 + q, y + 5 - q, 1, 1, '#3a3a44'); w_sway(A.sign[n % 3], X - 6, y, sa); }
   /* lamp light lying on the wet cobbles: a pool in hard steps that gutters with the flame, and its broken reflection */
-  g.globalCompositeOperation = 'lighter'; for (const s of F.sc) { if (!s.lan || !on(s.x, 60)) continue; const X = round(s.x - cx), f = sin(time * 14 + s.x) + sin(time * 21 + s.x * 2), k = f > 0.8 ? 1.12 : f < -1 ? 0.8 : 1; for (const [hw, a] of [[46, 0.07], [32, 0.09], [19, 0.12], [9, 0.16]]) { g.fillStyle = `rgba(210,200,70,${a})`; const w2 = round(hw * k); g.fillRect(X - w2, GY, w2 * 2, 3 + (hw > 30 ? 6 : hw > 15 ? 4 : 2)); } } g.globalCompositeOperation = 'source-over';
-  for (const s of F.sc) { if (!s.lan || !on(s.x, 20)) continue; const X = round(s.x - cx); for (let r = 0; r < 6; r++) R(X - 2 + round(sin(time * 5 + r * 1.4 + s.x) * 2), GY + 2 + r * 2, 5 - (r >> 1), 1, r < 2 ? '#f0e878' : r < 4 ? '#b8b040' : '#6a6a22'); }
+  g.globalCompositeOperation = 'lighter'; for (const s of F.sc) { if (!s.lan || !on(s.x, 60)) continue; const X = round(s.x - cx), f = sin(time * 14 + s.x) + sin(time * 21 + s.x * 2), k = f > 0.8 ? 1.12 : f < -1 ? 0.8 : 1; for (const [hw, a] of [[46, 0.07], [32, 0.09], [19, 0.12], [9, 0.16]]) { g.fillStyle = `rgba(210,200,70,${a})`; const w2 = round(hw * k); g.fillRect(X - w2, GY, w2 * 2, hw > 30 ? 1 : 2); } } g.globalCompositeOperation = 'source-over';
+  /* (round 31: the lamps' rippling reflections under the street are gone: below the floor line is the street in section, not water) */
   /* fog off the canal, drifting through the street behind the fight; thicker toward the sluice */
   for (let k = 0; k < 11; k++) { const wx = ((k * 241 + time * (6 + (k % 3) * 4)) % (L + 300)) - 150, X = round(wx - cx); if (X < -160 || X > W + 10) continue; if (hash(k, 812) > 0.45 + 0.6 * wx / L) continue; g.drawImage(A.fog[k % 3], X, GY - 15 + (k % 2) * 3 + round(sin(time * 0.5 + k) * 1.5)); } }
 function wPlagueFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'plague') return;
-  /* rain rings on the puddles */
-  if (T.rain) for (let k = 0; k < 22; k++) { const cyc = (time * (1.1 + hash(k, 841) * 0.6) + hash(k, 842)) % 1, n = floor(time * (1.1 + hash(k, 841) * 0.6) + hash(k, 842)), wx = floor(cx / W) * W + hash(k + n * 3, 843) * W * 2, x = round(wx - cx), y = GY + 18 + floor(hash(k + n, 844) * 30); if (x < -8 || x > W + 8 || cyc > 0.6) continue; const r = cyc < 0.15 ? 1 : cyc < 0.35 ? 3 : 5, c = cyc < 0.35 ? '#b8c898' : '#6a7a5a'; if (r === 1) R(x, y, 1, 1, '#e0ecc0'); else { R(x - r + 1, y - 1, r * 2 - 2, 1, c); R(x - r + 1, y + 1, r * 2 - 2, 1, c); R(x - r, y, 1, 1, c); R(x + r - 1, y, 1, 1, c); } } }
+  /* rain strikes the cobbles: a drop, then two beads thrown up, then two flung wide, all on the floor's top edge (round 31: the rings used to open in the section below it) */
+  if (T.rain) for (let k = 0; k < 22; k++) { const cyc = (time * (1.1 + hash(k, 841) * 0.6) + hash(k, 842)) % 1, n = floor(time * (1.1 + hash(k, 841) * 0.6) + hash(k, 842)), wx = floor(cx / W) * W + hash(k + n * 3, 843) * W * 2, x = round(wx - cx); if (x < -8 || x > W + 8 || cyc > 0.45) continue; if (cyc < 0.15) R(x, GY - 1, 1, 1, '#e0ecc0'); else if (cyc < 0.3) { R(x - 1, GY - 2, 1, 1, '#b8c898'); R(x + 1, GY - 2, 1, 1, '#b8c898'); } else { R(x - 2, GY - 1, 1, 1, '#6a7a5a'); R(x + 2, GY - 1, 1, 1, '#6a7a5a'); } } }
 /* ---------- the frozen fortress ---------- */
 let WBTOW = [];
 function wFrostInit(A) { const F = WF;

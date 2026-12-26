@@ -665,7 +665,7 @@ function buildAct(ai) {
   { const VM = new Uint8Array(L * H), st = (sx, sy, r, v) => { sy += VY; for (let y = max(0, floor(sy - r)); y < min(H, sy + r); y++) for (let x = max(0, floor(sx - r)); x < min(L, sx + r); x++) { const d = hypot(x - sx, (y - sy) * 1.15); if (d < r) VM[y * L + x] = v; } };
     for (const [ax, ay, r] of ACC) st(ax, ay, min(14, r * 0.4), 1); for (const s of spots) st(s[0], s[1], s[2], s[3]);
     hall = mk(L, H); hc = hall.getContext('2d'); const im = hc.createImageData(L, H), u = new Uint32Array(im.data.buffer), d = HB.d; for (let k = 0; k < d.length; k++) if (d[k] >= 0) u[k] = WCU[d[k] + VM[k] * MNCOL]; hc.putImageData(im, 0, 0); hc.translate(0, VY); }
-  fore = bFore(i);
+  fore = wForeClear(bFore(i));
 
   /* ---- breakable props ---- */
   props = []; for (let x = 230; x < L - 120; x += rnd(70, 130)) { if (T.lights.some(l => abs(l[0] - x) < 26) || (T.tower && x > T.tower.x - 260) || (V && V.noProp && V.noProp(x))) continue; const r = random(), KT = WPK[T.key] || WPK.moor; let type = 'pillar'; for (let q = 0; q < KT.length; q += 2) if (r < KT[q + 1]) { type = KT[q]; break; } const P = PDEF[type] || WPD[type]; props.push({ x: round(x), type, hp: P.hp, max: P.hp, w: P.w, h: P.h }); }
@@ -688,6 +688,19 @@ function buildAct(ai) {
   WF = F; if (T.tower) wTowerInit(); if (T.flood) wFloodInit();
 }
 
+/* the near layer never stands in the fight: any trunk, post or column that reaches into the band the fighters occupy (world rows GY-90 .. GY+14) is taken out whole;
+   what hangs overhead and the low fringe at the foot of the frame stay */
+function wForeClear(c) { try { const w = c.width, h = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data, y0 = GY - 90 + VY, y1 = GY + 14 + VY, keep = h - 40, bad = new Uint8Array(w);
+    for (let px = 0; px < w; px++) for (let y = y0; y < y1; y++) if (d[(y * w + px) * 4 + 3] > 0) { bad[px] = 1; break; }
+    for (let px = 0; px < w; px++) if (!bad[px]) { let run = 0; for (let y = 0; y < y1; y++) { if (d[(y * w + px) * 4 + 3] > 0) { if (++run >= 26) { bad[px] = 1; break; } } else run = 0; } }
+    const wide = new Uint8Array(w); for (let px = 0; px < w; px++) if (bad[px]) for (let q = -7; q <= 7; q++) { const k = (px + q + w) % w, v = 8 - abs(q); if (v > wide[k]) wide[k] = v; }
+    for (let px = 0; px < w; px++) if (wide[px]) { let end = keep; for (let y = h - 1; y >= y1; y--) if (d[(y * w + px) * 4 + 3] === 0) { end = max(keep, y + 1); break; } if (bad[px]) for (let y = 0; y < end; y++) d[(y * w + px) * 4 + 3] = 0; else for (let y = 0; y < y1; y++) if (hash(px >> 1, (y >> 1) + 77) < (wide[px] - 1) / 8) d[(y * w + px) * 4 + 3] = 0; if (bad[px]) for (let y = keep; y < h; y++) if (y < h - 14 - ((px * 7) % 5)) d[(y * w + px) * 4 + 3] = 0; }
+    x.putImageData(im, 0, 0); } catch (e) {} return c; }
+/* while an arena is locked the near layer thins out in three dithered steps over 0.4 s and comes back the same way */
+{ const r1 = render; render = function () { const A = WF && WF.amb; if (!A || !T || A.k !== T.key || state === 'title' || typeof fore === 'undefined' || !fore) return r1.apply(this, arguments);
+    if (!A.nfD || A.nfD[0] !== fore && !A.nfD.includes(fore)) { if (A.nfD && fore.width < 8) return r1.apply(this, arguments); const src = fore, w = src.width, h = src.height; A.nfD = [src]; for (let k = 1; k <= 3; k++) { const c = mk(w, h), x = c.getContext('2d'); if (k < 3) { x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data; for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) { const b = ((px & 1) + ((y & 1) << 1)) ^ ((y & 1) ? 1 : 0); if (b < k * 1.5) d[(y * w + px) * 4 + 3] = 0; } x.putImageData(im, 0, 0); } A.nfD.push(c); } A.nfK = 0; A.nfT = time; }
+    const dt = clamp(time - A.nfT, 0, 0.1); A.nfT = time; A.nfK = clamp(A.nfK + (lock ? dt : -dt) / 0.4, 0, 1); const lv = A.nfK <= 0 ? 0 : A.nfK < 0.4 ? 1 : A.nfK < 0.8 ? 2 : 3;
+    if (fore !== A.nfD[0] || !lv) return r1.apply(this, arguments); const f0 = fore; fore = A.nfD[lv]; try { return r1.apply(this, arguments); } finally { fore = f0; } }; }
 /* ---------- breakable props ---------- */
 const WPD = { crate: { hp: 2, w: 9, h: 17 }, barrel: { hp: 2, w: 7, h: 21 }, grave: { hp: 3, w: 7, h: 23 }, cstand: { hp: 2, w: 5, h: 38 }, bones: { hp: 2, w: 10, h: 11 }, pew: { hp: 3, w: 14, h: 20 }, banner: { hp: 2, w: 5, h: 44 }, ice: { hp: 2, w: 6, h: 25 } };
 const WPK = { moor: ['urn', 0.18, 'grave', 0.48, 'crate', 0.6, 'coffin', 0.74, 'statue', 0.9], plague: ['barrel', 0.3, 'crate', 0.56, 'urn', 0.66, 'coffin', 0.8, 'statue', 0.9], fortress: ['ice', 0.26, 'barrel', 0.44, 'crate', 0.6, 'banner', 0.72, 'statue', 0.88],
@@ -1362,7 +1375,7 @@ function wMoorInit(A) { const F = WF;
     return c; });
   /* grass: a strip of blades in five leans, a tall row with lit tips for behind the fight and a short dark one for in front */
   const grass = (hi, lo, m, t0, sd) => [-2, 0, 2, 4, 7].map(ln => w_obj(96, hi + 2, S => { for (let x = 0; x < 96; x++) { const hsh = hash(x, sd); if (hsh < 0.3) continue; const h = lo + floor(hash(x, sd + 1) * (hi - lo + 1)), st = hash(x, sd + 2); for (let j = 0; j < h; j++) { const u = j / h; S.p(x + round(ln * (0.6 + st * 0.6) * u * u), hi + 1 - j, m + t0 + (j >= h - 2 ? 3 : u > 0.5 ? 2 : u > 0.25 ? 1 : 0)); } if (st > 0.86 && h > hi - 3) S.p(x + round(ln * 1.1), hi - h, MBONE + 3); } }).cv());
-  A.gb = grass(13, 6, MMOSS, 1, 700); A.gf = grass(6, 2, MMOSS, 0, 720);
+  A.gb = grass(13, 6, MMOSS, 1, 700); A.gf = grass(3, 1, MMOSS, 0, 720);
   A.fog = wFogs('#2c4c42', '#74b09a', '#16302a'); A.fogF = wFogs(T.fogc[0], T.fogc[1], T.fogc[0]);
   A.fk = [...Array(64)].map((_, k) => ({ s: hash(k, 801), y: hash(k, 802), v: 50 + hash(k, 803) * 100, p: hash(k, 804) * 6.28, n: k % 3 === 0 }));
   /* dead trees that stand in the wind: three shapes, drawn each frame in bands that lean more the higher they are */
@@ -1399,7 +1412,7 @@ function wAmbBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor') 
   /* the tall grass, bowing as each gust passes */
   for (let sx = -(((cx % 16) + 16) % 16); sx < W; sx += 16) { const wx = sx + cx; if (wx < 0 || wx >= L - 16) continue; const gv = wGust(wx), fi = gv < -0.7 ? 0 : gv < 0 ? 1 : gv < 0.6 ? 2 : gv < 1.1 ? 3 : 4; g.drawImage(A.gb[fi], ((wx % 96) + 96) % 96, 0, 16, 15, sx, GY - 14, 16, 15); } }
 function wAmbFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor') return; const east = clamp(camX / max(1, L - W), 0, 1);
-  for (let sx = -((((cx + 5) % 16) + 16) % 16); sx < W; sx += 16) { const wx = sx + cx + 5; if (wx < 0 || wx >= L - 16) continue; const gv = wGust(wx + 40), fi = gv < -0.7 ? 0 : gv < 0 ? 1 : gv < 0.6 ? 2 : gv < 1.1 ? 3 : 4; g.drawImage(A.gf[fi], ((wx * 7 % 96) + 96) % 96 & ~15, 0, 16, 8, sx, GY - 5, 16, 8); }
+  for (let sx = -((((cx + 5) % 16) + 16) % 16); sx < W; sx += 16) { const wx = sx + cx + 5; if (wx < 0 || wx >= L - 16) continue; const gv = wGust(wx + 40), fi = gv < -0.7 ? 0 : gv < 0 ? 1 : gv < 0.6 ? 2 : gv < 1.1 ? 3 : 4; g.drawImage(A.gf[fi], ((wx * 7 % 96) + 96) % 96 & ~15, 0, 16, 5, sx, GY - 2, 16, 5); }
   /* what the wind carries: ash and dead leaves, slow in the lulls, many and streaking in the gusts; more toward the east */
   const gs = wGust(cx + W / 2), n = round((18 + 22 * east) * (gs > 0.5 ? 1.6 : 1)); for (let k = 0; k < min(64, n); k++) { const f = A.fk[k], gv = wGust(cx + f.s * W), sp = f.v * (1 + 0.7 * max(0, gv)), x = round(((f.s * (W + 60) + time * sp - cx * (f.n ? 1.3 : 0.6)) % (W + 60) + W + 60) % (W + 60)) - 30, y = round(20 + f.y * (GY - 10) + sin(time * 1.3 + f.p) * 8 + sin(time * 3.1 + f.p * 2) * 3);
     if (f.n) { const fr = floor(time * 8 + k) % 4; R(x, y, fr & 1 ? 3 : 4, fr & 1 ? 2 : 1, '#4a2c1a'); R(x + (fr > 1 ? 1 : 0), y + (fr & 1 ? 0 : -1), 2, 1, '#9a5a24'); if (fr === 2) R(x + 2, y + 1, 1, 1, '#c8843a'); } else { R(x, y, gv > 0.8 ? 4 : 2, 1, k % 3 ? '#a8b4a4' : '#e0642a'); if (gv > 0.8) R(x - 3, y, 2, 1, k % 3 ? '#5a665a' : '#8a2c14'); } }

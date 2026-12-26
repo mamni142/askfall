@@ -12,8 +12,7 @@ const stV = (x, who) => x == null ? null : typeof x === 'string' ? x : (x[who] !
 const stL = (lines, who) => { const out = []; for (const l of lines || []) { const t = stV(l[1], who); if (t) out.push([l[0], t]); } return out; };
 const K = 'KLOCKAREN';
 /* the acts whose script is installed (the rest keep the game's older lines until their round is in) */
-const STLIVE = ['moor', 'plague', 'fortress', 'cathedral', 'crypt'];
-const stS = key => STLIVE.indexOf(key) >= 0 ? STORY.acts[key] || null : null;
+const stS = key => STORY.acts[key] || null;
 
 const STORY = {
   /* the lines under the title's opening pictures (js/title.js reads STORY_OPENING); its font has capitals, digits, + - ! . : / and a comma */
@@ -155,15 +154,9 @@ if (typeof say === 'function') { const s0 = say; say = function (lines, done) {
     if (ST.dbg) try { ST.dbg('say', lines); } catch (e) { }
     return s0.call(this, lines, done); }; }
 
-/* a press while a line is still being typed shows the whole line (the game jumps its counter ahead, and then never writes the rest) */
-if (typeof advance === 'function') { const a0 = advance; advance = function () { const r = a0.apply(this, arguments);
-    try { if (dlgQ.length && dlgT >= 99) { const sp = $('dlg').querySelector('span'), full = dlgQ[0][1]; if (sp && sp.textContent !== full) sp.textContent = full; } } catch (e) { }
-    return r; }; }
-
-/* banner: each boss is announced under his own name, and the bosses that still borrow Gravvakten's phase cries get their own */
+/* banner: the bosses that still borrow Gravvakten's phase cries get their own */
 if (typeof banner === 'function') { const b0 = banner; banner = function (a, b) {
-    try { if (a === 'GRAVVAKTEN' && T && T.boss && T.boss.key !== 'brother' && T.boss.name) { a = T.boss.name; b = T.boss.sub || b; }
-      if (!a && b) { const S = stS(stBossKey()), n = STORIG.ph.indexOf(b); if (S && S.boss && n >= 0) { const v = stV(n ? S.boss.ph3 : S.boss.ph2, stWho()); if (v) b = v; } } } catch (e) { }
+    try { if (!a && b) { const S = stS(stBossKey()), n = STORIG.ph.indexOf(b); if (S && S.boss && n >= 0) { const v = stV(n ? S.boss.ph3 : S.boss.ph2, stWho()); if (v) b = v; } } } catch (e) { }
     ST.pan.ban = time; if (ST.dbg) try { ST.dbg('banner', [a, b]); } catch (e) { }
     return b0.call(this, a, b); }; }
 
@@ -229,12 +222,13 @@ function stProp(f, X, A, who) { const y = GY, k = f.k, Q = STSTONE[T.key] || STS
       stP(gx - 3, y - 21, 1, 5, Q[0]); stP(gx - 5, y - 19, 5, 1, Q[0]); stP(gx - 4, y - 13, 6, 1, Q[0]); stP(gx - 4, y - 10, 5, 1, Q[0]); stP(gx - 4, y - 6, 2, 1, '#e8dcd0'); stP(gx - 1, y - 6, 3, 1, '#e8dcd0'); stP(gx - 3, y - 4, 4, 1, '#e8dcd0'); } }
 }
 /* where a thing stands: its place in the script, moved aside if one of the level's own props (urn, coffin, statue, pillar) stands there */
-function stX(f) { if (f.k === 'chalk') return f.x; const free = x => { for (const p of props) if (abs(p.x - x) < 17) return false; return true; }; for (const d of [0, 20, -20, 38, -38, 56, -56]) if (free(f.x + d)) return f.x + d; return f.x; }
+const stOwn = f => { try { return typeof WF !== 'undefined' && WF && WF.found && WF.found[f.id]; } catch (e) { return false; } };
+function stX(f) { if (f.k === 'chalk' || stOwn(f)) return f.x; const free = x => { for (const p of props) if (abs(p.x - x) < 17) return false; return true; }; for (const d of [0, 20, -20, 38, -38, 56, -56]) if (free(f.x + d)) return f.x + d; return f.x; }
 function stNear(f) { const fx = stX(f); for (const h of heroes) if (h.st !== 'dead' && abs(h.x - fx) < 26 && h.y > GY - 12) return true; return false; }
 function stQuiet(f) { if (state !== 'play' || dlgQ.length || charUI || lock || !T) return false; if (cineT > 0 || bossDie > 0) return false; for (const e of ens) if (!e.dead && abs(e.x - f.x) < 240) return false; try { const X = WX; if (X && X.k === 'flood' && X.st >= 1 && X.st <= 3 && f.x > X.x0 - 80) return false; if (X && X.k === 'tower' && X.st >= 1 && X.st <= 3) return false; } catch (e) { } return true; }
 function stWorld(cx) { if (!T || state !== 'play') return; const S = stS(T.key); if (!S || !S.found) return; const A = T.ramp, who = stWho();
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  for (const f of S.found) { const X = round(stX(f) - cx); if (X < -40 || X > W + 40) continue; stProp(f, X, A, who);
+  for (const f of S.found) { const X = round(stX(f) - cx); if (X < -40 || X > W + 40) continue; if (!stOwn(f)) stProp(f, X, A, who);
     if (!ST.seen[T.key + ':' + f.id] && stQuiet(f) && !stNear(f)) { const tw = (time * 1.6 + f.x * 0.13) % 1, top = f.k === 'note' ? 52 : f.k === 'chalk' ? 46 : f.k === 'grave' ? 32 : 28; if (tw < 0.5) { const yy = GY - top - (tw < 0.25 ? 1 : 0); stP(X, yy - 2, 1, 5, STINK); stP(X - 2, yy, 5, 1, STINK); stP(X, yy - 1, 1, 3, '#ffe6a0'); stP(X - 1, yy, 3, 1, '#ffe6a0'); stP(X, yy, 1, 1, '#ffffff'); } } } }
 /* the panel is a DOM box in the dialogue box's own style and type, so it stays sharp at any window size; it never takes input */
 const STEL = (() => { try { const st = document.createElement('style');

@@ -406,6 +406,7 @@ function selHero(i, dt, hx, fy, l, dim) {
 
 /* ---------- the picture ---------- */
 function drawSel() {
+  if (uihd()) return drawSelHD();
   buildSel(); g = main;
   const FR = SEL.fr || selFrame(), RW = FR.rw, RH = FR.rh, OX = FR.ox, OY = FR.oy, BY = FR.by, W = 480, H = 270, CY = -OY, RY = 54 + CY, Z = FR.hs || 1, CUT = clamp((typeof FIN !== 'undefined' && FIN && FIN.cut) | 0, 0, 60), FS = () => g.fillRect(-OX, -OY, RW, RH);
   const L = SEL.L, M = SEL.M + OX, t = time, dt = clamp(t - SEL.last, 0, 0.05), tin = t - SEL.t0, out = SEL.out >= 0 ? t - SEL.out : -1, HX = SEL.NX; SEL.last = t;
@@ -541,6 +542,292 @@ function selFx(dt, pos, out) {
       for (let k = 0; k < 26; k++) { const q = (time * (1.2 + hash(k, 41)) + hash(k, 42)) % 1; g.globalAlpha = a; g.fillStyle = C.el[k & 1]; g.fillRect(round(cx + (hash(k, 43) - 0.5) * w * 4), round(cy - q * (cy + top)), 1, 3 + (k % 3)); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
+/* ====================== UIHD: screens and interface at display resolution ======================
+   While the canvas is raised (js/game.js HIRES_NOW > 1) the screens round the game are drawn smooth at display resolution, in 640x360 units:
+   vector shapes, soft light and real lettering. window.UIHD (F10, saved as 'askfall.uihd', default on) picks it; at scale 1 or with the flag off
+   every screen draws exactly as before. uihdWant() tells js/game.js hiresWant which states want the raised canvas. */
+var UIHD = true; try { if (localStorage.getItem('askfall.uihd') === '0') UIHD = false; } catch (e) { }
+addEventListener('keydown', e => { if (e && e.code === 'F10' && !e.repeat) { if (e.preventDefault) e.preventDefault(); UIHD = !UIHD; try { localStorage.setItem('askfall.uihd', UIHD ? '1' : '0'); } catch (x) { } try { HIRES_LAB = UIHD ? 'NYTT GRÄNSSNITT' : 'GAMMALT GRÄNSSNITT'; HIRES_LABT = performance.now() + 1200; } catch (x) { } } }, true);
+function uihdWant() { return !!UIHD && state === 'select'; }
+function uihd() { return !!UIHD && HIRES_NOW > 1; }
+/* lettering: a book serif every Windows, mac and Linux machine has one of; all of them carry å ä ö. Sizes are in 640x360 units, so the glyphs are cut at display resolution */
+const UIF = '"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Constantia,Georgia,serif', UIWC = new Map();
+function uiFont(px, o) { return (o && o.i ? 'italic ' : '') + (o && o.b ? 'bold ' : '') + px + 'px ' + UIF; }
+function uiCW(c, f, ch) { const k = f + ch; let w = UIWC.get(k); if (w == null) { w = c.measureText(ch).width; if (UIWC.size > 6000) UIWC.clear(); UIWC.set(k, w); } return w; }
+function uiW(c, s, px, o) { const f = uiFont(px, o); c.font = f; const tr = ((o && o.tr) || 0) * px; if (!tr) return c.measureText(s).width; let w = 0; for (const ch of s) w += uiCW(c, f, ch) + tr; return w - tr; }
+/* o: al 0 left, 1 centre, 2 right; b bold; i italic; tr tracking in em; sh shadow colour (0 = none); st [colour, width] outline */
+function uiText(c, s, x, y, px, col, o) { o = o || {}; s = String(s); const f = uiFont(px, o), w = uiW(c, s, px, o), tr = (o.tr || 0) * px, x0 = o.al === 1 ? x - w / 2 : o.al === 2 ? x - w : x; c.font = f; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+  const put = (dx, dy, stroke) => { if (!tr) return stroke ? c.strokeText(s, x0 + dx, y + dy) : c.fillText(s, x0 + dx, y + dy); let xx = x0 + dx; for (const ch of s) { stroke ? c.strokeText(ch, xx, y + dy) : c.fillText(ch, xx, y + dy); xx += uiCW(c, f, ch) + tr; } };
+  if (o.sh !== 0) { c.fillStyle = o.sh || 'rgba(0,0,0,0.8)'; put(0, max(0.34, px * 0.07)); }
+  if (o.st) { c.strokeStyle = o.st[0]; c.lineWidth = o.st[1]; c.lineJoin = 'round'; put(0, 0, 1); }
+  c.fillStyle = col; put(0, 0); return w; }
+function uiRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
+function uiDia(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); }
+function uiLG(c, x0, y0, x1, y1, st) { const gr = c.createLinearGradient(x0, y0, x1, y1); for (let k = 0; k < st.length; k += 2) gr.addColorStop(st[k], st[k + 1]); return gr; }
+function uiRG(c, x, y, r0, r1, st) { const gr = c.createRadialGradient(x, y, r0, x, y, r1); for (let k = 0; k < st.length; k += 2) gr.addColorStop(st[k], st[k + 1]); return gr; }
+/* a key cap with its name */
+function uiKey(c, x, y, w, h, s, px) { uiRR(c, x, y + 0.8, w, h, 2.2); c.fillStyle = '#060408'; c.fill(); uiRR(c, x, y, w, h, 2.2); c.fillStyle = uiLG(c, 0, y, 0, y + h, [0, '#3a3040', 1, '#1c1622']); c.fill(); c.strokeStyle = '#7a6a80'; c.lineWidth = 0.6; c.stroke(); c.fillStyle = 'rgba(255,240,230,0.16)'; c.fillRect(x + 2, y + 0.7, w - 4, 0.5); uiText(c, s, x + w / 2, y + h * 0.5 + px * 0.35, px, '#f0e6d6', { al: 1, b: 1, sh: 0 }); }
+
+/* ---------- the hero select at display resolution ---------- */
+const SHD = { n: 0, bg: null, cc: new Map(), fig: [null, null], fc: 0, sp: new Map(), Z: 7 / 3, HX: [236, 404], FY: 262, FL: 240, fl: [], ms: 0, slow: 0, drop: 0, aa: 2 };
+function shdSp(rgb) { let c = SHD.sp.get(rgb); if (c) return c; c = mk(64, 64); const x = c.getContext('2d'); x.fillStyle = uiRG(x, 32, 32, 0, 32, [0, 'rgba(' + rgb + ',1)', 0.25, 'rgba(' + rgb + ',0.6)', 0.55, 'rgba(' + rgb + ',0.2)', 1, 'rgba(' + rgb + ',0)']); x.fillRect(0, 0, 64, 64); SHD.sp.set(rgb, c); return c; }
+function shdGlow(c, x, y, rx, rgb, a, ry) { if (!(a > 0.004) || !(rx > 0.1)) return; ry = ry || rx; c.globalAlpha = a > 1 ? 1 : a; c.drawImage(shdSp(rgb), x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = 1; }
+function shdCache(key, w, h, fn) { let c = SHD.cc.get(key); if (!c) { const n = SHD.n; c = mk(Math.ceil(w * n), Math.ceil(h * n)); const x = c.getContext('2d'); x.scale(n, n); try { fn(x); } catch (e) { SEL.err = e; } if (SHD.cc.size > 80) SHD.cc.delete(SHD.cc.keys().next().value); SHD.cc.set(key, c); } return c; }
+/* the pictures are large: let them go once play begins; and paint the chapel ahead of time while the title shows */
+function shdFree() { SHD.bg = null; SHD.fig = [null, null]; SHD.cc.clear(); SHD.n = 0; }
+function shdWarm() { try { if (SHD.bg || state !== 'title' || typeof hiresWant !== 'function') return; let n = 1; const st = state; try { state = 'select'; n = hiresWant(); } finally { state = st; } if (n < 2) return; SHD.n = n; SHD.cc.clear(); SHD.fig = [null, null]; SHD.bg = mk(640 * n, 360 * n); const x = SHD.bg.getContext('2d'); x.scale(n, n); shdBg(x); } catch (e) { SHD.bg = null; SHD.n = 0; } }
+setTimeout(shdWarm, 2600);
+function shdPut(c, x, y) { const n = SHD.n; main.drawImage(c, round(x * n) / n, round(y * n) / n, c.width / n, c.height / n); }
+function shdArch(c, cx, hw, ys, ya, yb) { c.beginPath(); c.moveTo(cx - hw, yb); c.lineTo(cx - hw, ys); c.quadraticCurveTo(cx - hw, ya + (ys - ya) * 0.34, cx, ya); c.quadraticCurveTo(cx + hw, ya + (ys - ya) * 0.34, cx + hw, ys); c.lineTo(cx + hw, yb); c.closePath(); }
+/* the chapel, painted once per canvas size: wall and courses, the two saints' niches the heroes stand in, the rose of the red ring over twin lancets and the altar, piers, flagged floor, carpet, daises */
+function shdBg(c) { const HX = SHD.HX, FY = SHD.FY, FL = SHD.FL, R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }; SHD.fl = [];
+  R(0, 0, 640, 360, uiLG(c, 0, 0, 0, 360, [0, '#08060c', 0.4, '#170f1b', 0.68, '#1c111a', 1, '#070408']));
+  for (let j = 0; j * 13 < FL; j++) { const y = j * 13 + 6; for (let k = -1; k < 23; k++) { const x = k * 30 + (j & 1 ? 15 : 0), v = hash(k + 40, j + 7); R(x, y, 30, 13, v > 0.5 ? `rgba(255,210,225,${((v - 0.5) * 0.045).toFixed(3)})` : `rgba(0,0,0,${((0.5 - v) * 0.3).toFixed(3)})`); R(x, y, 0.5, 13, 'rgba(0,0,0,0.3)'); R(x + 0.5, y, 0.4, 13, 'rgba(190,150,170,0.035)'); }
+    R(0, y, 640, 0.6, 'rgba(0,0,0,0.36)'); R(0, y + 0.6, 640, 0.4, 'rgba(190,150,170,0.045)'); }
+  R(0, 0, 640, 110, uiLG(c, 0, 0, 0, 110, [0, 'rgba(3,2,6,0.92)', 1, 'rgba(3,2,6,0)']));
+  /* the chancel beyond the great arch: far wall, a tall lancet behind each hero, twin lancets and the altar under the rose */
+  shdArch(c, 320, 190, 124, 0, FL); c.fillStyle = uiLG(c, 0, 0, 0, FL, [0, '#040308', 0.6, '#0b0810', 1, '#0d0910']); c.fill(); c.save(); c.clip();
+  for (let j = 0; j * 17 < FL; j++) { R(120, j * 17 + 4, 400, 0.5, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 12; k++) R(124 + k * 36 + (j & 1 ? 18 : 0), j * 17 + 4, 0.5, 17, 'rgba(0,0,0,0.22)'); }
+  /* side aisles receding into the dark, a far candle in each; slim wall shafts */
+  for (const s of [-1, 1]) { const x = 320 + s * 158; shdArch(c, x, 17, 162, 132, FL); c.fillStyle = uiLG(c, 0, 132, 0, FL, [0, '#020104', 1, '#050308']); c.fill(); c.save(); c.clip(); shdArch(c, x + s * 3, 9, 186, 168, FL); c.fillStyle = '#0a0710'; c.fill(); c.strokeStyle = 'rgba(70,56,76,0.5)'; c.lineWidth = 0.5; c.stroke(); c.fillStyle = uiRG(c, x + s * 3, 226, 0, 22, [0, 'rgba(255,150,70,0.4)', 0.4, 'rgba(200,80,40,0.14)', 1, 'rgba(120,40,20,0)']); c.fillRect(x - 24, 200, 48, 44); c.fillStyle = '#ffd890'; c.fillRect(x + s * 3 - 0.3, 224, 0.6, 1.6); c.restore();
+    shdArch(c, x, 17, 162, 132, FL); c.strokeStyle = '#06040a'; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = '#2c2230'; c.lineWidth = 1.8; c.stroke(); c.strokeStyle = 'rgba(96,78,98,0.7)'; c.lineWidth = 0.45; c.stroke(); }
+  for (const s of [-1, 1]) { const x = 320 + s * 52; R(x - 2.6, 108, 5.2, FL - 108, uiLG(c, x - 2.6, 0, x + 2.6, 0, [0, '#07050a', 0.35, '#3a2e3e', 0.5, '#4e3f50', 1, '#0a070d'])); R(x - 4.4, 104, 8.8, 4, uiLG(c, x - 4.4, 0, x + 4.4, 0, [0, '#0a070d', 0.4, '#5e4c5e', 1, '#0c090f'])); R(x - 4, FL - 5, 8, 5, uiLG(c, x - 4, 0, x + 4, 0, [0, '#0a070d', 0.4, '#4a3a4c', 1, '#0c090f'])); }
+  for (let i = 0; i < 2; i++) { const x = HX[i]; c.fillStyle = uiRG(c, x, 166, 0, 128, i ? [0, 'rgba(126,118,160,0.62)', 0.5, 'rgba(72,64,104,0.3)', 1, 'rgba(30,24,50,0)'] : [0, 'rgba(146,100,124,0.62)', 0.5, 'rgba(88,50,78,0.3)', 1, 'rgba(40,16,36,0)']); c.fillRect(x - 130, 30, 260, 230);
+    shdArch(c, x, 16, 116, 74, 224); c.fillStyle = uiLG(c, 0, 74, 0, 224, i ? [0, 'rgba(206,202,236,0.46)', 1, 'rgba(120,110,150,0.1)'] : [0, 'rgba(222,166,182,0.44)', 1, 'rgba(130,70,96,0.1)']); c.fill(); c.strokeStyle = 'rgba(6,4,10,0.9)'; c.lineWidth = 1.8; c.stroke(); c.strokeStyle = 'rgba(90,72,96,0.5)'; c.lineWidth = 0.5; c.stroke(); c.strokeStyle = 'rgba(6,4,10,0.9)'; c.beginPath(); c.moveTo(x, 74); c.lineTo(x, 224); c.lineWidth = 1.1; c.stroke(); for (let y = 96; y < 224; y += 22) { c.beginPath(); c.moveTo(x - 16, y); c.lineTo(x + 16, y); c.lineWidth = 0.6; c.stroke(); } }
+  for (const s of [-1, 1]) { const x = 320 + s * 13.5; shdArch(c, x, 9, 148, 124, 210); c.fillStyle = uiLG(c, 0, 124, 0, 210, [0, '#3a0812', 0.45, '#a01e1a', 0.8, '#e0642a', 1, '#f8a84a']); c.fill();
+    c.save(); c.clip(); c.strokeStyle = 'rgba(10,4,8,0.85)'; c.lineWidth = 0.7; for (let y = 130; y < 212; y += 9) { c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x, y + 4.5); c.lineTo(x + 9, y); c.stroke(); } c.beginPath(); c.moveTo(x, 124); c.lineTo(x, 210); c.stroke(); c.restore();
+    shdArch(c, x, 9, 148, 124, 210); c.strokeStyle = '#08050a'; c.lineWidth = 2.2; c.stroke(); c.strokeStyle = '#3a2a38'; c.lineWidth = 0.7; c.stroke(); }
+  /* the rose: the dead sun behind its red ring */
+  { const x = 320, y = 70, r = 29; c.beginPath(); c.arc(x, y, r + 6, 0, PI * 2); c.fillStyle = '#08050a'; c.fill(); c.beginPath(); c.arc(x, y, r + 4.5, 0, PI * 2); c.fillStyle = uiLG(c, x - r, y - r, x + r, y + r, [0, '#4e3d4c', 1, '#1c1420']); c.fill();
+    c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fillStyle = '#060308'; c.fill();
+    for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2 - PI / 2, a0 = a - 0.215, a1 = a + 0.215; c.beginPath(); c.moveTo(x + cos(a0) * 12, y + sin(a0) * 12); c.lineTo(x + cos(a0) * 23.5, y + sin(a0) * 23.5); c.quadraticCurveTo(x + cos(a) * 30.5, y + sin(a) * 30.5, x + cos(a1) * 23.5, y + sin(a1) * 23.5); c.lineTo(x + cos(a1) * 12, y + sin(a1) * 12); c.closePath();
+      c.fillStyle = uiRG(c, x, y, 10, 28, [0, '#ffb45a', 0.3, '#e8482a', 0.7, '#8e1420', 1, '#3c0816']); c.fill(); }
+    for (let k = 0; k < 12; k++) { const a = (k + 0.5) / 12 * PI * 2 - PI / 2; c.beginPath(); c.arc(x + cos(a) * 25.3, y + sin(a) * 25.3, 1.6, 0, PI * 2); c.fillStyle = '#c8322a'; c.fill(); }
+    c.beginPath(); c.arc(x, y, 9.6, 0, PI * 2); c.fillStyle = '#020104'; c.fill(); c.strokeStyle = '#2a1f2c'; c.lineWidth = 2.2; c.stroke(); c.beginPath(); c.arc(x, y, 6.2, 0, PI * 2); c.strokeStyle = '#ff5030'; c.lineWidth = 1.1; c.stroke(); c.beginPath(); c.arc(x, y, 6.2, 0, PI * 2); c.strokeStyle = 'rgba(255,190,120,0.8)'; c.lineWidth = 0.35; c.stroke(); }
+  /* the ribbed vault: ribs fan from the capitals and the wall shafts and lose themselves in the dark */
+  { const rib = (x0, y0, cx, cy, x1, y1, w) => { c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.strokeStyle = '#050308'; c.lineWidth = w + 1.6; c.stroke(); c.strokeStyle = '#2a2030'; c.lineWidth = w; c.stroke(); c.beginPath(); c.moveTo(x0 - 0.4, y0); c.quadraticCurveTo(cx - 0.4, cy, x1 - 0.4, y1 - 0.4); c.strokeStyle = 'rgba(112,92,114,0.55)'; c.lineWidth = 0.4; c.stroke(); };
+    for (const s of [-1, 1]) { const X = v => 320 + s * v; rib(X(180), 122, X(170), 40, X(92), -8, 2.2); rib(X(180), 122, X(150), 62, X(40), 14, 1.8); rib(X(52), 106, X(56), 50, X(100), -8, 1.8); rib(X(52), 106, X(50), 52, X(40), 14, 1.6); rib(X(40), 14, X(20), 6, X(0), 4, 1.6); } }
+  c.fillStyle = uiLG(c, 0, 0, 0, 96, [0, 'rgba(3,2,6,0.82)', 1, 'rgba(3,2,6,0)']); c.fillRect(120, 0, 400, 96);
+  c.fillStyle = uiLG(c, 0, FL - 44, 0, FL, [0, 'rgba(4,3,8,0)', 1, 'rgba(4,3,8,0.7)']); c.fillRect(120, FL - 44, 400, 44); c.restore();
+  /* the great arch and its piers */
+  shdArch(c, 320, 190, 124, 0, FL); c.strokeStyle = '#06040a'; c.lineWidth = 15; c.stroke(); c.strokeStyle = '#1e1622'; c.lineWidth = 11; c.stroke(); c.strokeStyle = '#33273a'; c.lineWidth = 6.5; c.stroke(); c.strokeStyle = '#1a1220'; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = '#5e4b5e'; c.lineWidth = 0.7; c.stroke();
+  for (const x of [130, 510]) { R(x - 8, 124, 16, FL - 124, uiLG(c, x - 8, 0, x + 8, 0, [0, '#06040a', 0.3, '#3e3040', 0.42, '#5a475a', 0.6, '#261c2a', 1, '#070509'])); R(x - 3, 124, 0.6, FL - 124, 'rgba(0,0,0,0.35)'); R(x + 2.6, 124, 0.6, FL - 124, 'rgba(0,0,0,0.3)');
+    for (const [y, h, e] of [[118, 3, 2.5], [121, 5, 4], [126, 2, 2.5], [FL - 14, 3, 2], [FL - 11, 5, 3.5], [FL - 6, 6, 5]]) R(x - 8 - e, y, 16 + e * 2, h, uiLG(c, x - 8 - e, 0, x + 8 + e, 0, [0, '#0a070d', 0.3, '#4a3a4c', 0.45, '#6e5a6c', 0.65, '#2a2030', 1, '#08060b']));
+    R(x - 12, 121, 24, 0.5, 'rgba(230,200,210,0.25)'); R(x - 13, FL - 6, 26, 0.5, 'rgba(230,200,210,0.2)'); }
+  R(0, 0, 640, 60, uiLG(c, 0, 0, 0, 60, [0, 'rgba(3,2,6,0.9)', 1, 'rgba(3,2,6,0)']));
+  /* the floor: flags in perspective, the carpet from the altar */
+  R(0, FL, 640, 360 - FL, uiLG(c, 0, FL, 0, 360, [0, '#1f141b', 0.3, '#130c12', 1, '#050306'])); R(0, FL, 640, 0.6, 'rgba(170,135,150,0.2)');
+  c.strokeStyle = 'rgba(0,0,0,0.42)'; c.lineWidth = 0.6; for (let k = -16; k <= 16; k++) { c.beginPath(); c.moveTo(320 + k * 30, FL); c.lineTo(320 + k * 30 * 2.5, 360); c.stroke(); }
+  for (let j = 1; j < 7; j++) { const y = FL + (360 - FL) * (j / 7) ** 1.7; R(0, y, 640, 0.6, 'rgba(0,0,0,0.42)'); R(0, y + 0.6, 640, 0.4, 'rgba(170,135,150,0.05)'); }
+  c.beginPath(); c.moveTo(304, FL); c.lineTo(336, FL); c.lineTo(368, 360); c.lineTo(272, 360); c.closePath(); c.fillStyle = uiLG(c, 0, FL, 0, 360, [0, '#641018', 0.5, '#3e0a10', 1, '#1a0508']); c.fill();
+  c.strokeStyle = 'rgba(214,160,70,0.55)'; c.lineWidth = 0.7; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(320 + s * 13.7, FL); c.lineTo(320 + s * 42.5, 360); c.stroke(); }
+  /* altar */
+  R(294, FL - 28, 52, 28, uiLG(c, 294, 0, 346, 0, [0, '#3e3040', 0.5, '#2a2030', 1, '#120d16'])); R(290, FL - 32, 60, 5, uiLG(c, 0, FL - 32, 0, FL - 27, [0, '#6a586a', 1, '#2e2434'])); R(290, FL - 32, 60, 0.5, 'rgba(240,215,220,0.4)');
+  c.beginPath(); c.moveTo(304, FL - 27); c.lineTo(336, FL - 27); c.lineTo(336, FL - 8); c.lineTo(320, FL - 3); c.lineTo(304, FL - 8); c.closePath(); c.fillStyle = uiLG(c, 0, FL - 27, 0, FL - 3, [0, '#7a141c', 1, '#3a080e']); c.fill(); c.strokeStyle = 'rgba(214,160,70,0.7)'; c.lineWidth = 0.6; c.stroke(); R(319.5, FL - 23, 1, 11, '#d8a850'); R(316.5, FL - 20, 7, 1, '#d8a850');
+  const candle = (x, y, h, w) => { R(x - w / 2, y - h, w, h, uiLG(c, x - w / 2, 0, x + w / 2, 0, [0, '#e8dcc0', 0.6, '#b8a888', 1, '#6a5c50'])); R(x - w / 2, y - h, w, 0.6, '#fff4d8'); R(x - 0.15, y - h - 1.2, 0.3, 1.2, '#1a1014'); SHD.fl.push([x, y - h - 1.2, w > 1.7 ? 1.15 : 0.9]); };
+  for (const [dx, h] of [[-26, 9], [-21, 13], [21, 12], [26, 8]]) candle(320 + dx, FL - 32, h, 1.6);
+  /* light lying on the flags under each window; iron candle racks by the piers */
+  c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) shdGlow(c, HX[i], FL + 26, 30, i ? '150,150,200' : '190,120,150', 0.13, 44); shdGlow(c, 320, FL + 34, 30, '255,120,60', 0.2, 60); c.globalCompositeOperation = 'source-over';
+  for (const s of [-1, 1]) { const x = 320 + s * 163, y = FL + 7; c.beginPath(); c.ellipse(x, y, 9, 1.6, 0, 0, PI * 2); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fill(); R(x - 0.7, y - 42, 1.4, 42, '#141018'); R(x - 0.7, y - 42, 0.4, 42, '#4a3e50'); R(x - 5, y - 1.2, 10, 1.2, '#1a141e'); R(x - 15, y - 42, 30, 1.3, '#1a141e'); R(x - 15, y - 42, 30, 0.4, '#5a4c60'); for (let k = 0; k < 5; k++) candle(x - 12 + k * 6, y - 42, 5 + ((k * 3) % 4), 1.5); }
+  /* daises */
+  for (let i = 0; i < 2; i++) { const x = HX[i], y = FY + 1; for (const [rx, ry, dy, a, b] of [[70, 11, 8, '#0b070d', '#050307'], [63, 10, 4.5, '#1b131b', '#0b070c'], [56, 8.8, 1, '#3b2d3a', '#1c141d']]) { c.beginPath(); c.ellipse(x, y + dy, rx, ry, 0, 0, PI * 2); c.fillStyle = uiLG(c, x - rx, 0, x + rx, 0, [0, a, 0.35, a, 1, b]); c.fill(); }
+    c.beginPath(); c.ellipse(x, y + 1, 56, 8.8, 0, PI * 1.02, PI * 1.9); c.strokeStyle = 'rgba(235,205,215,0.3)'; c.lineWidth = 0.6; c.stroke(); c.beginPath(); c.ellipse(x, y + 1, 48, 7.3, 0, 0, PI * 2); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.stroke(); }
+  /* candles on the flags, at the edges of the picture */
+  for (const s of [-1, 1]) for (const [dx, y, h, w] of [[262, 316, 15, 2.4], [274, 321, 9, 2.2], [252, 324, 11, 2.2], [285, 314, 6, 2]]) { c.beginPath(); c.ellipse(320 + s * dx, y, w * 1.5, 1, 0, 0, PI * 2); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill(); candle(320 + s * dx, y, h, w); }
+  R(0, 0, 640, 360, uiRG(c, 320, 180, 190, 420, [0, 'rgba(2,1,4,0)', 1, 'rgba(2,1,4,0.78)'])); }
+
+/* a flame: a soft body and a hot core, leaning with the draught */
+function shdFlame(x, y, s, t, seed) { const f = sin(t * 13 + seed * 3.1) * sin(t * 5.3 + seed), lean = f * 0.5 * s, hgt = (4.2 + 0.7 * sin(t * 17 + seed * 2)) * s; main.globalCompositeOperation = 'lighter'; shdGlow(main, x, y - 2 * s, 9 * s, '255,150,70', 0.2 + 0.05 * f); main.globalCompositeOperation = 'source-over';
+  for (const [w, h, col] of [[1.25 * s, hgt, '#ff7a22'], [0.8 * s, hgt * 0.68, '#ffcf5a'], [0.4 * s, hgt * 0.36, '#fff6d8']]) { main.fillStyle = col; main.beginPath(); main.moveTo(x - w, y - h * 0.22); main.quadraticCurveTo(x - w, y + 0.5 * s, x, y + 0.5 * s); main.quadraticCurveTo(x + w, y + 0.5 * s, x + w, y - h * 0.22); main.quadraticCurveTo(x + w * 0.7 + lean * 0.5, y - h * 0.62, x + lean, y - h); main.quadraticCurveTo(x - w * 0.7 + lean * 0.5, y - h * 0.62, x - w, y - h * 0.22); main.fill(); } }
+/* emblems: the greatsword and the hammer, drawn about (0, 0) */
+/* a banner hanging from the arch, stirring in the draught */
+function shdBanner(i, x, y, t, a) { const c = main, w = 11, h = 62, P = []; for (let k = 0; k <= 6; k++) { const u = k / 6; P.push(sin(t * 1.15 + u * 2.4 + i * 2) * u * 2.2, y + u * h); }
+  c.fillStyle = '#141018'; c.fillRect(x - w - 2.5, y - 1.6, w * 2 + 5, 1.6); c.fillStyle = '#5a4c60'; c.fillRect(x - w - 2.5, y - 1.6, w * 2 + 5, 0.4);
+  c.beginPath(); c.moveTo(x - w, y); for (let k = 1; k <= 6; k++) c.lineTo(x - w + P[k * 2], P[k * 2 + 1]); c.lineTo(x + P[12], y + h - 9); for (let k = 6; k >= 1; k--) c.lineTo(x + w + P[k * 2], P[k * 2 + 1]); c.lineTo(x + w, y); c.closePath();
+  c.fillStyle = uiLG(c, x - w, 0, x + w, 0, i ? [0, '#0c1230', 0.4, '#1c2858', 1, '#080c20'] : [0, '#3a070c', 0.4, '#6e1018', 1, '#24050a']); c.fill(); c.strokeStyle = i ? 'rgba(214,170,80,0.75)' : 'rgba(200,120,70,0.6)'; c.lineWidth = 0.5; c.stroke();
+  c.fillStyle = uiLG(c, 0, y, 0, y + h, [0, 'rgba(3,2,6,0.5)', 0.4, 'rgba(3,2,6,0)', 1, 'rgba(3,2,6,0.35)']); c.fill();
+  c.save(); c.translate(x + P[6], y + 26); shdEmblem(c, i, i ? 'rgba(232,190,100,' + (0.55 + 0.4 * a) + ')' : 'rgba(226,140,110,' + (0.5 + 0.4 * a) + ')', 1.25); c.restore(); }
+function shdEmblem(c, i, col, s) { c.save(); c.scale(s, s); c.fillStyle = col; c.strokeStyle = col; c.lineJoin = 'round';
+  if (!i) { c.beginPath(); c.moveTo(-1.1, -4.6); c.lineTo(1.1, -4.6); c.lineTo(0.95, 5); c.lineTo(0, 7.2); c.lineTo(-0.95, 5); c.closePath(); c.fill(); c.fillRect(-3.6, -5.3, 7.2, 1.2); c.fillRect(-0.55, -8.2, 1.1, 3); c.beginPath(); c.arc(0, -8.6, 1, 0, PI * 2); c.fill(); }
+  else { c.fillRect(-0.6, -3, 1.2, 10.4); uiRR(c, -4.6, -7.2, 9.2, 4.6, 0.8); c.fill(); c.fillRect(-5.4, -6.4, 0.9, 3); c.fillRect(4.5, -6.4, 0.9, 3); c.fillRect(-1, 6.8, 2, 0.9); }
+  c.restore(); }
+function shdIcon(c, k, x, y, col) { c.fillStyle = col; c.strokeStyle = col; c.beginPath();
+  if (k === 'heart') { c.moveTo(x, y + 2.6); c.bezierCurveTo(x - 4.6, y - 0.6, x - 2.4, y - 3.9, x, y - 1.5); c.bezierCurveTo(x + 2.4, y - 3.9, x + 4.6, y - 0.6, x, y + 2.6); c.fill(); }
+  else if (k === 'shield') { c.moveTo(x - 2.8, y - 2.8); c.lineTo(x + 2.8, y - 2.8); c.lineTo(x + 2.8, y + 0.4); c.quadraticCurveTo(x + 2.4, y + 2.6, x, y + 3.5); c.quadraticCurveTo(x - 2.4, y + 2.6, x - 2.8, y + 0.4); c.closePath(); c.fill(); }
+  else { c.save(); c.translate(x, y); c.rotate(PI / 4); c.fillRect(-0.55, -4, 1.1, 6); c.fillRect(-1.9, 1.4, 3.8, 0.8); c.fillRect(-0.4, 2.2, 0.8, 1.6); c.restore(); } }
+/* a board: what this hero is and does. Two cached states, dark and lit */
+function shdPanel(c, i, on, KEYS, HP) { const C = CLS[i], w = 104, h = 250, y0 = 15, col = i ? '#ffd27a' : '#f25a44', hi = i ? '#fff0c0' : '#ffb49c', dm = '#958996', bone = on ? '#ece0cc' : '#a69aa2', edge = on ? col : '#43384a';
+  uiRR(c, 1, y0 + 1.5, w - 2, h - y0 - 2, 3.5); c.fillStyle = 'rgba(0,0,0,0.5)'; c.fill();
+  uiRR(c, 0.5, y0 + 0.5, w - 1, h - y0 - 2, 3.5); c.fillStyle = uiLG(c, 0, y0, 0, h, [0, 'rgba(24,17,28,0.95)', 1, 'rgba(10,7,13,0.95)']); c.fill(); c.strokeStyle = edge; c.lineWidth = on ? 0.8 : 0.7; c.stroke();
+  uiRR(c, 3, y0 + 3, w - 6, h - y0 - 7, 2); c.strokeStyle = on ? (i ? 'rgba(255,210,122,0.22)' : 'rgba(242,90,68,0.26)') : 'rgba(255,255,255,0.05)'; c.lineWidth = 0.4; c.stroke();
+  for (const [x, y] of [[3, y0 + 3], [w - 3, y0 + 3], [3, h - 4], [w - 3, h - 4]]) uiDia(c, x, y, 1.5, on ? col : '#5a4c62');
+  const rule = y => { c.fillStyle = uiLG(c, 10, 0, w - 10, 0, [0, 'rgba(0,0,0,0)', 0.5, on ? (i ? 'rgba(255,210,122,0.6)' : 'rgba(242,90,68,0.65)') : 'rgba(150,130,150,0.35)', 1, 'rgba(0,0,0,0)']); c.fillRect(10, y, w - 20, 0.5); uiDia(c, w / 2, y + 0.25, 1.3, on ? col : '#6a5c70'); };
+  c.beginPath(); c.arc(w / 2, y0, 13.5, 0, PI * 2); c.fillStyle = '#07050a'; c.fill(); c.beginPath(); c.arc(w / 2, y0, 12.5, 0, PI * 2); c.fillStyle = uiRG(c, w / 2 - 3, y0 - 4, 0, 16, on ? [0, i ? '#3a3046' : '#4a1c20', 1, i ? '#0e0c1c' : '#16060a'] : [0, '#261e2a', 1, '#0b080e']); c.fill(); c.strokeStyle = edge; c.lineWidth = 0.9; c.stroke(); c.beginPath(); c.arc(w / 2, y0, 10.6, 0, PI * 2); c.strokeStyle = on ? 'rgba(255,240,220,0.22)' : 'rgba(255,255,255,0.07)'; c.lineWidth = 0.35; c.stroke();
+  shdEmblem(c.translate(w / 2, y0) || c, i, on ? hi : '#8c7e8e', 1.05); c.translate(-w / 2, -y0);
+  uiText(c, C.role, w / 2, y0 + 26, C.role.length > 14 ? 5.7 : 6.4, on ? col : dm, { al: 1, tr: 0.14, b: 1 }); rule(y0 + 31.5);
+  shdIcon(c, 'heart', 13, y0 + 42.5, on ? '#e8443a' : '#7a4a50'); uiText(c, 'LIV', 21, y0 + 45, 7.4, bone, { tr: 0.12 }); uiText(c, String(HP || 0), w - 10, y0 + 45.4, 9, on ? hi : bone, { al: 2, b: 1 });
+  shdIcon(c, i ? 'shield' : 'sword', 13, y0 + 55.5, on ? col : '#7a6c7e'); uiText(c, SELFACT[i][0], 21, y0 + 58, 7.4, bone, { tr: 0.12 }); uiText(c, SELFACT[i][1], w - 10, y0 + 58, 6, dm, { al: 2, tr: 0.12 }); rule(y0 + 65);
+  SELMOVE[i].forEach((m, r) => { const y = y0 + 71 + r * 24, kn = KEYS[r] || '?'; uiKey(c, 9, y + 1.5, kn.length > 2 ? 19 : 15, 13, kn, kn.length > 2 ? 5.6 : kn.length > 1 ? 6.6 : 8); const tx = kn.length > 2 ? 32 : 29; uiText(c, m[0], tx, y + 8, 8.4, on ? hi : bone, { b: 1, tr: 0.08 }); uiText(c, m[1], tx, y + 16, 5.5, dm, { tr: 0.07 }); });
+  rule(y0 + 146);
+  (typeof TAL !== 'undefined' ? TAL[i] : []).forEach((tl, r) => { const y = y0 + 152 + r * 21; uiDia(c, 14, y + 7.5, 2.6, on ? col : '#6a5c70'); uiDia(c, 14, y + 7.5, 1.1, '#0a070c'); uiText(c, tl.n, 23, y + 8, 8, on ? hi : bone, { b: 1, tr: 0.08 }); uiText(c, SELTAL[i][r], 23, y + 15.6, 5.5, dm, { tr: 0.07 }); }); }
+/* the name under a hero: display capitals in the hero's metal, the role beneath */
+function shdPlaque(c, i, on) { const C = CLS[i], w = 180, x = w / 2; c.lineJoin = 'round';
+  const fill = on ? uiLG(c, 0, 8, 0, 27, i ? [0, '#fff6d2', 0.45, '#ffd778', 1, '#b47a24'] : [0, '#ffc4a8', 0.45, '#f2543c', 1, '#8e1418']) : uiLG(c, 0, 8, 0, 27, [0, '#8e828c', 1, '#4e444e']);
+  uiText(c, C.name, x, 26, 18.5, fill, { al: 1, b: 1, tr: 0.1, sh: 'rgba(0,0,0,0.9)', st: ['#0a0508', 2.4] });
+  c.fillStyle = uiLG(c, x - 62, 0, x + 62, 0, [0, 'rgba(0,0,0,0)', 0.5, on ? (i ? 'rgba(255,210,122,0.8)' : 'rgba(242,90,68,0.8)') : 'rgba(140,125,140,0.4)', 1, 'rgba(0,0,0,0)']); c.fillRect(x - 62, 31.4, 124, 0.6); uiDia(c, x, 31.7, 1.7, on ? (i ? '#ffd27a' : '#f25a44') : '#6a5c70');
+  uiText(c, C.role, x, 42, 6.6, on ? '#e6dac6' : '#857a86', { al: 1, tr: 0.24, b: 1 }); }
+function shdHint(c, it) { const px = 6.6, o = { tr: 0.14, b: 1 }; let w = 0; const ws = it.map(s => s === '*' ? 12 : s[0] === '[' ? max(13, uiW(c, s.slice(1), 6.2, { b: 1 }) + 7) + 3 : uiW(c, s, px, o) + 7); for (const v of ws) w += v; let x = 320 - w / 2;
+  c.fillStyle = uiLG(c, 0, 0, 640, 0, [0, 'rgba(4,3,7,0)', 0.25, 'rgba(4,3,7,0.72)', 0.75, 'rgba(4,3,7,0.72)', 1, 'rgba(4,3,7,0)']); c.fillRect(0, 0, 640, 18);
+  it.forEach((s, k) => { if (s === '*') uiDia(c, x + 5, 9, 1.4, '#c8963c'); else if (s[0] === '[') uiKey(c, x, 3.2, ws[k] - 3, 11, s.slice(1), s.length > 4 ? 5.2 : 6.2); else uiText(c, s, x + 1, 11.4, px, s === 'S1' || s === 'S2' ? '#ffd27a' : '#d8ccb8', o); x += ws[k]; }); }
+/* the hero's update, as selHero does it (the game's own updHero, boxed) */
+function shdHeroUpd(i, dt) { const h = SEL.dh[i]; if (!h) return null;
+  h.hp = h.hpLag = h.mhp || 100; h.inv = 0; h.stam = 100; h.mana = h.mmana || 100; h.y = GY; h.vy = 0; h.onG = true; h.face = i ? -1 : 1; if (h.st === 'atk' && h.combo < h.chainN) h.buf = 1;
+  h.rage = 0; h.rl = 0; h.pr = 0; h.surge = 0; if (h.st !== 'burst') { h.wrath = 0; h.wOn = 0; h.wIn = 0; h.wOut = 0; h.rad = 0; }
+  { const now = Date.now(); if (h.st === 'idle') h.busy = now; else if (now - (h.busy || now) > 2600 && SEL.out < 0) { h.st = 'idle'; h.t = 0; h.did = false; h.busy = now; } if (!h.busy) h.busy = now; }
+  if (h.go > 0 && time >= h.go) { h.go = -1; selPose(i, 'heavy'); }
+  if (dt > 0) selBox(h, () => { const t0 = h.t, s0 = h.st; updHero(dt); if (h.st === 'skill' && typeof updSkill === 'function') updSkill(h, dt); if (h.t === t0 && h.st === s0) h.t += dt; });
+  if (!['idle', 'atk', 'heavy', 'burst', 'skill'].includes(h.st)) { h.st = 'idle'; h.t = 0; }
+  h.y = GY; h.onG = true; h.x = h.hx + clamp(h.x - h.hx, -10, 10); if (h.st === 'idle') h.x += (h.hx - h.x) * min(1, dt * 4); h.face = h.st === 'skill' ? h.face : i ? -1 : 1;
+  if (h.did && !h.pd && (h.st === 'heavy' || h.st === 'burst')) { const big = h.st === 'burst' && SEL.out >= 0; SEL.hfx.push({ i, k: big ? 2 : 1, t: time }); SEL.shk = max(SEL.shk, big ? 8 : 3); SEL.kick = (i ? 1 : -1) * (big ? 6 : 4); SEL.fl = max(SEL.fl, big ? 1 : 0.6);
+    if (h.call || big) { h.call = 0; try { if (!big) { i ? sfx.holy() : sfx.heavy(); } } catch (e) { } } } h.pd = !!h.did;
+  if (dt > 0 && h.fx) selFxStep(h.fx, dt); return h; }
+/* the figure: the game's own 3D hero, rendered large into a private picture (W3D_OUT asks js/hero3d*.js for that many pixels per game pixel) and kept
+   between frames. At most one figure is rendered per frame: the one that moves first, the one at rest every few frames, so the screen holds its pace */
+const SHDB = { x: 100, up: 126, dn: 24 };
+function shdFigRender(i) { const h = SEL.dh[i], F = SHD.fig[i], c = F.x, O = F.out, t0 = performance.now(), w0 = window.W3D_OUT, a0 = window.W3D_AA; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, F.c.width, F.c.height); c.imageSmoothingEnabled = false; window.W3D_OUT = O; const rest = h.st === 'idle' && !F.mv && SHD.aa > 1; window.W3D_AA = rest ? 2 : 1;
+  try { selBox(h, () => { g = c; camX = h.hx - SHDB.x; c.setTransform(O, 0, 0, O, 0, (SHDB.up - GY) * O); drawHero(h); }); } finally { window.W3D_OUT = w0; window.W3D_AA = a0; } c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; F.fr = SHD.fc; F.dk = -1;
+  const ms = performance.now() - t0; SHD.ms += (ms - SHD.ms) * 0.2; F.aa = rest ? 2 : 1; return ms; }
+function shdFigs(n) { const want = max(2, round(SHD.Z * n)) - SHD.drop; let busy = -1, stale = -1;
+  for (let i = 0; i < 2; i++) { const h = SEL.dh[i]; if (!h) continue; let F = SHD.fig[i]; const O = max(n, want);
+    if (!F || F.out !== O) { const c = mk((SHDB.x * 2) * O, (SHDB.up + SHDB.dn) * O); F = SHD.fig[i] = { c, x: c.getContext('2d'), out: O, fr: -99, d: null, dx: null, dk: -1, mv: 0 }; shdFigRender(i); continue; }
+    if (SHD.fc - F.fr > 30) { shdFigRender(i); continue; }
+    if (h.st !== 'idle' || F.mv) { if (busy < 0 || F.fr < SHD.fig[busy].fr) busy = i; } else if ((SHD.fc - F.fr >= (SHD.aa > 1 ? 6 : 4) || F.aa !== SHD.aa) && (stale < 0 || F.fr < SHD.fig[stale].fr)) stale = i; F.mv = h.st !== 'idle' ? 1 : 0; }
+  /* at rest the figure is drawn with four samples per pixel (smooth edges); in a move with one, every frame */
+  const pick = busy >= 0 ? busy : stale; if (pick >= 0) { const ms = shdFigRender(pick);
+    /* a machine that cannot keep up gets one step fewer pixels per figure (shown a little softer), never a slow screen */
+    if (ms > (SHD.fig[pick].aa > 1 ? 50 : 26)) { if (++SHD.slow > 14) { SHD.slow = 0; if (SHD.aa > 1) SHD.aa = 1; else if (want - 1 >= n) SHD.drop++; } } else if (SHD.slow > 0) SHD.slow--; } }
+function shdFigMirror(i, hx, fy) { const F = SHD.fig[i]; if (!F) return; const Z = SHD.Z, c = main; c.save(); c.beginPath(); c.ellipse(SHD.HX[i], SHD.FY + 2, 55, 8.2, 0, 0, PI * 2); c.clip(); c.globalAlpha = 0.16; c.imageSmoothingEnabled = true; c.translate(0, fy * 2 + 1); c.scale(1, -1); c.drawImage(F.c, hx - SHDB.x * Z, fy - SHDB.up * Z, SHDB.x * 2 * Z, (SHDB.up + SHDB.dn) * Z); c.restore(); c.globalAlpha = 1; c.imageSmoothingEnabled = false; }
+function shdFigPut(i, hx, fy, dark) { const F = SHD.fig[i], n = SHD.n; if (!F) return; const Z = SHD.Z, w = SHDB.x * 2 * Z, h = (SHDB.up + SHDB.dn) * Z; let src = F.c; dark = round(clamp(dark, 0, 0.9) * 32) / 32;
+  if (dark > 0.02) { if (!F.d) { F.d = mk(F.c.width, F.c.height); F.dx = F.d.getContext('2d'); } if (F.dk !== dark) { const x = F.dx; x.globalCompositeOperation = 'copy'; x.drawImage(F.c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(6,4,11,${dark})`; x.fillRect(0, 0, F.d.width, F.d.height); x.globalCompositeOperation = 'source-over'; F.dk = dark; } src = F.d; }
+  main.imageSmoothingEnabled = abs(F.out - Z * n) > 0.01; main.globalAlpha = 1; main.drawImage(src, round((hx - SHDB.x * Z) * n) / n, round((fy - SHDB.up * Z) * n) / n, w, h); main.imageSmoothingEnabled = false; }
+/* what the hero's own code threw off, drawn by the game's own effect drawing at this size */
+function shdFxDraw(i, hx, fy) { const h = SEL.dh[i], X = h && h.fx; if (!X || !(X.arcs.length + X.parts.length + X.bursts.length + X.rings.length)) return; const Z = SHD.Z, k = [arcs, parts, bursts, fxRings, camX, g, H0, heroes];
+  main.save(); try { main.translate(hx - SHDB.x * Z, fy - SHDB.up * Z); main.scale(Z, Z); main.translate(0, SHDB.up - GY); arcs = X.arcs; parts = X.parts; bursts = X.bursts; fxRings = X.rings; camX = h.hx - SHDB.x; g = main; H0 = h; heroes = [h]; drawArcs(); drawBursts(); drawRings(); drawParts(); }
+  catch (e) { SEL.err = e; } finally { [arcs, parts, bursts, fxRings, camX, g, H0, heroes] = k; main.restore(); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; main.imageSmoothingEnabled = false; } }
+/* the curtain between this screen and the act: dark running down in blood for the warrior, rising in light for the paladin; k 0 open .. 1.2 shut */
+function shdCurtain(k, who) { const c = main; for (const i of who === 2 ? [0, 1] : [who]) { const x0 = who === 2 ? i * 320 : 0, x1 = who === 2 ? x0 + 320 : 640, base = clamp(k * 1.12, 0, 1.2) ** 2 * 410 - 34, P = [];
+    for (let x = x0 - 16; x <= x1 + 16; x += 16) { const j = x >> 4, d = hash(j, 31) > 0.62 ? 22 + hash(j, 33) * 40 : hash(j, 32) * 9, v = base + (sin(x * 0.021 + 1) + sin(x * 0.047 + 2.3) * 0.6) * 8 + d * min(1, k * 2.2); P.push(x, i ? 360 - v : v); }
+    c.save(); c.beginPath(); c.rect(x0, 0, x1 - x0, 360); c.clip();
+    c.beginPath(); c.moveTo(x0 - 16, i ? 400 : -40); c.lineTo(P[0], P[1]); for (let q = 2; q < P.length - 2; q += 2) c.quadraticCurveTo(P[q], P[q + 1], (P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2); c.lineTo(x1 + 16, i ? 400 : -40); c.closePath();
+    c.lineJoin = 'round'; c.strokeStyle = i ? 'rgba(220,160,60,0.3)' : 'rgba(170,16,30,0.34)'; c.lineWidth = 14; c.stroke(); c.strokeStyle = i ? 'rgba(255,214,130,0.7)' : 'rgba(214,30,44,0.8)'; c.lineWidth = 5; c.stroke(); c.strokeStyle = i ? '#fff2c8' : '#ff6a5a'; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = '#020104'; c.fill(); c.restore(); } }
+function drawSelHD() {
+  buildSel(); g = main; const n = HIRES_NOW, c = main, W = 640, H = 360, HX = SHD.HX, Z = SHD.Z;
+  if (SHD.n !== n) { SHD.n = n; SHD.cc.clear(); SHD.bg = null; SHD.fig = [null, null]; SHD.drop = 0; SHD.slow = 0; } SHD.fc++;
+  const CUT = clamp((typeof FIN !== 'undefined' && FIN && FIN.cut) | 0, 0, 60), t = time, dt = clamp(t - SEL.last, 0, 0.05), tin = t - SEL.t0, out = SEL.out >= 0 ? t - SEL.out : -1; SEL.last = t;
+  const on = i => SEL.pick[0] === i || (twoP && SEL.pick[1] === i), lit = SEL.lit;
+  /* the same beats as the pixel screen: who is lit, who is called, the showcase of moves */
+  for (let i = 0; i < 2; i++) { const tg = on(i) ? 1 : 0; lit[i] += (tg - lit[i]) * min(1, dt * (tg ? 5 : 8)); SEL.pul[i] = max(0, SEL.pul[i] - dt * 2.6); if (tg && !SEL.was[i] && out < 0 && t - SEL.selT[i] > 0.05) selCall(i); SEL.was[i] = tg;
+    const h = SEL.dh[i]; if (h && tg && out < 0 && h.st === 'idle' && t > h.next && lit[i] > 0.9) { const k = h.show = ((h.show || 0) + 1) % 3; h.card = k; selPose(i, k === 0 ? 'atk' : k === 1 ? 'heavy' : 'burst'); h.call = 0; } }
+  SEL.shk = max(0, SEL.shk - dt * 22); SEL.kick *= max(0, 1 - dt * 9); SEL.fl = max(0, SEL.fl - dt * 3.5);
+  const intro = ease(clamp(tin / 0.9, 0, 1)), cf = out >= 0 ? ease(clamp(out / 0.35, 0, 1)) : 0, fl = 0.86 + 0.14 * sin(t * 11.3) * sin(t * 6.1);
+  const la = i => clamp((lit[i] * (0.9 + 0.06 * sin(t * (i ? 1.3 : 2.4) + i)) + SEL.pul[i] * 0.3) * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1);
+  const sk = SEL.shk > 0.3 ? (hash(floor(t * 60), 3) - 0.5) * SEL.shk * 0.5 : 0, sky = SEL.shk > 0.3 ? (hash(floor(t * 60), 8) - 0.5) * SEL.shk * 0.3 : 0, pos = [];
+  for (let i = 0; i < 2; i++) pos[i] = [HX[i] + (out >= 0 && !on(i) ? (i ? 1 : -1) * 12 * ease(clamp((out - 0.3) / 0.35, 0, 1)) : 0), SHD.FY];
+  for (let i = 0; i < 2; i++) try { shdHeroUpd(i, dt); } catch (e) { SEL.err = e; }
+  try { shdFigs(n); } catch (e) { SEL.err = e; } g = main;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false; c.fillStyle = '#020104'; c.fillRect(0, 0, W, H);
+  c.translate(round(sk * n) / n, round(sky * n) / n);
+  if (!SHD.bg) { SHD.bg = mk(W * n, H * n); const x = SHD.bg.getContext('2d'); x.scale(n, n); try { shdBg(x); } catch (e) { SEL.err = e; } }
+  c.drawImage(SHD.bg, 0, 0, W, H);
+  /* light: the rose burns, the lancets breathe, a shaft falls on whoever is chosen, candles */
+  c.globalCompositeOperation = 'lighter';
+  { const blaze = out >= 0.3 ? clamp(1 - (out - 0.3) / 0.9, 0, 1) : 0; shdGlow(c, 320, 70, 58 + 30 * blaze, '255,70,40', (0.2 + 0.06 * sin(t * 1.7) + 0.5 * blaze) * intro); shdGlow(c, 320, 70, 16, '255,150,90', (0.3 + 0.1 * sin(t * 2.3)) * intro); shdGlow(c, 320, 184, 44, '255,110,50', 0.16 * fl * intro, 60);
+    for (let i = 0; i < 2; i++) { const a = (0.035 + 0.16 * la(i)) * intro, x = pos[i][0]; if (a < 0.01) continue; c.beginPath(); c.moveTo(320 - 9, 62); c.lineTo(320 + 9, 62); c.lineTo(x + 62, SHD.FY + 8); c.lineTo(x - 62, SHD.FY + 8); c.closePath(); c.fillStyle = uiLG(c, 0, 62, 0, SHD.FY + 8, i ? [0, `rgba(255,214,140,${(a * 1.5).toFixed(3)})`, 1, `rgba(255,214,140,${(a * 0.25).toFixed(3)})`] : [0, `rgba(255,110,84,${(a * 1.5).toFixed(3)})`, 1, `rgba(255,110,84,${(a * 0.25).toFixed(3)})`]); c.fill();
+      shdGlow(c, x, SHD.FY + 2, 66, i ? '255,220,150' : '255,96,70', (0.12 + 0.34 * la(i)) * intro, 13);
+      shdGlow(c, x, SHD.FY - 56, 68, i ? '255,226,170' : '255,120,110', 0.2 * la(i), 96); } }
+  c.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 2; i++) shdBanner(i, i ? 479 : 161, 58, t, la(i));
+  for (const f of SHD.fl) shdFlame(f[0], f[1], f[2], t, f[0]);
+  /* dust in the shafts */
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 2; i++) for (let k = 0; k < 16; k++) { const u = (hash(k, i + 20) + t * 0.02 * (0.5 + hash(k, i + 30))) % 1, y = 70 + u * 196, x = 320 + (pos[i][0] - 320) * u + (hash(k, i + 40) - 0.5) * (18 + 90 * u) + sin(t * 0.5 + k) * 4, a = (0.2 + 0.6 * lit[i]) * (0.5 + 0.5 * sin(t * 1.3 + k * 1.7)) * intro; shdGlow(c, x, y, 1.6, i ? '255,240,200' : '255,170,140', a * 0.8); }
+  /* the sigil on the dais: three rings that light one after another and turn */
+  for (let i = 0; i < 2; i++) { if (lit[i] < 0.03) continue; const s = t - SEL.selT[i], C = CLS[i], x = pos[i][0], y = SHD.FY + 2; for (let r = 0; r < 3; r++) { const ig = s - 0.18 - r * 0.12; if (ig < 0) continue; const rr = 34 + r * 8.5, f2 = max(0, 1 - ig * 3); c.globalAlpha = lit[i] * (0.4 + 0.6 * f2) * (r === 1 ? 0.7 : 1); c.strokeStyle = f2 > 0.5 ? '#fff4d8' : C.el[r === 1 ? 0 : 1]; c.lineWidth = r === 1 ? 0.5 : 0.8; c.setLineDash(r === 1 ? [1.2, 3.4] : [9, 3.2]); c.lineDashOffset = t * (r & 1 ? -7 : 7); c.beginPath(); c.ellipse(x, y, rr, rr * 0.165, 0, 0, PI * 2); c.stroke(); } }
+  /* embers drifting up through the rose light */
+  for (let k = 0; k < 18; k++) { const u = (t * (0.03 + hash(k, 141) * 0.05) + hash(k, 142)) % 1, x = 320 + (hash(k, 143) - 0.5) * 250 + sin(t * 0.6 + k * 1.9) * 7, y = 250 - u * 230; shdGlow(c, x, y, 0.9 + hash(k, 144) * 1.1, k % 3 ? '255,130,70' : '255,200,130', sin(u * PI) * (0.25 + 0.3 * sin(t * 2.1 + k) ** 2) * intro); }
+  c.setLineDash([]); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  if (out >= 0) { c.fillStyle = `rgba(3,2,7,${(0.6 * cf).toFixed(3)})`; c.fillRect(-8, -8, W + 16, H + 16); }
+  /* the heroes: the one in shadow first */
+  const ord = lit[0] <= lit[1] ? [0, 1] : [1, 0];
+  for (const i of ord) { const l = clamp(lit[i], 0, 1); shdFigMirror(i, pos[i][0], pos[i][1]); shdFigPut(i, pos[i][0], pos[i][1], 0.14 * (1 - l) + (out >= 0 && !on(i) ? 0.5 * cf : 0)); shdFxDraw(i, pos[i][0], pos[i][1]); }
+  g = main; shdFx(pos, out);
+  /* embers round the warrior, motes of light round the paladin */
+  c.globalCompositeOperation = 'lighter';
+  if (lit[0] > 0.03) for (let k = 0; k < 14; k++) { const sp = 0.16 + hash(k, 51) * 0.3, u = (t * sp + hash(k, 52)) % 1, x = pos[0][0] + (hash(k, 53) - 0.5) * 150 + sin(t * 1.7 + k * 1.3) * 6 * u, y = pos[0][1] + 14 - u * (90 + hash(k, 54) * 150); shdGlow(c, x, y, 1.1 + 1.4 * (1 - u), u < 0.3 ? '255,200,120' : u < 0.6 ? '255,110,60' : k & 1 ? '170,60,220' : '200,40,40', lit[0] * (1 - u) * 0.9); }
+  if (lit[1] > 0.03) for (let k = 0; k < 14; k++) { const u = (t * (0.05 + hash(k, 61) * 0.08) + hash(k, 62)) % 1, x = pos[1][0] + (hash(k, 63) - 0.5) * 150 + sin(t * 0.8 + k) * 5, y = pos[1][1] - 190 + u * 200, tw = 0.5 + 0.5 * sin(t * 3.1 + k * 2.4); shdGlow(c, x, y, 1.2 + 1.5 * tw, k & 1 ? '255,240,200' : '255,204,96', lit[1] * sin(u * PI) * (0.35 + 0.65 * tw)); }
+  c.globalCompositeOperation = 'source-over';
+  /* names; the chosen hero's oath is written out beneath */
+  const pin = ease(clamp(tin / 0.5, 0, 1)), pa = clamp(tin / 0.3, 0, 1) * (out >= 0 ? 1 - clamp(out / 0.25, 0, 1) : 1);
+  for (let i = 0; i < 2; i++) { const l = clamp(la(i), 0, 1), x = pos[i][0] - 90, y = 275 - (CUT > 6 ? CUT - 6 : 0); c.globalAlpha = intro * (out >= 0 && !on(i) ? 1 - cf : 1); shdPut(shdCache('q' + i + 0, 180, 48, x => shdPlaque(x, i, 0)), x, y); if (l > 0.02) { c.globalAlpha = l; shdPut(shdCache('q' + i + 1, 180, 48, x => shdPlaque(x, i, 1)), x, y); }
+    if (l > 0.3 && out < 0) { const s = t - SEL.selT[i]; SELSAY[i].forEach((ln, r) => { const k = clamp(floor((s - 0.35 - r * 0.45) * 40), 0, ln.length); if (k > 0) { c.globalAlpha = l; const full = uiW(c, ln, 6.6, { i: 1, tr: 0.06 }); uiText(c, ln.slice(0, k), pos[i][0] - full / 2, y + 51.5 + r * 8.2, 6.6, r ? (i ? '#d0b884' : '#c89488') : (i ? '#fff0c0' : '#ffc0aa'), { i: 1, tr: 0.06 }); } }); } }
+  c.globalAlpha = 1;
+  /* the heading */
+  { const y = (1 - pin) * -30; c.globalAlpha = pa; shdPut(shdCache('ttl', 300, 34, x => { uiText(x, 'VÄLJ DIN HJÄLTE', 150, 22, 13, uiLG(x, 0, 10, 0, 24, [0, '#fff4d8', 1, '#c8a060']), { al: 1, b: 1, tr: 0.34, st: ['#060408', 2] }); for (const s of [-1, 1]) { x.fillStyle = uiLG(x, 150 + s * 86, 0, 150 + s * 144, 0, [0, 'rgba(200,150,60,0.9)', 1, 'rgba(200,150,60,0)']); x.fillRect(s > 0 ? 236 : 6, 17, 58, 0.6); uiDia(x, 150 + s * 86, 17.3, 1.8, '#c8963c'); } }), 170, y + 4); }
+  /* the boards */
+  for (let i = 0; i < 2; i++) { const X = (i ? 531 : 5) + (1 - pin) * (i ? 120 : -120), PY = 34, l = clamp(lit[i], 0, 1), ks = selKeysFor(i), hp = (SEL.dh[i] && SEL.dh[i].mhp) || 0, sig = i + '|' + ks.join('|') + hp;
+    c.globalAlpha = pa; shdPut(shdCache('p0' + sig, 104, 252, x => shdPanel(x, i, 0, ks, hp)), X, PY); if (l > 0.02) { c.globalAlpha = pa * l; shdPut(shdCache('p1' + sig, 104, 252, x => shdPanel(x, i, 1, ks, hp)), X, PY); }
+    if (l > 0.5 && pa > 0.9) { const h = SEL.dh[i], r = h && h.st !== 'idle' && out < 0 ? h.card : -1; if (r >= 0 && r < 3) { const y = PY + 15 + 71 + r * 24, col = i ? '255,210,122' : '242,90,68'; c.globalAlpha = 1; uiRR(c, X + 5.5, y - 1.5, 93, 21, 2.5); c.fillStyle = `rgba(${col},0.12)`; c.fill(); c.strokeStyle = `rgba(${col},0.95)`; c.lineWidth = 0.7; c.stroke(); const b = 0.8 * sin(t * 9), ax = i ? X - 2 - b : X + 106 + b, d = i ? 1 : -1; c.fillStyle = `rgb(${col})`; c.beginPath(); c.moveTo(ax, y + 9); c.lineTo(ax - d * 4.5, y + 5.5); c.lineTo(ax - d * 4.5, y + 12.5); c.closePath(); c.fill(); } }
+    c.globalAlpha = pa; const a = twoP && SEL.pick[0] === i, b = twoP && SEL.pick[1] === i, ty = PY + 241, gd = '#ffd27a', bn = '#d8ccb8', o = { al: 1, b: 1, tr: 0.2 }; let s = '', col = gd;
+    if (!twoP) { if (SEL.pick[0] === i) s = 'DITT VAL'; } else if (a && b) { s = 'S1 OCH S2'; col = SEL.ready[0] && SEL.ready[1] ? gd : bn; } else if (a || b) { const p = a ? 0 : 1; s = 'S' + (p + 1) + (SEL.ready[p] ? ' REDO' : ' VÄLJ'); col = SEL.ready[p] ? gd : bn; }
+    if (s) { c.globalAlpha = pa * clamp(l * 1.5, 0, 1); const w = uiW(c, s, 6.8, o) + 14; uiRR(c, X + 52 - w / 2, ty - 8.4, w, 11.6, 2.4); c.fillStyle = col === gd ? 'rgba(200,150,60,0.2)' : 'rgba(255,255,255,0.06)'; c.fill(); c.strokeStyle = col === gd ? 'rgba(255,210,122,0.8)' : 'rgba(216,204,184,0.45)'; c.lineWidth = 0.5; c.stroke(); uiText(c, s, X + 52, ty, 6.8, col, o); } }
+  c.globalAlpha = pa; { const it = selHintItems(); shdPut(shdCache('h' + it.join('|'), 640, 18, x => shdHint(x, it)), 0, 340 - CUT); } c.globalAlpha = 1;
+  /* who holds which hero */
+  if (out < 0) for (let i = 0; i < 2; i++) { const who = twoP ? [0, 1].filter(p => SEL.pick[p] === i) : SEL.pick[0] === i ? [-1] : [], y0 = pos[i][1] - (i ? 62 : 56) * Z - 12 + sin(t * 3.2 + i) * 1.6;
+    who.forEach((p, k) => { const x = pos[i][0] + (i ? 6 : 2) + (who.length > 1 ? (k ? 13 : -13) : 0), rd = p >= 0 && SEL.ready[p]; c.globalAlpha = clamp(tin / 0.5, 0, 1);
+      if (p < 0) { c.beginPath(); c.moveTo(x - 6, y0); c.lineTo(x + 6, y0); c.lineTo(x, y0 + 7.5); c.closePath(); c.fillStyle = uiLG(c, 0, y0, 0, y0 + 7.5, [0, '#fff4c8', 1, '#d09a34']); c.fill(); c.strokeStyle = '#0a0508'; c.lineWidth = 0.9; c.lineJoin = 'round'; c.stroke(); return; }
+      uiRR(c, x - 10, y0 - 6, 20, 13, 2.6); c.fillStyle = rd ? uiLG(c, 0, y0 - 6, 0, y0 + 7, [0, '#fff0b8', 1, '#d8a030']) : 'rgba(26,20,32,0.95)'; c.fill(); c.strokeStyle = rd ? '#fff4d8' : '#8a7a90'; c.lineWidth = 0.7; c.stroke(); c.beginPath(); c.moveTo(x - 3, y0 + 7); c.lineTo(x + 3, y0 + 7); c.lineTo(x, y0 + 10.5); c.closePath(); c.fillStyle = rd ? '#d8a030' : '#8a7a90'; c.fill();
+      uiText(c, 'S' + (p + 1), x, y0 + 3.2, 8, rd ? '#3a1404' : '#ece0cc', { al: 1, b: 1, sh: 0 }); }); c.globalAlpha = 1; }
+  /* transitions: the brief light of a choice, the oath, the curtain, the chapel fading up */
+  if (SEL.fl > 0.05 && out < 0) { const i = lit[1] > lit[0] ? 1 : 0; c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${CLS[i].col},${(SEL.fl * 0.1).toFixed(3)})`; c.fillRect(-8, -8, W + 16, H + 16); c.globalCompositeOperation = 'source-over'; }
+  if (out >= 0) { const e = out - 0.35, both = on(0) && on(1), col = both ? '255,150,90' : CLS[on(1) ? 1 : 0].col;
+    if (e >= 0) { if (e < 0.14) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${col},${(0.2 * (1 - e / 0.14)).toFixed(3)})`; c.fillRect(-8, -8, W + 16, H + 16); c.globalCompositeOperation = 'source-over'; }
+      const k = clamp((e - 0.45) / 0.45, 0, 1.2); if (k > 0) { c.setTransform(1, 0, 0, 1, 0, 0); shdCurtain(k, both ? 2 : on(1) ? 1 : 0); } }
+    if (out > 1.3) { c.setTransform(1, 0, 0, 1, 0, 0); return selGo(); } }
+  const fi = clamp(1 - tin / 0.55, 0, 1); if (fi > 0) { c.fillStyle = `rgba(0,0,0,${(fi * fi).toFixed(3)})`; c.fillRect(-8, -8, W + 16, H + 16); }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+/* the screen's own flourish and oath: rings racing over the flags, sparks, and for the oath a pillar of the hero's fire from floor to vault */
+function shdFx(pos, out) { const c = main; c.globalCompositeOperation = 'lighter';
+  SEL.hfx = SEL.hfx.filter(f => time - f.t < 1.4); for (const f of SEL.hfx) { const p = pos[f.i]; if (!p) continue; const e = time - f.t, C = CLS[f.i], big = f.k === 2, cx = p[0], cy = p[1] + 2, life = big ? 1.4 : 0.6, a = clamp(1 - e / life, 0, 1), rgb = f.i ? '255,214,130' : '240,60,80';
+    for (const [dl, sp] of big ? [[0, 620], [0.08, 430], [0.18, 290]] : [[0, 330], [0.07, 220]]) { const ee = e - dl; if (ee < 0) continue; const rr = 24 + ee * sp; c.globalAlpha = a * a; c.strokeStyle = '#fff4d8'; c.lineWidth = 0.5 + 1.6 * a; c.beginPath(); c.ellipse(cx, cy, rr, rr * 0.165, 0, 0, PI * 2); c.stroke(); c.strokeStyle = C.el[1]; c.lineWidth = 2.5 + 4 * a; c.globalAlpha = a * a * 0.4; c.stroke(); }
+    c.globalAlpha = 1; for (let k = 0; k < (big ? 46 : 22); k++) { const an = -PI * hash(k, f.i + 5), v = (big ? 150 : 100) + hash(k, 6) * (big ? 420 : 250), x = cx + cos(an) * v * e, y = cy - 8 + sin(an) * v * e + (f.i ? (e < 0.25 ? -100 : 200) : 400) * e * e; shdGlow(c, x, y, 1.4 + 1.6 * a, f.i ? (k & 1 ? '255,240,200' : '255,204,96') : (k % 3 === 0 ? '255,180,130' : k % 3 === 1 ? '230,50,50' : '180,70,255'), a); }
+    if (big) { const grow = min(1, e * 6), w = 30 * grow * (0.6 + 0.4 * a), top = cy * min(1, e * 5), fk = 0.85 + 0.15 * sin(time * 40);
+      shdGlow(c, cx, cy - top / 2, w * 2.6, rgb, min(1, a * 1.5) * 0.55 * fk, top * 0.62); shdGlow(c, cx, cy - top / 2, w * 1.2, f.i ? '255,236,180' : '255,120,150', min(1, a * 1.6) * 0.8, top * 0.6); shdGlow(c, cx, cy - top / 2, w * 0.45, '255,250,240', min(1, a * 1.8), top * 0.58);
+      shdGlow(c, cx, cy, 120 * grow, rgb, a * 0.7, 22);
+      for (let k = 0; k < 22; k++) { const q = (time * (1.2 + hash(k, 41)) + hash(k, 42)) % 1; shdGlow(c, cx + (hash(k, 43) - 0.5) * w * 3.4, cy - q * cy, 1.6, f.i ? '255,240,200' : '255,150,190', a, 5 + (k % 3) * 2); } } }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+/* ---------- the character sheet's figure at display resolution (js/charui.js calls this in place of the 1x heroBody copy) ----------
+   The game's own figure, rendered at the pixels it is shown at; its outline is measured once per pose on the 1x body, and the figure is
+   centred in the niche and, when a pose is wider than the niche, shown smaller: nothing is cut by the frame. Returns false to fall back. */
+const CFH = { c: null, x: null, key: '', bb: null, fc: 0, fr: -99, out: 0, slow: 0 };
+function charFigHD(h, ax, ay, AW, AH, A) { try { const n = HIRES_NOW, key = h.slot + '|' + h.id + '|' + h.st + '|' + h.face + '|' + (h.combo | 0) + '|' + (h.st === 'idle' || h.st === 'run' ? 0 : round(h.t * 20)); CFH.fc++;
+    if (CFH.key !== key || !CFH.bb) { const e = heroBody(h), d = e.c.getContext('2d').getImageData(0, 0, HB_W, HB_H).data; let x0 = HB_W, x1 = -1, y0 = HB_H, y1 = -1; for (let y = 0; y < HB_H; y++) for (let x = 0; x < HB_W; x++) if (d[(y * HB_W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < x0) return false; CFH.bb = [x0 - HB_X, x1 + 1 - HB_X, y0 - HB_Y, y1 + 1 - HB_Y]; CFH.key = key; CFH.fr = -99; }
+    const b = CFH.bb, Z = clamp(min(2, (AW - 18) / max(8, b[1] - b[0]), (A.fy - 12) / max(8, -b[2])), 0.8, 2), O = max(n, Math.ceil(Z * n - 0.01)), c0 = CFH.c;
+    if (!c0 || CFH.out !== O) { CFH.c = mk(HB_W * O, HB_H * O); CFH.x = CFH.c.getContext('2d'); CFH.out = O; CFH.fr = -99; }
+    if (CFH.fc - CFH.fr >= (SHD.aa > 1 ? 6 : 3)) { const x = CFH.x, og = g, oc = camX, oh = H0, w0 = window.W3D_OUT, a0 = window.W3D_AA, t0 = performance.now(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, CFH.c.width, CFH.c.height); x.imageSmoothingEnabled = false; x.setTransform(O, 0, 0, O, 0, (HB_Y - round(h.y)) * O); g = x; camX = h.x - HB_X; window.W3D_OUT = O; window.W3D_AA = SHD.aa > 1 ? 2 : 1;
+      try { drawHero(h, true); } finally { g = og; camX = oc; H0 = oh; window.W3D_OUT = w0; window.W3D_AA = a0; x.setTransform(1, 0, 0, 1, 0, 0); } CFH.fr = CFH.fc; if (performance.now() - t0 > 50) { if (++CFH.slow > 8) SHD.aa = 1; } else if (CFH.slow > 0) CFH.slow--; }
+    const cx = ax + AW / 2 - (b[0] + b[1]) / 2 * Z, fy = ay + A.fy; g.save(); g.beginPath(); g.rect(ax + 4, ay + 4, AW - 8, AH - 8); g.clip(); g.imageSmoothingEnabled = abs(O - Z * n) > 0.01; g.globalAlpha = 1; g.drawImage(CFH.c, round((cx - HB_X * Z) * n) / n, round((fy - HB_Y * Z) * n) / n, HB_W * Z, HB_H * Z); g.restore(); g.imageSmoothingEnabled = false; return true; }
+  catch (e) { if (!CFH.err) { CFH.err = e; console.error('charFigHD:', e); } return false; } }
+/* ---------- interface text at display resolution: js/hud.js hfText asks here first ----------
+   Text that goes straight to the screen is set in the UIHD lettering at the bitmap font's capital height and squeezed or spread to the bitmap
+   string's width, so every layout made for hfW still holds. Text baked into cached pictures stays as it was. Returns false to fall back. */
+const UIHT = { cap: 0.7, errs: 0 };
+function uihdText(f, s, x, y, col, al, st, d, sc) { if (!UIHD || HIRES_NOW < 2 || g !== main || UIHT.errs > 4 || !f || !f.g) return false; try { s = String(s); if (!s.length) return true; sc = sc || 1; const c = main, H = (f.h || (f === HF3 ? 5 : f === HF7 ? 9 : 7)) * sc, px = H / UIHT.cap * (H < 6 ? 1.04 : 0.97), w = hfW(f, s) * sc, o = { b: 1, sh: 0 }, nat = uiW(c, s, px, o) || 1, kx = clamp(w / nat, 0.72, 1.3), x0 = al === 1 ? x - (w >> 1) : al === 2 ? x - w : x, by = y + H + (px - H / UIHT.cap) * 0.3;
+    const a0 = c.globalAlpha; c.save(); c.translate(x0 + (al === 1 ? (w - nat * kx) / 2 : al === 2 ? w - nat * kx : 0), by); c.scale(kx, 1); c.font = uiFont(px, o); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; if (d) c.globalAlpha = a0 * clamp(1 - d / 4, 0.15, 1);
+    if (st) { c.lineJoin = 'round'; c.strokeStyle = 'rgba(5,3,8,0.92)'; c.lineWidth = px * (st === 3 ? 0.2 : 0.26); c.strokeText(s, 0, 0); if (st !== 3) { c.fillStyle = 'rgba(5,3,8,0.9)'; c.fillText(s, 0, px * 0.09); } }
+    c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); return true; } catch (e) { UIHT.errs++; try { main.restore(); } catch (x) { } return false; } }
 /* ---------- hooks ---------- */
 const mkHero0 = mkHero, advance0 = advance;
 mkHero = function (i) { const h = mkHero0(i); h.slot = i; h.id = SEL.pick[i] ?? i; return h; };
@@ -548,6 +835,6 @@ advance = function () { if (state === 'title') return selOpen(); if (state === '
 addEventListener('pointerdown', e => { SEL.px = e.target === cv ? e.offsetX / cv.clientWidth : null; }, true);
 addEventListener('keydown', e => { if (e.repeat || state !== 'select') return; if (SEL.just) { SEL.just = false; return; } const c = selCode(e.code); if (c) selKey(c); });
 addEventListener('pointerup', () => { SEL.just = false; });
-{ const r0 = render; render = function () { if (state === 'select') return drawSel(); r0();
+{ const r0 = render; render = function () { if (state === 'select') return drawSel(); r0(); if (SHD.bg && state === 'play') shdFree();
     if (SEL.wipe) { const e = (Date.now() - SEL.wipe) / 1000; if (e > 0.9 || e < 0 || state === 'title') SEL.wipe = 0; else try { const k0 = g; g = main; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; selCurtain(1.2 * (1 - e / 0.9) ** 1.5, SEL.wipeC); g = k0; } catch (x) { SEL.wipe = 0; } } }; }
 setTimeout(selWarm, 700);

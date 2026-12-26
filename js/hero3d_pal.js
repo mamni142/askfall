@@ -414,7 +414,7 @@ const DEF = {
     const kT = ez(clamp(t / 0.06, 0, 1)) * (1 - ez(clamp((t - 0.195) / 0.07, 0, 1))), u = clamp((t - 0.015) / 0.2, 0, 1), th = u < 1 ? -TAU * (u * u * (3 - 2 * u) * 0.5 + u * 0.5) : 0, rise = ez(clamp((t - 0.215) / 0.125, 0, 1)), dip = ez(clamp(t / 0.035, 0, 1));
     P[iRY] = lerp(-7.5 * dip + 6 * rise, -12.8, kT); P[iRX] = lerp(2.5 - 2 * rise, 0.5, kT); P[iPB] = lerp(0.14 - 0.1 * rise, 0.42, kT); P[iSB] = lerp(0.2 - 0.15 * rise, 0.52, kT); P[iCB] = lerp(0.36 - 0.3 * rise, 0.62, kT); P[iHB] = lerp(-0.28 + 0.26 * rise, 0.45, kT); P[iYAW] = -0.6 - 0.2 * rise; P[iCT] = 0.12 * (1 - kT) * (1 - rise); P[iHT] = 0.25;
     P[iFRX] = lerp(8.5 - 2.5 * rise, 5.5, kT); P[iFRY] = 8 * kT; P[iFRP] = 0.55 * kT; P[iFLX] = lerp(-7 + 1.5 * rise, 1.5, kT); P[iFLY] = 5.8 * kT; P[iFLP] = lerp(0.45 * (1 - rise), 0.6, kT);
-    P[iHX] = lerp(16.5 - 2 * rise, 10.5, kT); P[iHY] = lerp(-5 - rise, -6.5, kT); P[iHZ] = -1.5; P[iHW] = lerp(0.7 + 0.2 * rise, 0.95, kT); P[iHP] = lerp(0.14 * (1 - rise), 0, kT); P[iHR] = 0; P[iSG] = 0.5 * sin(PI * u);
+    P[iHX] = lerp(16.5 - 2 * rise, 6.5, kT); P[iHY] = lerp(-5 - rise, -5.5, kT); P[iHZ] = -1.5; P[iHW] = lerp(0.7 + 0.2 * rise, 0.95, kT); P[iHP] = lerp(0.14 * (1 - rise), 0, kT); P[iHR] = 0; P[iSG] = 0.5 * sin(PI * u);
     { const s = sin(th / 2), c2 = cos(th / 2), dy = -6.2 * kT; P[iTI] = th; P[iPVX] = 4.5 - 0.5 * s * c2 * dy; P[iPVY] = 19 + 0.5 * s * s * dy; }
     P[iSX] = -7 + 9 * rise; P[iSY] = -6 + 0.5 * rise; P[iSZ] = 13.2; P[iSA] = lerp(3.25 - 0.8 * rise, 2.9, kT) - th + 0.55 * sin(PI * u); P[iSBB] = -0.1;
   },
@@ -458,7 +458,7 @@ const DEF = {
     else { let k = m.dk; if (!k) { k = m.dk = { x: m.hwx == null ? -14 : m.hwx, y: m.hwy == null ? 18 : m.hwy, z: m.hwz == null ? 13 : m.hwz, sa: m.sa, sb: m.sb }; if (cos(k.sb) < 0) { k.sa = PI - k.sa; k.sb -= PI; } k.sb = wrapPI(k.sb); if (cos(k.sa) > 0) k.sa = PI - k.sa; }
       const s = t - 0.22, yr = 3.8, tl = sqrt(max(0, k.y - yr) / 330), q = s - tl, y = q < 0 ? k.y - 330 * s * s : yr + 1.6 * exp(-q * 14) * abs(sin(q * 20)), D4 = m.dsw || (m.dsw = [0, 0, 0, 0, 0]);
       let sa = k.sa + wrapPI(PI - 0.265 - k.sa) * sst(0, max(0.12, tl), s); const lim = clamp((12.4 - y) / HC, -1, 1); if (sin(sa) < lim) sa = PI - Math.asin(lim);   /* the head rests on the ground */
-      D4[0] = k.x - 11 * sst(0, 0.34, s); D4[1] = y; D4[2] = lerp(k.z, 12.5, sst(0, 0.3, s)); D4[3] = sa; D4[4] = k.sb * (1 - sst(0, 0.2, s)); m.dsOn = 1; }
+      D4[0] = k.x - 17 * sst(0, 0.34, s); D4[1] = y; D4[2] = lerp(k.z, -7, sst(0, 0.3, s));   /* further back and on the far side: the legs lie clear in front of the haft */ D4[3] = sa; D4[4] = k.sb * (1 - sst(0, 0.2, s)); m.dsOn = 1; }
   },
   atk(h, t, P, m) {
     const Mv = mvOfH(h), act = Mv.act || [0.1, 0.2], A0 = act[0], A1 = act[1], D = Mv.d || 0.4, w = ez(clamp(t / A0, 0, 1)), u = clamp((t - A0) / max(0.01, A1 - A0), 0, 1), k = t < A0 ? 0 : 1 - (1 - u) ** 3, v = clamp((t - A1) / max(0.01, D - A1), 0, 1), rec = ez(v),

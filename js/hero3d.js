@@ -391,9 +391,10 @@ const DEF = {
     P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -9; P[I.sy] = -5.5; P[I.sz] = 9; P[I.sa] = 3.25; P[I.sb] = -0.15; P[I.sr] = 0.15;   // the sword turns with him, held out behind at the near side, clear of the body
   },
   roll(h, t, P, m) {
-    const u = clamp(t / 0.34, 0, 1), k = sst(0, 0.22, u) * (1 - 0.75 * sst(0.78, 1, u));
-    P[I.tilt] = -TAU * (u * 0.4 + ez(u) * 0.6); P[I.pvx] = 3; P[I.pvy] = lerp(20, 15.5, k); P[I.ry] = -7.5 * k; P[I.fLx] = lerp(-5, 0.5, k); P[I.fLy] = 2 * k; P[I.fRx] = lerp(5, 4, k); P[I.fRy] = 3.5 * k; P[I.fLp] = 0.5 * k; P[I.fRp] = 0.5 * k;
-    P[I.pB] = 0.4 * k; P[I.sB] = 0.7 * k; P[I.cB] = 0.65 * k; P[I.hB] = 0.6 * k; P[I.yaw] = -0.3; P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -5; P[I.sy] = -7; P[I.sz] = 8.5; P[I.sa] = 3.12 - P[I.tilt]; P[I.sb] = -0.1; P[I.sr] = 0.2; P[I.laS] = 0.9 * k; P[I.laA] = 0.2; P[I.laE] = 1.6 * k;   // the blade is held out level behind him and keeps that line while the body turns under it: it never dips into the floor
+    /* a real shoulder roll: he drops, tucks into a tight ball that rolls ON the ground (figure() lowers the view so the ball's lowest point stays on the floor), goes over once in step with the ground he covers, lands on his feet in a deep crouch and rises into the carry */
+    const u = clamp(t / 0.27, 0, 1), k = sst(0.06, 0.36, u) * (1 - sst(0.78, 1, u)), rise = ez(clamp((t - 0.265) / 0.075, 0, 1)), c0 = u < 1 ? sst(0, 0.3, u) : 1 - rise, th = u < 1 ? -TAU * (u * 0.5 + ez(u) * 0.5) : 0, hk = sst(0, 0.3, u) * (1 - sst(0.72, 0.95, u)), ks = sst(0.16, 0.46, u) * (1 - sst(0.78, 1, u));   /* ks: the spine curls a little after the legs fold, so the head does not snap to the ground */
+    P[I.tilt] = th; P[I.pvx] = 3; P[I.pvy] = 13; P[I.ry] = lerp(-7 * c0, -12, k); P[I.fLx] = lerp(-5 + c0, 0.5, k); P[I.fLy] = 5 * k; P[I.fRx] = lerp(5 + 2 * c0, 4, k); P[I.fRy] = 7 * k; P[I.fLp] = 0.5 * k; P[I.fRp] = 0.5 * k;
+    P[I.pB] = lerp(0.14 * c0, 0.5, ks); P[I.sB] = lerp(0.2 * c0, 0.75, ks); P[I.cB] = lerp(0.3 * c0, 0.7, ks); P[I.hB] = lerp(-0.12 * c0, 0.7, ks) + 0.5 * hk * (1 - ks * 0.4);   /* the chin goes to the chest first: the horns lead nothing into the ground */ P[I.yaw] = -0.3 - 0.2 * rise; P[I.grip] = 1; P[I.hs] = 4.5; P[I.sx] = -5 - 2 * rise; P[I.sy] = -7; P[I.sz] = 8.5; P[I.sa] = 3.12 + 0.3 * rise - th; P[I.sb] = -0.1; P[I.sr] = 0.2; P[I.laS] = 0.9 * k; P[I.laA] = 0.2; P[I.laE] = 1.6 * k;   // the blade is held out level behind him and keeps that line while the body turns under it: it never dips into the floor
   },
   hang(h, t, P, m) {
     // hoisted by the neck: he hangs long from the rope, the chin forced down and the head to one side, the off hand clawing at the rope at his throat, the legs kicking in turn (hard at first, tiring), the body swinging with the lift, the sword dangling point down from the near hand
@@ -496,7 +497,7 @@ const HH = [{ rx: -2, ry: -3, yaw: -0.62, pB: 0.1, pT: -0.1, cT: -0.3, cB: 0.2, 
   { rx: -2.5, ry: -4.5, yaw: -0.68, pB: 0.13, pT: -0.14, cT: -0.38, cB: 0.26, hT: 0.42, hB: 0.04, fLx: -9, fRx: 8.5, sx: -7, sy: -3.5, sz: 9, sa: 3.02, sb: 0, sr: 0.2, grip: 2 },
   { rx: -3, ry: -6, yaw: -0.74, pB: 0.16, pT: -0.18, cT: -0.46, cB: 0.3, hT: 0.5, hB: 0.06, fLx: -9, fRx: 8.5, sx: -8, sy: 3.5, sz: 8, sa: 2.55, sb: 0.1, sr: 0.25, grip: 2 }].map(o => mkPose(o));
 const FRONT = mkPose({ yaw: -PI / 2, rx: 0, fLx: 0, fRx: 0, fLz: -1, fRz: 1, sx: 0, sy: -9, sz: 11.5, sa: -PI / 2 + 0.35, sb: PI / 2, sr: 0.2, pT: 0, sT: 0, cT: 0, hT: 0, pB: 0.02, sB: 0.03, cB: 0.03, hB: 0.05, ry: -1.2, grip: 2 });
-const BLEND = { hang: 0.14, idle: 0.2, run: 0.16, jump: 0.1, flip: 0.05, roll: 0.05, hurt: 0.04, dead: 0.05, cast: 0.06, dash: 0.05 };
+const BLEND = { hang: 0.14, idle: 0.2, run: 0.16, jump: 0.1, flip: 0.05, roll: 0.025, hurt: 0.04, dead: 0.05, cast: 0.06, dash: 0.05 };
 
 /* one foot of the run. u = 0 at landing; on the ground for the first 0.4 of the cycle, moving back under the body at the body's own speed (so it stands still on the ground), then swung forward */
 const RUN_K = 0.0898, RUN_Y = -3.0;
@@ -594,7 +595,7 @@ function collide(p, i, ax, ay, az, bx, by, bz, R) { const dx = bx - ax, dy = by 
    (drag and gravity only: no made-up wind). It is kept behind the plane of his back (chest plane for the upper rows, pelvis plane below), off both legs, off the
    head and off the floor, so it can never wrap the hips; it flutters harder the faster the air passes it. */
 function simCloth(h, m, dt, F) {
-  const c = m.cl, cp = m.clp, tl = m.tl, tp = m.tlp, floorY = (h.onG ? h.y : (typeof GY === 'number' ? GY : h.y + 400)) - 0.4, air = !h.onG;
+  const c = m.cl, cp = m.clp, tl = m.tl, tp = m.tlp, floorY = (h.onG ? h.y : (typeof GY === 'number' ? GY : h.y + 400)) - 0.4, air = !h.onG, rol = m.key === 'roll';   /* rolling, the collar goes under him: the cloth is not held below the collar then, and never pushed under the floor */
   if (!m.simOk) { for (let r = 0; r < CLR; r++) for (let j = 0; j < CLW; j++) { const i = (r * CLW + j) * 3; c[i] = cp[i] = PIN[j * 3] + COL[15] * r * 0.45; c[i + 1] = cp[i + 1] = min(floorY, PIN[j * 3 + 1] + r * CLV * 0.97); c[i + 2] = cp[i + 2] = PIN[j * 3 + 2] + COL[17] * r * 0.45; }
     for (let k = 0; k < TLN; k++) { const i = k * 3; tl[i] = tp[i] = TPIN[0] - F * k * 1.5; tl[i + 1] = tp[i + 1] = TPIN[1] + k * 1.2; tl[i + 2] = tp[i + 2] = TPIN[2]; } m.simOk = true; }
   const n = clamp(round(dt * 150), 0, 6); if (!n) { for (let j = 0; j < CLW; j++) { c[j * 3] = PIN[j * 3]; c[j * 3 + 1] = PIN[j * 3 + 1]; c[j * 3 + 2] = PIN[j * 3 + 2]; } tl[0] = TPIN[0]; tl[1] = TPIN[1]; tl[2] = TPIN[2]; return; }
@@ -616,7 +617,7 @@ function simCloth(h, m, dt, F) {
           collide(c, i, COL[0], COL[1], COL[2], COL[3], COL[4], COL[5], 6.6); collide(c, i, COL[9], COL[10], COL[11], COL[9], COL[10], COL[11], 6.0);
           collide(c, i, COL[30], COL[31], COL[32], COL[18], COL[19], COL[20], 4.3); collide(c, i, COL[18], COL[19], COL[20], COL[21], COL[22], COL[23], 3.3); collide(c, i, COL[33], COL[34], COL[35], COL[24], COL[25], COL[26], 4.3); collide(c, i, COL[24], COL[25], COL[26], COL[27], COL[28], COL[29], 3.3);
           const d = (c[i] - COL[o]) * COL[nb] + (c[i + 1] - COL[o + 1]) * COL[nb + 1] + (c[i + 2] - COL[o + 2]) * COL[nb + 2]; if (d < dm) { const k = dm - d; c[i] += COL[nb] * k; c[i + 1] += COL[nb + 1] * k; c[i + 2] += COL[nb + 2] * k; }
-          if (c[i + 1] > floorY) { c[i + 1] = floorY; c[i] = cp[i] + (c[i] - cp[i]) * 0.5; } const top = PIN[j * 3 + 1] + r * (air ? -0.4 : 0.9 + 2.1 * spin); if (c[i + 1] < top) c[i + 1] = top; } }   // on the ground it never stands up over the shoulders; falling, it may stream up
+          if (c[i + 1] > floorY) { c[i + 1] = floorY; c[i] = cp[i] + (c[i] - cp[i]) * 0.5; } const top = PIN[j * 3 + 1] + r * (air ? -0.4 : 0.9 + 2.1 * spin); if (c[i + 1] < top && !rol) c[i + 1] = top < floorY ? top : floorY; } }   // on the ground it never stands up over the shoulders; falling, it may stream up
       for (let r = 1; r < CLR; r++) for (let j = 0; j < CLW; j++) { const i = (r * CLW + j) * 3, u = i - CLW * 3, L = (r === CLR - 1 ? CLV * HEM[j] : CLV) * 1.05, dx = c[i] - c[u], dy = c[i + 1] - c[u + 1], dz = c[i + 2] - c[u + 2], d = sqrt(dx * dx + dy * dy + dz * dz); if (d > L) { const k = L / d; c[i] = c[u] + dx * k; c[i + 1] = c[u + 1] + dy * k; c[i + 2] = c[u + 2] + dz * k; } }   // cloth does not stretch: from the collar down, no row further from the one above than its length
       tl[0] = TPIN[0]; tl[1] = TPIN[1]; tl[2] = TPIN[2];
       for (let k = 1; k < TLN; k++) { const i = k * 3, u = i - 3; const dx = tl[i] - tl[u], dy = tl[i + 1] - tl[u + 1], dz = tl[i + 2] - tl[u + 2], d = sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, kk = (d - 2.3) / d; tl[i] -= dx * kk; tl[i + 1] -= dy * kk; tl[i + 2] -= dz * kk; collide(tl, i, COL[9], COL[10], COL[11], COL[9], COL[10], COL[11], 6.4); collide(tl, i, COL[0], COL[1], COL[2], COL[3], COL[4], COL[5], 5.6); if (tl[i + 1] > floorY) tl[i + 1] = floorY; } } }
@@ -645,6 +646,7 @@ function drawCloth(h, m) {
 
 /* ───────────── the figure: solve the skeleton from the pose, then lay every volume into the buffer ───────────── */
 const BWV = [0, 0, 0, 0];
+const ROLLJ = [jH, 8.2, jN, 5, jC, 7.2, jS, 6, jP, 6.2, jSR, 5.4, jSL, 5.4, jKR, 3.6, jKL, 3.6, jAR, ANK, jAL, ANK];
 function figure(h, m, P, F, dtd) {
   const tilt = P[I.tilt]; setView(F, tilt, P[I.pvx], P[I.pvy]);
   // torso chain
@@ -655,6 +657,7 @@ function figure(h, m, P, F, dtd) {
   // legs
   J[jAR] = P[I.fRx]; J[jAR + 1] = ANK + max(0, P[I.fRy]); J[jAR + 2] = 5.6 + P[I.fRz]; J[jAL] = P[I.fLx]; J[jAL + 1] = ANK + max(0, P[I.fLy]); J[jAL + 2] = -5.6 + P[I.fLz];
   ik2(jHR, jAR, jKR, LT, LS, 1, 0.12, 0.3); ik2(jHL, jAL, jKL, LT, LS, 1, 0.12, -0.3);
+  if (m.key === 'roll' && h.onG) { let lo = -1e9; for (let i = 0; i < ROLLJ.length; i += 2) { const j = ROLLJ[i], y = V10 * J[j] + V11 * J[j + 1] + VTY + ROLLJ[i + 1] * S; if (y > lo) lo = y; } { const hx = J[jH] + (J[jH] - J[jN]) * 1.1, hy = J[jH + 1] + (J[jH + 1] - J[jN + 1]) * 1.1, y = V10 * hx + V11 * hy + VTY + 2.5 * S; if (y > lo) lo = y; }   /* the horns too */ VTY -= lo - GOY * S; }   /* the rolling ball rests on the floor: its lowest point (joints with their radii) is put on the ground line */
   // sword frame
   let sa = m.sa, sb = m.sb; const sr = P[I.sr], grip = P[I.grip], dsw = m.dsOn && grip === 0 ? m.dsw : null; if (dsw) { sa = dsw[3]; sb = dsw[4]; }   /* dsw: the sword lies loose in the world (death) */
   if (h.onG && abs(wrapPI(tilt)) < 0.05) { const lim = (-1.2 - 10 * clamp(P[I.plant], 0, 1) - (J[jC + 1] + P[I.sy])) / (SWL + P[I.hs]); if (lim > -1 && lim < 0 && sin(sa) < lim) sa = atan2(lim, (cos(sa) >= 0 ? 1 : -1) * sqrt(1 - lim * lim)); }   // the point goes a hand into the ground, no deeper
@@ -887,5 +890,5 @@ if (typeof win.addEventListener === 'function') win.addEventListener('keydown', 
 if (typeof render === 'function') { const r0 = render; render = function () { const r = r0.apply(this, arguments);
     if (label && typeof performance !== 'undefined' && performance.now() < labT && typeof hfText === 'function' && typeof HF5 !== 'undefined') { try { const og = g; g = main; main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; const w = hfW(HF5, label) + 12, x = (640 - w) >> 1; main.fillStyle = '#050308'; main.fillRect(x, 40, w, 15); main.fillStyle = '#c8963c'; main.fillRect(x, 40, w, 1); main.fillRect(x, 54, w, 1); hfText(HF5, label, 320, 44, '#ffe6a0', 1, 3); main.restore(); g = og; } catch (e) { } } else if (label && typeof performance !== 'undefined' && performance.now() >= labT) label = null;
     return r; }; }
-win.W3D_API = { I, guard: GUARD_O, tip: h => memOf(h).tip, hand: h => memOf(h).hand, toggle: () => setOn(!win.W3D), set: setOn, timing: T0, draw: drawW3D, mem: memOf, old, bufs: BUFS, dbg: { J, jP, jHR, jKR, jAR, jHL, jKL, jAL, jC, jH, jO } };
+win.W3D_API = { I, guard: GUARD_O, tip: h => memOf(h).tip, hand: h => memOf(h).hand, toggle: () => setOn(!win.W3D), set: setOn, timing: T0, draw: drawW3D, mem: memOf, old, bufs: BUFS, dbg: { scr: j => [(V00 * J[j] + V01 * J[j + 1] + VTX) / S - GOX, (V10 * J[j] + V11 * J[j + 1] + VTY) / S - GOY], J, jP, jHR, jKR, jAR, jHL, jKL, jAL, jC, jH, jO } };
 })();

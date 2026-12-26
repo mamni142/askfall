@@ -135,55 +135,75 @@ function monDraw(e, raw) {
 
 /* ================= LIKHUND: a flayed grave hound on a snapped chain =================
    prowls at a distance, then either darts in for a bite or vaults clean over the hero, skids round and bites from behind */
+/* LIKHUND, painted (install 20). A flayed grave hound: raw muscle in five tones (abcde), and everything hard on it is bare
+   bone (wxyz): the long skull, the knobs of the spine, three ribs, the claws. Iron collar s t u. Family glint: the dead
+   (bone white). Bite: it sits back on its haunches, head drawn back and jaws wide, then snaps forward. Leap: chest to the
+   ground, rump up; full stretch in the air; it lands tucked. Two flinches: reared back, or chest slammed down. */
+const HUN_P = { a: '#2a1016', b: '#56242a', c: '#8a4640', d: '#b87864', e: '#e0b49a', k: '#07050a', w: '#5a5048', x: '#8a8474', y: '#d8d0b8', z: '#f0e8d0', g: '#74101a', G: '#b3202a', s: '#33313f', t: '#5e5c78', u: '#a8a6c2' };
+const HUN_SKULL = { p: HUN_P, g: ['wxyz'], a: [4, 4], r: [
+  '..zzzy........',
+  '.zzzyyyx......',
+  'zzyykkyyyxx...',
+  'zyyxkkxyyyyxxk',
+  'yyxxxxxxyyxxxw',
+  '.xxxwwxxxxxxw.'] };
+function monHundBulge(cx, cy, r, Lf) { const T = [HUN_P.a, HUN_P.b, HUN_P.c, HUN_P.d, HUN_P.e]; cx = round(cx); cy = round(cy);
+  for (let dy = -r; dy <= r; dy++) { const hw = round(sqrt(r * r - dy * dy) + 0.3), t = dy < -r * 0.5 ? 4 : dy < 0 ? 3 : dy < r * 0.55 ? 2 : 1, n = hw * 2 + 1, lit = max(1, round(n * 0.35));
+    R(cx - hw, cy + dy, n, 1, T[t]); R(Lf ? cx - hw : cx + hw - lit + 1, cy + dy, lit, 1, T[min(4, t + 1)]); R(Lf ? cx + hw : cx - hw, cy + dy, 1, 1, T[t - 1]); } }
 function monHund(e, q) {
-  const P = MON.pal, { ol, h0, h1, h2, h3, b0, b1, b2, b3, tt, g1, g2, s1, s2, s3 } = P, { st, a, wl, wu, su, hu, ru, raw, vl, ph } = q;
+  const P = HUN_P, { st, a, wl, wu, su, ru, raw, vl, ph, lx } = q, hk = q.hk || 0, fold = q.hd > 0, Lf = lx < 0;
   const run = st === 'mv' && abs(e.vx) > 46, walk = st === 'mv' && !run && abs(e.vx) > 5, wind = st === 'wind', strike = st === 'strike';
   const jump = a === 'hopp' || a === 'sprang', air = strike && jump, k = air ? clamp(e.vy / 220, -1, 1) * 0.5 + 0.5 : 0, s = sin(ph), c = cos(ph);
   let hipX = -9, hipY = -12, shX = 6, shY = -13 + round(q.br * 0.6), hdX = 14, hdY = -15 + round(sin(time * 1.5 + e.ph) * 0.8), jaw = q.tw > 0 ? 1 : 0, arch = 0, ta = -2.2, hack = 0, earB = 0, eye = '#ff3a2a';
   let FN = [shX + 2, 0], FF = [shX - 1, 0], HN = [hipX - 1, 0], HF = [hipX + 2, 0];
+  const tuck = t => { hipY = -12 + round(3 * t); shY = -13 + round(4 * t); hdY = -13 + round(3 * t); hdX = 13; FN = [shX + 1, 0]; FF = [shX - 2, 0]; HN = [hipX + 3, 0]; HF = [hipX + 5, 0]; ta = -2.8; earB = 1; };
   if (st === 'spawn') { const u = q.sp; shY = -13 + round(3 * u); hdY = -17 - round(2 * u); jaw = 1 + round(u * 3); FN = [shX + 4, -3 * u]; ta = -1.7; hack = 1; }
-  else if (wind && jump) { const kk = ease(min(1, wl * 2.5)); hipY = -12 + round(4 * kk); shY = -13 - round(2 * kk); hdX = 13; hdY = -17 - round(3 * kk); jaw = 1; ta = 2.7; HN = [hipX + 1, 0]; HF = [hipX + 4, 0]; FN = [shX + 1, 0]; FF = [shX - 2, 0]; eye = wu > 0.6 ? '#ffd0a0' : eye; }
-  else if (wind) { const kk = ease(min(1, wl * 2.5)); shY = -13 + round(4 * kk); hipY = -12 - round(kk); hdX = 14 - round(3 * kk) + round(sin(time * 50) * 0.6 * wu); hdY = -12 + round(2 * kk); jaw = 1 + round(wu * 3); hack = 1 + round(wu * 2); ta = -1.6; FN = [shX + 4, 0]; FF = [shX + 1, 0]; HN = [hipX - 2, 0]; HF = [hipX + 1, 0]; eye = wu > 0.6 ? '#ffd0a0' : eye; }
-  else if (air) { shY = -13 + round((k - 0.5) * 9); hipY = -12 - round((k - 0.5) * 5); FN = [shX + 5 + 2 * k, shY + 7 + 5 * k]; FF = [shX + 3 + 2 * k, shY + 8 + 4 * k]; HN = [hipX - 7 + 5 * k, hipY + 7 + 2 * k]; HF = [hipX - 5 + 5 * k, hipY + 8 + k]; hdX = 15; hdY = shY - 2 + round(k * 3); jaw = a === 'sprang' ? 4 : 2; ta = -3.0 + (k - 0.5) * 0.8; earB = 1; }
-  else if (strike) { hipX = -11; shX = 8; shY = -11; hipY = -11; hdX = 17; hdY = -12; jaw = su < 0.55 ? 5 : 0; FN = [shX + 7, -2]; FF = [shX + 5, -1]; HN = [hipX - 6, 0]; HF = [hipX - 4, -1]; ta = -3.0; earB = 1; hack = 2; eye = '#ffd0a0'; }
-  else if (q.rec) { hdY = -11 + round(sin(time * 14) * 0.8); hdX = 14; jaw = 2; shY = -12; ta = -2.0 + sin(time * 9) * 0.2; FN = [shX + 3, 0]; }
-  else if (hu > 0) { arch = 3 * hu; hdX = 13 - round(2 * hu); hdY = -16 - round(3 * hu); jaw = 3; FN = [shX + 4, -2 * hu]; HN = [hipX - 4, 0]; ta = 2.4; hipY = -12 + round(hu); earB = 1; }
+  else if (wind && jump) { const kk = ease(min(1, wl * 2.2)), late = clamp((wl - 0.62) / 0.3, 0, 1), wig = late > 0 && late < 1 ? round(sin(time * 34)) : 0;   // chest to the ground, then the rump comes up and settles
+    shY = -13 + round(4 * kk); hipY = -12 + round(kk) - round(3 * late); hipX = -9 + wig; hdX = 13; hdY = -12 + round(2 * kk) - round(2 * late); jaw = 1; ta = -1.2 - late * 0.5; HN = [hipX + 1, 0]; HF = [hipX + 4, 0]; FN = [shX + 5, 0]; FF = [shX + 3, 0]; earB = late > 0.5 ? 1 : 0; eye = wu > 0.6 && !q.fe ? '#f0e8d0' : eye; }
+  else if (wind) { const tk = a === 'bak' ? 1 - clamp(wl / 0.35, 0, 1) : 0, kk = ease(clamp((wl - (a === 'bak' ? 0.3 : 0)) * 2.5, 0, 1));                               // sits back, head drawn back and up, jaws opening
+    if (tk > 0) tuck(tk); else { hipY = -12 + round(2 * kk); shY = -13 - round(2 * kk); hdX = 14 - round(4 * kk) + round(sin(time * 50) * 0.6 * wu); hdY = -16 - round(2 * kk); jaw = 1 + round(wu * 4); hack = 1 + round(wu * 2); ta = -1.6; FN = [shX + 5, 0]; FF = [shX + 2, 0]; HN = [hipX + 1, 0]; HF = [hipX + 3, 0]; eye = wu > 0.6 && !q.fe ? '#f0e8d0' : eye; } }
+  else if (air) { const sx = k < 0.75 ? 1 : 1 - (k - 0.75) * 4, dn = clamp((k - 0.6) / 0.4, 0, 1);                                                                    // full stretch; the forelegs reach down for the ground as it falls
+    shX = 6 + round(3 * sx); shY = -13 + round((k - 0.5) * 9); hipY = -12 - round((k - 0.5) * 5); FN = [shX + 12 - 5 * dn, shY + 6 + 8 * dn]; FF = [shX + 10 - 5 * dn, shY + 8 + 6 * dn]; HN = [hipX - 13 + 8 * dn, hipY + 5 + 6 * dn]; HF = [hipX - 11 + 8 * dn, hipY + 7 + 4 * dn]; hdX = shX + 9; hdY = shY - 2 + round(k * 3); jaw = a === 'sprang' ? 4 : 2; ta = -3.05 + (k - 0.5) * 0.6; earB = 1; }
+  else if (strike) { hipX = -11; shX = 8; shY = -11; hipY = -11; hdX = 17; hdY = -12; jaw = su < 0.55 ? 5 : 0; FN = [shX + 7, -2]; FF = [shX + 5, -1]; HN = [hipX - 6, 0]; HF = [hipX - 4, -1]; ta = -3.0; earB = 1; hack = 2; eye = '#f0e8d0'; }
+  else if (q.rec) { const tk = jump ? 1 - clamp(ru / 0.4, 0, 1) : 0; if (tk > 0) tuck(tk); else { hdY = -11 + round(sin(time * 14) * 0.8); hdX = 14; jaw = 2; shY = -12; ta = -2.0 + sin(time * 9) * 0.2; FN = [shX + 3, 0]; } }
+  else if (hk > 0 && fold) { shY = -13 + round(5 * hk); hipY = -12 - round(2 * hk); hdX = 15; hdY = -9 + round(hk); jaw = 1; FN = [shX + 5, 0]; FF = [shX + 3, 0]; HN = [hipX - 3, 0]; ta = -1.1; earB = 1; }       // struck from behind: the chest is slammed down, the rump kicks up
+  else if (hk > 0) { arch = 2 * hk; shY = -13 - round(4 * hk); hipY = -12 + round(2 * hk); hdX = 13 - round(3 * hk); hdY = -17 - round(5 * hk); jaw = 3; FN = [shX + 5, -5 * hk]; FF = [shX + 2, -3 * hk]; HN = [hipX + 1, 0]; ta = 2.4; earB = 1; }   // thrown back: rears, forepaws off the ground
   else if (run) { const g2p = ph - 2.2; shY = -13 + round(s * 1.5); hipY = -12 + round(sin(g2p) * 1.5); hdX = 15; hdY = -14 + round(s); earB = 1; ta = e.flee > 0 ? 1.9 : -2.9; jaw = e.flee > 0 ? 0 : 1;
     FN = [shX + 3 + s * 7, -max(0, c) * 4]; FF = [shX + 1 + sin(ph - 0.5) * 7, -max(0, cos(ph - 0.5)) * 4]; HN = [hipX - 1 + sin(g2p) * 7, -max(0, cos(g2p)) * 4]; HF = [hipX + 1 + sin(g2p - 0.5) * 7, -max(0, cos(g2p - 0.5)) * 4]; }
   else if (walk) { hdY = -13 + round(s * 0.6); hipY = -12 + round(abs(s) * 0.8); ta = -2.4;
     FN = [shX + 2 + s * 4, -max(0, c) * 2]; FF = [shX - 1 - s * 4, -max(0, -c) * 2]; HN = [hipX - 1 - s * 4, -max(0, -c) * 2]; HF = [hipX + 2 + s * 4, -max(0, c) * 2]; }
-  const leg = (ax, ay, F, l1, l2, col, hi) => { const [jx, jy, fx, fy] = monIK(ax, ay, F[0], F[1], l1, l2, 1); monSeg(ax, ay, jx, jy, hi ? 3 : 2, col, hi); monSeg(jx, jy, fx, fy - 1, 2, col); if (hi) R(jx - 1, jy - 1, 2, 2, hi); R(fx - 1, fy - 2, 6, 3, ol); R(fx, fy - 1, 3, 1, col); if (hi) R(fx, fy - 1, 1, 1, hi); R(fx + 3, fy - 1, 1, 1, tt); R(fx + 1, fy, 1, 1, tt); };
-  if ((strike || air) && !WH && !raw) for (let i = 0; i < 3; i++) R(hipX - 14 - i * 3, hipY - 1 + i * 3, 11 - i * 2, 1, i & 1 ? 'rgba(255,90,70,0.28)' : 'rgba(215,205,180,0.25)');
+  const leg = (ax, ay, F, l1, l2, nr) => { const [jx, jy, fx, fy] = monIK(ax, ay, F[0], F[1], l1, l2, 1), D = nr ? P.b : P.a, M = nr ? P.c : P.b, Lt = nr ? P.d : P.c, X = round(fx), Y = round(fy);
+    enmLimb(ax, ay, jx, jy, nr ? 3 : 2, D, M, Lt, lx, nr && P.k); enmLimb(jx, jy, fx, fy - 2, 2, D, M, Lt, lx, nr && P.k); if (nr) R(jx - 1, jy - 1, 2, 2, Lt);
+    R(X - 1, Y - 2, 4, 2, M); R(X - 1, Y - 2, 3, 1, Lt); R(X + 2, Y - 1, 2, 1, P.y); R(X + 3, Y - 1, 1, 1, P.z); };
   // far legs, then the tail: a string of bare vertebrae that lashes on its own
-  leg(shX - 1, shY + 5, FF, 6.5, 6.8, h0); leg(hipX + 1, hipY + 3, HF, 7, 8, h0);
-  { let px = hipX - 3, py = hipY + 1; const tx = [], ty = []; for (let i = 0; i < 6; i++) { const an = ta + i * 0.16 * (ta > 0 ? -1 : 1) + sin(time * 7 + e.ph - i * 0.7) * 0.22; px += cos(an) * 2; py += sin(an) * 2; tx.push(round(px)); ty.push(min(-1, round(py))); }
-    for (let i = 0; i < 6; i++) R(tx[i] - 1, ty[i] - 1, 3, 3, ol); for (let i = 0; i < 6; i++) R(tx[i], ty[i], 1, 1, i & 1 ? b0 : b1); }
-  // body: deep chest, tucked waist, mangy hide over a ridge of spine knobs, ribs showing through the flank
+  leg(shX - 1, shY + 5, FF, 6.5, 6.8, 0); leg(hipX + 1, hipY + 3, HF, 7, 8, 0);
+  { let px = hipX - 3, py = hipY + 1; for (let i = 0; i < 6; i++) { const an = ta + i * 0.16 * (ta > 0 ? -1 : 1) + sin(time * 7 + e.ph - i * 0.7) * 0.22; px += cos(an) * 2; py += sin(an) * 2; R(round(px), min(-2, round(py)), 2, 2, i & 1 ? P.x : P.y); R(round(px), min(-2, round(py)), 1, 1, i & 1 ? P.y : P.z); } }
+  // trunk: a deep chest and a tucked waist, lit along the back; fibres of muscle, three ribs laid bare, the knobs of the spine
+  const BL = shX - hipX;
   for (let x = hipX - 3; x <= shX + 3; x++) {
-    const u = clamp((x - hipX) / (shX - hipX), 0, 1); let top = round(hipY + (shY - hipY) * u - arch * sin(u * PI)) - (u > 0.62 && u < 0.98 ? 1 : 0), d = round(5 + 4.5 * u * u - (u > 0.12 && u < 0.5 ? 1 : 0)) + (u > 0.62 && u < 0.98 ? 1 : 0);
-    if (x < hipX) { d = 5 - (hipX - x); top += hipX - x - 1; } else if (x > shX) { d = 8 - (x - shX) * 2; top += x - shX > 1 ? 1 : 0; }
-    R(x, top - 1, 1, d + 2, ol); R(x, top, 1, d, h1); R(x, top, 1, 1, h3); if (d > 4) R(x, top + 1, 1, 1 + (u > 0.6 ? 1 : 0), h2); if (d > 3) R(x, top + d - 2, 1, 2, h0);
-    { const rx = x - hipX, L = shX - hipX; if (rx === round(L * 0.58) || rx === round(L * 0.74) || rx === round(L * 0.9)) { R(x, top + 2, 1, max(1, d - 4), b1); R(x, top + 2, 1, 1, b2); R(x - 1, top + d - 3, 1, 1, b0); } else if (rx === round(L * 0.58) + 1 || rx === round(L * 0.74) + 1) R(x, top + 3, 1, max(1, d - 5), h0); }
-    { const rx = x - hipX; if (rx >= 2 && x <= shX + 1 && rx % 4 === 0) { const hk = u > 0.55 ? hack : 0, big = u > 0.5 ? 1 : 0; R(x - 1, top - 3 - hk - big, 4, 3 + hk + big, ol); R(x, top - 2 - hk - big, 2, 2 + hk + big, b1); R(x, top - 2 - hk - big, 2, 1, b2); R(x + 1, top - 1, 1, 1, b0); } }
-    if (x >= hipX + 3 && x <= hipX + 5) R(x, top + 2, 1, 2, x === hipX + 4 ? g2 : g1);
+    const u = clamp((x - hipX) / BL, 0, 1); let top = round(hipY + (shY - hipY) * u - arch * sin(u * PI)), d = round(5 + 5 * u * u - 2.2 * sin(clamp((u - 0.12) / 0.5, 0, 1) * PI));
+    if (x < hipX) { d = 5 - (hipX - x); top += hipX - x - 1; } else if (x > shX) { d = 9 - (x - shX) * 2; top += x - shX > 1 ? 1 : 0; } d = max(2, d);
+    const lit = Lf ? u < 0.3 : u > 0.72, n1 = max(1, round(d * 0.25)) + (lit ? 1 : 0), n3 = max(1, round(d * 0.3)), rx = x - hipX;
+    R(x, top, 1, d, P.c); R(x, top + 1, 1, n1, P.d); R(x, top, 1, 1, P.e); R(x, top + d - n3, 1, n3, P.b); R(x, top + d - 1, 1, 1, P.a);
+    if (rx > 1 && x < shX && rx % 3 === 1 && d > 5) R(x, top + 2 + (rx & 1), 1, 2, P.b);
+    if (rx === round(BL * 0.6) || rx === round(BL * 0.76) || rx === round(BL * 0.92)) { R(x, top + 2, 1, max(1, d - 4), P.x); R(x, top + 2, 1, 1, P.z); R(x + 1, top + 3, 1, max(1, d - 5), P.a); }
+    if (rx >= 1 && x <= shX + 1 && rx % 3 === 0) { const hh = u > 0.55 ? hack : 0; R(x, top - 1 - hh, 2, 1 + hh, P.y); R(Lf ? x : x + 1, top - 1 - hh, 1, 1, P.z); }
+    if (x >= hipX + 4 && x <= hipX + 6) R(x, top + 3, 1, 2, x === hipX + 5 ? P.G : P.g);
   }
-  { const hy0 = hipY - round(arch * 0.3); R(hipX - 3, hy0, 7, 6, ol); R(hipX - 2, hy0 + 1, 5, 4, h1); R(hipX - 2, hy0 + 1, 4, 1, h3); R(hipX - 2, hy0 + 2, 2, 1, h2); R(hipX - 1, hy0 + 4, 4, 1, h0); }
+  monHundBulge(hipX, hipY + 3, 3, Lf); monHundBulge(shX + 1, shY + 4, 3, Lf);
   // neck and the iron collar with its snapped chain
-  monSeg(shX + 2, shY + 2, hdX - 2, hdY + 2, 4, h1, h3);
-  { const nx = round((shX + hdX) / 2) + 1, ny = round((shY + hdY) / 2); R(nx - 1, ny - 1, 3, 7, ol); R(nx, ny, 1, 5, s2); R(nx, ny, 1, 1, s3);
-    for (let j = 0; j < 5; j++) { const o = round(sin(time * 6 + e.ph + j * 0.5) * j * 0.35 - vl * j * 0.5); R(nx + o, ny + 5 + j, 1, 1, j & 1 ? s1 : s3); } }
-  leg(hipX - 1, hipY + 3, HN, 7, 8, h1, h2); leg(shX + 2, shY + 5, FN, 6.5, 6.8, h1, h3);
-  // head: a bare skull with a long jaw; the eye is the only warm thing on it
-  { const hx = hdX, hy = hdY;
-    if (earB) { R(hx - 7, hy - 4, 5, 3, ol); R(hx - 6, hy - 3, 4, 1, h2); R(hx - 6, hy - 3, 2, 1, h3); } else { R(hx - 4, hy - 8, 3, 6, ol); R(hx - 3, hy - 7, 1, 4, h2); R(hx - 3, hy - 7, 1, 2, h3); R(hx - 5, hy - 5, 2, 3, ol); R(hx - 4, hy - 4, 1, 1, h1); }
-    if (jaw > 1) { monLn(hx + 2, hy + 3, hx + 6, hy + 2 + jaw * 0.6, g1, 2); R(hx + 3, hy + 3, 2, max(1, jaw - 1), '#3a0810'); }
-    monSeg(hx - 1, hy + 3, hx + 7, hy + 3 + jaw, 2, b0); R(hx + 1, hy + 3 + round(jaw * 0.3), 5, 1, b1); R(hx + 6, hy + 1 + jaw, 1, 2, tt); R(hx + 4, hy + 1 + round(jaw * 0.6), 1, 2, tt); R(hx + 2, hy + 2 + round(jaw * 0.3), 1, 1, tt);
-    R(hx - 4, hy - 4, 8, 8, ol); R(hx - 3, hy - 3, 6, 6, b1); R(hx - 3, hy - 3, 5, 1, b3 || b2); R(hx - 3, hy - 2, 3, 1, b2); R(hx - 3, hy + 2, 6, 1, b0); R(hx + 2, hy - 2, 1, 4, b0); R(hx - 1, hy - 2, 4, 1, ol);
-    R(hx + 2, hy - 2, 8, 5, ol); R(hx + 3, hy - 1, 6, 3, b1); R(hx + 3, hy - 1, 5, 1, b2); R(hx + 3, hy + 1, 6, 1, b0); R(hx + 8, hy - 1, 1, 1, '#12080c'); R(hx + 9, hy, 1, 2, ol);
-    R(hx + 4, hy + 2, 1, 2, tt); R(hx + 6, hy + 2, 1, 1, tt); R(hx + 8, hy + 2, 1, 3, tt); R(hx + 8, hy + 2, 1, 1, '#ffffff');
-    R(hx, hy - 1, 2, 2, '#12080c'); R(hx + 1, hy - 1, 1, 1, eye);
-    if (jaw > 2 && !WH && !raw && sin(time * 9 + e.ph) > 0) R(hx + 5, hy + 4 + jaw, 1, 2, 'rgba(200,190,170,0.6)');
-    q.GL.push([hx + 1, hy - 1, 6, 'rgba(255,60,40,0.9)', 0.5 + (q.fe ? 0 : wu * 0.35)]); q.TG = [hx + 3, hy, a === 'hopp' ? '#ffb04a' : '#ffffff']; }
+  enmLimb(shX + 2, shY + 2, hdX - 2, hdY + 2, 4, P.b, P.c, P.d, lx);
+  { const nx = round((shX + hdX) / 2) + 1, ny = round((shY + hdY) / 2); R(nx - 1, ny - 1, 3, 7, P.k); R(nx, ny, 1, 5, P.t); R(nx, ny, 1, 1, P.u);
+    for (let j = 0; j < 5; j++) { const o = round(sin(time * 6 + e.ph + j * 0.5) * j * 0.35 - vl * j * 0.5); R(nx + o, ny + 5 + j, 1, 1, j & 1 ? P.s : P.u); } }
+  leg(hipX - 1, hipY + 3, HN, 7, 8, 1); leg(shX + 2, shY + 5, FN, 6.5, 6.8, 1);
+  // head: the bare skull, a long jaw on a hinge; the eye is the only live thing in it
+  { const hx = hdX, hy = hdY, jy = hy + 2;
+    if (earB) { R(hx - 7, hy - 3, 4, 2, P.c); R(hx - 7, hy - 3, 3, 1, P.d); } else { R(hx - 3, hy - 7, 2, 4, P.c); R(Lf ? hx - 3 : hx - 2, hy - 7, 1, 3, P.d); R(hx - 4, hy - 4, 1, 2, P.b); }
+    if (jaw > 1) { R(hx + 1, jy, 6, max(1, jaw - 1), P.g); R(hx + 2, jy, 3, max(1, jaw - 2), '#3a0810'); }
+    enmLn(hx - 1, jy, hx + 7, jy + jaw, P.k, 3); enmLn(hx - 1, jy + 1, hx + 7, jy + 1 + jaw, P.x, 2); enmLn(hx, jy + 1, hx + 7, jy + 1 + jaw, P.y, 1); R(hx + 6, jy - 1 + jaw, 1, 2, P.z); R(hx + 4, jy - 1 + round(jaw * 0.6), 1, 2, P.z); R(hx + 2, jy + round(jaw * 0.3), 1, 1, P.y);
+    enmMap(HUN_SKULL, hx, hy, lx); R(hx + 4, hy + 2, 1, 2, P.z); R(hx + 6, hy + 2, 1, 1, P.y); R(hx + 8, hy + 2, 1, 3, P.z);
+    R(hx + 1, hy - 2, 1, 1, eye); if (eye !== '#ff3a2a') R(hx, hy - 2, 1, 1, eye);
+    q.GL.push([hx + 1, hy - 2, 6, 'rgba(255,60,40,0.9)', 0.5 + (q.fe ? 0 : wu * 0.35)]); q.TG = [hx + 3, hy, a === 'hopp' ? '#ffb04a' : '#f0e8d0']; }
 }
 function monHundAI(e, dt, h, X) {
   const M = MON.def.hund, dx = h.x - e.x, ad = abs(dx), A = M.atk[e.atk] || M.atk.bett;

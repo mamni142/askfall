@@ -248,131 +248,183 @@ function drawEnemy(e, raw) {
 }
 function ceilW(w) { return round(w * 2 / 7) + 1; }
 
-// ash-husk: a gaunt hunched corpse, ribcage torn open, one arm fused into a long jagged bone scythe. Three body variants.
-// slash: blade cocked overhead, whipped through. pounce: coils low with the blade trailing, springs, comes down blade first.
+/* ASKHAMN, painted (install 20). A gaunt corpse bent double under its own hump, the head carried low in front of it, the
+   chest torn open on a row of ribs, and one arm fused into a long bone scythe. Ash flesh in five tones (abcde, map lit from
+   the upper back), bone wxyz, burial rags mno, the heart the only red. Family glint: the dead (bone white).
+   slash: it rears, the blade cocked back over the hump, and whips it down through. pounce: coils low with the blade
+   trailing, springs, comes down blade first. Two flinches: thrown back with the blade flung up, or folded over its knees. */
 const ENM_BX = new Float32Array(32), ENM_BY = new Float32Array(32);
+const HSK_P = { a: '#2c2228', b: '#50424a', c: '#7c6a6a', d: '#a89688', e: '#c8b8a8', w: '#5a5048', x: '#8a8474', y: '#d8d0b8', z: '#f0e8d0', k: '#0e0408', m: '#1a141c', n: '#30262e', o: '#4c3c44', g: '#74101a', G: '#b3202a' };
+const HSK_TORSO = { p: HSK_P, g: ['abcde'], a: [6, 18], r: [
+  '....dddc.....',
+  '..eedddccb...',
+  '.eeeddddccb..',
+  '.eedddddcccb.',
+  'eeddddddcccbb',
+  'eedddddccccbb',
+  'edddddcccccba',
+  'eddddcccccbba',
+  '.dddddccccbba',
+  '.ddddccccbbaa',
+  '..dddccccbba.',
+  '..dddcccbbaa.',
+  '...ddcccbba..',
+  '...ddccbbaa..',
+  '...dccbbba...',
+  '...dccbbaa...',
+  '..ddccbbbaa..',
+  '..dcccbbbaa..',
+  '..dccbbbaaa..'] };
+const HSK_BK = HSK_TORSO.r.map(s => { let i = 0; while (s[i] === '.') i++; return i - 6; }), HSK_FR = HSK_TORSO.r.map(s => { let i = s.length - 1; while (s[i] === '.') i--; return i - 6; });
+const HSK_SKULL = { p: HSK_P, g: ['wxyz'], a: [3, 3], r: [
+  '.yzzzy..',
+  'yzzzzyx.',
+  'zzykkyyx',
+  'zyykkxxw',
+  '.yxxxxw.',
+  '..xwxw..'] };
 function enmHusk(e, q) {
-  const { ol, b0, b1, b2, b3, f0, f1, f2, f3, g0, g1, g2, c0, c1, c2 } = ENM, { st, a, s, c, wl, wu, su, hu, ru, mov, tw, vl, lx } = q;
-  const v = (e.ph * 97 | 0) % 3, tall = [20, 23, 17][v], hunch = [7, 4, 9][v], bl = [18, 17, 19][v];
-  const wind = st === 'wind', strike = st === 'strike', pn = a === 'pounce', air = pn && strike, fall = air ? clamp(e.vy / 240, -1, 1) : 0;
-  let crouch = 0, lean = 3 + q.br * 0.6 - hu * 7, aa = 1.12 + s * 0.16 + tw * 0.05, jo = 1 + (tw > 0.4 ? 1 : 0), hf = 0, hup = 0, spread = 0, ram = 0;
+  const P = HSK_P, { st, a, s, c, wl, wu, su, ru, mov, tw, vl, lx } = q, hk = q.hk || 0, fold = q.hd > 0, Lf = lx < 0, ol = ENM.ol;
+  const v = (e.ph * 97 | 0) % 3, hunch = [0, -2, 2][v], bl = [18, 17, 19][v], hip0 = [-15, -17, -14][v];
+  const wind = st === 'wind', strike = st === 'strike', pn = a === 'pounce', air = pn && strike, fall = air ? clamp(e.vy / 240, -1, 1) : 0, fe = q.fe;
+  let crouch = 0, lean = 3 + q.br * 0.6, aa = 1.12 + s * 0.16 + tw * 0.05, jo = 1 + (tw > 0.4 ? 1 : 0), hf = 0, hup = 0, spread = 0, ram = 0;
   if (st === 'spawn') { aa = -1.5 + 2.62 * ease(1 - q.sp); jo = 1 + round(q.sp * 4); ram = q.sp > 0.3 ? 1 : 0; hup = -2 * q.sp; }
-  else if (wind && pn) { const k = ease(min(1, wl * 2.5)); crouch = 6 * k; lean = 3 + 4 * k; aa = 1.12 + 1.55 * k + sin(time * 40) * 0.05 * wu; jo = 2 + round(wu * 3); hf = 2 * k; hup = -2 * k; spread = 3 * k; ram = 2; }
-  else if (wind) { const k = ease(min(1, wl * 3)); crouch = 2 * wu; lean = 3 - 7 * wu; aa = 1.12 - 3.65 * k - 0.4 * wu + sin(time * 45) * 0.05 * wu; jo = 1 + round(wu * 4); hup = -2 * wu; hf = -wu; ram = 1; }
+  else if (wind && pn) { const k = ease(min(1, wl * 2.5)); crouch = 6 * k; lean = 3 + 5 * k; aa = 1.12 + 1.55 * k + sin(time * 40) * 0.05 * wu; jo = 2 + round(wu * 3); hf = 2 * k; hup = -3 * k; spread = 3 * k; ram = 2; }
+  else if (wind) { const k = ease(min(1, wl * 3)); crouch = 3 * wu; lean = 3 - 9 * wu; aa = 1.12 - 3.65 * k - 0.4 * wu + sin(time * 45) * 0.05 * wu; jo = 1 + round(wu * 4); hup = -3 * wu; hf = -2 * wu; spread = 2 * wu; ram = 1; }   // rears: the hump goes back, the head comes up, the blade is cocked over it
   else if (air) { const z = ease(clamp(fall * 1.4, 0, 1)); lean = 8 - 2 * z; aa = -2.75 + 3.75 * z; jo = 5; hf = 2; ram = 1; crouch = -1; }
-  else if (strike) { const z = 1 - (1 - su) * (1 - su); lean = -4 + 6 * z; aa = -2.95 + 4.25 * z; crouch = 2 * z; jo = 5; hf = 2 * z; spread = 3 * z; ram = 3; }
-  else if (q.rec) { const k = ease(ru); crouch = (pn ? 5 : 2) * (1 - k); lean = (pn ? 5 : 2) + (pn ? -2 : 1) * k; aa = 1.3 - 0.18 * k + (ru < 0.45 ? sin(time * 50) * 0.03 : 0); jo = 3 - round(k * 2); spread = 3 * (1 - k); }
-  else if (hu > 0) { aa = 1.45 + hu * 0.6; jo = 2 + round(hu * 3); hup = -hu * 2; ram = 3; }
-  const by = round(max(0, s) * 2.5 + abs(s)), hipX = -2, hipY = -15 + by + round(crouch), bre = mov ? 0 : round(q.br * 0.7);
-  const tx = k => round(hipX - 2 + lean * k + hunch * k * k), sway = round(sin(time * 5 + e.ph) - vl * 0.7);
-  const Sx = tx(1) + 2, Sy = hipY - tall + 3 - bre, gnd = air ? 99 : 0;
-  const legF = (bx, sg, col, bone, lf) => {
-    const fxT = air ? bx + (lf ? 4 : -7 + fall * 2) : bx + sg * (s * 5 + spread) + (lf ? 1 : -1), fyT = air ? hipY + (lf ? 9 : 13) + round(max(0, fall) * 3) : -max(0, sg * c) * (lf ? 3 : 1);
-    const [kx, ky, fx, fy] = enmIK(bx, hipY, fxT, fyT, 8, 8.5, -1); enmSeg(bx, hipY, kx, ky, 2, col); enmSeg(kx, ky, fx, fy - 1, 2, col); if (bone) enmLn(kx, ky + 1, fx, fy - 2, b0, 1);
-    R(fx - 2, fy - 3, 3, 2, ol); R(fx - 2, fy - 2, 7, 3, ol); R(fx - 1, fy - 2, 2, 1, col); R(fx - 1, fy - 1, 5, 1, col); R(fx, fy - 2, 1, 1, lf ? f2 : f1); R(fx + 2, fy - 1, 1, 1, b1); R(fx + 4, fy - 1, 1, 1, b2); };
-  if (air && !WH && !q.raw) for (let i = 0; i < 3; i++) R(-22 + i * 3 - round(fall * 3), hipY - 14 + i * 6 + round(fall * (i - 1) * 3), 12 - i * 2, 1, i & 1 ? 'rgba(255,90,70,0.3)' : 'rgba(215,205,180,0.28)');
-  // rear leg and the long rear arm: knuckles drag, claw forward, plant like a sprinter, or fling back
-  legF(hipX - 1, -1, f0, 0, 0);
-  { const tX = ram === 1 ? Sx + 9 : ram === 2 ? Sx + 7 : ram === 3 ? Sx - 7 : Sx + 3 - s * 5, tY = ram === 1 ? Sy + 3 - wu * 4 : ram === 3 ? Sy + 2 - hu * 6 : min(gnd, 0) - (ram === 2 ? 1 : 4);
-    const [ex, ey, hx, hy] = enmIK(Sx - 1, Sy + 1, tX, tY, 10, 11, ram === 3 ? -1 : 1); enmSeg(Sx - 1, Sy + 1, ex, ey, 2, f0); enmSeg(ex, ey, hx, hy, 2, f0); for (let i = 0; i < 3; i++) enmLn(hx, hy, hx + i * 2 - 1 + (ram === 1 ? 2 : 0), hy + (ram === 2 ? 1 : 3), b0, 1); }
-  // torn shroud and a loop of gut swinging from the belly
-  for (let i = 0; i < 5; i++) { const len = 5 + (i * 3 + v) % 3 * 2, lit = lx < 0 ? i === 0 : i === 4; R(hipX - 5 + i * 2, hipY - 1, 2, len, lit ? c2 : i & 1 ? c0 : c1); R(hipX - 5 + i * 2 + sway, hipY - 1 + len, 1, 2 + (i & 1), c0); }
-  R(hipX - 5, hipY - 2, 10, 2, c1); R(hipX - 5, hipY - 2, 10, 1, c2); R(hipX + 1, hipY - 2, 2, 2, b0);
-  legF(hipX + 2, 1, f1, 1, 1);
-  // torso: knotted spine down the back, open ribs at the front; the chest swells as it breathes
-  for (let i = 0; i < tall; i++) {
-    const k = i / (tall - 1), y = hipY - i, w = 5 + round(4 * sin(k * 2.6) + (k > 0.45 && k < 0.85 ? max(0, q.br) * 0.8 : 0)), x = tx(k), rib = k > 0.4 && k < 0.92;
-    R(x - 1, y, w + 2, 1, ol); R(x, y, w, 1, f1); { const le = lx < 0 ? x : x + w - 1, se = lx < 0 ? x + w - 1 : x; R(se, y, 1, 1, f0); if (w > 5) R(se - lx, y, 1, 1, i & 1 ? f0 : f1); if (!rib || !(i & 1)) R(le, y, 1, 1, k > 0.8 ? f3 : f2); if (k > 0.93) R(x + 1, y, w - 2, 1, f2); }
-    if (i % 4 === 1) R(lx < 0 ? x + w - 2 : x, y, 2, 1, b1);
-    if (rib) { if (v === 1) { R(x + 2, y, w - 2, 1, '#0e0408'); if (i & 1) { R(x + 2, y, 1, 1, b1); R(x + w - 1, y, 2, 1, b2); } } else { R(x + 2, y, w - 3, 1, i & 1 ? b1 : '#0e0408'); if (i & 1) R(x + w - 2, y, 1, 1, b2); } }
-    else if (k > 0.08 && k <= 0.4) R(x + w - 2, y, 2, 1, i & 1 ? g1 : g0);
-  }
-  { const hk = 0.66, px = tx(hk) + 4, py = hipY - round(hk * (tall - 1)), beat = sin(time * (wind && !q.fe ? 18 : 7) + e.ph) > 0.2; R(px, py, 2 + (beat ? 1 : 0), 2, beat ? g2 : g1); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7 + (wind && !q.fe ? 4 : 0), 'rgba(255,40,40,0.9)', 0.35 + (wind ? 0.25 * wu : 0)]);
-    const gx = tx(0.2) + 5; enmLn(gx, hipY - 3, gx + 1 + sway, hipY + 3, g1, 1); R(gx + 1 + sway, hipY + 4, 1, 2, g2); }
+  else if (strike) { const z = 1 - (1 - su) * (1 - su); lean = -6 + 14 * z; aa = -2.95 + 4.25 * z; crouch = 4 * z; jo = 5; hf = 3 * z; hup = 2 * z; spread = 5 * z; ram = 3; }   // the whole trunk whips down after the blade
+  else if (q.rec) { const k = ease(ru); crouch = (pn ? 5 : 4) * (1 - k); lean = (pn ? 5 : 8) * (1 - k) + 3 * k; aa = 1.3 - 0.18 * k + (ru < 0.45 ? sin(time * 50) * 0.03 : 0); jo = 3 - round(k * 2); spread = 4 * (1 - k); hup = 2 * (1 - k); }
+  else if (hk > 0 && fold) { lean = 3 + 7 * hk; crouch = 4 * hk; aa = 1.4 + 0.3 * hk; hf = 2 * hk; hup = 4 * hk; jo = 2; ram = 2; spread = 2 * hk; }   // struck from behind: folds over its knees, the free hand goes to the ground
+  else if (hk > 0) { lean = 3 - 9 * hk; aa = 1.12 - 2.3 * hk; hf = -3 * hk; hup = -4 * hk; jo = 2 + round(hk * 3); ram = 3; spread = 2 * hk; }       // thrown back: the head whips up, the blade is flung up in front
+  const by = round(max(0, s) * 2.5 + abs(s)), hipX = -2, hipY = hip0 + by + round(crouch), bre = mov ? 0 : round(q.br * 0.7), sh = round(hunch + lean), sway = round(sin(time * 5 + e.ph) - vl * 0.7), gnd = air ? 99 : 0;
+  const fx = r => hipX + round(sh * r / 18), Sx = fx(15) + 4, Sy = hipY - 15 - bre;
+  const legF = (bx, sg, nr) => { const D = nr ? P.b : P.a, M = nr ? P.c : P.b, Lt = nr ? P.d : P.c;
+    const fxT = air ? bx + (nr ? 4 : -7 + fall * 2) : bx + sg * (s * 5 + spread) + (nr ? 1 : -1), fyT = air ? hipY + (nr ? 9 : 13) + round(max(0, fall) * 3) : -max(0, sg * c) * (nr ? 3 : 1);
+    const [kx, ky, X, Y] = enmIK(bx, hipY, fxT, fyT, 8, 8.5, -1), X0 = round(X), Y0 = round(Y); enmLimb(bx, hipY, kx, ky, 3, D, M, Lt, lx, nr && ol); enmLimb(kx, ky, X, Y - 2, 2, D, M, Lt, lx, nr && ol); R(kx - 1, ky - 1, 2, 2, nr ? P.x : P.w);
+    R(X0 - 1, Y0 - 2, 3, 2, M); R(X0 - 1, Y0 - 1, 5, 1, D); R(X0 - 1, Y0 - 2, 2, 1, Lt); R(X0 + 2, Y0 - 1, 1, 1, P.x); R(X0 + 4, Y0 - 1, 1, 1, P.y); };
+  // far leg and the long far arm: knuckles drag, claw forward, plant like a sprinter, or fling back
+  legF(hipX - 1, -1, 0);
+  { const tX = ram === 1 ? Sx + 9 : ram === 2 ? Sx + 7 : ram === 3 ? Sx - 9 : Sx + 3 - s * 5, tY = ram === 1 ? Sy + 3 - wu * 4 : ram === 3 ? Sy + 1 - hk * 6 : min(gnd, 0) - (ram === 2 ? 1 : 4);
+    const [ex, ey, hx, hy] = enmIK(Sx - 1, Sy + 1, tX, tY, 10, 11, ram === 3 ? -1 : 1); enmLimb(Sx - 1, Sy + 1, ex, ey, 2, P.a, P.b, P.c, lx); enmLimb(ex, ey, hx, hy, 2, P.a, P.b, P.c, lx); for (let i = 0; i < 3; i++) enmLn(hx, hy, hx + i * 2 - 1 + (ram === 1 ? 2 : 0), hy + (ram === 2 ? 1 : 3), P.x, 1); }
+  // burial rags at the hips
+  for (let i = 0; i < 4; i++) { const len = 3 + (i * 3 + v) % 3, lit = Lf ? i === 0 : i === 3; R(hipX - 4 + i * 2, hipY - 1, 2, len, lit ? P.o : i & 1 ? P.m : P.n); R(hipX - 4 + i * 2 + sway, hipY - 1 + len, 1, 1 + (i & 1), P.n); }
+  legF(hipX + 2, 1, 1);
+  // the trunk: one painted form that leans with the pose; then what is hard in it: spine, ribs, the heart
+  enmMap(HSK_TORSO, hipX, hipY, lx, sh); R(hipX - 5, hipY - 1, 10, 2, P.n); R(hipX - 5, hipY - 1, 10, 1, P.o); R(hipX + 1, hipY - 1, 2, 2, P.w);
+  for (let r = 3; r <= 16; r += 3) { const x = fx(r) + HSK_BK[18 - r] - 1, y = hipY - r; R(x, y, 2, 2, P.x); R(x, y, 2, 1, Lf ? P.z : P.y); }
+  for (let r = 6; r <= 13; r++) { const x = fx(r) + HSK_FR[18 - r], y = hipY - r; R(x - 4, y, 4, 1, P.k); if (r & 1) { R(x - 4, y, 6, 1, P.x); R(x, y, 2, 1, P.y); R(x + 1, y, 1, 1, Lf ? P.y : P.z); } }
+  { const px = fx(10) + HSK_FR[8] - 3, py = hipY - 10, beat = sin(time * (wind && !fe ? 18 : 7) + e.ph) > 0.2; R(px, py, 2, 2, beat ? P.G : P.g); if (beat) R(px, py, 1, 1, '#e02a2a'); if (beat && !q.raw) q.GL.push([px + 1, py + 1, 7 + (wind && !fe ? 4 : 0), 'rgba(255,40,40,0.9)', 0.35 + (wind && !fe ? 0.25 * wu : 0)]);
+    const gx = fx(4) + HSK_FR[14]; enmLn(gx, hipY - 4, gx + 1 + sway, hipY + 2, P.g, 1); R(gx + 1 + sway, hipY + 3, 1, 2, P.G); }
   // scythe arm: drags its point along the ground, cocks back, whips through. The blade never sinks below the ground line.
   const ex = Sx + cos(aa + 0.4) * 6, ey = Sy + sin(aa + 0.4) * 6;
-  if ((strike && (!air || fall > 0)) && !WH && !q.raw) { enmArc(Sx, Sy, bl + 2, aa - 1.3, aa - 0.1, 'rgba(215,205,180,0.45)'); enmArc(Sx, Sy, bl - 4, aa - 0.9, aa - 0.1, 'rgba(160,30,40,0.4)'); }
-  enmSeg(Sx, Sy, ex, ey, 3, f1, f2); R(Sx - 2, Sy - 2, 4, 4, ol); R(Sx - 1, Sy - 1, 2, 2, b1);
+  if (strike && (!air || fall > 0) && !q.raw && su > 0.06 && su < 0.8) for (let i = 13; i >= 0; i--) { const an = aa - 0.12 - i * 0.09, rr = bl + 5 - (i >> 3); if (i < 15 - su * 13) R(Sx + cos(an) * rr - 1, min(gnd - 3, Sy + sin(an) * rr - 1), i < 9 ? 3 : 2, i < 9 ? 3 : 2, i < 4 ? '#ffffff' : i < 9 ? P.z : P.y); }   // the cut: three hard tones, newest brightest
+  enmLimb(Sx, Sy, ex, ey, 3, P.b, P.c, P.d, lx, ol); R(Sx - 2, Sy - 2, 4, 4, P.x); R(Sx - 2, Sy - 2, 3, 1, P.y); R(Sx + 1, Sy + 1, 1, 1, P.w);
   { let px = ex, py = ey; for (let k = 0; k < bl; k++) { const a2 = aa + 0.3 - k * 0.062, wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; px += cos(a2); py = min(py + sin(a2), gnd - wd - 1); ENM_BX[k] = px; ENM_BY[k] = py; }
     for (let k = 0; k < bl; k += 2) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1; R(ENM_BX[k] - 1, ENM_BY[k] - 1, wd + 3, wd + 2, ol); }
-    for (let k = 0; k < bl; k++) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1, x = ENM_BX[k], y = ENM_BY[k]; R(x, y, wd, wd, k % 4 === 3 ? b0 : b1); if (wd > 1) R(x, y, wd, 1, k > bl * 0.6 ? b2 : b3); if (k & 1) R(x, y + wd - 1, 1, 1, k > bl * 0.6 ? g1 : b0); if (k % 6 === 4 && k < bl - 4) { const a2 = aa + 0.3 - k * 0.062; R(x + sin(a2) * 3, min(gnd - 1, y - cos(a2) * 3), 1, 1, b2); } }
-    const tipX = ENM_BX[bl - 1], tipY = ENM_BY[bl - 1], dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -4) R(tipX, tipY + 2 + dr, 1, 2, g1); if (mov && tipY >= -3 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, b1);
-    if (wind && sin(time * 30) > 0 && wl > 0.5) { R(tipX - 1, tipY, 3, 1, '#ffffff'); R(tipX, tipY - 1, 1, 3, '#ffffff'); } }
-  // neck and head (snaps on a twitch, rears before a blow, whips back when hurt)
-  const hx = tx(1) + 9 + round(tw * 2 - hu * 5 + hf), hy = hipY - tall + (hunch > 6 ? 5 : 2) + round(abs(tw) + hup) - bre, lag = round(vl * 0.7 + hu * 2);
-  enmLn(Sx, Sy - 1, hx + 1, hy + 3, ol, 4); enmLn(Sx + 1, Sy, hx + 2, hy + 4, f1, 2); R((Sx + hx) / 2 + 1, (Sy + hy) / 2 + 1, 1, 1, b1);
-  if (wind && pn && !q.raw) q.GL.push([hx + 3, hy + 2, 6 + wu * 7, 'rgba(255,60,40,0.9)', 0.3 + 0.4 * wu]);
-  if (v === 0) { // eyeless skull, jaw hanging by a strand, long teeth
-    R(hx - 1, hy - 1, 8, 5, ol); R(hx, hy, 6, 3, b0); R(hx + 1, hy, 4, 1, b1); R(hx + 5, hy + 1, 1, 1, b1); R(hx + 2, hy + 1, 1, 1, wind || sin(time * 3 + e.ph) > 0.3 ? g2 : '#040306');
-    R(hx, hy + 3, 2, jo + 1, g0); enmLn(hx - 1, hy + 3, hx + 5, hy + 5 + jo, ol, 2); enmLn(hx, hy + 3, hx + 5, hy + 4 + jo, b0, 1);
-    R(hx + 3, hy + 3, 1, 2, b2); R(hx + 5, hy + 3, 1, 3, b2); R(hx + 3, hy + 2 + round(jo * 0.6), 1, 2, b2); R(hx + 5, hy + 2 + jo, 1, 2, b2); R(hx + 1, hy + 4 + round(jo * 0.3), 1, 3 + (sin(time * 5 + e.ph) > 0 ? 1 : 0), g1);
-    R(hx - 2, hy + 1, 1, 5, '#1c161c'); R(hx - 3 - lag, hy + 2, 1, 6 + sway, '#120e14'); R(hx - 4 - lag * 2, hy + 4, 1, 3, '#1c161c');
-  } else if (v === 1) { // skull cloven in two, the halves gaping around wet meat
-    const sp = round(jo * 0.4); R(hx - 2 - sp, hy - 1, 5, 7, ol); R(hx + 2, hy - 2, 5 + sp, 7, ol);
-    R(hx - 1 - sp, hy, 3, 5, b0); R(hx - 1 - sp, hy, 2, 1, b1); R(hx + 3 + sp, hy - 1, 3, 5, b0); R(hx + 4 + sp, hy - 1, 2, 1, b1); R(hx + 5 + sp, hy, 1, 3, b1);
-    R(hx + 2 - sp, hy, 1 + sp * 2, 5, g0); R(hx + 2, hy + 1, 1, 3, wind || sin(time * 7 + e.ph) > 0 ? g2 : g1); R(hx + 2 - sp, hy + 1, 1, 1, b2); R(hx + 2 + sp, hy + 3, 1, 1, b2); R(hx + 2 - sp, hy + 4, 1, 1, b2);
-    enmLn(hx - sp, hy + 5, hx - 1 - sp - lag, hy + 8 + sp, b1, 1); enmLn(hx + 4 + sp, hy + 4, hx + 6 + sp - lag, hy + 8 + sp, b1, 1); R(hx + 2, hy + 5, 1, 3 + sp, g1); R(hx + 4 + sp, hy + 1, 1, 1, '#040306');
-  } else { // head bound in a rotten shroud, only a vertical row of teeth showing
-    const ow = 2 + (jo > 3 ? 1 : 0); R(hx - 1, hy - 1, 8, 8, ol); R(hx, hy, 6, 6, '#272126'); R(hx + 1, hy, 4, 1, '#463d42'); R(hx, hy + 2, 6, 1, '#191418'); R(hx + 1, hy + 4, 5, 1, '#191418'); R(hx + 5, hy + 1, 1, 4, '#463d42');
-    R(hx + 6 - ow, hy + 1, ow, 5, wind ? g0 : '#0a0306'); for (let i = 0; i < 5; i++) R(hx + 5 - (i & 1) * (ow - 1), hy + 1 + i, 1, 1, b2); R(hx + 3, hy + 6, 1, 2, g1); R(hx + 5, hy + 6, 1, 1 + (sin(time * 4 + e.ph) > 0 ? 1 : 0), g1);
-    R(hx - 2, hy + 1, 2, 1, '#272126'); R(hx - 3 + sway - lag, hy + 2, 1, 5, '#191418'); R(hx - 1 - lag, hy + 6, 1, max(1, 4 - sway), '#191418');
-  }
+    for (let k = 0; k < bl; k++) { const wd = k < bl * 0.45 ? 3 : k < bl * 0.8 ? 2 : 1, x = ENM_BX[k], y = ENM_BY[k]; R(x, y, wd, wd, P.y); if (wd > 1) { R(x, y, wd, 1, P.z); R(x, y + wd - 1, wd, 1, k % 4 === 3 ? P.w : P.x); } if (k > bl * 0.7 && (k & 1)) R(x, y + wd - 1, 1, 1, P.g); if (k % 6 === 4 && k < bl - 4) { const a2 = aa + 0.3 - k * 0.062; R(x + sin(a2) * 3, min(gnd - 1, y - cos(a2) * 3), 1, 1, P.y); R(x + sin(a2) * 2, min(gnd - 1, y - cos(a2) * 2), 1, 1, P.x); } }
+    const tipX = ENM_BX[bl - 1], tipY = ENM_BY[bl - 1], dr = (time * 16 + e.ph * 9) % 12; if (tipY + dr < -4) R(tipX, tipY + 2 + dr, 1, 2, P.g); if (mov && tipY >= -3 && sin(time * 30 + e.ph) > 0) R(tipX - 3, -1, 2, 1, P.x);
+    if (wind && !fe && sin(time * 30) > 0 && wl > 0.5) { R(tipX - 2, tipY, 5, 1, P.z); R(tipX, tipY - 2, 1, 5, P.z); R(tipX, tipY, 1, 1, '#ffffff'); } }
+  // neck and the skull, carried low and forward (snaps on a twitch, comes up before a blow, whips back when struck)
+  const hx = Sx + 6 + round(tw * 2 + hf), hy = Sy + 1 + round(abs(tw) + hup), lag = round(vl * 0.7 + hk * 2);
+  enmLimb(Sx, Sy - 1, hx - 2, hy + 1, 3, P.a, P.b, P.c, lx, ol); R((Sx + hx) / 2, (Sy + hy) / 2 - 1, 1, 1, P.x);
+  { const jy = hy + 3; R(hx - 1, jy, 4, jo, P.k); if (jo > 2) R(hx, jy, 2, jo - 1, P.g); enmLn(hx - 2, jy, hx + 3, jy + jo, ol, 3); enmLn(hx - 2, jy + 1, hx + 3, jy + 1 + jo, P.x, 2); enmLn(hx - 1, jy + 1, hx + 3, jy + 1 + jo, P.y, 1); R(hx + 1, jy - 1 + round(jo * 0.6), 1, 2, P.z); R(hx + 3, jy - 1 + jo, 1, 2, P.z); }
+  enmMap(HSK_SKULL, hx, hy, lx); R(hx, hy + 3, 1, 2, P.z); R(hx + 2, hy + 3, 1, 1, P.y);
+  if (v === 1) { R(hx + 1, hy - 3, 1, 3, P.k); R(hx + 1, hy - 2, 1, 1, P.G); }                                                          // skull cloven to the brow
+  else if (v === 2) { R(hx - 3, hy - 2, 4, 1, P.o); R(hx - 3, hy - 1, 3, 1, P.n); enmDangle(hx - 4, hy - 1, 5 + (sway > 0 ? 1 : 0), j => -lag * j * 0.3, P.n, 1, P.m); }   // a strip of the shroud still tied round it
+  else { R(hx - 3 - lag, hy - 1, 1, 5 + sway, P.m); R(hx - 4 - lag * 2, hy + 1, 1, 3, P.n); }                                             // a last hank of hair
+  { const hot = wind && !fe && wu > 0.3; R(hx + 1, hy - 1, 1, 1, hot ? P.z : wind || sin(time * 3 + e.ph) > 0.3 ? P.G : P.k); if (hot) R(hx, hy - 1, 1, 1, P.z);
+    if (wind && pn && !fe && !q.raw) q.GL.push([hx + 1, hy, 6 + wu * 7, 'rgba(240,232,208,0.9)', 0.3 + 0.4 * wu]); }
 }
-
 // bone lancer: a tall skeletal man-at-arms in rusted plate, narrow visored helm, tower shield, barbed spear
 // thrust: shield swings aside, the spear is drawn back level and stabbed. throw: the spear goes up over the shoulder, point high, and is hurled; a fresh one is pulled from the back.
+/* BENLANSIÄR, painted (install 20). A dead man-at-arms of the watch: a wide kettle helm over a bare skull, a blood-red
+   surcoat (the only red on the wall), steel on the shins, a tall shield and a spear carried at the slope. Steel abcde,
+   surcoat rst, brass uv, bone wxyz; maps are lit from the upper back. Family glint: the watch (cold steel).
+   thrust: the spear comes down level and is drawn back behind the shield arm, then a long low lunge. throw: up over the
+   shoulder, hurled, a fresh one pulled from the back. Two flinches: thrown back with the shield flung up, or doubled over it. */
+const LAN_P = { a: '#191822', b: '#3a3848', c: '#62607a', d: '#a4a2c0', e: '#dcdaee', k: '#07050a', r: '#3a0a10', s: '#741018', t: '#b02630', u: '#7a5a20', v: '#c8963c', w: '#5a5048', x: '#8a8474', y: '#d8d0b8', z: '#f0e8d0', m: '#4a3626', n: '#80623e' }, LAN_G = ['abcde', 'rst', 'uv', 'wxyz'], LAN_EYE = '#a8c0d2';
+const LAN_HELM = { p: LAN_P, g: LAN_G, a: [5, 5], r: [
+  '...cddc....',
+  '..deddccb..',
+  '.deedddccb.',
+  '.dedddcccb.',
+  'eeddddccccb',
+  '.bbaaaaaab.'] };
+const LAN_FACE = { p: LAN_P, g: LAN_G, a: [2, 0], r: [
+  'yzzzzy',
+  'yzzkky',
+  'yyykkx',
+  '.yxxxx',
+  '.xwxwx',
+  '..xxxw'] };
+const LAN_BODY = { p: LAN_P, g: LAN_G, a: [4, 19], r: [
+  '..cddcb..',
+  '.deddccb.',
+  '.tttsssr.',
+  'ttttsssrr',
+  'ttttsssrr',
+  'tttssssrr',
+  'tttssssrr',
+  'tttsssrrr',
+  '.ttsssrrr',
+  '.ttsssrr.',
+  '.ttsssrr.',
+  '.vvuuuuu.',
+  '.ttsssrr.',
+  '.ttsssrrr',
+  'ttttsssrr',
+  'tttssssrr',
+  'tttssssrr',
+  'tt.sss.rr',
+  'tt.ss..rr',
+  't...s...r'] };
 function enmLancer(e, q) {
-  const { ol, b0, b1, b2, g1, au } = ENM, s0 = ENM.s1, s1 = ENM.s2, s2 = ENM.s3, s3 = '#d2d0e6', { st, a, s, c, wl, wu, su, hu, ru, mov, vl, lx } = q   /* the lancer's plate sits one step up the steel ramp so it stands off the fortress wall */, rim = lx < 0 ? T.rim : s0;
+  const P = LAN_P, { st, a, s, c, wl, wu, su, ru, mov, vl, lx } = q, hk = q.hk || 0, fold = q.hd > 0, Lf = lx < 0, ol = ENM.ol, fe = q.fe;
   const wind = st === 'wind', strike = st === 'strike', th = a === 'throw';
-  let lean = 1 - hu * 5, sh = 0, off = s * 1.5, sa = -0.09, gx = 5, gy = -25, has = 1, spread = 0, shx = 0;
-  if (st === 'spawn') { sa = -0.09 - 1.3 * q.sp; gy = -25 - 6 * q.sp; }
-  else if (wind && th) { const k = ease(min(1, wl * 2.2)); lean = 1 - 6 * k; sa = -0.09 - 0.5 * k; gx = 5 - 10 * k + sin(time * 50) * wu * 0.6; gy = -25 - 14 * k; spread = 2 * k; shx = 2 * k; }
-  else if (wind) { lean = 1 - 4 * wu; off = -12 * wu + sin(time * 50) * wu; sh = wu; spread = 2 * wu; }
-  else if (strike && th) { const k = min(1, su / 0.4), z = ease(k); has = su < 0.4; lean = -5 + 12 * z; sa = -0.59 + 0.35 * z; gx = -5 + 17 * z; gy = -39 + 6 * z + (su > 0.4 ? (su - 0.4) * 14 : 0); spread = 4 * z; shx = 2 - 4 * z; }
-  else if (strike) { const z = min(1, su * 2.5); lean = -3 + 9 * z; off = -12 + 26 * z; sh = 1; spread = 4 * z; }
+  let lean = 1, sh = 0, off = s * 1.5, sa = -1.05, gx = 4, gy = -24, has = 1, spread = 0, shx = 0, shy = 0, crouch = 0, hdy = 0, hdx = 0;
+  if (st === 'spawn') { sa = -1.05 - 0.5 * q.sp; gy = -24 - 6 * q.sp; }
+  else if (wind && th) { const k = ease(min(1, wl * 2.2)); lean = 1 - 7 * k; sa = -1.05 + 0.46 * k; gx = 4 - 9 * k + sin(time * 50) * wu * 0.6; gy = -24 - 15 * k; spread = 3 * k; shx = 3 * k; hdx = -k; }
+  else if (wind) { const k = ease(min(1, wl * 2.2)); lean = 1 - 6 * wu; sa = -1.05 + 1.02 * k; gx = 4 + k; gy = -24 - k; off = -13 * wu + sin(time * 50) * wu * 0.6; sh = wu; spread = 3 * wu; crouch = 2 * wu; hdx = -wu; }   // the point comes down level, the butt goes back, the shield opens
+  else if (strike && th) { const k = min(1, su / 0.4), z = ease(k); has = su < 0.4; lean = -6 + 14 * z; sa = -0.59 + 0.35 * z; gx = -5 + 17 * z; gy = -39 + 6 * z + (su > 0.4 ? (su - 0.4) * 14 : 0); spread = 5 * z; shx = 3 - 5 * z; crouch = 2 * z; hdy = z; }
+  else if (strike) { const z = min(1, su * 2.5); lean = -5 + 13 * z; sa = -0.03; gx = 5; gy = -25; off = -13 + 27 * z; sh = 1; spread = 6 * z; crouch = 4 * z; hdy = 2 * z; hdx = z; }                                 // a long low lunge: the back leg goes straight
   else if (q.rec && th) { // reaches over the shoulder and draws the next spear
-    if (ru < 0.45) { const k = ease(ru / 0.45); has = 0; lean = 7 - 7 * k; gx = 12 - 17 * k; gy = -25 - 16 * k; spread = 4 * (1 - k); }
-    else { const k = ease((ru - 0.45) / 0.55); lean = k; sa = -1.35 + 1.26 * k; gx = -5 + 10 * k; gy = -41 + 16 * k; off = -6 * (1 - k); } }
-  else if (q.rec) { const k = ease(min(1, ru * 1.4)); off = 14 * (1 - k); lean = 1 + 5 * (1 - ease(ru)); sh = 1 - ease(ru); spread = 4 * (1 - k); }
-  const by = round(abs(s) * 1.4 + spread * 0.5) + (mov ? 0 : round(q.br * 0.6 + 0.5)), hipY = -17 + by, L = round(lean);
-  enmCloth(-3 + L, -35 + by, 7, 25, clamp(0.1 + abs(vl) * 0.25 + (strike ? 0.5 : 0), 0, 0.9), '#120a10', '#22101a', '#4a1018', 1.7, e.ph, 0, '#3c1a2a');
+    if (ru < 0.45) { const k = ease(ru / 0.45); has = 0; lean = 8 - 8 * k; gx = 12 - 17 * k; gy = -25 - 16 * k; spread = 5 * (1 - k); crouch = 2 * (1 - k); }
+    else { const k = ease((ru - 0.45) / 0.55); lean = k; sa = -1.35 + 0.3 * k; gx = -5 + 9 * k; gy = -41 + 17 * k; off = -6 * (1 - k); } }
+  else if (q.rec) { const k = ease(min(1, ru * 1.4)), k2 = ease(clamp((ru - 0.5) / 0.5, 0, 1)); off = 14 * (1 - k); sa = -0.03 - 1.02 * k2; gx = 5 - k2; gy = -25 + k2; lean = 1 + 7 * (1 - ease(ru)); sh = 1 - ease(ru); spread = 6 * (1 - k); crouch = 4 * (1 - k); hdy = 2 * (1 - k); }
+  else if (hk > 0 && fold) { lean = 1 + 6 * hk; crouch = 3 * hk; hdy = 3 * hk; hdx = hk; shx = -2 * hk; shy = 4 * hk; sa = -1.05 + 0.45 * hk; gy = -24 + 3 * hk; spread = 2 * hk; }   // struck from behind: doubles over the shield, the helm dips
+  else if (hk > 0) { lean = 1 - 7 * hk; hdx = -2 * hk; hdy = -hk; shx = 3 * hk; shy = -5 * hk; sa = -1.05 - 0.4 * hk; gx = 4 - 3 * hk; gy = -24 - 3 * hk; spread = 2 * hk; }                 // thrown back: the shield is flung up, the spear tips over
+  const by = round(abs(s) * 1.4 + spread * 0.5 + crouch) + (mov ? 0 : round(q.br * 0.6 + 0.5)), hipY = -17 + by, L = round(lean), Y0 = hipY - 17;
+  enmCloth(-3 + L, Y0 - 1, 7, 25, clamp(0.1 + abs(vl) * 0.25 + (strike ? 0.5 : 0), 0, 0.9), '#150c14', '#2a1622', P.r, 1.7, e.ph, 0, '#42203a');
   // spare spears slung across the back
-  enmLn(-7 + L, -22 + by, -11 + L, -50 + by, '#2a2018', 1); enmLn(-5 + L, -24 + by, -7 + L, -52 + by, '#33261c', 1); R(-12 + L, -53 + by, 2, 3, '#8d90a0'); R(-8 + L, -55 + by, 2, 3, '#b9bcc8');
-  const leg = (bx, sg, dark) => { const [kx, ky, fx, fy] = enmIK(bx, hipY, bx + sg * (s * 5 + spread), -max(0, sg * c) * 3, 9, 9, -1); enmSeg(bx, hipY, kx, ky, 3, dark ? s0 : s1); enmSeg(kx, ky, fx, fy - 2, 3, dark ? s0 : s1, dark ? s2 : s3); R(kx - 2, ky - 2, 4, 4, ol); R(kx - 1, ky - 1, 2, 2, dark ? s1 : s2); R(fx - 2, fy - 3, 7, 4, ol); R(fx - 1, fy - 2, 5, 2, dark ? s0 : s1); R(fx + 3, fy - 2, 1, 1, s3); };
-  leg(-2, -1, 1); leg(1, 1, 0);
-  { const x = -4 + round(lean * 0.3); R(x - 1, -21 + by, 10, 7, ol); for (let y = -21; y <= -15; y++) { R(x, y + by, 8, 1, y & 1 ? s1 : s0); R(x + 6 - (y & 1) * 3, y + by, 1, 1, s2); } for (let i = 0; i < 4; i++) R(x + i * 2 + (i & 1), -14 + by, 1, 1 + i * 3 % 3, s0); }
-  for (let i = 0; i < 14; i++) { const k = i / 13, y = -22 - i + by, w = 7 + round(k * 2), x = -4 + round(lean * k);
-    R(x - 1, y, w + 2, 1, ol);
-    if (k < 0.5) { R(x, y, w, 1, '#0e080c'); R(x + 1, y, 2, 1, i & 1 ? b1 : b0); if (i & 1) { R(x + 3, y, w - 3, 1, b1); R(x + w - 1, y, 1, 1, b2); } }
-    else { R(x, y, w, 1, i >= 12 ? s2 : s1); if (i === 10) { R(x, y, w, 1, '#7a5a20'); R(x + 1, y, w - 3, 1, au); R(lx < 0 ? x + 1 : x + w - 2, y, 1, 1, '#ffe6a0'); } else if (lx < 0) { R(x, y, 2, 1, i >= 12 ? s3 : s2); R(x + w - 1, y, 1, 1, s0); R(x, y, 1, 1, rim); } else { R(x + w - 2, y, 2, 1, i >= 12 ? s3 : s2); R(x, y, 1, 1, s0); } if (i === 13) R(x + 1, y, w - 2, 1, s3); } }
-  enmDangle(2, -34 + by, 10, j => lean * (1 - j / 13) + sin(time * 4 + j * 0.5 + e.ph) * j / 9 - vl * j * 0.25, '#4a1018', 2);
-  R(L - 6, -38 + by, 8, 5, ol); R(L - 5, -37 + by, 6, 3, s2); R(L - 5, -37 + by, 6, 1, s3); R(L - 5, -35 + by, 6, 1, s1); enmLn(L - 4, -38 + by, L - 6, -42 + by, s2, 1);
-  // helm: a narrow barbute with one slit, a single cold glint, the jaw hanging loose beneath, a bone crest that trails
-  const hx = L - round(hu * 3) + (strike ? 1 : 0), hy = -46 + by + (q.tw > 0.5 ? 1 : 0) + round(hu), cl = round(vl * 0.8 + hu * 2);
-  R(hx - 1, hy - 1, 7, 10, ol); R(hx, hy, 5, 8, s1); R(lx < 0 ? hx + 4 : hx, hy, 1, 8, s0); R(lx < 0 ? hx : hx + 4, hy + 1, 1, 6, s2); R(hx, hy, 5, 1, s3); R(hx + 1, hy + 1, 3, 1, s2); R(hx + 1, hy + 6, 2, 2, s2); R(hx + 2, hy + 3, 3, 1, '#030206'); R(hx + 3, hy + 3, 1, 1, wind && !q.fe ? '#ffb04a' : '#e0482e'); R(hx + 3, hy + 5, 1, 2, '#030206');
-  R(hx + 1, hy + 8 + (wind || strike ? 1 : 0), 4, 1, b0); R(hx + 2, hy + 9, 1, 1, b2); R(hx + 4, hy + 9, 1, 1, b2);
-  enmLn(hx, hy - 3, hx - 4 - cl, hy - 5, ol, 3); enmLn(hx + 1, hy - 2, hx - 3 - cl, hy - 4, b1, 2); enmLn(hx - 3 - cl, hy - 4, hx - 5 - cl * 2, hy - 7 + abs(cl), b1, 1); R(hx - 5 - cl * 2, hy - 8 + abs(cl), 1, 1, b2); R(hx + 3, hy - 3, 1, 2, b0);
-  if (!q.raw) q.GL.push([hx + 3, hy + 3, 6 + wu * 4, 'rgba(255,80,50,0.9)', 0.4 + 0.3 * wu]);
-  // tower shield: swings aside for a thrust, braces forward for a throw, jolts when struck
-  { const sx = 6 + L - round(sh * 7) + round(shx) - round(hu * 2), sy = -38 + by + round(sh * 3 - hu * 2 - s * 0.8);
-    R(sx - 1, sy + 3, 11, 15, ol); R(sx, sy + 3, 9, 15, s1); R(lx < 0 ? sx : sx + 5, sy + 3, 4, 15, s2); R(lx < 0 ? sx + 8 : sx, sy + 3, 1, 15, s0); R(lx < 0 ? sx : sx + 8, sy + 3, 1, 15, s3); R(sx + 1, sy + 5, 7, 1, s0); R(sx + 1, sy + 13, 7, 1, s0);
-    for (let y = 0; y < 24; y++) { if (y === 3) y = 18; const w = y < 3 ? 6 + y : max(1, 9 - floor((y - 17) * 1.5)), x = sx + ((9 - w) >> 1); R(x - 1, sy + y, w + 2, 1, ol); R(x, sy + y, w, 1, s1); R(x + w - 1, sy + y, 1, 1, s3); }
-    R(sx + 3, sy + 4, 3, 14, '#5a0810'); R(sx + 4, sy + 4, 1, 14, '#b01420'); R(sx + 1, sy + 7, 7, 3, '#5a0810'); R(sx + 2, sy + 8, 5, 1, '#b01420'); R(sx + 4, sy + 8, 1, 1, '#e02a2a'); enmLn(sx + 2, sy + 12, sx + 6, sy + 16, '#0c0a12', 1); R(sx + 1, sy + 4, 1, 1, au); R(sx + 7, sy + 4, 1, 1, au); R(sx + 1, sy + 16, 1, 1, au); R(sx + 7, sy + 16, 1, 1, au); R(sx + 9, sy + 10, 2, 1, s3);
-    enmDangle(sx + 4, sy + 24, 8, j => sin(time * 5 + j * 0.5 + e.ph) * j * 0.2 - vl * j * 0.2, s2, 1, s3); }
+  enmLn(-7 + L, hipY - 5, -11 + L, hipY - 33, P.m, 1); enmLn(-5 + L, hipY - 7, -7 + L, hipY - 35, P.n, 1); R(-12 + L, hipY - 36, 2, 3, P.c); R(-8 + L, hipY - 38, 2, 3, P.d);
+  const leg = (bx, sg, nr) => { const D = nr ? P.b : P.a, M = nr ? P.c : P.b, Lt = nr ? P.d : P.c, [kx, ky, fx, fy] = enmIK(bx, hipY, bx + sg * (s * 5 + spread), -max(0, sg * c) * 3, 9, 9, -1), X = round(fx), Y = round(fy);
+    enmLimb(bx, hipY, kx, ky, 3, P.w, P.x, nr ? P.y : P.x, lx, nr && ol); enmLimb(kx, ky, fx, fy - 2, 3, D, M, Lt, lx, nr && ol);                                             // bare thigh bone, a steel greave below the knee
+    R(kx - 2, ky - 2, 4, 4, M); R(kx - 2, ky - 2, 4, 1, Lt); R(kx - 2, ky + 1, 4, 1, D); if (nr) R(Lf ? kx - 2 : kx + 1, ky - 2, 1, 1, P.e);
+    R(X - 2, Y - 2, 7, 2, M); R(X - 2, Y - 2, 5, 1, Lt); R(X - 2, Y - 1, 6, 1, D); if (nr) R(Lf ? X - 2 : X + 4, Y - 2, 1, 1, P.e); };
+  leg(-2, -1, 0); leg(1, 1, 1);
+  enmMap(LAN_BODY, round(lean * 0.3), hipY + 2, lx, round(lean * 0.7));
+  // the skull under its kettle helm: the jaw hangs, the socket holds one cold point
+  const hx = L + round(hdx) + (strike ? 1 : 0), hy = Y0 - 6 + round(hdy) + (q.tw > 0.5 ? 1 : 0), cl = round(vl * 0.8 + hk * 2), hot = wind && !fe && wu > 0.3;
+  enmMap(LAN_FACE, hx, hy, lx); R(hx + 1, hy + 6 + (wind || strike ? 1 : 0), 3, 1, P.x); R(hx + 3, hy + 6 + (wind || strike ? 1 : 0), 1, 1, P.y);
+  R(hx + 2, hy + 1, 1, 1, hot ? '#ffffff' : LAN_EYE); if (hot) R(hx + 1, hy + 1, 1, 1, LAN_EYE);
+  enmMap(LAN_HELM, hx, hy, lx); R(Lf ? hx - 3 : hx + 2, hy - 4, 1, 1, P.e); enmDangle(hx - 4, hy + 1, 5, j => -cl * j * 0.4 + sin(time * 4 + j * 0.5 + e.ph) * j * 0.15, P.s, 1, P.r);   // a red rag knotted under the brim
+  if (!q.raw) q.GL.push([hx + 2, hy + 1, 5 + (fe ? 0 : wu * 4), 'rgba(168,192,210,0.9)', 0.3 + (fe ? 0 : 0.3 * wu)]);
+  // tower shield: swings aside for a thrust, braces forward for a throw, is flung up or dropped when he is struck
+  { const sx = 6 + L - round(sh * 8) + round(shx), sy = Y0 - 3 + round(sh * 3 + shy - s * 0.8), lit = Lf ? 0 : 1;
+    for (let y = 0; y < 24; y++) { const w = y < 2 ? 7 + y : y < 15 ? 9 : max(1, 9 - floor((y - 14) * 0.9)), x = sx + ((9 - w) >> 1), yy = sy + y;
+      R(x - 1, yy, w + 2, 1, ol); R(x, yy, w, 1, P.s); if (w > 4) { R(lit ? x + w - 3 : x + 1, yy, 2, 1, P.t); R(lit ? x + 1 : x + w - 3, yy, 2, 1, P.r); } R(x, yy, 1, 1, lit ? P.b : P.d); R(x + w - 1, yy, 1, 1, lit ? P.d : P.b); if (y === 0) R(x, yy, w, 1, P.d); }
+    R(sx + 4, sy + 3, 1, 15, P.y); R(sx + 2, sy + 7, 5, 1, P.y); R(sx + 4, sy + 7, 1, 1, P.z); R(sx + 4, sy + 3, 1, 2, P.z); R(sx + 1, sy + 2, 1, 1, P.v); R(sx + 7, sy + 2, 1, 1, P.v); enmLn(sx + 2, sy + 12, sx + 3, sy + 15, P.r, 1); R(lit ? sx + 8 : sx, sy + 1, 1, 1, P.e); }
   // spear
   const ua = cos(sa), va = sin(sa), hX = gx + off * ua, hY = gy + by + off * va + 1;
-  if (has) {
-    const tX = hX + ua * 41, tY = hY + va * 41 - 3;
-    if (strike && !WH && !q.raw) { if (th) enmArc(L + 1, -33 + by, 30, sa - 1.1, sa - 0.1, 'rgba(230,234,244,0.4)'); else { R(hX - 7, hY - 3, 44, 1, 'rgba(230,234,244,0.55)'); R(hX - 19, hY - 2, 50, 1, 'rgba(230,234,244,0.25)'); R(hX - 13, hY - 4, 40, 1, 'rgba(230,234,244,0.2)'); } }
-    enmLn(hX - ua * 15, hY - va * 15 + 1, hX + ua * 29, hY + va * 29 - 2, '#33261c', 1); R(hX - ua * 16, hY - va * 16, 2, 2, s2);
-    if (abs(va) < 0.2) { const o = hX - 5, y = hY - 1; R(33 + o, y - 4, 9, 4, ol); R(41 + o, y - 3, 5, 2, ol); R(34 + o, y - 3, 7, 2, '#8d90a0'); R(34 + o, y - 3, 7, 1, '#b9bcc8'); R(41 + o, y - 3, 3, 1, '#b9bcc8'); R(44 + o, y - 3, 2, 1, '#e6eaf4'); R(34 + o, y - 5, 2, 1, s3); R(34 + o, y, 2, 1, s3); R(39 + o, y - 2, 4, 1, g1); }
-    else { const bx = hX + ua * 29, by2 = hY + va * 29 - 3; enmLn(bx - 1, by2 - 1, bx + ua * 10 - 1, by2 + va * 10 - 1, ol, 4); enmLn(bx, by2, bx + ua * 8, by2 + va * 8, '#8d90a0', 2); enmLn(bx + ua * 8, by2 + va * 8, tX, tY, '#e6eaf4', 1); R(bx - va * 2, by2 + ua * 2, 2, 1, s3); }
-    enmDangle(hX + ua * 27 - 1, hY + va * 27 - 1, 4, j => -vl * j * 0.4 + (sin(time * 6 + e.ph) > 0 && j > 2 ? 1 : 0), '#4a1018', 2);
-    if (wind && !q.fe && sin(time * 30) > 0) { R(tX - 1, tY - 2, 2, 4, '#ffffff'); R(tX - 2, tY - 1, 4, 2, '#ffffff'); if (!q.raw) q.GL.push([tX, tY, 10, 'rgba(255,255,255,0.9)', 0.5 * wu]); }
-  } else if (strike && !WH && !q.raw) { const n = round(22 * (1 - su)); if (n > 0) { R(hX + 4, hY - 5, n, 1, 'rgba(230,234,244,0.5)'); R(hX + 2, hY - 3, n + 6, 1, 'rgba(230,234,244,0.25)'); } }
-  { const [ex, ey, ax, ay] = enmIK(L + 1, -33 + by, hX, hY, 7, 8, 1); enmSeg(L + 1, -33 + by, ex, ey, 2, b0); enmSeg(ex, ey, ax, ay, 2, b1); R(ax - 2, ay - 2, 5, 5, ol); R(ax - 1, ay - 1, 3, 3, s2); R(ax - 1, ay - 1, 3, 1, s3); }
+  if (has) { const tX = hX + ua * 41, tY = hY + va * 41, bx = hX + ua * 30, by2 = hY + va * 30, flat = abs(va) < 0.3;
+    if (strike && !th && !q.raw && su < 0.7) for (let i = 0; i < 3; i++) R(hX + 6 - i * 9 - 20 * (1 - min(1, su * 2.5)), hY - 2 + i * 2 - 1, 16 - i * 4, 1, i === 0 ? P.e : i === 1 ? P.d : P.c);   // three hard streaks behind the head
+    enmLn(hX - ua * 15, hY - va * 15, bx, by2, P.m, 2); enmLn(hX - ua * 15 + (flat ? 0 : lx < 0 ? 0 : 1), hY - va * 15, bx + (flat ? 0 : lx < 0 ? 0 : 1), by2, P.n, 1); R(hX - ua * 16, hY - va * 16, 2, 2, P.c);
+    enmLn(bx - 1, by2 - 1, bx + ua * 8 - 1, by2 + va * 8 - 1, ol, 5); enmLn(bx, by2 - 1, bx + ua * 7, by2 + va * 7 - 1, P.c, 3); enmLn(bx, by2 - 1, bx + ua * 8, by2 + va * 8 - 1, P.d, flat ? 1 : 2); enmLn(bx + ua * 7, by2 + va * 7, tX, tY, P.e, 1); R(bx - va * 2, by2 + ua * 2, 2, 1, P.d); R(bx + va * 2, by2 - ua * 2, 2, 1, P.d);
+    enmDangle(hX + ua * 27 - 1, hY + va * 27 + 1, 5, j => -vl * j * 0.4 + (sin(time * 6 + e.ph) > 0 && j > 2 ? 1 : 0), P.s, 2, P.t);
+    if (wind && !fe && wl > 0.5 && sin(time * 30) > 0) { R(tX - 2, tY, 5, 1, LAN_EYE); R(tX, tY - 2, 1, 5, LAN_EYE); R(tX, tY, 1, 1, '#ffffff'); if (!q.raw) q.GL.push([tX, tY, 9, 'rgba(168,192,210,0.9)', 0.45 * wu]); } }
+  else if (strike && !q.raw) { const n = round(22 * (1 - su)); if (n > 2) { R(hX + 4, hY - 5, n, 1, P.e); R(hX + 2, hY - 3, n - 2, 1, P.c); } }
+  { const [ex, ey, ax, ay] = enmIK(L + 1, Y0 + 3, hX, hY, 7, 8, 1); enmLimb(L + 1, Y0 + 3, ex, ey, 2, P.w, P.x, P.y, lx, ol); enmLimb(ex, ey, ax, ay, 3, P.b, P.c, P.d, lx, ol); R(ax - 1, ay - 1, 3, 3, P.c); R(ax - 1, ay - 1, 3, 1, P.d); }
 }
-
 // thorn shade: an empty hood crowned with thorns, a rib cage with a cold heart, robe shredded into streaming tendrils
 // bolt: one hand gathers a single mote. volley: both arms open and three motes kindle in a fan, then both hands are thrown forward.
 /* the shade's head: a deep cowl, and inside it the only pale thing on the creature, a death mask of bone */

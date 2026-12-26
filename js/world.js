@@ -1022,7 +1022,7 @@ function wTowerInit() {
   F.climb = WX = { k: 'tower', st: 0, t: 0, s: 0, acc: 0, fire: 0, drop: 0, seed: 7, zi, XT, R: RS, x0 };
 }
 /* the ledges, bottom to top: a zigzag of landings one easy jump apart, now and then a second one on the other side */
-function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 68 : 62; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if (k % 3 === 1 && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); } return led; }
+function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 80 : 62; for (let k = 0, h = 44; h <= RS + 90; k++, h += 40) { const u = (k * 72 + 72) % 720, tri = u < 360 ? u : 720 - u, x = XT - 180 + tri; led.push({ x, h, w: wd }); if ((twoP ? k % 2 === 1 : k % 3 === 1) && abs(2 * XT - x - x) > wd + 30) led.push({ x: 2 * XT - x, h, w: wd - 10 }); } return led; }
 /* fire thrown up where something falls into it */
 function wFireBurst(x, n) { for (let k = 0; k < n; k++) part(x + rnd(-10, 10), GY - rnd(0, 10), rnd(-90, 90), -rnd(60, 220), rnd(0.4, 1.2), k % 3 === 0 ? '#fff0a8' : k % 3 === 1 ? '#ffb030' : '#ff6a1e', { add: 1, g: 160 }); for (let k = 0; k < 5; k++) part(x + rnd(-12, 12), GY - 8, rnd(-30, 30), -rnd(40, 90), rnd(0.8, 1.5), '#1c0a0c', { s: 2 }); if (typeof star === 'function') star(x, GY - 10, 46, 1); if (typeof noise === 'function') noise(0.35, 260, 0.3, 0.8, 0, 90); }
 /* make plats, the fire light and the rain agree with WF.climb; safe to call at any time, on either machine */
@@ -1462,7 +1462,7 @@ function wCryptInit(A) { const F = WF; A.wn = T.wins.slice();
   A.wp = [...Array(5)].map((_, k) => ({ x0: 140 + k * (L - 280) / 4, p: hash(k, 1012) * 6.28, r: 50 + hash(k, 1013) * 50 }));
   /* seeps: where water comes through the wall and runs down it */
   A.seep = []; for (let k = 0; k < A.wn.length; k++) A.seep.push({ x: A.wn[k] + 40 + floor(hash(k, 1021) * 20), y0: 34 + floor(hash(k, 1022) * 30), p: hash(k, 1023) });
-  A.fog = wFogs('#1c3a6a', '#6ab0e8', '#0e1e3e');
+  A.fog = wFogs('#12264a', '#3a6aa8', '#0a1630');
   /* the open grave the story hangs its last text on (x 706; a second beside it for two players): a cut stone, the heap of earth, a spade left in it */
   A.grave = w_obj(44, 34, S => { S.r(4, 6, 14, 24, MSTONE + 3); S.r(5, 4, 12, 2, MSTONE + 3); S.r(7, 2, 8, 2, MSTONE + 3); S.r(4, 6, 2, 24, MSTONE + 2); S.r(16, 5, 2, 25, MSTONE + 4); S.r(7, 2, 8, 1, MSTONE + 5); S.r(10, 7, 2, 9, MSTONE + 1); S.r(8, 10, 6, 2, MSTONE + 1); for (let y = 19; y < 27; y += 3) S.r(7, y, 8 - (y % 2), 1, MSTONE + 1);
     for (let x = 22; x < 44; x++) { const u = (x - 33) / 11, hh = round(9 * (1 - u * u) + sin(x * 1.3) * 1); for (let y = 0; y < hh; y++) S.p(x, 29 - y, MEARTH + (y === hh - 1 ? 4 : y > hh - 4 ? 3 : (x + y) % 5 === 0 ? 1 : 2)); } S.p(30, 24, MBONE + 4); S.p(37, 26, MBONE + 3);

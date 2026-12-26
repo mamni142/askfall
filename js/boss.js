@@ -358,7 +358,7 @@ const GBC = { EYE: ['#ffd27a', '#ffa03a', '#ff5a2a'], EYE2: ['#fff6d8', '#ffe08a
   GAP: [1.2, 0.9, 0.55], TK: [1, 0.85, 0.7], REST: [1.6, 1.4, 1.15], HY: 86 };
 GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'DEN SOM BAD OM LJUS', hp: 185, introT: 4.1, deathT: 6.8, talk: null, plats: [[-112, 44, 64], [112, 44, 64]], dust: ['#6f7ea0', '#c6d0e2', '#222b4c'],
   bake: [s => { s.vault = gbcVault(); }, s => { const t = gbcTorso(); s.torso = t.img; s.glow = t.glow; }, s => { s.head = gbcHead(); }, s => { s.jaw = gbcJaw(); s.core = gbcCore(); s.elbow = gbcElbow(); }, s => { s.capL = gbcCap(-1); }, s => { s.capR = gbcCap(1); }, s => { s.head1 = gbcHeadW(s.head, 1); s.head2 = gbcHeadW(s.head, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbcCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbcCapW(s[k], 2, k === 'capL' ? -1 : 1); } }, s => { s.ua = gbcArm(0); }, s => { s.fa = gbcArm(1); },
-    s => { s.fist = gbcHand('fist'); s.open = gbcHand('open'); s.blade = gbcHand('blade'); s.curl = gbcHand('curl'); }, s => { s.rubble = gbcRubble(); s.cr1 = gbcCracks('#05060e', null, 9); }, s => { s.cr2 = gbcCracks('#a8480e', '#ffd27a', 11); s.cr3 = gbcCracks('#a0281a', '#ffb04a', 13); }, s => { s.shafts = gbcShafts(); }],
+    s => { s.hands = ghSkins(2);s.curl = gbcHand('curl'); }, s => { s.rubble = gbcRubble(); s.cr1 = gbcCracks('#05060e', null, 9); }, s => { s.cr2 = gbcCracks('#a8480e', '#ffd27a', 11); s.cr3 = gbcCracks('#a0281a', '#ffb04a', 13); }, s => { s.shafts = gbcShafts(); }],
   init() { const mkH = s => ({ s, x: s * 196, y: GY + 90, tx: s * 196, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 22, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 96, vx: 0, vy: 0, tx: 0, ty: 96, jaw: 0, tj: 0, tilt: 0, tv: 0, pn: gbPart('head', 34, 70, 2).gname, down: 0, landed: 0 }, core: { low: 0, restT: 0, ang: 0, av: 0, pn: gbPart('core', 15, 34, 1.6).gname, gone: 0 },
       sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 170, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, rocks: [], fire: 0, addCd: 6, lastH: 0, reveal: 0, sink: 0, shaft: 0, boomT: 0, tgtI: 0, last: '', decals: [], scorch: [], rings: [], toll: 0, out: null, smoke: 0, dustT: 1, trem: 0, seed: GB.seed0 != null ? GB.seed0 | 0 : floor(Math.random() * 2147483647) }; GB.seed0 = null; },
@@ -512,7 +512,7 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   if (ph > 0 || dead) gbcAdd(() => { g.globalAlpha = dead ? 1 : [0.5, 0.7, 0.9][floor((0.5 + 0.5 * sin(t * (ph > 1 ? 7 : 4))) * 2.99)]; g.drawImage(ph > 1 || dead ? sp.cr3 : sp.cr2, tx, ty); });
   if (lit) GBC_CANDLES.torso.forEach(([x, y, hh], i) => gbFlame(tx + x + 1, ty + y - hh - 1, 3, i * 1.7));
   /* arms: shoulder to elbow behind the chapels, elbow to wrist in front of everything */
-  const arms = C.hands.map(h => { const sh = gbcShoulder(C, h.s), wx = zx + h.x - h.s * 6, wy = h.y - 26, dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
+  const arms = C.hands.map(h => { const sh = gbcShoulder(C, h.s), wr = ghWrist(sp.hands, h), wx = wr[0], wy = wr[1], dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
   for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 22, 18.5, 0.12, 0.92); }
   for (const a of arms) { const s = a[6].s, X = round(a[0]) - 56, Y = round(a[1]) - 74; g.drawImage(gbWl(s < 0 ? 'capL' : 'capR'), X, Y);
     if (lit) { GBC_CANDLES.cap.forEach(([x, y, hh], i) => gbFlame(X + x + 1, Y + y - hh - 1, 3, i * 2.9 + s)); if (hash(floor(t * 9), s + 5) > 0.72) { g.fillStyle = 'rgba(40,10,0,0.4)'; g.fillRect(X + 52, Y + 38, 8, 22); g.fillRect(X + 37, Y + 41, 5, 14); g.fillRect(X + 71, Y + 41, 5, 14); } }
@@ -579,8 +579,7 @@ function gbcFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C) return; 
   for (const r of C.rings) { if (r.t < 0) continue; const u = r.t / r.max; if (u > 0.7 && on) continue; gbcRing(zx + r.x - cx, r.y, 8 + r.r * (1 - (1 - u) * (1 - u)), r.c ? '#ffffff' : u < 0.4 ? '#fff6d8' : '#ffd27a', r.c ? '#ffd27a' : '#8a4a1a', u < 0.35 ? 44 : u < 0.7 ? 30 : 18); }
   /* the hands work in front of the heroes */
   g.save(); g.beginPath(); g.rect(X0 - 20, 0, 512, GY + 1); g.clip();
-  for (const h of C.hands) { const img = (h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(t * 0.9 + h.s) > 0.9) ? sp.curl : sp[h.pose]) || sp.open, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), Y = round(h.y) - 58; if (h.y > GY + 58) continue; g.save(); g.translate(X, Y); if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); if (GB.pn[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore();
-    if (GB.pn[h.pn].open && GB.stage === 'fight') { g.fillStyle = on ? '#fff6c8' : '#ffd27a'; g.fillRect(X - 1, Y + 15, 2, 8); g.fillRect(X - 5, Y + 18, 10, 2); } }
+  ghDrawAll(C, sp.hands, cx, '#05060e', '#50aaff');
   g.restore();
   gbtFx(cx);
   if (GB.stage === 'fight') for (const p of GB.parts) if (p.open) gbWeak(p.px - cx, p.py, p.w, p.h);
@@ -757,7 +756,7 @@ GBDEF.hangman = GBDEF.moor = { name: 'HEDENS BÖDEL', sub: 'HAN SOM HÄNGDE DE S
     g.fillStyle = O[0]; g.fillRect(x0 - 3, y - 1, p.w + 6, 8); g.fillStyle = '#73492a'; g.fillRect(x0 - 2, y, p.w + 4, 6); g.fillStyle = '#d2a66e'; g.fillRect(x0 - 2, y, p.w + 4, 1); g.fillStyle = '#3c2616'; g.fillRect(x0 - 2, y + 4, p.w + 4, 2); for (let x = x0 + 6; x < x0 + p.w; x += 11) { g.fillStyle = O[1]; g.fillRect(x, y + 1, 1, 5); g.fillStyle = I[6]; g.fillRect(x + 3, y + 2, 1, 1); }
     g.fillStyle = O[0]; g.fillRect(x0 + p.w / 2 - 2, y + 6, 5, 9); g.fillStyle = GBM[2][5]; g.fillRect(x0 + p.w / 2 - 1, y + 6, 3, 8); g.fillRect(x0 + p.w / 2 - 3, y + 14, 7, 1); }, dust: ['#73492a', '#b58454', '#24150d'],
   bake: [s => { const sc = gbmScene(); s.scene = sc.img; s.pts = sc.pts; s.ropes = sc.ropes; }, s => { s.torso = gbmTorso(); }, s => { s.head = gbmHead(); }, s => { s.capL = gbmCap(-1); s.capR = gbmCap(1); }, s => { s.ua = gbmArm(0); }, s => { s.fa = gbmArm(1); },
-    s => { s.elbow = gbmElbow(); s.blade = gbmBladeSpr(); s.lan = gbmLantern(); s.hang = [gbmHanged(0), gbmHanged(1)]; }, s => { s.fist = gbmHand('fist'); s.open = gbmHand('open'); s.curl = gbmHand('curl'); }, s => { s.head1 = gbmHeadW(s.head, 1); s.head2 = gbmHeadW(s.head, 2); }, s => { s.torso1 = gbmTorsoW(s.torso, 1); s.torso2 = gbmTorsoW(s.torso, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbmCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbmCapW(s[k], 2, k === 'capL' ? -1 : 1); } }],
+    s => { s.elbow = gbmElbow(); s.blade = gbmBladeSpr(); s.lan = gbmLantern(); s.hang = [gbmHanged(0), gbmHanged(1)]; }, s => { s.hands = ghSkins(1); }, s => { s.head1 = gbmHeadW(s.head, 1); s.head2 = gbmHeadW(s.head, 2); }, s => { s.torso1 = gbmTorsoW(s.torso, 1); s.torso2 = gbmTorsoW(s.torso, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbmCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbmCapW(s[k], 2, k === 'capL' ? -1 : 1); } }],
   init() { const mkH = s => ({ s, x: s * 196, y: GY + 90, tx: s * 196, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, up: 0, fell: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 22, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 106, vx: 0, vy: 0, tx: 0, ty: 106, tilt: 0, tv: 0, down: 0, landed: 0, pn: gbPart('head', 34, 70, 2).gname }, core: { low: 0, restT: 0, ang: 0, av: 0, gone: 0, pn: gbPart('core', 14, 34, 1.6).gname },
       bl: { px: 0, L: 236, th: 1.12, side: 1, mode: 'rest', gone: 0 }, F: [], fires: [], sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 180, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, burn: 0, zap: 0, addCd: 6, reveal: 0, sink: 0, boomT: 0, tgtI: 0, last: '',
@@ -892,7 +891,7 @@ function gbmBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   g.drawImage(sp['torso' + wl] || sp.torso, tx, ty);
   /* nooses that hang from the ends of the beam */
   for (const s of [-1, 1]) { const x0 = tx + 160 + s * 144, y0 = ty + 50, an = sin(t * 1.3 + s) * 0.1 - C.sv * 0.002, x1 = x0 + sin(an) * 26, y1 = y0 + cos(an) * 26; gbmRope(x0, y0, x1, y1, 1); gbmLoop(x1 + sin(an) * 7, y1 + cos(an) * 7, 5, 7, GBM[2][0], GBM[2][5]); }
-  const arms = C.hands.map(h => { const sh = gbmShoulder(C, h.s), wx = zx + h.x - h.s * 6, wy = h.y - 26, dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
+  const arms = C.hands.map(h => { const sh = gbmShoulder(C, h.s), wr = ghWrist(sp.hands, h), wx = wr[0], wy = wr[1], dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
   for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 22, 18.5, 0.12, 0.92, GBM[0]); }
   for (const a of arms) { const s = a[6].s, X = round(a[0]) - 52, Y = round(a[1]) - 70; g.drawImage(sp[(s < 0 ? 'capL' : 'capR') + wl] || (s < 0 ? sp.capL : sp.capR), X, Y); const x0 = X + 52 + s * 21, y0 = Y + 11, an = sin(t * 1.5 + s * 2) * 0.14 - C.sv * 0.003, x1 = x0 + sin(an) * 20, y1 = y0 + cos(an) * 20; gbmRope(x0, y0, x1, y1, 1); gbmLoop(x1 + sin(an) * 6, y1 + cos(an) * 6, 4, 6, GBM[2][0], GBM[2][5]); }
   /* the hood */
@@ -935,7 +934,7 @@ function gbmFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C || !sp.bl
   for (const r of C.rings) { if (r.t < 0) continue; const u = r.t / r.max; if (u > 0.7 && on) continue; gbcRing(zx + r.x - cx, r.y, 8 + r.r * (1 - (1 - u) * (1 - u)), '#ffffff', GBM[2][5], u < 0.35 ? 44 : u < 0.7 ? 30 : 18); }
   /* the hands work in front of the heroes */
   g.save(); g.beginPath(); g.rect(X0 - 20, 0, 512, GY + 1); g.clip();
-  for (const h of C.hands) { const img = (h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(t * 0.9 + h.s) > 0.9) ? sp.curl : sp[h.pose === 'fist' ? 'fist' : 'open']) || sp.open, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), Y = round(h.y) - 58; if (h.y > GY + 58) continue; g.save(); g.translate(X, Y); if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); gbwCuts(min(8, (C.wd && C.wd[h.pn] || 0) >> 1), 0, 22, 16, 10, h.s * 7 + 40, '#0a0304', '#d8482a'); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore(); }
+  ghDrawAll(C, sp.hands, cx, '#0a0304', '#d8482a');
   g.restore();
   gbtFx(cx);
   if (GB.stage === 'fight') for (const p of GB.parts) if (p.open) gbWeak(p.px - cx, p.py, p.w, p.h);
@@ -1180,7 +1179,7 @@ const GBDC = { EYE: ['#d8f05a', '#f0d040', '#ff7a2a'], EYE2: ['#fbffd8', '#fff6c
   GAP: [1.2, 0.9, 0.6], TK: [1, 0.88, 0.76], REST: [1.8, 1.6, 1.35], NPK: [1, 2, 2], NV: [3, 4, 5], FPK: [1, 2, 3] };
 GBDEF.doctor = GBDEF.plague = { name: 'PESTDOKTORN', sub: 'HAN SOM BEHÖLL SLUSSNYCKELN', hp: 175, introT: 4.2, deathT: 6.4, talk: null, plats: [[-140, 30, 72], [140, 30, 72], [-52, 62, 72]],
   plat(p, x0, y) { const sp = this.spr, PL = typeof PLAG !== 'undefined' ? PLAG : GBD[0], X = x0 - 2; if (!sp.roof) return; if (p.y > GY - 50) g.drawImage(sp.roof, X, y - 2); else { for (const s of [8, 66]) { g.fillStyle = PL[0]; g.fillRect(X + s - 1, y + 10, 5, GY - y - 10); g.fillStyle = PL[5]; g.fillRect(X + s, y + 10, 3, GY - y - 10); g.fillStyle = PL[8]; g.fillRect(X + s, y + 10, 1, GY - y - 10); } line(g, X + 10, y + 14, X + 66, y + 36, PL[0], 3); line(g, X + 10, y + 14, X + 66, y + 36, PL[5], 1); line(g, X + 66, y + 14, X + 10, y + 36, PL[0], 3); line(g, X + 66, y + 14, X + 10, y + 36, PL[4], 1); g.drawImage(sp.walk, X, y - 2); } }, dust: ['#525e32', '#8a965a', '#12160e'],
-  bake: [s => { s.scene = gbdScene(); s.roof = gbdRoof(1); s.walk = gbdRoof(0); }, s => { s.torso = gbdTorso(); }, s => { s.head = gbdHead(); }, s => { s.capL = gbdCap(-1); s.capR = gbdCap(1); }, s => { s.ua = gbdArm(0); s.fa = gbdArm(1); s.elbow = gbdElbow(); }, s => { s.fist = gbdHand('fist'); s.open = gbdHand('open'); s.curl = gbdHand('curl'); s.cen = gbdCenser(); s.key = gbdKey(); }, s => { s.head1 = gbdHeadW(s.head, 1); s.head2 = gbdHeadW(s.head, 2); }, s => { s.torso1 = gbdTorsoW(s.torso, 1); s.torso2 = gbdTorsoW(s.torso, 2); }],
+  bake: [s => { s.scene = gbdScene(); s.roof = gbdRoof(1); s.walk = gbdRoof(0); }, s => { s.torso = gbdTorso(); }, s => { s.head = gbdHead(); }, s => { s.capL = gbdCap(-1); s.capR = gbdCap(1); }, s => { s.ua = gbdArm(0); s.fa = gbdArm(1); s.elbow = gbdElbow(); }, s => { s.hands = ghSkins(0); s.cen = gbdCenser(); s.key = gbdKey(); }, s => { s.head1 = gbdHeadW(s.head, 1); s.head2 = gbdHeadW(s.head, 2); }, s => { s.torso1 = gbdTorsoW(s.torso, 1); s.torso2 = gbdTorsoW(s.torso, 2); }],
   init() { const mkH = s => ({ s, x: s * 186, y: GY + 90, tx: s * 186, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, up: 0, fell: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 20, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 110, vx: 0, vy: 0, tx: 0, ty: 110, tilt: 0, tv: 0, down: 0, landed: 0, fast: 0, pn: gbPart('head', 20, 60, 1.6).gname }, core: { low: 0, restT: 0, ang: 0, av: 0, gone: 0, pn: gbPart('core', 13, 36, 1.6).gname },
       wl: 0, wT: 0, wtk: 0, F: [], pools: [], sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 180, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, addCd: 6, reveal: 0, sink: 0, boomT: 0, tgtI: 0, last: '',
@@ -1300,7 +1299,7 @@ function gbdBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   if (rv < 0.4) return;
   const cp = gbdCorePos(C), tx = round(zx - 160 + C.sway - cx), ty = round(70 + C.rise + C.dip + gbdBreath(C, 0) * 1.6), lit = C.eye > 0.5, col = GBDC.EYE[ph];
   g.drawImage(sp['torso' + (GB.stage === 'death' ? 2 : GB.S.phase - 1)] || sp.torso, tx, ty);
-  const arms = C.hands.map(h => { const sh = gbdShoulder(C, h.s), wx = zx + h.x - h.s * 4, wy = gbdHy(h) - 30, dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
+  const arms = C.hands.map(h => { const sh = gbdShoulder(C, h.s), wr = gbdWrist(h), wx = wr[0], wy = wr[1], dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
   for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 19, 15, 0.12, 0.92, GBD[0]); }
   for (const a of arms) g.drawImage(a[6].s < 0 ? sp.capL : sp.capR, round(a[0]) - 52, round(a[1]) - 66);
   /* the sluice key on its chain */
@@ -1320,9 +1319,9 @@ function gbdFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C || !sp.ke
   if (C.head.fast || C.head.down) gbdHeadDraw(cx, true);
   for (const r of C.rings) { if (r.t < 0) continue; const u = r.t / r.max; if (u > 0.7 && on) continue; gbcRing(zx + r.x - cx, r.y, 8 + r.r * (1 - (1 - u) * (1 - u)), '#ffffff', PL[9], u < 0.35 ? 40 : 24); }
   g.save(); g.beginPath(); g.rect(X0 - 20, 0, 512, GY + 1); g.clip();
-  for (const h of C.hands) { const img = (h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(t * 0.9 + h.s) > 0.9) ? sp.curl : sp[h.pose]) || sp.open, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), up = gbdUp(h), Y = round(gbdHy(h)) - 58; if (h.y > GY + 58) continue;
+  for (const h of C.hands) { const up = gbdUp(h), HH = ghPick(sp.hands, h, up, gbdFlex(h)), img = HH.img, X = round(zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), Y = round(gbdHy(h)) - 58, pl = ghPlace(HH, Y + 58); if (h.y > GY + 70) continue;
     if (h.s > 0 && h.pose !== 'fist' && !(h.restT > 0)) { const x1 = X + sin(h.ca) * 34, y1 = Y + 62 + cos(h.ca) * 34; gbChainLive(X, Y + 44, x1, y1 - 14, 0, false, 0); g.drawImage(sp.cen, round(x1) - 15, round(y1) - 16); g.fillStyle = on ? '#d8f05a' : '#8aa81e'; g.fillRect(round(x1) - 8, round(y1) + 3, 2, 5); g.fillRect(round(x1) - 1, round(y1) + 3, 2, 5); g.fillRect(round(x1) + 6, round(y1) + 3, 2, 5); }
-    g.save(); g.translate(X, Y); if (up) { g.translate(0, 50); g.scale(1, -1); } if (h.fl) g.scale(-1, 1); g.drawImage(img, -32, 0); gbwCuts(min(8, (C.wd && C.wd[h.pn] || 0) >> 1), 0, 24, 13, 10, h.s * 7 + 40, '#05070a', '#9adf2a'); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, -32, 0); } g.restore(); }
+    g.save(); g.translate(X, pl[1]); g.drawImage(img, pl[0], 0); gbwCuts(min(8, (C.wd && C.wd[h.pn] || 0) >> 1), 0, HH.p === 'rest' ? HH.bot - 26 : 40, 11, 8, h.s * 7 + 40, '#05070a', '#9adf2a'); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(img, pl[0], 0); } g.restore(); }
   g.restore();
   /* the flood in front of everything: a hard-edged sheet with a bright lip */
   if (C.wl > 0.02) { const hh = round(20 * C.wl), y0 = GY - hh; g.fillStyle = 'rgba(42,47,18,0.62)'; g.fillRect(X0, y0, 472, hh + 2); g.fillStyle = PL[9]; for (let x = 0; x < 472; x += 4) g.fillRect(X0 + x, y0 + round(sin(x * 0.11 + t * 5) * 1.3), 4, 1); g.fillStyle = PL[6]; for (let i = 0; i < 16; i++) { const x = ((hash(i, 17) * 472 + t * (30 + (i % 4) * 14) * (i & 1 ? 1 : -1)) % 472 + 472) % 472; g.fillRect(X0 + round(x), y0 + 3 + (i * 5) % max(1, hh - 2), 8 + (i % 3) * 5, 1); }
@@ -1334,6 +1333,9 @@ function gbdFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C || !sp.ke
 /* a hand held in the air is shown from below with its fingers up, and the two never hang at the same height */
 function gbdUp(h) { return !h.floor && h.y < GY - 50; }
 function gbdHy(h) { return h.y + (gbdUp(h) && h.s < 0 ? 16 : 0); }
+const gbdFlex = h => h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(GB.rt * 0.9 + h.s) > 0.9);
+/* where the arm meets the hand, in world space */
+function gbdWrist(h) { const HH = ghPick(GB.def.spr.hands, h, gbdUp(h), gbdFlex(h)), pl = ghPlace(HH, round(gbdHy(h))); return [GB.zx + h.x + pl[0] + HH.wx, pl[1] + HH.wy]; }
 
 /* ================= warnings: every blow is announced by the world itself, never by a marker =================
    One hue per giant (0 ember for the hangman, 1 sick green for the doctor, 2 cold blue for Gravvakten), dark ink under it so
@@ -1391,3 +1393,74 @@ function gbtFx(cx) { const F = GBT.fx; if (!F.length) return; for (let k = F.len
       else if (fr === 1) { const h = round(h0 * 1.5); g.fillStyle = GBT.INK; g.fillRect(x - 2, Y - h - 3, 4, h + 1); g.fillRect(x + lean - 1, Y - h - 6, 3, 5); g.fillStyle = P[2]; g.fillRect(x - 1, Y - h - 2, 2, h); g.fillStyle = P[3]; g.fillRect(x - 1, Y - h - 2, 1, h >> 1); g.fillRect(x + lean, Y - h - 5, 1, 3); }
       else if (fr === 2) { const h = round(h0 * 1.9); g.fillStyle = GBT.INK; g.fillRect(x + lean - 1, Y - h - 1, 3, (h >> 1) - 2); g.fillStyle = P[1]; g.fillRect(x + lean, Y - h, 1, (h >> 1) - 4); g.fillStyle = P[2]; g.fillRect(x + lean, Y - h, 1, 3); g.fillStyle = P[1]; g.fillRect(x, Y - (h >> 2) - 2, 1, h >> 2); }
       else { const h = round(h0 * 2.2); g.fillStyle = i & 1 ? P[1] : P[2]; g.fillRect(x + lean + (i & 1), Y - h + ((i * 3) & 3), 1, 1); if (i & 1) g.fillRect(x + lean - 2, Y - (h >> 1), 1, 1); } } } }
+
+/* ================= hands: one rig for all three giants =================
+   A hand is built the way it is built in life: a wrist, four metacarpals fanning to the knuckles, four fingers of three bones
+   each with their own length and bend, and a thumb set low on the side. Every bone is rasterised in depth order as a tapered
+   limb and lit from the upper left in screen space, so a mirrored hand is still lit from the left. Poses are joint tables,
+   not shapes. Index buffer: 0 empty, then five tones per material (edge, shadow, mid, light, glint). */
+function ghNew(w, h, mx, fy) { return { w, h, mx, fy, ix: new Uint8Array(w * h) }; }
+function ghP(S, x, y) { y += 6; return [S.mx ? S.w - x : x, S.fy ? S.h - y : y]; }
+/* o.soft: where it lies on the hand its rim is a crease, not an outline; o.dk: a part further from the eye, one tone down; o.rope: bound with cord */
+function ghBone(S, a, b, ra, rb, base, o) { o = o || {}; const A = ghP(S, a[0], a[1]), B = ghP(S, b[0], b[1]), ax = A[0], ay = A[1], dx = B[0] - ax, dy = B[1] - ay, l2 = dx * dx + dy * dy || 1, len = sqrt(l2), R = max(ra, rb) + 1, x0 = max(0, floor(min(ax, B[0]) - R)), x1 = min(S.w - 1, Math.ceil(max(ax, B[0]) + R)), y0 = max(0, floor(min(ay, B[1]) - R)), y1 = min(S.h - 1, Math.ceil(max(ay, B[1]) + R));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5 - ax, py = y + 0.5 - ay, u = clamp((px * dx + py * dy) / l2, 0, 1), vx = px - dx * u, vy = py - dy * u, d = hypot(vx, vy), r = ra + (rb - ra) * u; if (d > r) continue; const i = y * S.w + x; let t;
+    if (d > r - 1) { if (o.soft && S.ix[i]) { if (-(vx * 0.62 + vy * 0.78) > 0) continue; t = 1; } else t = 0; }
+    else { const l = -(vx * 0.62 + vy * 0.78) / r; t = l > 0.6 && d < r - 1.7 ? 4 : l > 0.12 ? 3 : l > -0.45 ? 2 : 1; if (o.dk) t = max(1, t - o.dk); }
+    let bs = base; if (o.rope && u > 0.12 && u < 0.88) { const k = floor((u * len + (px * dy - py * dx) / len * 0.5) / 2); if (k % 3 !== 0) { bs = o.rope; if (k % 3 === 1 && t > 1) t--; } }
+    S.ix[i] = bs + t; } }
+function ghSet(S, x, y, v, only) { const p = ghP(S, x, y), X = floor(p[0]), Y = floor(p[1]); if (X < 0 || Y < 0 || X >= S.w || Y >= S.h) return; const i = Y * S.w + X; if (only && !S.ix[i]) return; S.ix[i] = v; }
+function ghLine(S, a, b, v) { const n = Math.ceil(max(abs(b[0] - a[0]), abs(b[1] - a[1]))) || 1; for (let i = 0; i <= n; i++) ghSet(S, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, v, 1); }
+/* a finger: k knuckle, ang degrees (0 right, -90 up), L three lengths, r0 radius at the root, bend degrees added at each joint. Returns its joints */
+function ghFinger(S, k, ang, L, r0, bend, base, o) { o = o || {}; const J = [k]; let a = ang * PI / 180, p = k, r = r0; const tp = o.taper || 0.86;
+  for (let i = 0; i < L.length; i++) { const q = [p[0] + cos(a) * L[i], p[1] + sin(a) * L[i]], r1 = r * tp; ghBone(S, p, q, r, i === L.length - 1 ? r1 * 0.92 : r1, base, { soft: i > 0 || o.soft, dk: o.dk, rope: o.rope && i < 2 ? o.rope : 0 }); J.push(q); p = q; r = r1; a += (Array.isArray(bend) ? bend[i] || 0 : bend) * PI / 180; }
+  /* knuckles catch the light; a seam runs down the shaded side */
+  if (!o.dk) for (let i = 0; i < J.length - 1; i++) { ghSet(S, J[i][0] - 1.5, J[i][1] - 1.5, base + 4, 1); ghSet(S, J[i][0] - 0.5, J[i][1] - 1.5, base + 3, 1); }
+  if (o.seam) for (let i = 1; i < J.length; i++) { const dx = J[i][0] - J[i - 1][0], dy = J[i][1] - J[i - 1][1], d = hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, s = (nx * 0.62 + ny * 0.78) > 0 ? 1 : -1, off = r0 * 0.38 * s; ghLine(S, [J[i - 1][0] + nx * off + dx / d * 2, J[i - 1][1] + ny * off + dy / d * 2], [J[i][0] + nx * off - dx / d, J[i][1] + ny * off - dy / d], base + 1); }
+  return J; }
+function ghCanvas(S, pal) { const c = mk(S.w, S.h), X = c.getContext('2d'), im = X.createImageData(S.w, S.h), d = im.data; for (let i = 0; i < S.ix.length; i++) { const v = S.ix[i]; if (!v) continue; const q = hex(pal[v]); d[i * 4] = q[0]; d[i * 4 + 1] = q[1]; d[i * 4 + 2] = q[2]; d[i * 4 + 3] = 255; } X.putImageData(im, 0, 0); return c; }
+/* the poses. Drawn for a hand whose thumb is on the left, 64 x 64. Each returns the sprite and where the wrist joins the arm: [x, y, direction the arm leaves in, degrees] */
+const GH_F = { /* knuckle, angle, lengths, root radius, bend per joint: index, middle, ring, little */
+  open: [[[19, 34], -109, [11, 8, 7], 4.9, [10, 14]], [[28, 29], -95, [13, 9, 8], 5.1, [4, 8]], [[38, 29], -80, [12, 9, 7], 4.9, [-5, -9]], [[47, 34], -61, [9, 7, 5], 4.2, [-10, -14]]],
+  curl: [[[19, 34], -106, [9, 7, 6], 4.9, [118, 34]], [[28, 29], -94, [10, 8, 6], 5.1, [126, 30]], [[38, 29], -82, [10, 7, 6], 4.9, [-128, -30]], [[47, 34], -64, [8, 6, 5], 4.2, [-120, -34]]],
+  fist: [[[19, 33], -100, [5, 9, 4], 5.2, [168, 20]], [[28, 30], -93, [6, 10, 4], 5.4, [172, 10]], [[38, 30], -86, [6, 10, 4], 5.2, [-172, -10]], [[47, 33], -78, [5, 8, 3], 4.5, [-166, -20]]] };
+function ghHand(pose, mx, sk) { const fy = pose === 'hang', P0 = fy ? 'open' : pose, S = ghNew(64, 72, mx, fy), B = 1, C = 6, o = { seam: sk.seam, rope: sk.rope };
+  if (pose === 'rest') { /* on the ground: heel of the palm and fingertips down, the palm arched, the knuckles the highest point */
+    const W = [15, 37], K = [[39, 31], [41, 33], [43, 35], [41, 38]], An = [14, 20, 26, 33], Ln = [[9, 8, 7], [11, 9, 8], [12, 10, 8], [11, 9, 8]];
+    ghBone(S, [20, 45], [38, 41], 4.5, 4, B, { dk: 2 });
+    for (let i = 0; i < 4; i++) { ghBone(S, [W[0] + 3, W[1] + 1 + i], K[i], 6.4, 5.4, B, { soft: i > 0, dk: i < 2 ? 1 : 0 }); }
+    for (let i = 0; i < 4; i++) ghFinger(S, K[i], An[i], Ln[i], 5 - (i === 0 ? 0.7 : 0), [44, 34], B, { dk: i < 1 ? 1 : 0, seam: o.seam && i > 1, rope: o.rope, soft: i < 1 });
+    ghBone(S, [15, 39], [15, 56], 6.6, 6, B, { soft: 1 }); ghFinger(S, [19, 48], 34, [10, 9], 5.2, [38], B, o);
+    ghBone(S, [4, 30], [22, 26], 5.6, 5.6, C); ghBone(S, [5, 35], [23, 31], 3, 3, C, { soft: 1 }); for (const x of [8, 13, 19]) ghSet(S, x, 33 - (x - 5) * 0.22, C + 4, 1);
+    for (const [x, y] of [[24, 33], [29, 31], [34, 30]]) ghSet(S, x, y, B + 1, 1);
+    return { S, wr: [13, 27, -100] }; }
+  const F = GH_F[P0], W = [33, 52];
+  /* the palm: metacarpals fanning from the wrist, the heel, the ball of the thumb */
+  for (let i = 3; i >= 0; i--) ghBone(S, [W[0] + (i - 1.5) * 2.6, W[1]], F[i][0], 7, 5.6, B, { soft: i < 3 });
+  ghBone(S, [27, 53], [39, 53], 7.6, 7, B, { soft: 1 }); ghBone(S, [25, 50], [18, 43], 6.4, 5.6, B, { soft: 1 });
+  if (!fy) { ghLine(S, [20, 41], [30, 37], B + 1); ghLine(S, [30, 37], [45, 39], B + 1); ghLine(S, [28, 40], [27, 52], B + 1); ghLine(S, [33, 43], [43, 46], B + 1); } /* palm lines */
+  else for (let i = 0; i < 3; i++) ghLine(S, [W[0] + (i - 1) * 3, W[1] - 6], [(F[i][0][0] + F[i + 1][0][0]) / 2, (F[i][0][1] + F[i + 1][0][1]) / 2 + 4], B + 1); /* tendons on the back */
+  const thumb = () => P0 === 'fist' ? ghFinger(S, [16, 45], -28, [11, 10], 5.6, [26], B, o) : P0 === 'curl' ? ghFinger(S, [15, 44], -128, [9, 8], 5.4, [62], B, o) : ghFinger(S, [15, 45], -152, [10, 9], 5.4, [30], B, o);
+  if (P0 !== 'fist') thumb();
+  for (const i of [3, 2, 1, 0]) ghFinger(S, F[i][0], F[i][1], F[i][2], F[i][3], F[i][4], B, o);
+  if (P0 === 'fist') thumb();
+  if (sk.seam) for (const [x, y] of [[21, 47], [22, 51], [25, 55], [43, 50], [44, 44]]) ghSet(S, x, y, B + 0, 1); /* stitches of the thumb gusset and the side seam */
+  /* the turned cuff with its strap */
+  ghBone(S, [22, 60], [44, 60], 5.4, 5.4, C); ghBone(S, [24, 57], [42, 57], 2.6, 2.6, C, { soft: 1 }); for (const x of [26, 31, 39]) ghSet(S, x, 62, C + 4, 1);
+  for (let y = 58; y < 63; y++) for (let x = 33; x < 37; x++) ghSet(S, x, y, y === 58 || y === 62 || x === 33 || x === 36 ? 11 : 16, 1); ghSet(S, 33, 58, 13, 1);
+  return { S, wr: [33, 63, 90] }; }
+/* bake every pose for both hands of a giant. pal: [null, 5 skin, 5 cuff, 5 metal, deep]; rim: rim-light colour */
+function ghSet5(sk, pal, ink, rim) { const out = {}; for (const mx of [0, 1]) for (const p of ['open', 'curl', 'fist', 'rest', 'hang']) { const r = ghHand(p, mx, sk), wr = ghP(r.S, r.wr[0], r.wr[1]); if (sk.post) sk.post(r.S, p); let bot = 0; for (let i = r.S.ix.length - 1; i >= 0; i--) if (r.S.ix[i]) { bot = floor(i / r.S.w) + 2; break; } out[p + mx] = { img: gpOut(ghCanvas(r.S, pal), ink, rim), wx: wr[0], wy: wr[1], bot, p }; } return out; }
+/* which drawing a hand wears right now, and where to put it: the sprite's foot line sits on h.y when it is down, its heel hangs there when it is raised */
+function ghPick(set, h, up, flex) { const mx = h.s < 0 ? 1 : 0, p = up ? (h.pose === 'fist' ? 'fist' : h.pose === 'curl' || flex ? 'curl' : 'open') : (h.floor || h.y > GY - 12) ? 'rest' : 'hang'; return set[p + mx] || set['open' + mx]; }
+/* top-left corner of a hand's sprite on screen-space y and world x offset: [dx, y0] */
+function ghPlace(H, hy) { return [-32, H.p === 'rest' ? hy - H.bot : H.p === 'hang' ? hy - 52 : hy - 82]; }
+/* skins: 0 the doctor's waxed glove, 1 the hangman's rope-bound sinew, 2 Gravvakten's grave stone */
+function ghSkins(k) { const D = '#0a0612';
+  if (k === 1) return ghSet5({ rope: 6 }, [null, '#1a0806', '#3a2a2c', '#6a5446', '#9a8064', '#c8b48c', '#1a0806', '#4a3a22', '#7a6438', '#a89058', '#d8c890', '#050308', '#383646', '#5e5c78', '#a8a6c2', '#ffffff', D], '#1a0806', '#9ccfa8');
+  if (k === 2) return ghSet5({}, [null, '#05060e', '#161c36', '#344064', '#6f7ea0', '#c6d0e2', '#05060e', '#26222e', '#6a6068', '#b8ae9c', '#f4eeda', '#05060e', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff', D], '#05060e', '#50aaff');
+  return ghSet5({ seam: 1 }, [null, '#12041a', '#3a2f40', '#7a725e', '#b4ae90', '#e4e0bc', '#1a0806', '#3a2418', '#5e4028', '#8a6a40', '#b89a5c', '#1a0806', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff', D], '#12041a', '#8a9458'); }
+const ghUp = h => !h.floor && h.y < GY - 50, ghFlex = h => h.ct > 0 || (h.pose === 'open' && !h.ctrl && !(h.restT > 0) && sin(GB.rt * 0.9 + h.s) > 0.9);
+function ghWrist(set, h) { const H = ghPick(set, h, ghUp(h), ghFlex(h)), pl = ghPlace(H, round(h.y)); return [GB.zx + h.x + pl[0] + H.wx, pl[1] + H.wy]; }
+/* the hands work in front of the heroes */
+function ghDrawAll(C, set, cx, cd, cl) { const P = GB.pn, t = GB.rt; for (const h of C.hands) { if (h.y > GY + 70) continue; const H = ghPick(set, h, ghUp(h), ghFlex(h)), X = round(GB.zx + h.x - cx) + (h.jit > 0 ? (floor(t * 40) & 1 ? 1 : -1) : 0), pl = ghPlace(H, round(h.y)); g.drawImage(H.img, X + pl[0], pl[1]);
+    g.save(); g.translate(X, pl[1]); gbwCuts(min(8, (C.wd && C.wd[h.pn] || 0) >> 1), 0, H.p === 'rest' ? H.bot - 26 : 40, 11, 8, h.s * 7 + 40, cd, cl); g.restore(); if (P[h.pn].flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.7; g.drawImage(H.img, X + pl[0], pl[1]); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } } }

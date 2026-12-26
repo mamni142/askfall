@@ -252,16 +252,14 @@ function selSteps() {
     else if (on) for (const [px, py] of [[20, 11], [90, 11]]) { F(px, py - 1, 1, 3, '#e8c45c'); F(px - 1, py, 3, 1, '#e8c45c'); F(px, py, 1, 1, '#fff4c8'); }
     selTxt(1, C.role, cm + 0.5, 34, on ? '#f4ecd8' : '#a89c98', 1, 0, 1, x); return c; };
   /* the keys, each on its own carved cap, on a rail of iron along the foot of the picture */
-  const hint = two => { const c = mk(W, 15), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); }, tw = s => { let w = -1; for (const ch of s) { const G = HF5.g[ch]; w += (G ? G.w : ch === ',' ? 1 : HF5.sp) + 1; } return w; };
+  const hint = it => { const c = mk(W, 15), x = c.getContext('2d'), F = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); }, tw = s => { let w = -1; for (const ch of s) { const G = HF5.g[ch]; w += (G ? G.w : ch === ',' || ch === '·' ? 1 : HF5.sp) + 1; } return w; }, AR = '←→↑↓';
     F(0, 0, W, 15, '#07050c'); F(0, 0, W, 1, '#3a2c42'); F(0, 1, W, 1, '#1a1422'); F(0, 2, W, 1, '#030206'); for (let px = 6; px < W; px += 36) { F(px, 6, 2, 2, '#231a2c'); F(px, 6, 1, 1, '#48384e'); }
-    const it = two ? ['S1', '[A', '[D', '[J', '*', 'S2', '[<', '[>', '[,', '*', '[ENTER', 'BÅDA REDO', '*', '[ESC', 'TILLBAKA'] : ['[A', '[D', '[<', '[>', 'VÄLJ', '*', '[ENTER', 'BÖRJA', '*', '[ESC', 'TILLBAKA'];
-    const wOf = s => s === '*' ? 5 : s[0] === '[' ? (s[1] === '<' || s[1] === '>' || s.length === 2 ? 11 : tw(s.slice(1)) + 6) : tw(s), gap = (a, b) => a[0] === '[' && b[0] === '[' ? 2 : a === '*' || b === '*' ? 8 : 5; let tot = 0; it.forEach((s, j) => { tot += wOf(s) + (j ? gap(it[j - 1], s) : 0); });
+    const wOf = s => s === '*' ? 5 : s[0] === '[' ? (AR.includes(s[1]) || s.length === 2 ? 11 : tw(s.slice(1)) + 6) : tw(s), gap = (a, b) => a[0] === '[' && b[0] === '[' ? 2 : a === '*' || b === '*' ? 8 : 5; let tot = 0; it.forEach((s, j) => { tot += wOf(s) + (j ? gap(it[j - 1], s) : 0); });
     let px = (W - tot) >> 1; it.forEach((s, j) => { if (j) px += gap(it[j - 1], s); const w = wOf(s);
       if (s === '*') { F(px + 2, 5, 1, 5, '#8a6a24'); F(px + 1, 6, 3, 3, '#8a6a24'); F(px, 7, 5, 1, '#8a6a24'); F(px + 2, 7, 1, 1, '#ffd27a'); }
-      else if (s[0] === '[') { F(px, 1, w, 13, '#030206'); F(px + 1, 2, w - 2, 9, '#3a2c42'); F(px + 1, 2, w - 2, 1, '#8c7c86'); F(px + 1, 2, 1, 9, '#5a485e'); F(px + 1, 11, w - 2, 2, '#17121c'); const k = s.slice(1);
-        if (k === '<' || k === '>') { for (let j2 = 0; j2 < 4; j2++) F(k === '<' ? px + 2 + j2 : px + 8 - j2, 6 - j2, 1, 1 + j2 * 2, '#f4ecd8'); F(k === '<' ? px + 6 : px + 2, 5, 3, 3, '#f4ecd8'); } else selTxt(1, k, px + (w >> 1) + (k.length === 1 ? 1 : 0), 3, '#f4ecd8', 1, 3, 1, x); }
+      else if (s[0] === '[') { F(px, 1, w, 13, '#030206'); F(px + 1, 2, w - 2, 9, '#3a2c42'); F(px + 1, 2, w - 2, 1, '#8c7c86'); F(px + 1, 2, 1, 9, '#5a485e'); F(px + 1, 11, w - 2, 2, '#17121c'); const k = s.slice(1), d = AR.indexOf(k);
+        if (d >= 0 && k.length === 1) { for (let j2 = 0; j2 < 4; j2++) { if (d < 2) F(d === 0 ? px + 2 + j2 : px + 8 - j2, 6 - j2, 1, 1 + j2 * 2, '#f4ecd8'); else F(px + 5 - j2, d === 2 ? 3 + j2 : 9 - j2, 1 + j2 * 2, 1, '#f4ecd8'); } if (d < 2) F(d === 0 ? px + 6 : px + 2, 5, 3, 3, '#f4ecd8'); else F(px + 4, d === 2 ? 7 : 3, 3, 3, '#f4ecd8'); } else selTxt(1, k, px + (w >> 1) + (k.length === 1 ? 1 : 0), 3, '#f4ecd8', 1, 3, 1, x); }
       else selTxt(1, s, px, 4, '#c8bca8', 0, 0, 1, x); px += w; }); return c; };
-  const wings = () => { const c = mk(90, 52), x = c.getContext('2d'); for (const s of [-1, 1]) for (let f = 0; f < 7; f++) { const a = -0.15 - f * 0.2, len = 40 - f * 4; for (let r = 5; r < len; r++) { const px = 45 + s * (cos(a) * r), py = 47 + sin(a) * r + r * r * 0.005, w = r > len - 5 ? 1 : 2; x.fillStyle = r > len - 8 ? '#ffc850' : (r + f) % 5 === 0 ? '#ffe9a8' : '#ffffff'; x.globalAlpha = 0.9 - f * 0.06; x.fillRect(round(px), round(py), 1, w); } } return c; };
   const shadow = () => { const c = mk(36, 5), x = c.getContext('2d'); x.fillStyle = '#020104'; for (let y = 0; y < 5; y++) for (let p = 0; p < 36; p++) { const d = hypot((p - 17.5) / 18, (y - 2) / 2.5); if (d < 1) x.fillRect(p, y, 1, 1); } return c; };
   const edge = () => { const c = mk(1, H), x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(2,1,5,0.55)'); gr.addColorStop(0.14, 'rgba(2,1,5,0)'); gr.addColorStop(0.9, 'rgba(2,1,5,0)'); gr.addColorStop(1, 'rgba(2,1,5,0.6)'); x.fillStyle = gr; x.fillRect(0, 0, 1, H); return c; };
   return [
@@ -270,9 +268,10 @@ function selSteps() {
     () => { L.farL = [lit('far', Ffire, SELR.fire, 2.2), lit('far', Fhero(0), SELR.blood, 2.0), lit('far', Fhero(1), SELR.gold, 2.0)]; },
     () => { L.midL = [lit('mid', Ffire, SELR.fire, 3), lit('mid', Fhero(0), SELR.blood, 2.4), lit('mid', Fhero(1), SELR.gold, 2.4)]; },
     () => { L.stageL = [lit('stage', Ffire, SELR.fire, 2.4), lit('stage', Fhero(0), SELR.blood, 2.6), lit('stage', Fhero(1), SELR.gold, 2.6)]; },
-    () => { L.shaft = [shaft(0), shaft(1)]; L.fog = fog(); L.front = front(); L.shadow = shadow(); L.edge = edge(); L.wings = wings(); L.glass = [gmask('#ff5a3c'), gmask('#ffd27a'), gmask('#ff9a5a'), gmask('#9aa8ff')]; },
-    () => { L.ban = [[banner(0, 0), banner(0, 1)], [banner(1, 0), banner(1, 1)]]; L.pan = [[panel(0, 0), panel(0, 1)], [panel(1, 0), panel(1, 1)]]; L.pip = [pip(0), pip(1)]; L.hint = [hint(0), hint(1)]; L.plq = [[plaque(0, 0), plaque(0, 1)], [plaque(1, 0), plaque(1, 1)]]; L.plate = plate();
-      SEL.off = mk(220, 150); SEL.ox = SEL.off.getContext('2d', { willReadFrequently: true }); SEL.off2 = mk(220, 150); SEL.ox2 = SEL.off2.getContext('2d');
+    () => { L.shaft = [shaft(0), shaft(1)]; L.fog = fog(); L.front = front(); L.shadow = shadow(); L.edge = edge(); L.glass = [gmask('#ff5a3c'), gmask('#ffd27a'), gmask('#ff9a5a'), gmask('#9aa8ff')]; },
+    () => { L.ban = [[banner(0, 0), banner(0, 1)], [banner(1, 0), banner(1, 1)]]; L.pan = [[panel(0, 0), panel(0, 1)], [panel(1, 0), panel(1, 1)]]; L.pip = [pip(0), pip(1)]; L.mkHint = hint; L.hint = null; L.hintK = ''; L.plq = [[plaque(0, 0), plaque(0, 1)], [plaque(1, 0), plaque(1, 1)]]; L.plate = plate();
+      SEL.off = mk(300, 170); SEL.ox = SEL.off.getContext('2d');
+      try { if (typeof wFlames === 'function') L.braz = [0, 1].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4)); } catch (e) { L.braz = null; }
       for (let i = 0; i < 2; i++) { const h = mkHero0(0); h.id = i; h.slot = 0; h.km = { l: [], r: [], jump: [] }; h.face = i ? -1 : 1; h.hx = h.x = -6000 - i * 900; h.y = GY; try { h.pg = mkProg(); applyStats(h); } catch (e) { } SEL.dh[i] = h; }
       A.far = A.mid = A.stage = null; SEL.bg = L.far; }];
 }
@@ -280,19 +279,34 @@ function buildSel() { if (SEL.bg) return; if (!SEL.steps) SEL.steps = selSteps()
 function selWarm() { if (SEL.bg) return; try { if (!SEL.steps) SEL.steps = selSteps(); if (SEL.steps.length) SEL.steps.shift()(); if (SEL.steps.length) setTimeout(selWarm, 60); } catch (e) { SEL.steps = null; } }
 function selDom() { const e = $('sel'); if (e && !SEL.dom) { e.innerHTML = ''; SEL.dom = true; } }
 
+/* ---------- the player's own keys (js/game.js KM, set by the settings screen): what they are called, and which of them steer this screen ---------- */
+function selNet() { try { return typeof NET !== 'undefined' && NET.on && NET.phase === 'game' ? (NET.role === 'guest' ? 2 : 1) : 0; } catch (e) { return 0; } }
+function selKeyName(c) { let s = ''; try { s = typeof setName === 'function' ? setName(c) : c.replace('Key', ''); } catch (e) { } s = String(s || '').toUpperCase(); if (s === 'MELLANSLAG') s = 'MELLANSLAG'; return [...s].filter(ch => '←→↑↓,'.includes(ch) || (typeof HF5 !== 'undefined' && HF5.g[ch]) || ch === ' ').join('') || '?'; }
+function selHintItems() { const K = typeof KM !== 'undefined' ? KM : null, one = v => Array.isArray(v) ? v[0] : v, cap = c => '[' + selKeyName(c), net = selNet(); if (!K) return ['[ENTER', 'BÖRJA'];
+  if (net) { const m = K[net === 2 ? 0 : 1]; return [cap(one(m.l)), cap(one(m.r)), 'VÄLJ', '*', cap(m.atk), '[ENTER', 'REDO', '*', 'VARJE SPELARE VÄLJER SJÄLV']; }
+  if (!twoP) { const m = K[0], a = [cap(one(m.l)), cap(one(m.r))]; if (Array.isArray(m.l) && m.l[1] && Array.isArray(m.r) && m.r[1]) a.push(cap(m.l[1]), cap(m.r[1])); return [...a, 'VÄLJ', '*', '[ENTER', 'BÖRJA', '*', '[ESC', 'TILLBAKA']; }
+  return ['S1', cap(one(K[1].l)), cap(one(K[1].r)), cap(K[1].atk), '*', 'S2', cap(one(K[2].l)), cap(one(K[2].r)), cap(K[2].atk), '*', '[ENTER', 'BÅDA REDO', '*', '[ESC', 'TILLBAKA']; }
+/* a pressed key becomes one of the screen's own commands (the names of the default keys), so rebinding in the settings carries over */
+function selCode(c) { if (c === 'NumpadEnter') return 'Enter'; if (['Enter', 'Escape', 'Backspace'].includes(c)) return c;
+  try { const K = KM, has = (v, k) => Array.isArray(v) ? v.includes(k) : v === k;
+    if (!twoP) { const m = K[0]; return has(m.l, c) ? 'KeyA' : has(m.r, c) ? 'KeyD' : c === m.atk || c === 'Space' ? 'KeyJ' : ''; }
+    const a = K[1], b = K[2]; if (selNet()) return has(a.l, c) ? 'KeyA' : has(a.r, c) ? 'KeyD' : c === a.atk ? 'KeyJ' : '';   /* online: this keyboard only steers its own player (js/net.js carries the other one) */
+    return has(a.l, c) ? 'KeyA' : has(a.r, c) ? 'KeyD' : c === a.atk ? 'KeyJ' : has(b.l, c) ? 'ArrowLeft' : has(b.r, c) ? 'ArrowRight' : c === b.atk ? 'Comma' : ''; }
+  catch (e) { return c; } }
+
 /* ---------- flow ---------- */
-function selOpen() { buildSel(); state = 'select'; SEL.just = true; SEL.t0 = SEL.last = time; SEL.out = -1; SEL.ready = [false, false]; SEL.lit = [0, 0]; SEL.pul = [0, 0]; SEL.was = [0, 0]; SEL.selT = [-9, -9]; SEL.beam0 = [240, 240]; SEL.wing = -9; SEL.hp = []; SEL.ha = []; SEL.hfx = []; SEL.shk = 0; SEL.kick = 0; SEL.fl = 0; SEL.px = null;
+function selOpen() { buildSel(); state = 'select'; SEL.just = true; SEL.t0 = SEL.last = time; SEL.out = -1; SEL.ready = [false, false]; SEL.lit = [0, 0]; SEL.pul = [0, 0]; SEL.was = [0, 0]; SEL.selT = [-9, -9]; SEL.beam0 = [240, 240]; SEL.wing = -9; SEL.hfx = []; SEL.shk = 0; SEL.kick = 0; SEL.fl = 0; SEL.px = null;
   if (!twoP) SEL.pick[1] = 1 - SEL.pick[0]; SEL.cam = 0;
-  SEL.dh.forEach((h, i) => { h.st = 'idle'; h.t = 0; h.wrath = 0; h.wOn = h.wIn = h.wOut = 0; h.busy = 0; h.x = h.hx; h.y = GY; h.vx = h.vy = 0; h.cape = null; h.next = time + 6 + i * 2; h.pd = false; h.chainN = 0; h.go = -1; });
+  SEL.dh.forEach((h, i) => { h.st = 'idle'; h.t = 0; h.wrath = 0; h.wOn = h.wIn = h.wOut = 0; h.busy = 0; h.fx = null; h.show = 0; h.x = h.hx; h.y = GY; h.vx = h.vy = 0; h.cape = null; h.next = time + 6 + i * 2; h.pd = false; h.chainN = 0; h.go = -1; });
   for (const id of ['sub', 'start', 'keys']) $(id).classList.add('hide'); selDom(); $('sel').classList.remove('hide'); }
-function selGo() { SEL.out = -1; $('sel').classList.add('hide'); state = 'title'; advance0(); flash = 0.5; }
+function selGo() { const both = SEL.pick[0] !== SEL.pick[1] && twoP; SEL.wipe = Date.now(); SEL.wipeC = both ? 2 : SEL.pick[0]; SEL.out = -1; $('sel').classList.add('hide'); state = 'title'; advance0(); }
 function selConfirm() { if (SEL.out >= 0) { if (time - SEL.out > 0.12) selGo(); return; } const tok = SEL.out = time; SEL.ready = [true, true];
   for (let i = 0; i < 2; i++) if (SEL.pick[0] === i || (twoP && SEL.pick[1] === i)) selPose(i, 'burst');
   try { sfx.swing(); tone(70, 38, 0.6, 0.3, 'sawtooth'); sfx.bell(); } catch (e) { }
   setTimeout(() => { if (state === 'select' && SEL.out === tok) selGo(); }, 1500); }
 function selTick(i) { try { noise(0.05, 900, 0.12); tone(i ? 520 : 140, i ? 780 : 90, 0.16, 0.1, i ? 'triangle' : 'sawtooth'); } catch (e) { } }
 /* a hero's moment: the beam finds them, the sigil lights ring by ring, they answer with their flourish */
-function selCall(i) { SEL.selT[i] = time; SEL.pul[i] = 1; const o = 1 - i; SEL.beam0[i] = SEL.lit[o] > 0.3 ? SEL.NX[o] : 240; const h = SEL.dh[i]; if (h) h.go = time + 0.1; }
+function selCall(i) { SEL.selT[i] = time; SEL.pul[i] = 1; const o = 1 - i; SEL.beam0[i] = SEL.lit[o] > 0.3 ? SEL.NX[o] : 240; const h = SEL.dh[i]; if (h) { h.go = time + 0.1; h.show = 0; h.next = time + 2.6; } }
 function selKey(code) {
   if (SEL.out >= 0) { if (['Enter', 'KeyJ', 'Space', 'Comma'].includes(code)) selConfirm(); return; }
   if (code === 'Escape' || code === 'Backspace') { $('sel').classList.add('hide'); for (const id of ['sub', 'start', 'keys']) $(id).classList.remove('hide'); state = 'title'; return; }
@@ -305,43 +319,65 @@ function selKey(code) {
 /* ---------- the display heroes: the game's own update and draw, boxed in so nothing reaches the real game ---------- */
 function selBox(h, fn) {
   const k = [H0, camX, heroes, ens, props, plats, lock, shake, flash, zoom, hs, slow, AC, g, lightning], k2 = typeof kickX !== 'undefined' ? [kickX, kickY, chromaT] : null;
-  const arr = [arcs, parts, shots, bursts, beams, gibs]; if (typeof fxRings !== 'undefined') arr.push(fxRings, fxNums, hazards, holyZ, bloodPools); const n = arr.map(a => a.length);
-  try { H0 = h; heroes = [h]; ens = []; props = []; plats = []; lock = [h.hx - 900, h.hx + 900]; camX = h.hx - 240; AC = null; fn();
-    for (let j = n[0]; j < arcs.length; j++) if (arcs[j] && arcs[j].o === h && SEL.ha.length < 12) SEL.ha.push(Object.assign({}, arcs[j], { o: null, own: h }));
-    for (let j = n[1]; j < parts.length; j++) if (parts[j] && parts[j].add && SEL.hp.length < 260) SEL.hp.push(Object.assign({}, parts[j], { own: h })); }
+  const arr = [arcs, parts, shots, bursts, beams, gibs]; if (typeof fxRings !== 'undefined') arr.push(fxRings, fxNums, hazards, holyZ, bloodPools); if (typeof gmarks !== 'undefined') arr.push(gmarks, ufx); const n = arr.map(a => a.length), X = h.fx || (h.fx = { arcs: [], parts: [], rings: [], bursts: [] });
+  try { H0 = h; heroes = [h]; ens = []; props = []; plats = []; lock = [h.hx - 900, h.hx + 900]; camX = h.hx - 240; AC = null; hs = 0; slow = 0; fn();
+    /* what the hero's own code threw off (weapon trails, sparks, dust, rings) is kept in the hero's private lists and drawn below exactly as the game draws it */
+    for (let j = n[0]; j < arcs.length; j++) if (arcs[j] && X.arcs.length < 16) X.arcs.push(arcs[j]);
+    for (let j = n[1]; j < parts.length; j++) if (parts[j] && X.parts.length < 320) X.parts.push(parts[j]);
+    for (let j = n[3]; j < bursts.length; j++) if (bursts[j] && X.bursts.length < 6) X.bursts.push(bursts[j]);
+    if (arr.length > 6) for (let j = n[6]; j < fxRings.length; j++) if (fxRings[j] && X.rings.length < 12) X.rings.push(fxRings[j]); }
   catch (e) { SEL.err = e; }
   finally { [H0, camX, heroes, ens, props, plats, lock, shake, flash, zoom, hs, slow, AC, g, lightning] = k; if (k2) [kickX, kickY, chromaT] = k2; arr.forEach((a, j) => { if (a.length > n[j]) a.length = n[j]; }); }
 }
+/* the same steps the game's update takes for these lists, and the same drawing its render does (js/game.js), so a strike here looks as it does in play */
+function selFxStep(X, dt) { for (const p of X.parts) { if (p.stuck) { p.life -= dt; continue; } p.vy += (p.g || 0) * dt; if (p.dr) { const k = 1 - min(1, p.dr * dt); p.vx *= k; p.vy *= k; } p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.y > GY && p.vy > 0) p.life = min(p.life, 0.1); }
+  for (const a of X.arcs) a.life -= dt; for (const b of X.bursts) b.life -= dt; for (const r of X.rings) { if (r.dl > 0) r.dl -= dt; else r.life -= dt; }
+  X.parts = X.parts.filter(p => p.life > 0); X.arcs = X.arcs.filter(a => a.life > 0); X.bursts = X.bursts.filter(b => b.life > 0); X.rings = X.rings.filter(r => r.life > 0); }
+function selFxDraw(X) { const C4 = typeof FXC !== 'undefined' ? FXC : [['#ff5a9a', '#a8163c', '#3a0a3c']];
+  g.globalCompositeOperation = 'lighter';
+  for (const a of X.arcs) { const u = 1 - a.life / a.max;
+    if (a.cut) continue;
+    if (a.imp) { const r = round(a.r * (0.4 + 0.6 * u)), c = C4[a.col] || C4[0], x = round(a.x), y = round(a.y); g.globalAlpha = 1 - u * u; g.fillStyle = c[0]; g.fillRect(x - r, y - 1, r * 2 + 1, 3); g.fillRect(x - 1, y - r, 3, r * 2 + 1); g.fillStyle = '#ffffff'; g.fillRect(x - r, y, r * 2 + 1, 1); g.fillRect(x, y - r, 1, r * 2 + 1); const d = round(r * 0.5); for (let k = 1; k <= d; k++) { g.fillRect(x + k, y + k, 1, 1); g.fillRect(x - k, y + k, 1, 1); g.fillRect(x + k, y - k, 1, 1); g.fillRect(x - k, y - k, 1, 1); } continue; }
+    const o = a.o; if (!o) continue; const ox = o.x, oy = o.y - 26, C = C4[o.wrath > 0 ? 1 : o.id ? 3 : 0] || C4[0], head = min(1, u * 2.3), tail = max(0, u * 2.3 - 0.95), span = a.a1 - a.a0, TH = a.wide ? 16 : 10, stp = 1.4 / (abs(span) * a.r), fade = min(1, (1 - u) * 1.9); g.globalAlpha = fade;
+    for (let k = tail; k < head; k += stp) { const q = (k - tail) / (head - tail + 0.001), an = a.a0 + span * k, th = 1 + TH * q ** 0.8 * (q > 0.9 ? 1 - (q - 0.9) * 5 : 1), ca = cos(an) * a.f, sa = sin(an);
+      for (let r = a.r - th; r <= a.r; r += 1.4) { const rr = (a.r - r) / th; if (rr > 0.45 && hash(floor(k * 97), floor(r)) > q * 1.5) continue; g.fillStyle = rr < 0.16 ? '#ffffff' : rr < 0.42 ? C[0] : rr < 0.75 ? C[1] : C[2]; g.fillRect(round(ox + ca * r), round(oy + sa * r), 2, 2); }
+      if (q > 0.55) { g.fillStyle = C[0]; g.fillRect(round(ox + ca * (a.r + 2)), round(oy + sa * (a.r + 2)), 1, 1); } }
+    if (u < 0.45) { const an = a.a0 + span * head, x = round(ox + cos(an) * a.f * a.r), y = round(oy + sin(an) * a.r); g.fillStyle = '#ffffff'; g.fillRect(x - 4, y, 9, 1); g.fillRect(x, y - 4, 1, 9); } }
+  for (const b of X.bursts) { const u = 1 - b.life / b.max, n = 30, c1 = b.col === 3 ? '#ffe08a' : b.col === 2 ? '#ff2a4a' : b.col ? '#ff5a2a' : '#e04a9a', c2 = b.col === 3 ? '#c8963c' : b.col ? '#8c1420' : '#6a1a6a'; if (typeof line !== 'function') break;
+    for (let i = 0; i < n; i++) { const a = -PI * (i + 0.5) / n + sin(b.seed + i * 3.7) * 0.07, len = b.r * (0.3 + 0.7 * hash(i, floor(b.seed * 9))) * (0.25 + 0.75 * min(1, u * 3)), r0 = len * u * 0.55; g.globalAlpha = (1 - u) ** 1.5;
+      line(g, b.x + cos(a) * r0, b.y + sin(a) * r0 * 0.9, b.x + cos(a) * len, b.y + sin(a) * len * 0.9, i % 3 ? c1 : c2, i % 4 === 0 ? 2 : 1); if (i % 2) line(g, b.x + cos(a) * r0, b.y + sin(a) * r0 * 0.9, b.x + cos(a) * len * 0.6, b.y + sin(a) * len * 0.54, '#ffffff', 1); } }
+  for (const r of X.rings) { if (r.dl > 0) continue; const u = 1 - r.life / r.max, rad = r.r * (1 - (1 - u) ** 2.6), n = clamp(round(rad * 1.5), 12, 150), c = C4[r.col] || C4[0], fl = r.flat == null ? 0.3 : r.flat; g.globalAlpha = (1 - u) ** 1.2;
+    for (let i = 0; i < n; i++) { const an = i / n * PI * 2, sn = sin(an); g.fillStyle = i % 3 ? c[0] : '#ffffff'; g.fillRect(round(r.x + cos(an) * rad), round(r.y + sn * rad * fl), 2, sn > 0 ? 2 : 1); if (fl < 1 && i % 5 === 0 && u < 0.6) { g.fillStyle = c[1]; g.fillRect(round(r.x + cos(an) * rad), round(r.y + sn * rad * fl) - 2 - round(hash(i, floor(r.x)) * 6 * (1 - u)), 1, 3); } } }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  for (const p of X.parts) { g.globalAlpha = clamp(min(1, p.life / p.max * 2.5) * (p.a == null ? 1 : p.a), 0, 1); if (p.add) g.globalCompositeOperation = 'lighter'; g.fillStyle = p.c; const s = p.s || 1;
+    if (p.tr) { const vl = hypot(p.vx, p.vy) || 1, n = min(4, 1 + floor(vl / 70)); for (let k = 0; k < n; k++) g.fillRect(round(p.x - p.vx / vl * k * 1.5), round(p.y - p.vy / vl * k * 1.5), s, s); } else g.fillRect(round(p.x), round(p.y), s, s);
+    if (p.add) g.globalCompositeOperation = 'source-over'; }
+  g.globalAlpha = 1; }
+/* the showcase: the real moves of the game, started the way the game starts them */
 function selPose(i, kind) { const h = SEL.dh[i]; if (!h) return; h.t = 0; h.did = false; h.pd = false; h.sw = (h.sw || 0) + 1; h.buf = 0; h.vx = 0; h.chainN = 0;
-  if (kind === 'burst') h.st = 'burst'; else if (kind === 'heavy') { h.st = 'heavy'; h.t = 0.2; h.call = 1; } else { h.st = 'atk'; h.combo = 1; h.chainN = i ? 1 : 2; }
-  h.next = time + 7 + hash(i, floor(time)) * 4; }
+  if (kind === 'burst') h.st = 'burst'; else if (kind === 'heavy') { h.st = 'heavy'; h.t = 0.2; h.call = 1; }
+  else if (kind === 'skill') { try { if (h.pg && typeof SKILLS !== 'undefined') h.pg.tal[SKILLS[i][0]] = 1; h.st = 'idle'; selBox(h, () => useSkill(h, 0)); } catch (e) { } if (h.st !== 'skill') { h.st = 'atk'; h.combo = 1; h.chainN = 4; } }
+  else { h.st = 'atk'; h.combo = 1; h.chainN = 4; }
+  h.next = time + 3.2 + hash(i, floor(time)) * 1.5; }
 function selHero(i, dt, hx, fy, l, dim) {
-  const h = SEL.dh[i], C = CLS[i], ox = SEL.ox, tx = SEL.ox2; if (!h) return;
-  h.hp = h.hpLag = h.mhp || 100; h.inv = 0; h.stam = 100; h.mana = 100; h.y = GY; h.vy = 0; h.onG = true; h.face = i ? -1 : 1; if (h.st === 'atk' && h.combo < h.chainN) h.buf = 1;
+  const h = SEL.dh[i], ox = SEL.ox; if (!h) return;
+  h.hp = h.hpLag = h.mhp || 100; h.inv = 0; h.stam = 100; h.mana = h.mmana || 100; h.y = GY; h.vy = 0; h.onG = true; h.face = i ? -1 : 1; if (h.st === 'atk' && h.combo < h.chainN) h.buf = 1;
   /* always the normal palette here: no wrath, no charge, nothing left over from a pose; only the oath itself (the burst) may flare */
   h.rage = 0; h.rl = 0; h.pr = 0; h.surge = 0; if (SEL.out < 0 || h.st !== 'burst') { h.wrath = 0; h.wOn = 0; h.wIn = 0; h.wOut = 0; h.rad = 0; }
   { const now = Date.now(); if (h.st === 'idle') h.busy = now; else if (now - (h.busy || now) > 2600 && SEL.out < 0) { h.st = 'idle'; h.t = 0; h.did = false; h.busy = now; } if (!h.busy) h.busy = now; }
   if (h.go > 0 && time >= h.go) { h.go = -1; selPose(i, 'heavy'); }
-  if (dt > 0) selBox(h, () => { const t0 = h.t; hs = 0; slow = 0; updHero(dt); if (h.t === t0) h.t += dt; });
-  if (!['idle', 'atk', 'heavy', 'burst'].includes(h.st)) { h.st = 'idle'; h.t = 0; }
-  h.y = GY; h.onG = true; h.x = h.hx + clamp((h.x - h.hx) * 0.7, -4, 4); h.face = i ? -1 : 1;
+  if (dt > 0) selBox(h, () => { const t0 = h.t, s0 = h.st; updHero(dt); if (h.st === 'skill' && typeof updSkill === 'function') updSkill(h, dt); if (h.t === t0 && h.st === s0) h.t += dt; });
+  if (!['idle', 'atk', 'heavy', 'burst', 'skill'].includes(h.st)) { h.st = 'idle'; h.t = 0; }
+  h.y = GY; h.onG = true; h.x = h.hx + clamp(h.x - h.hx, -10, 10); if (h.st === 'idle') h.x += (h.hx - h.x) * min(1, dt * 4); h.face = h.st === 'skill' ? h.face : i ? -1 : 1;
   if (h.did && !h.pd && (h.st === 'heavy' || h.st === 'burst')) { const big = h.st === 'burst'; SEL.hfx.push({ i, k: big ? 2 : 1, t: time }); SEL.shk = max(SEL.shk, big ? 8 : 3); SEL.kick = (i ? 1 : -1) * (big ? 6 : 4); SEL.fl = max(SEL.fl, big ? 1 : 0.6);
-    if (i) SEL.wing = time; if (h.call || big) { h.call = 0; try { if (!big) { i ? sfx.holy() : sfx.heavy(); } } catch (e) { } } } h.pd = !!h.did;
-  ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, 220, 150); ox.imageSmoothingEnabled = false;
-  selBox(h, () => { g = ox; camX = h.x - 110; ox.translate(0, 140 - GY); drawHero(); });
-  ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1;
-  /* presentation: the game's own colours, a hard dark outline, one crisp pixel of rim light from the window side and of warm bounce from
-     the brazier side; the unchosen hero is the same palette a clean step darker */
-  const im = ox.getImageData(0, 0, 220, 150), D = im.data, mk2 = SEL.mask || (SEL.mask = SEL.ox2.createImageData(220, 150)), Q = mk2.data, wd = i ? -1 : 1, kd = 0.8 + 0.2 * l - dim, R = l > 0.5 ? (i ? [255, 248, 224] : [200, 212, 255]) : [150, 156, 200], so = p => D[p + 3] > 140;
-  for (let y = 1; y < 149; y++) for (let x = 1; x < 219; x++) { const p = (y * 220 + x) * 4; if (!so(p)) { Q[p + 3] = 0; continue; } Q[p] = 5; Q[p + 1] = 3; Q[p + 2] = 9; Q[p + 3] = 255; }
-  for (let y = 1; y < 149; y++) for (let x = 1; x < 219; x++) { const p = (y * 220 + x) * 4; if (!Q[p + 3]) continue;
-    if (!Q[p - 880 + 3] || !Q[p + wd * 4 + 3]) { D[p] = (D[p] + R[0] * 4) / 5 * kd; D[p + 1] = (D[p + 1] + R[1] * 4) / 5 * kd; D[p + 2] = (D[p + 2] + R[2] * 4) / 5 * kd; }
-    else if (!Q[p - wd * 4 + 3] && y > 70) { D[p] = (D[p] + 230) / 2 * kd; D[p + 1] = (D[p + 1] + 110) / 2 * kd; D[p + 2] = (D[p + 2] + 40) / 2 * kd; }
-    else if (kd < 0.99) { D[p] *= kd; D[p + 1] *= kd; D[p + 2] *= kd; } }
-  ox.putImageData(im, 0, 0); tx.putImageData(mk2, 0, 0);
-  const X = round(hx + h.x - h.hx) - 110; main.imageSmoothingEnabled = false; main.globalAlpha = 1;       // native size: one sprite pixel is one picture pixel
-  for (const [ax, ay] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) main.drawImage(SEL.off2, X + ax, fy - 140 + ay);
-  main.drawImage(SEL.off, X, fy - 140);
+    if (h.call || big) { h.call = 0; try { if (!big) { i ? sfx.holy() : sfx.heavy(); } } catch (e) { } } } h.pd = !!h.did;
+  if (dt > 0 && h.fx) selFxStep(h.fx, dt);
+  /* the game's own sprite, untouched: same pixels, outline and light as in play; the hero not chosen is only a clean step darker */
+  ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, 300, 170); ox.imageSmoothingEnabled = false;
+  selBox(h, () => { g = ox; camX = h.x - 150; ox.translate(0, 150 - GY); drawHero(); ox.setTransform(1, 0, 0, 1, -camX, 150 - GY); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over'; if (h.fx) selFxDraw(h.fx); });
+  ox.setTransform(1, 0, 0, 1, 0, 0); ox.globalAlpha = 1; ox.globalCompositeOperation = 'source-over';
+  const kd = clamp(0.24 * (1 - l) + dim, 0, 0.8); if (kd > 0.02) { ox.globalCompositeOperation = 'source-atop'; ox.fillStyle = `rgba(5,3,9,${(round(kd * 8) / 8).toFixed(3)})`; ox.fillRect(0, 0, 300, 170); ox.globalCompositeOperation = 'source-over'; }
+  main.imageSmoothingEnabled = false; main.globalAlpha = 1; main.drawImage(SEL.off, round(hx + h.x - h.hx) - 150, fy - 150);       // native size: one sprite pixel is one picture pixel
 }
 
 /* ---------- the picture ---------- */
@@ -350,7 +386,7 @@ function drawSel() {
   const L = SEL.L, M = SEL.M, t = time, dt = clamp(t - SEL.last, 0, 0.05), tin = t - SEL.t0, out = SEL.out >= 0 ? t - SEL.out : -1, HX = SEL.NX; SEL.last = t;
   const on = i => SEL.pick[0] === i || (twoP && SEL.pick[1] === i), F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(round(x), round(y), w, h); };
   for (let i = 0; i < 2; i++) { const tg = on(i) ? 1 : 0; SEL.lit[i] += (tg - SEL.lit[i]) * min(1, dt * (tg ? 5 : 8)); SEL.pul[i] = max(0, SEL.pul[i] - dt * 2.6); if (tg && !SEL.was[i] && out < 0 && t - SEL.selT[i] > 0.05) selCall(i); SEL.was[i] = tg;
-    const h = SEL.dh[i]; if (h && tg && out < 0 && h.st === 'idle' && t > h.next && SEL.lit[i] > 0.9) selPose(i, 'atk'); }
+    const h = SEL.dh[i]; if (h && tg && out < 0 && h.st === 'idle' && t > h.next && SEL.lit[i] > 0.9) { const k = h.show = ((h.show || 0) + 1) % 3; selPose(i, k === 1 ? 'atk' : k === 2 ? (i ? 'atk' : 'skill') : 'heavy'); if (k === 0) h.call = 0; } }
   SEL.cam += (((on(1) ? 1 : 0) - (on(0) ? 1 : 0)) * 8 - SEL.cam) * min(1, dt * 3.2); SEL.shk = max(0, SEL.shk - dt * 22); SEL.kick *= max(0, 1 - dt * 9); SEL.fl = max(0, SEL.fl - dt * 3.5);
   /* lightning beyond the glass, now and then */
   { const n = floor(t / 13); if (n !== SEL.boltN) { SEL.boltN = n; SEL.bolt = n * 13 + 3 + hash(n, 77) * 8; SEL.boltS = 0; } }
@@ -393,7 +429,7 @@ function drawSel() {
   /* the floor and the two daises; the sigil rings; name plaques at the foot of the steps */
   lay(L.stage, 1); lits(L.stageL, 1, 0.85);
   for (const c of L.cand) if (c[2] > 0.9 && c[2] < 1.2) selCandle(c[0] + off(1), c[1] + sky, t, c[0]);
-  for (const s of [0, 1]) { const fx = (s ? W - 122 : 122) + off(1), fy = 159 + sky; try { flame(fx, fy, 5, '#c8281e', '#ff8a3a', '#ffe8b4'); } catch (e) { }
+  for (const s of [0, 1]) { const fx = (s ? W - 122 : 122) + off(1), fy = 159 + sky; if (L.braz) g.drawImage(L.braz[s][(floor(t * 11) + s * 3) & 7], fx - 8, fy - 33); else try { flame(fx, fy, 5, '#c8281e', '#ff8a3a', '#ffe8b4'); } catch (e) { }
     for (let k = 0; k < 6; k++) { const u = (t * (0.5 + hash(k, s) * 0.5) + hash(k, s + 4)) % 1; F(fx + (hash(k, s + 9) - 0.5) * 10 + sin(t * 3 + k * 2) * 3 * u, fy - 8 - u * 30, 1, 1, u < 0.4 ? '#ffd27a' : u < 0.7 ? '#ff7a3a' : '#a81c28'); }
     selHalo(fx, fy - 7, 13, '#ff7a32', 0.12 * fl * intro); selHalo(fx, fy - 6, 7, '#ffd296', 0.16 * fl * intro); }
   for (let i = 0; i < 2; i++) { const px = HX[i] + off(1) - 55 + (i ? 6 : -6), py = 210 + sky, l = step(clamp(la(i), 0, 1), 5); g.drawImage(L.plq[i][0], px, py); if (l > 0.02) { g.globalAlpha = l; g.drawImage(L.plq[i][1], px, py); g.globalAlpha = 1;
@@ -405,8 +441,7 @@ function drawSel() {
       for (let k = 0; k < n; k++) { const a = k / n * PI * 2 + spin; if (sin(a) < -0.2) continue; const dash = (k + r) % 5; if (dash === 4 && fl2 < 0.3) continue; g.globalAlpha = lit[i] * (0.35 + 0.65 * fl2) * (dash ? 1 : 0.6); g.fillStyle = fl2 > 0.5 ? '#fff4d8' : dash ? C.el[1] : C.el[0]; g.fillRect(round(pos[i][0] + cos(a) * rr), round(pos[i][1] + 12 + sin(a) * rr * 0.3), 1, 1); } } }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (out >= 0) { g.fillStyle = `rgba(3,2,7,${(0.62 * cf).toFixed(3)})`; g.fillRect(0, 0, W, H); }
-  /* wings of light behind the paladin's answer; heroes: the one in shadow first, the chosen one over it */
-  { const w = t - SEL.wing; if (w >= 0 && w < 0.8 && pos[1]) { const op = step(min(1, w / 0.12), 3), a = w < 0.45 ? 1 : step(1 - (w - 0.45) / 0.35, 4), ww = round(45 * (0.4 + 0.6 * op)); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.85; g.drawImage(L.wings, 45 - ww, 0, ww * 2, 52, pos[1][0] - ww, pos[1][1] - 80, ww * 2, 52); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
+  /* the heroes: the one in shadow first, the chosen one over it */
   const ord = lit[0] <= lit[1] ? [0, 1] : [1, 0];
   for (const i of ord) { const l = lit[i], hx = pos[i][0], fy = pos[i][1];
     g.globalCompositeOperation = 'lighter'; for (const [rx, ry, al] of [[25, 4, 0.1 + 0.16 * l], [17, 3, 0.1 + 0.2 * l], [9, 2, 0.14 * l]]) { g.globalAlpha = clamp(al * intro * (out >= 0 && !on(i) ? 1 - cf : 1), 0, 1); g.fillStyle = i ? '#ffe9a8' : '#ff6a4a'; for (let dy = -ry; dy <= ry; dy++) { const w = round(rx * sqrt(1 - dy * dy / ((ry + 0.5) * (ry + 0.5)))); g.fillRect(hx - w, fy + dy, w * 2 + 1, 1); } } g.globalCompositeOperation = 'source-over';      // the hard pool of light on the dais
@@ -441,7 +476,7 @@ function drawSel() {
     g.globalAlpha = pa; const a = twoP && SEL.pick[0] === i, b = twoP && SEL.pick[1] === i, ty = 165, gd = '#ffd27a', bn = '#d8ccb8';
     if (!twoP) { if (SEL.pick[0] === i) selLine('DITT VAL', X + 43, ty, gd); }
     else if (a && b) selLine('S1 OCH S2', X + 43, ty, SEL.ready[0] && SEL.ready[1] ? gd : bn); else if (a || b) { const n = a ? 0 : 1; selLine('S' + (n + 1) + (SEL.ready[n] ? ' REDO' : ' VÄLJ'), X + 43, ty, SEL.ready[n] ? gd : bn); } }
-  g.globalAlpha = pa; g.drawImage(L.hint[twoP ? 1 : 0], 0, 255); g.globalAlpha = 1;
+  g.globalAlpha = pa; { const it = selHintItems(), key = it.join('|'); if (key !== L.hintK) { L.hintK = key; try { L.hint = L.mkHint(it); } catch (e) { L.hint = null; } } if (L.hint) g.drawImage(L.hint, 0, 255); } g.globalAlpha = 1;
   /* who holds which hero */
   if (out < 0) for (let i = 0; i < 2; i++) { const who = twoP ? [0, 1].filter(p => SEL.pick[p] === i) : SEL.pick[0] === i ? [-1] : [], y0 = pos[i][1] - 108 + round(sin(t * 3.2 + i) * 1.5);
     who.forEach((p, n) => { const x = pos[i][0] + (who.length > 1 ? (n ? 8 : -8) : 0) - 4, rd = p >= 0 && SEL.ready[p]; g.globalAlpha = clamp(tin / 0.5, 0, 1);
@@ -452,18 +487,18 @@ function drawSel() {
   /* transitions: the brief flash of a choice, the oath's pillar, flood and darkness, the chapel fading up */
   if (SEL.fl > 0.05 && out < 0) { const i = lit[1] > lit[0] ? 1 : 0; g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${CLS[i].col},${(step(SEL.fl, 5) * 0.22).toFixed(3)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
   if (out >= 0) { const e = out - 0.35, both = on(0) && on(1), c = both ? '255,150,90' : CLS[on(1) ? 1 : 0].col;
-    if (e >= 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${c},${(0.7 * exp(-e * 5)).toFixed(3)})`; g.fillRect(0, 0, W, H); g.fillStyle = `rgba(255,255,255,${(0.7 * exp(-e * 16)).toFixed(3)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
-      const k = clamp((e - 0.45) / 0.45, 0, 1.2); if (k > 0) for (let x = 0; x < W; x += 2) { const hgt = round(clamp(k * 1.25 - hash(x >> 3, 31) * 0.2 - hash(x >> 1, 32) * 0.07, 0, 1) ** 2 * H), i = both ? (x < 240 ? 0 : 1) : on(1) ? 1 : 0; if (hgt <= 0) continue; if (i) { F(x, H - hgt, 2, hgt, '#000'); F(x, H - hgt - 2, 2, 2, '#ffe9a8'); F(x, H - hgt - 6, 1, 4, '#c8963c'); } else { F(x, 0, 2, hgt, '#000'); F(x, hgt, 2, 2, '#8a0e16'); F(x, hgt + 2, 1, 4, '#c8141e'); F(x, hgt + 6, 1, 1, '#e02a2a'); } } }
+    if (e >= 0) { g.globalCompositeOperation = 'lighter'; if (e < 0.14) { g.fillStyle = `rgba(${c},${(e < 0.07 ? 0.24 : 0.1).toFixed(3)})`; g.fillRect(0, 0, W, H); } g.globalCompositeOperation = 'source-over';
+      const k = clamp((e - 0.45) / 0.45, 0, 1.2); if (k > 0) selCurtain(k, both ? 2 : on(1) ? 1 : 0); }
     if (out > 1.3) selGo(); }
   const fi = clamp(1 - tin / 0.55, 0, 1); if (fi > 0) { g.fillStyle = `rgba(0,0,0,${step(fi * fi, 8).toFixed(3)})`; g.fillRect(0, 0, W, H); }
 }
-function selCandle(x, y, t, seed) { const f = sin(t * 17 + seed) * sin(t * 7.3 + seed * 2), dx = f > 0.5 ? 1 : f < -0.6 ? -1 : 0; x = round(x); g.fillStyle = '#e8601c'; g.fillRect(x - 1, y - 2, 3, 2); g.fillRect(x + dx, y - 4, 1, 2); g.fillStyle = '#ffc24a'; g.fillRect(x, y - 3, 1, 2); g.fillStyle = '#fff4d8'; g.fillRect(x, y - 1, 1, 1); selHalo(x, y - 3, 3, '#ffae5c', f > 0 ? 0.3 : 0.22); }
+/* the curtain between this screen and the act: blood running down for the warrior, light rising for the paladin; k 0 open .. 1.2 shut */
+function selCurtain(k, who) { const F = (x, y, w, h, c) => { if (h > 0) { g.fillStyle = c; g.fillRect(x, y, w, h); } };
+  for (let x = 0; x < W; x += 2) { const hgt = round(clamp(k * 1.25 - hash(x >> 3, 31) * 0.2 - hash(x >> 1, 32) * 0.07, 0, 1) ** 2 * H), i = who === 2 ? (x < 240 ? 0 : 1) : who; if (hgt <= 0) continue; if (i) { F(x, H - hgt, 2, hgt, '#000'); F(x, H - hgt - 2, 2, 2, '#ffe9a8'); F(x, H - hgt - 6, 1, 4, '#c8963c'); } else { F(x, 0, 2, hgt, '#000'); F(x, hgt, 2, 2, '#8a0e16'); F(x, hgt + 2, 1, 4, '#c8141e'); F(x, hgt + 6, 1, 1, '#e02a2a'); } } }
+function selCandle(x, y, t, seed) { const f = sin(t * 17 + seed) * sin(t * 7.3 + seed * 2), dx = f > 0.5 ? 1 : f < -0.6 ? -1 : 0; x = round(x); g.fillStyle = '#d02c12'; g.fillRect(x - 1, y - 1, 3, 1); g.fillStyle = '#ff6a1e'; g.fillRect(x - 1, y - 2, 3, 1); g.fillRect(x + dx, y - 5, 1, 2); g.fillRect(x, y - 3, 1, 1); g.fillStyle = '#ffb030'; g.fillRect(x, y - 3, 1, 2); g.fillStyle = '#ffe890'; g.fillRect(x, y - 1, 1, 1); selHalo(x, y - 3, 3, '#ffae5c', f > 0 ? 0.3 : 0.22); }
 /* weapon trails and sparks caught from the boxed heroes, plus the screen's own flourish and oath effects */
 function selFx(dt, pos, out) {
   g.globalCompositeOperation = 'lighter';
-  SEL.ha = SEL.ha.filter(a => (a.life -= dt) > 0); for (const a of SEL.ha) { const i = SEL.dh.indexOf(a.own), p = pos[i]; if (!p) continue; const u = 1 - a.life / a.max, n = 40, C = CLS[i];
-    for (let k = 0; k <= n; k++) { const q = k / n, ang = a.a0 + (a.a1 - a.a0) * q; if (q > u * 3 + 0.35) break; g.globalAlpha = (1 - u) * (0.15 + 0.85 * q * q); g.fillStyle = q > 0.75 ? '#ffffff' : i ? C.hi : (k & 1 ? '#b03cff' : '#ff5a3c'); for (const rr of [a.r, a.r - 1, a.r - 3]) g.fillRect(round(p[0] + (a.f || 1) * cos(ang) * rr), round(p[1] - 27 + sin(ang) * rr), 1, 1); } }
-  SEL.hp = SEL.hp.filter(q => (q.life -= dt) > 0); for (const q of SEL.hp) { const i = SEL.dh.indexOf(q.own), p = pos[i]; if (!p) continue; q.vy += (q.g || 0) * dt; q.x += q.vx * dt; q.y += q.vy * dt; const s = min(2, q.s || 1); g.globalAlpha = clamp(q.life / q.max * 1.6, 0, 1) * (0.3 + 0.7 * SEL.lit[i]); g.fillStyle = q.c; g.fillRect(round(p[0] + q.x - q.own.hx), round(p[1] + q.y - GY - s), s, s); }
   SEL.hfx = SEL.hfx.filter(f => time - f.t < 1.4); for (const f of SEL.hfx) { const p = pos[f.i]; if (!p) continue; const e = time - f.t, C = CLS[f.i], big = f.k === 2, cx = p[0], cy = p[1] + 4, life = big ? 1.4 : 0.6, a = clamp(1 - e / life, 0, 1), a4 = round(a * 4) / 4;
     /* pixel shockwave: stepped rings racing over the flags */
     for (const [dl, sp] of big ? [[0, 300], [0.08, 210], [0.18, 140]] : [[0, 170], [0.07, 110]]) { const ee = e - dl; if (ee < 0) continue; const rr = round(10 + ee * sp), n = round(rr * 1.6) + 16; for (let k = 0; k < n; k++) { const an = k / n * PI * 2; g.globalAlpha = a4 * a4; g.fillStyle = k % 3 ? C.el[1] : '#fff4d8'; g.fillRect(round(cx + cos(an) * rr), round(cy + 8 + sin(an) * rr * 0.3), 1, 1); if (big) g.fillRect(round(cx + cos(an) * (rr - 2)), round(cy + 8 + sin(an) * (rr - 2) * 0.3), 1, 1); } }
@@ -480,7 +515,8 @@ const mkHero0 = mkHero, advance0 = advance;
 mkHero = function (i) { const h = mkHero0(i); h.slot = i; h.id = SEL.pick[i] ?? i; return h; };
 advance = function () { if (state === 'title') return selOpen(); if (state === 'select') { if (SEL.just) return; if (SEL.out >= 0) return selConfirm(); if (SEL.px != null) { const i = SEL.px < 0.5 ? 0 : 1; SEL.px = null; if (SEL.pick[0] !== i && !SEL.ready[0]) { SEL.pick[0] = i; selTick(i); if (twoP) selCall(i); return; } } if (!twoP) selConfirm(); return; } advance0(); };
 addEventListener('pointerdown', e => { SEL.px = e.target === cv ? e.offsetX / cv.clientWidth : null; }, true);
-addEventListener('keydown', e => { if (e.repeat || state !== 'select') return; if (SEL.just) { SEL.just = false; return; } selKey(e.code); });
+addEventListener('keydown', e => { if (e.repeat || state !== 'select') return; if (SEL.just) { SEL.just = false; return; } const c = selCode(e.code); if (c) selKey(c); });
 addEventListener('pointerup', () => { SEL.just = false; });
-{ const r0 = render; render = function () { if (state === 'select') drawSel(); else r0(); }; }
+{ const r0 = render; render = function () { if (state === 'select') return drawSel(); r0();
+    if (SEL.wipe) { const e = (Date.now() - SEL.wipe) / 1000; if (e > 0.9 || e < 0 || state === 'title') SEL.wipe = 0; else try { const k0 = g; g = main; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; selCurtain(1.2 * (1 - e / 0.9) ** 1.5, SEL.wipeC); g = k0; } catch (x) { SEL.wipe = 0; } } }; }
 setTimeout(selWarm, 700);

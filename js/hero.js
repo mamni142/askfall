@@ -10,14 +10,14 @@ const MOVES = [
       { n: 'spinning backhand', d: 0.40, act: [0.12, 0.26], spin: 1, r: 60, dmg: 3, kb: 160, up: 0, hs: 0.075, sk: 4, kx: 4, lunge: 90, rg: 8, can: 0.30, cut: 0.05,
         fx: h => { shockRing(h.x, h.y - 1, 44, 0, 0.24); if (h.onG) dust(h.x, 3); } },
       { n: 'burial', d: 0.62, act: [0.20, 0.30], a0: -2.9, a1: 1.02, ant: 0.3, ft: 0, arc: [-2.9, 1.45], r: 64, dmg: 5.6, kb: 210, up: 170, hs: 0.13, sk: 8, kx: 5, lunge: 110, rg: 12, hv: 1, fin: 1, slam: 0.265, sx: 46, cut: 1.35 }],
-    h: { min: 0.4, lv: [0.75, 1.15], auto: 1.35, sw: 0.08, rec: [0.45, 0.5, 0.58], dmg: [7, 10, 14], r: [70, 78, 90], kb: [210, 260, 320], up: [150, 190, 230], hs: [0.12, 0.15, 0.19], sk: [9, 11, 14], kx: [5, 6, 8], rg: [9, 12, 16] } },
+    h: { min: 0.28, lv: [0.75, 1.15], auto: 1.35, sw: 0.13, rec: [0.45, 0.5, 0.58], dmg: [7, 10, 14], r: [70, 78, 90], kb: [210, 260, 320], up: [150, 190, 230], hs: [0.12, 0.15, 0.19], sk: [9, 11, 14], kx: [5, 6, 8], rg: [9, 12, 16] } },
   { l: [null, // paladin: compact, rhythmic, weighty, the shield is a weapon
       { n: 'shield bash', d: 0.24, act: [0.06, 0.14], thrust: 1, r: 30, dmg: 1.3, kb: 180, up: 0, hs: 0.055, sk: 3, kx: 3, lunge: 130, rg: 6, can: 0.18, stag: 1, grd: 0.17, cut: 0,
         fx: (h, f) => { noise(0.07, 420, 0.3, 0.9); shockRing(h.x + f * 22, h.y - 24, 16, 3, 0.2, 1); }, hit: h => sfx.clang() },
       { n: 'hammer jab', d: 0.22, act: [0.06, 0.12], thrust: 1, r: 38, dmg: 1.7, kb: 60, up: 0, hs: 0.045, sk: 2, kx: 2, lunge: 60, rg: 6, can: 0.165, cut: 0 },
       { n: 'two-handed swing', d: 0.34, act: [0.11, 0.20], a0: -2.7, a1: 0.95, arc: [-2.6, 1.0], r: 42, dmg: 2.9, kb: 150, up: 0, hs: 0.08, sk: 5, kx: 4, lunge: 80, rg: 8, can: 0.25, cut: 0.9 },
       { n: 'rising judgement', d: 0.50, act: [0.15, 0.24], a0: 1.3, a1: -1.75, ant: 0.3, arc: [1.2, -1.8], r: 42, dmg: 4.5, kb: 60, up: 270, hs: 0.12, sk: 7, kx: 3, lunge: 50, rg: 12, hv: 1, fin: 1, slam: 0.19, sx: 30, cut: -1.3 }],
-    h: { min: 0.4, lv: [0.75, 1.15], auto: 1.35, sw: 0.08, rec: [0.45, 0.5, 0.58], dmg: [7, 9.5, 12.5], r: [58, 64, 72], kb: [210, 250, 300], up: [150, 180, 210], hs: [0.13, 0.16, 0.2], sk: [9, 11, 14], kx: [4, 5, 7], rg: [9, 12, 16], wave: [3, 4.2, 5.6], rng: [165, 205, 245] } }];
+    h: { min: 0.28, lv: [0.75, 1.15], auto: 1.35, sw: 0.13, rec: [0.45, 0.5, 0.58], dmg: [7, 9.5, 12.5], r: [58, 64, 72], kb: [210, 250, 300], up: [150, 180, 210], hs: [0.13, 0.16, 0.2], sk: [9, 11, 14], kx: [4, 5, 7], rg: [9, 12, 16], wave: [3, 4.2, 5.6], rng: [165, 205, 245] } }];
 { const X = (c, i, o) => ({ ...MOVES[c].l[i], fx: null, hit: null, grd: 0, fin: 0, ...o }), W = MOVES[0].l, P = MOVES[1].l;
   W[5] = X(0, 2, { n: 'running cleave', ps: 2, d: 0.4, lunge: 240, dmg: 3.2, kb: 200, r: 62, rg: 8, can: 0.3, nx: 3 });
   W[6] = X(0, 2, { n: 'air cut', ps: 2, d: 0.34, lunge: 60, dmg: 2.6, kb: 120, can: 0.26, nx: 0 });
@@ -71,15 +71,15 @@ function strikeFx(h, M) { const f = h.face, d = M.spin || M.thrust ? 1 : M.a1 > 
   if (M.arc) arcs.push({ o: h, f, a0: M.arc[0], a1: M.arc[1], r: M.r, life: M.fin ? 0.24 : 0.19, max: M.fin ? 0.24 : 0.19, wide: M.fin ? 1 : 0 });
   capeKick(h, f * d * 2.2 * m, d > 0 ? -1.3 * m : -2.4); if (M.fx) M.fx(h, f); }
 function slamFx(h, M) { if (!h.onG) return; const f = h.face, ix = h.x + f * M.sx, gy = h.y, c = h.id ? 3 : 0;
-  if (h.id) { beams.push({ x: ix, life: 0.42, max: 0.42 }); star(ix, gy - 4, 60, 3); shockRing(ix, gy - 1, 42, 3, 0.35); sfx.holy(); shake = max(shake, 4); for (let i = 0; i < 10; i++) part(ix + rnd(-6, 6), gy - rnd(2, 30), rnd(-20, 20), -rnd(60, 200), rnd(0.4, 0.8), i % 2 ? '#fff6d0' : '#ffc850', { add: 1, g: -40, tr: 1 }); return; }
-  star(ix, gy - 4, 74, c); shockRing(ix, gy - 1, 66, c, 0.42); shockRing(ix, gy - 1, 34, c, 0.28); dust(ix, 10); shake = max(shake, 6); sfx.heavy(); noise(0.3, 140, 0.5, 0.8, 0, 60);
+  if (h.id) { sfx.holy(); shake = max(shake, 4); for (let i = 0; i < 10; i++) part(ix + rnd(-6, 6), gy - rnd(2, 30), rnd(-20, 20), -rnd(60, 200), rnd(0.4, 0.8), i % 2 ? '#fff6d0' : '#ffc850', { add: 1, g: -40, tr: 1 }); return; }
+  dust(ix, 10); shake = max(shake, 6); sfx.heavy(); noise(0.3, 140, 0.5, 0.8, 0, 60);
   for (let i = 0; i < 12; i++) part(ix + rnd(-16, 16), gy - 1, rnd(-90, 90), -rnd(80, 230), rnd(0.5, 0.9), T.ramp[5], { g: 600, s: 2 });
   for (let i = 0; i < 8; i++) part(ix + rnd(-10, 10), gy - 2, rnd(-40, 40), -rnd(60, 190), rnd(0.3, 0.7), i % 2 ? '#e03464' : '#8a3ac8', { add: 1, g: 80, tr: 1 });
   if (gy >= GY - 1) { hc.fillStyle = T.ramp[0]; for (let i = 0; i < 5; i++) { let x = ix, y = GY + 1; const a = rnd(0.2, PI - 0.2); for (let k = 0; k < 11; k++) { x += cos(a) * 1.6 + rnd(-1, 1); y += sin(a) * 0.9; hc.fillRect(round(x), round(y), 1, 1); } } } }
 // the charged heavy lands: the warrior's great slash (a travelling cut at full charge), the paladin's slam and its judgement wave
 function heavyHit(h, C, lv) { const f = h.face, ix = h.x + f * 40, gy = h.y, wr = h.wrath > 0; capeKick(h, f * 3.2, -3.6);
   heroHit(C.r[lv], C.dmg[lv], true, { hs: C.hs[lv], sk: C.sk[lv], kx: C.kx[lv], kb: C.kb[lv], up: C.up[lv], rg: C.rg[lv], cut: 1.2, stag: 1 });
-  star(ix, gy - 4, 90 + lv * 30, h.id ? 3 : 0); shake = max(shake, 9 + lv * 2); flash = max(flash, 0.06 + lv * 0.03); sfx.boom(); dust(ix, h.id ? 6 : 14);
+  shake = max(shake, 9 + lv * 2); flash = max(flash, 0.06 + lv * 0.03); sfx.boom(); dust(ix, h.id ? 6 : 14);
   if (h.id) { shots.push({ x: ix, y: gy - 6, x0: ix, vx: f * 360, vy: 0, life: 0.95, rng: C.rng[lv], dmg: C.wave[lv], mine: 1, pw: 1, own: h, hit: new Set() }); sfx.holy(); }
   else if (lv > 1) shots.push({ x: ix + f * 20, y: GY - 6, vx: f * 300, vy: 0, life: 0.55, mine: 1, wave: 1, dk: 1, own: h });
   for (let i = 0; i < 16 + lv * 6; i++) part(ix + rnd(-20, 20), gy - 1, rnd(-90, 90), -rnd(80, 240 + lv * 40), rnd(0.5, 0.9), T.ramp[5], { g: 600, s: 2 });
@@ -106,7 +106,7 @@ let BOLTC = null; const BOLTS = () => BOLTC || (BOLTC = [mkSpr(['.....oo...ooo..
 function boltDraw() { boltShow(); const tq = floor(time * 12); for (const s of shots) { if (!s.wbolt) continue; const sg = sign(s.vx) || 1, x = round(s.x), y = round(s.y), S = BOLTS()[tq & 1]; if (sg > 0) spr(S, x - 9, y - 3, BOLTP); else sprM(S, x + 9, y - 3, BOLTP);
     for (let i = 0; i < 3; i++) { const z = i < 2 ? 2 : 1; R(x - sg * (12 + i * 5 + ((tq + i) & 1)) - (sg > 0 ? z - 1 : 0), y + [-2, 1, -1][i] + (((tq >> 1) + i) & 1), z, z, i ? '#5a1470' : '#e02a6a'); } } }
 function updHero(dt) {
-  const h = H0, mv = mvOf(h); boltShow();
+  const h = H0; if (h.hsT > 0) { h.hsT = max(0, h.hsT - dt); boltShow(); return; } /* game.js's per-actor hit stop: his pose is held */ const mv = mvOf(h); boltShow();
   // render-only latches for the skill states that game.js drives (which facing a whirl started in, did a dive just land)
   if (h.st === 'skill' && h.psk !== h.skill) h.sf = h.face;
   if (h.psk === 'fall' && h.st === 'idle' && h.onG) h.slam = 0.42;
@@ -133,8 +133,8 @@ function updHero(dt) {
         if (lv > (h.cl || 0)) { h.cl = lv; h.flare = 0.45; shake = max(shake, 2 + lv); tone(lv > 1 ? 520 : 390, lv > 1 ? 1040 : 780, 0.14, 0.12, 'triangle'); noise(0.1, 2400, 0.12, 2); if (h.bw) sparks((h.bw[0] + h.bw[2]) / 2, (h.bw[1] + h.bw[3]) / 2, 6 + lv * 5, lv > 1 ? '#ffffff' : h.id ? '#ffe9a8' : '#ff6aa0'); shockRing(h.x, h.y - 1, 26 + lv * 14, h.id ? 3 : 0, 0.3); capeKick(h, -h.face * 2, -3); }
         zoom = max(zoom, 1 + min(h.t, 0.5) * 0.2 + (h.cl || 0) * 0.02);
         if (random() < 0.7) { const a = random() * PI * 2, r = 34 + lv * 8, b = h.bw || [h.x, h.y - 40, h.x, h.y - 40]; part(b[2] + cos(a) * r, b[3] + sin(a) * r, -cos(a) * 90, -sin(a) * 90, 0.36, h.id ? '#ffe9a8' : lv > 1 || wr ? '#ffb0d0' : '#c0428a', { add: 1 }); }
-        if (h.t >= C.min && (!keys[h.km.heavy] || h.t >= C.auto)) { h.rel = h.t; const l2 = h.cl || 0; arcs.push({ o: h, f: h.face, a0: -3.0, a1: 1.45, r: C.r[l2] - 10, life: C.sw + 0.08, max: C.sw + 0.08, wide: 1 }); } }
-      else { const s = h.t - h.rel, lv = h.cl || 0; if (s >= C.sw && !h.did) { h.did = true; heavyHit(h, C, lv); } if (s > C.rec[lv]) setSt('idle'); }
+        if (h.t >= C.min && (!keys[h.km.heavy] || h.t >= C.auto)) h.rel = h.t; }
+      else { const s = h.t - h.rel, lv = h.cl || 0; if (!h.did) { h.vx = h.face * 46; if (s >= 0.045 && h.hvc !== h.sw) { h.hvc = h.sw; uxPush(h, { k: 'cut', x: h.x + h.face * 6, y: h.y - 30, gy: h.y, f: h.face, a0: -2.5, a1: 1.15, r: C.r[lv] - 8, sq: 1, p: h.id ? 1 : 0, d: 0.3 }); } } /* a step in, and the swing's drawn smear */ if (s >= C.sw && !h.did) { h.did = true; heavyHit(h, C, lv); } if (s > C.rec[lv]) setSt('idle'); }
       break; }
 
 
@@ -631,10 +631,10 @@ function drawHero0() {
 
 
   if (st === 'heavy') { const C = MOVES[pal ? 1 : 0].h, rl = h.rel != null && t >= h.rel ? h.rel : null, cl = h.cl || 0, HD = (dx, dy) => { hx = lean - 2 + dx; hy = -30 + by + dy; }; rate = 70; two = true; trl = rl != null ? 1 : 0;
-    if (rl == null) { const w = ease(min(1, t / 0.3)), tr = sin(t * 80) * (0.02 + 0.012 * cl) * w; // the hold: the paladin towers with the hammer overhead, the warrior coils over a blade trailing behind him
+    if (rl == null) { const w = ease(min(1, t / 0.3)), bz = sin(t * 5) > 0.3 ? 1 : 0, tr = sin(t * 80) * (0.02 + 0.012 * cl) * w + bz * 0.035; chy = -bz; /* the hold breathes */ // the hold: the paladin towers with the hammer overhead, the warrior coils over a blade trailing behind him
       if (pal) { ang = -2.5 + 0.78 * w + tr; lean = -2 * w; by = -2.5 * w + cl; f1x = -6 - 2 * w; f2x = 6 + w; hdy = -w; HD(7 - 4 * w, 7 - 20 * w); }
       else { ang = -2.25 - 1.28 * w + tr; lean = 5 * w; by = 6 * w + cl; f1x = -5 - 5 * w; f2x = 5 + 4 * w; tw = -w; hpx = -w; hdx = 1; hdy = w; HD(8 - 15 * w, 6 + 3 * w); } }
-    else { const s = t - rl, u = clamp(s / C.sw, 0, 1), e = ease(u), rc = ease(clamp((s - 0.2) / 0.22, 0, 1)), bo = s > C.sw ? exp(-(s - C.sw) * 14) * cos((s - C.sw) * 28) : 0;
+    else { const s = t - rl, u = clamp(s / C.sw, 0, 1), e = u < 0.34 ? 0.22 : u < 0.67 ? 0.6 : 1, rc = ease(clamp((s - C.sw - 0.12) / 0.22, 0, 1)), s2 = s - C.sw - 0.05, bo = s2 > 0 ? exp(-s2 * 14) * cos(s2 * 28) : 0; /* three blade positions: overhead, forward, buried; the buried pose is held before it settles */
       if (pal) { ang = -1.72 + 2.92 * e + 0.12 * bo - 0.45 * rc * rc; lean = -2 + 10 * e - 4 * rc; by = -2.5 + 11.5 * e - 6 * rc + 1.5 * bo; f1x = -8 - 2 * e + 2 * rc; f2x = 7 + 5 * e - 3 * rc; f1l = 2 * e * (1 - rc); hpx = 2 * e - 2 * rc; hdx = 1; hdy = 2 * e * (1 - rc); tw = 2 * e - 2 * rc; HD(3 + 7 * e - 2 * rc, -13 + 18 * e - 3 * rc); bury = u >= 1; }
       else { ang = -3.53 + 4.48 * e + 0.1 * bo - 0.4 * rc * rc; lean = 5 + 5 * e - 5 * rc; by = 6 - 4 * sin(u * PI) * (1 - u) + 3 * e - 6 * rc + 1.5 * bo; f1x = -10 + 2 * rc; f2x = 9 + 4 * e - 3 * rc; f1l = 2 * e * (1 - rc); hpx = -1 + 3 * e - 2 * rc; hdx = 1; hdy = 1 + e - rc; tw = -1 + 3 * e - 2 * rc; HD(-7 + 17 * e - 3 * rc, 9 - 10 * e - 18 * sin(e * PI) - 2 * rc); bury = u >= 1 && rc < 0.9; } } }
 
@@ -749,7 +749,12 @@ function drawHero0() {
   const weapon = () => { if (noW) return; if (pal) hammerI(HX, HY, AI, wl, wr, formOn ? 0 : min(1, lvC), beat, drift); else blade(HX, HY, AI, wl, wr, fk, yCut, drift, wr ? 1 : min(1, lvC), beat); };
   const wBack = !beh && cAng < 0.25 && sAng < 0.2 && !q4; // carried over the shoulder: the weapon passes behind the helm
   // whirlwind: the far half of the blade's ring, then the blade itself when it is on the far side
-  const spinRing = front => { if (!spn || WH || BO || spn.sw != null && spn.sw < 0.5) return; const C3 = pal ? ['#a06a10', '#f0b030', '#ffe690'] : wr ? ['#8a1a58', '#ff5a94', '#ffd0e4'] : ['#5a1c8a', '#d02a5a', '#ff9ac0'], d = spn.dr || 1, N = 20, tq = floor(time * 10); // the blade's wake: a layered ribbon round the ellipse, breaking up at the tail, dark flame streaming off it
+  // the wake of a turning blade: one tilted ribbon round him, thick and white-edged at the blade, ragged and breaking toward its tail; its far half is drawn behind him, its near half in front
+  const spinRing = front => { if (!spn || WH || BO || spn.sw != null && spn.sw < 0.5) return; const C3 = pal ? UXP : wr ? ['#16041f', '#8a1a58', '#ff5a94', '#ffd0e4'] : UXD, d = spn.dr || 1, r = spn.r || WL - 6, span = min(spn.sw == null ? 4.2 : spn.sw, 4.2), n = Math.ceil(span * r / 2);
+    for (let i = 0; i <= n; i++) { const k = i / n, a = spn.th - span * k * d, s = sin(a); if ((s >= 0) !== front) continue; const s4 = i >> 2; if (k > 0.5 && hash(s4, 3) < (k - 0.5) * 1.7) continue;
+      const th = max(1, 10 * (1 - k) ** 0.8 * (0.75 + 0.5 * hash(s4, 5))), c = cos(a) * spn.sg;
+      for (let rr = -1.5; rr <= th + 1; rr += 1.5) { const rad = r - rr, v = rr / th; R(round(1 + c * rad), round(-29 + BY + s * rad * 0.2 - c * 3), 2, 2, rr < 0 || rr > th ? C3[0] : k < 0.12 && v < 0.5 ? '#ffffff' : v < 0.3 ? C3[3] : v < 0.65 ? C3[2] : C3[1]); } } };
+  const spinRingOld = front => { if (!spn || WH || BO || spn.sw != null && spn.sw < 0.5) return; const C3 = pal ? ['#a06a10', '#f0b030', '#ffe690'] : wr ? ['#8a1a58', '#ff5a94', '#ffd0e4'] : ['#5a1c8a', '#d02a5a', '#ff9ac0'], d = spn.dr || 1, N = 20, tq = floor(time * 10); // the blade's wake: a layered ribbon round the ellipse, breaking up at the tail, dark flame streaming off it
     for (let i = 0; i < N; i++) { const da = i * 0.115; if (spn.sw != null && da > spn.sw) break; const a = spn.th - da * d, s = sin(a); if ((s >= 0) !== front) continue; if (i > 12 && (i + tq) % 3 === 0) continue;
       const f = 1 - i / N, x = round(1 + cos(a) * spn.sg * (spn.r || 50)), y = round(-29 + BY + s * 7), hgt = round(1 + 6 * f); R(x - 3, y - (hgt >> 1) - 1, 7, hgt + 2, C3[0]); if (hgt > 2) R(x - 3, y - (hgt >> 1), 7, hgt, C3[1]); if (i < 8) R(x - 3, y, 7, hgt > 4 ? 2 : 1, i < 3 ? '#ffffff' : C3[2]);
       if (i % 3 === 1 && f > 0.3) { const fh = 2 + ((i * 7 + tq) % 4); R(x, y - (hgt >> 1) - 1 - fh, 2, fh, C3[0]); R(x, y - (hgt >> 1) - fh + 1, 1, max(1, fh - 2), C3[1]); } } };
@@ -892,7 +897,7 @@ const uxR = (x, y, w, hh, c) => { if (y < UXT + 26 || x < camX + 4 || x + w > ca
 // one tongue of dark flame: stacked 2 px rows, wide at the root, leaning and curling to its tip. lay 0 the under-shape .. 3 the core
 function uxTongue(x, y, hgt, w, lean, sd, tq, C, lay) { if (hgt < 2) return; const k = [1, 0.8, 0.52, 0.26][lay], hh = hgt * [1, 0.93, 0.6, 0.3][lay], gr = lay ? 0 : 1; for (let j = 0; j < hh; j += 2) { const v = j / hgt, ww = round(w * k * (1 - v ** 1.7) * (0.85 + 0.3 * hash(sd + (j >> 2), tq))), cx = x + lean * v * v + sin(v * 5 + sd + tq * 1.3) * 3 * v; if (ww < 1) { if (lay) continue; } uxR(round(cx - ww / 2) - gr, round(y - j - 2), max(1, ww) + gr * 2, 2, C[lay]); } }
 // the mantle: a crown of seven tongues at his back. It climbs in three steps, burns, flares while he hangs before the last blow, then sinks in steps. In front of him: the blade's own fire
-const UXM = [[0, 96, 28, 0], [-17, 70, 20, -14], [17, 70, 20, 14], [-31, 44, 15, -20], [31, 44, 15, 20], [-9, 54, 13, -5], [9, 54, 13, 5]], UXE = [[0, 104, 28, 5], [-13, 74, 19, -16], [13, 80, 19, 18], [-26, 46, 13, -24], [27, 52, 13, 26]];
+const UXP = ['#3a2606', '#c88a1c', '#ffd870', '#fff6d0'], UXM = [[0, 96, 28, 0], [-17, 70, 20, -14], [17, 70, 20, 14], [-31, 44, 15, -20], [31, 44, 15, 20], [-9, 54, 13, -5], [9, 54, 13, 5]], UXE = [[0, 104, 28, 5], [-13, 74, 19, -16], [13, 80, 19, 18], [-26, 46, 13, -24], [27, 52, 13, 26]];
 function uxAur(q, a, u, pass, h) { const C = UXD, tq = floor(time * 12), X = round(h.x), Y = round(q.y); a = h.st === 'burst' ? h.t - 0.5 : max(1.02, a - 0.6); if (a < 0 || a > 1.4) return; // keyed on the attack's own clock, so hit-stop and slow motion cannot pull it out of step
   if (!pass) { const gk = a < 0.04 ? 0.35 : a < 0.08 ? 0.7 : a < 0.7 ? 1 : a < 0.9 ? 1.22 : a < 1.0 ? 1 : a < 1.1 ? 0.8 : a < 1.2 ? 0.55 : a < 1.3 ? 0.3 : 0.14;
     for (let lay = 0; lay < (a > 1.2 ? 2 : a > 1.0 ? 3 : 4); lay++) UXM.forEach((m, i) => uxTongue(X + m[0], Y, m[1] * gk * (0.9 + 0.2 * hash(i, tq)), m[2], m[3] * gk, i * 3.7, tq, C, lay));
@@ -903,7 +908,7 @@ function uxAur(q, a, u, pass, h) { const C = UXD, tq = floor(time * 12), X = rou
   if (a < 0.14) { const e = min(1, a / 0.1); seg(b[0], b[1], b[0] + dx * e, b[1] + dy * e, C[3], 3); seg(b[0], b[1], b[0] + dx * e, b[1] + dy * e, '#ffffff'); R(round(b[0] + dx * e) - 2, round(b[1] + dy * e) - 2, 5, 5, '#ffffff'); } // the fire runs up the blade
   else if (a > 0.74 && a < 0.92 && tq % 2) seg(b[0], b[1], b[2], b[3], '#ffffff', 2); }
 // a heavy cut: a crescent swept out in three frames, white on its cutting edge; it thins and breaks into shards, then the last slivers drift off. A level cut passes behind him and in front
-function uxCut(q, a, u, pass) { const sq = q.sq || 1; if (sq === 1 && !pass) return; const C = UXD, f = q.f, sp = q.a1 - q.a0, hd = min(1, (a + 0.017) / 0.05), fr = a < 0.05 ? 0 : a < 0.14 ? 1 : a < 0.22 ? 2 : 3, TH = (sq < 1 ? 26 : 22) * [1, 1, 0.62, 0.3][fr], n = Math.ceil(abs(sp) * q.r / 2), dr = fr === 3 ? 4 : 0, tq = floor(time * 12);
+function uxCut(q, a, u, pass) { const sq = q.sq || 1; if (sq === 1 && !pass) return; const C = q.p ? UXP : UXD, f = q.f, sp = q.a1 - q.a0, hd = min(1, (a + 0.017) / 0.05), fr = a < 0.05 ? 0 : a < 0.14 ? 1 : a < 0.22 ? 2 : 3, TH = (sq < 1 ? 26 : 22) * [1, 1, 0.62, 0.3][fr], n = Math.ceil(abs(sp) * q.r / 2), dr = fr === 3 ? 4 : 0, tq = floor(time * 12);
   for (let i = 0; i <= n * hd; i++) { const k = i / n, e = k / hd, an = q.a0 + sp * k, s = sin(an), c = cos(an) * f; if (sq < 1 && (s >= 0 ? 1 : 0) !== pass) continue; const sg = i >> 2; if (fr === 2 && hash(sg, 3) < 0.26 || fr === 3 && hash(sg, 3) < 0.6) continue;
     const th = max(2, TH * e ** 0.9 * (e > 0.9 ? (1 - e) / 0.1 : 1) * (0.78 + 0.44 * hash(sg, 5)));
     for (let rr = -2; rr <= th + 1.5; rr += 1.5) { const rad = q.r - rr + dr, px = round(q.x + c * rad), py = round(q.y + s * rad * sq); if (py > q.gy - 2) continue; const v = rr / th;
@@ -920,7 +925,7 @@ function uxGey(q, a, u, pass) { if (!pass) return; const C = UXD, tq = floor(tim
 // the hero drawn again, unlit by the scene's dimming, between what burns behind him and what cuts in front
 function uxHero(h) { const m = g.getTransform ? g.getTransform() : null; if (!m || h.st === 'dead') return; const e = heroBody(h); g.save(); g.setTransform(1, 0, 0, 1, 0, m.f); g.drawImage(e.c, e.x, e.y); g.restore(); }
 const UXB = { aur: uxAur, cut: uxCut }, UXF = { sl: uxSlash, pil: uxPillar, sky: uxSky, ring: uxRing, ham: uxHam, aur: uxAur, cut: uxCut, gey: uxGey, lit: uxLit };
-function heroFx() { for (const h of heroes) { const U = h.ux; if (!U || !U.length) continue; for (let i = U.length - 1; i >= 0; i--) { const a = time - U[i].t; if (!(a >= 0 && a < U[i].d)) U.splice(i, 1); } let re = h.st === 'burst' && h.t > 0.42 && h.t < ULT[h.id ? 1 : 0].end - 0.3; for (const q of U) { const a = time - q.t, f = UXB[q.k]; if (f) { f(q, a, 1 - a / q.d, 0, h); re = true; } } if (re) uxHero(h);
+function heroFx() { for (const h of heroes) { const U = h.ux; if (!U || !U.length) continue; for (let i = U.length - 1; i >= 0; i--) { const a = time - U[i].t; if (!(a >= 0 && a < U[i].d)) U.splice(i, 1); } let re = h.st === 'burst' && h.t > 0.42 && h.t < ULT[h.id ? 1 : 0].end - 0.3; for (const q of U) { const a = time - q.t, f = UXB[q.k]; if (f) { f(q, a, 1 - a / q.d, 0, h); re = re || q.k !== 'cut' || q.sq < 1; } } if (re) uxHero(h);
     for (const q of U) { const a = time - q.t, f = UXF[q.k]; if (f) f(q, a, 1 - a / q.d, 1, h); } } }
 { const d0 = drawArcs; drawArcs = function () { g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; try { boltDraw(); heroFx(); } finally { g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; } return d0.apply(this, arguments); }; }
 

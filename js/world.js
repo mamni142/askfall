@@ -878,6 +878,20 @@ const WLV = {
         for (let y = 0; y < 17; y++) { const hw = y < 3 ? 4 + y : y < 13 ? 7 + (y - 3) * 0.25 : 9.5 + (y - 13) * 1.2; for (let xx = round(25 - hw); xx < round(25 + hw); xx++) S.p(xx, 12 + y, MGOLDM + (xx - 25 > hw * 0.3 ? 4 : xx - 25 < -hw * 0.5 ? 1 : y === 13 ? 2 : 3)); } S.r(29, 15, 1, 8, MGOLDM + 5); S.r(13, 28, 24, 1, MGOLDM + 2); S.r(24, 29, 3, 4, MIRON + 3); S.p(25, 33, MIRON + 5); w_rope(S, 25, 34, 41); S.p(24, 41, MWOOD + 3); S.p(26, 42, MWOOD + 2);
         for (let a = 0; a < 6.3; a += 0.2) S.p(30 + cos(a) * 6, 60 + sin(a) * 2, MWOOD + (sin(a) < 0 ? 4 : 2)); S.l(34, 60, 44, 62, MWOOD + 3); S.lit(8, 0, 40, 30); S.edge(); }), 975, GY - 63);
       /* the sluice: a stone arch, the great gate of oak and iron, the wheel that nobody turned */
+      /* the sluice house (round 20): two buttress piers, a jettied timber loft with the windlass drum in its open bay, a steep roof: the tallest thing in the lower town */
+      HB.put(w_obj(116, 172, S => { const tim = (x, y, w, h) => { S.r(x, y, w, h, MWOOD + 2); if (w > h) { S.r(x, y, w, 1, MWOOD + 4); S.r(x, y + h - 1, w, 1, MWOOD); } else { S.r(x, y, 1, h, MWOOD + 4); S.r(x + w - 1, y, 1, h, MWOOD); } };
+          for (const px of [0, 100]) { S.f(px, 50, px + 16, 172, (x, y) => { const rw = floor(y / 9), q = x - px, jx = (q + (rw % 2) * 5) % 10; return y % 9 === 8 || jx === 0 ? MSTONE + 1 : MSTONE + (q < 3 ? 4 : q > 12 ? 2 : 3); }); S.r(px - 0, 46, 16, 4, MSTONE + 4); S.r(px, 46, 16, 1, MSTONE + 5); S.r(px, 49, 16, 1, MSTONE + 1); S.r(px + 2, 42, 12, 4, MSTONE + 3); S.r(px + 2, 42, 12, 1, MSTONE + 5); for (let y = 70; y < 170; y += 36) { S.r(px, y, 16, 2, MSTONE + 4); S.r(px, y + 2, 16, 1, MSTONE + 1); } }
+          /* the loft: plaster between oak posts, a rail, braces; the middle bay stands open on the dark */
+          S.f(10, 26, 106, 64, (x, y) => MBONE + ((x * 7 + y * 3) % 11 === 0 ? 2 : hash(x >> 2, (y >> 2) + 70) < 0.3 ? 2 : 3)); S.f(40, 30, 76, 62, (x, y) => MDRK + (y > 56 ? 1 : 0));
+          for (const px of [10, 37, 76, 103]) tim(px, 26, 3, 38); tim(10, 26, 96, 3); tim(10, 43, 30, 2); tim(76, 43, 30, 2); S.l(14, 62, 35, 46, MWOOD + 2, 2); S.l(102, 62, 81, 46, MWOOD + 2, 2); S.r(20, 31, 9, 9, MDRK + 1); S.r(24, 31, 1, 9, MWOOD + 3); S.r(20, 35, 9, 1, MWOOD + 3); S.r(87, 31, 9, 9, MDRK + 1); S.r(91, 31, 1, 9, MWOOD + 3); S.r(87, 35, 9, 1, MWOOD + 3);
+          /* the windlass: an oak drum on iron trunnions, chain wound on it and dropping to the gate, a spoked hand wheel green with verdigris */
+          S.r(42, 42, 32, 10, MWOOD + 3); S.r(42, 42, 32, 2, MWOOD + 5); S.r(42, 50, 32, 2, MWOOD + 1); for (let x = 46; x < 72; x += 4) { S.r(x, 42, 2, 10, MIRON + 3); S.p(x, 43, MIRON + 5); } S.r(40, 44, 2, 6, MIRON + 4); S.r(74, 44, 2, 6, MIRON + 2);
+          for (let a = 0; a < 6.3; a += 0.05) { const lt = sin(a) - cos(a) < 0; S.p(58 + cos(a) * 13, 46 + sin(a) * 13, MMOSS + (lt ? 5 : 2)); S.p(58 + cos(a) * 12, 46 + sin(a) * 12, MMOSS + (lt ? 4 : 1)); } for (let a = 0.3; a < 3.2; a += 0.785) S.l(58 - cos(a) * 12, 46 - sin(a) * 12, 58 + cos(a) * 12, 46 + sin(a) * 12, MMOSS + 3); S.e(58, 46, 2.5, 2.5, MIRON + 5); S.p(58, 46, MIRON + 2);
+          w_chain(S, 47, 52, 70); w_chain(S, 69, 52, 70);
+          /* the jetty beam with its joist ends, and the roof: shingle courses, a lit ridge, an iron finial */
+          tim(6, 64, 104, 5); for (let x = 10; x < 108; x += 9) { S.r(x, 66, 3, 3, MWOOD + 1); S.p(x, 66, MWOOD + 3); }
+          for (let y = 0; y < 24; y++) { const hw = round(14 + y * 2); for (let x = 58 - hw; x < 58 + hw; x++) S.p(x, 2 + y, y === 0 ? MWOOD + 5 : y % 4 === 3 ? MWOOD : MWOOD + ((x + (y >> 2) * 3) % 6 === 0 ? 1 : x < 58 - hw + 4 ? 4 : x > 58 + hw - 6 ? 1 : (y >> 2) % 2 ? 3 : 2)); } S.r(4, 25, 108, 2, MWOOD + 1); S.r(4, 25, 108, 1, MWOOD + 4);
+          S.r(57, 0, 2, 3, MIRON + 4); S.lit(0, 0, 116, 60); S.edge(); }), 1280, GY - 171);
       { const sx = 1296; HB.put(w_obj(84, 104, S => { S.f(0, 0, 84, 104, (x, y) => { const a = abs(x - 42), arch = y < 30 ? hypot(a, (30 - y) * 1.1) < 40 : a < 40; if (!arch) return -1; const inn = y < 34 ? hypot(a, (34 - y) * 1.1) < 28 : a < 28; if (!inn) { const rw = floor(y / 9), jx = (x + (rw % 2) * 7) % 14; return y % 9 === 8 || jx === 0 ? MSTONE + 1 : MSTONE + 2 + (hash(floor((x + (rw % 2) * 7) / 14), rw + 60) < 0.35 ? 1 : 0); }
             const pl = (x - 14) % 8; return y > 96 - (hash(x >> 2, 61) < 0.4 ? 3 : 0) ? MMOSS + 2 : pl === 0 ? MWOOD : MWOOD + 2 + (hash((x - 14) >> 3, 62) < 0.4 ? 1 : 0); });
           for (const y of [26, 52, 78]) { S.r(15, y, 54, 3, MIRON + 3); S.r(15, y, 54, 1, MIRON + 5); S.r(15, y + 3, 54, 1, MIRON + 1); for (let q = 18; q < 68; q += 8) S.p(q, y + 1, MIRON + 5); }
@@ -1138,7 +1152,7 @@ function wFireBurst(x, n) { for (let k = 0; k < n; k++) part(x + rnd(-10, 10), G
 /* make plats, the fire light and the rain agree with WF.climb; safe to call at any time, on either machine */
 function wClimbSync() { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const D = F.tw.led, on = X.st >= 1;
   for (let k = 0; k < D.length; k++) { const d = D[k], y = GY - d.h + X.s, want = on && y > -14 - VY && y < GY - 9; let q = d.q && plats.includes(d.q) ? d.q : null;
-    if (want) { if (!q) { q = d.q = { x: d.x, y, w: d.w, noch: 1, led: k + 1 }; plats.push(q); } q.y = y; }
+    if (want) { if (!q) { q = d.q = { x: d.x, y, w: d.w, noch: 1, led: k + 1, id: 'ld' + k }; plats.push(q); } q.y = y; }
     else if (q) { d.q = null; plats = plats.filter(p => p !== q); if (X.st === 3) { wFireBurst(q.x - 14, 9); wFireBurst(q.x + 14, 9); for (let n = 0; n < 5; n++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y, rnd(-40, 40), -rnd(0, 60), rnd(0.8, 1.4), '#2a1416', { g: 300, s: 2 }); } } }
   const lit = X.st === 2 || X.st === 3; if (lit && !F.tw.lit) { F.tw.lit = [-232, -116, 0, 116, 232].map(d => [X.XT + d, GY + 6, 74, 0]); ACC.push(...F.tw.lit); } if (lit) for (const a of F.tw.lit) a[3] = 0.95 * clamp(X.fire, 0, 1); if (lit && !F.tw.lit) { } else if (!lit && F.tw.lit) { const l = F.tw.lit; ACC = ACC.filter(a => !l.includes(a)); F.tw.lit = null; }
   T.rain = on ? null : T.rain0;
@@ -1228,13 +1242,14 @@ if (typeof startAct === 'function') { const a1 = startAct; startAct = function (
    The height of the water at any x is a pure function of the state: wFloodAt(X, x). The cycle is WFLT: calm, warning,
    the front rolling in, high water, fall. Landings are plats tagged fl:1, rebuilt by wFloodSync(). Everything floating,
    foaming and sounding is decoration. */
-const WFLT = [5, 2.6, 1.1, 2.2, 1.2], WFLP = 12.1, WFLH = 22, WFLC = ['#142a22', '#22483a', '#3a7052', '#62a468', '#a8d488', '#eaf6c8'];
+const WFLT = [5, 2.6, 1.1, 2.2, 1.2], WFLP = 12.1, WFLH = 22, WFLC = ['#141a0c', '#2a3416', '#465820', '#74862e', '#b4c050', '#f0f4c4'];
 function wFloodAt(X, x) { if (X.st < 2 || X.st > 3) return 0; const [a, b, c, d, e] = WFLT, t = X.t, ed = clamp((x - (X.x0 - 36)) / 30, 0, 1) * clamp((X.x1 + 16 - x) / 24, 0, 1); let l;
   if (t < a) l = 0.08; else if (t < a + b) l = 0.08 + 0.16 * (t - a) / b;
   else if (t < a + b + c) { const q = X.x0 - 40 + (X.x1 - X.x0 + 130) * (t - a - b) / c - x; l = q < 0 ? 0.24 : 0.24 + 0.76 * min(1, q / 22) + 0.4 * exp(-(((q - 12) / 9) ** 2)); }
   else if (t < a + b + c + d) l = 1; else l = max(0.08, 1 - 0.92 * (t - a - b - c - d) / e);
   return l * ed * X.dr; }
-function wFloodInit() { const D = T.flood, F = WF; plats = plats.filter(q => q.x + q.w / 2 < D.x0 - 10 || q.x - q.w / 2 > D.x1 + 10); props = props.filter(p => p.x < D.x0 - 104 || p.x > D.x0 - 4); // nothing stands in front of the sluice gate
+function wFloodVis(X, x) { const l = wFloodAt(X, x); if (x < X.x1 - 12 || X.st < 2 || X.st > 3) return l; const u = (x - (X.x1 - 12)) / 170; return u >= 1 ? 0 : max(l, wFloodAt(X, X.x1 - 12) * (1 - u) * (1 - u) * (0.7 + 0.3 * (1 - u))); }
+function wFloodInit() { const D = T.flood, F = WF; plats = plats.filter(q => q.x + q.w / 2 < D.x0 - 118 || q.x - q.w / 2 > D.x1 + 10); // and nothing hides the sluice house props = props.filter(p => p.x < D.x0 - 104 || p.x > D.x0 - 4); // nothing stands in front of the sluice gate
   F.fl = { lsp: {}, rt: 0, warned: -1, ft: 0 }; F.flood = WX = { k: 'flood', st: 0, t: 0, lvl: 0, n: 0, dr: 1, x0: D.x0, x1: D.x1 }; wFloodSync();
   for (const q of plats) if (q.fl) ACC.push([q.x + q.w / 2 - 7, q.y - 14, 30, 0.8]);
   /* what the water carries: a barrel, a plank, a swimming rat, a shrouded body, a crate */
@@ -1245,7 +1260,7 @@ function wFloodInit() { const D = T.flood, F = WF; plats = plats.filter(q => q.x
     w_obj(9, 8, S => { S.r(0, 0, 9, 8, MWOOD + 3); S.r(0, 0, 9, 1, MWOOD + 5); S.r(0, 7, 9, 1, MWOOD + 1); S.l(1, 1, 7, 6, MWOOD + 2, 1); S.r(8, 1, 1, 6, MWOOD + 4); })].map(S => S.cv());
   /* the gate after it has burst: a torn hole in the oak, splinters round it */
   F.fl.gate = w_obj(84, 104, S => S.f(14, 30, 70, 102, (x, y) => { const r = ((x - 42) / 21) ** 2 + ((y - 74) / 30) ** 2 + (hash(x >> 1, y >> 2) - 0.5) * 0.4; return r < 1 ? MDRK + (r < 0.6 ? 0 : 1) : r < 1.22 && hash(x, y + 7) < 0.45 ? MWOOD + (hash(x, y) < 0.5 ? 5 : 4) : -1; })).cv(); }
-function wFloodSync() { const X = WX; if (!X || X.k !== 'flood') return; if (plats.some(q => q.fl)) return; for (let x = X.x0 + 44, k = 0; x < X.x1 - 20; x += 88, k++) plats.push({ x, y: GY - (k % 2 ? 50 : 40), w: 54, noch: 1, led: -1, fl: 1 }); }
+function wFloodSync() { const X = WX; if (!X || X.k !== 'flood') return; if (plats.some(q => q.fl)) return; for (let x = X.x0 + 44, k = 0; x < X.x1 - 20; x += 88, k++) plats.push({ x, y: GY - (k % 2 ? 50 : 40), w: 54, noch: 1, led: -1, fl: 1, id: 'fl' + k }); } // id: the same landing has the same name on every machine
 function wFlood(dt) { const X = WX; if (!X || X.k !== 'flood') return; const F = WF, h0 = H0, C = WFLC; wFloodSync();
   if (X.st === 0) { if (heroes.some(h => h.st !== 'dead' && h.x > X.x0)) { X.st = 1; say(T.flood.talk, () => { X.st = 2; X.t = WFLT[0] - 1.5; banner('SLUSSEN BRISTER', 'UPP UR VATTNET');
         /* the gate goes: oak and iron thrown down the street, the first water behind it */
@@ -1266,14 +1281,16 @@ function wFlood(dt) { const X = WX; if (!X || X.k !== 'flood') return; const F =
 }
 /* the water from screen x a to b: a broken wave line with foam on the crests, a lit band under the surface, moving
    glints, shadow at the bed. dim: the far side, drawn behind everyone a little higher */
-function wWater(X, cx, a, b, dim) { const C = WFLC, tm = time, gl = floor(tm * 28); for (let x = a & ~1; x < b; x += 2) { const wx = x + cx, l = wFloodAt(X, wx); if (l < 0.03) continue; const am = min(1, l * 1.6), sp = tm * (2 + 3 * am),
+function wWater(X, cx, a, b, dim) { const C = WFLC, tm = time, gl = floor(tm * 28); const wt = WF.fl.wt || (WF.fl.wt = [0, 1].map(p => { const c = mk(2, 5), q = c.getContext('2d'); q.fillStyle = C[3]; q.fillRect(0, 0, 2, 1); for (let y = 1; y < 4; y++) q.fillRect((y + p) & 1, y, 1, 1); q.fillStyle = C[2]; q.fillRect((p + 1) & 1, 3, 1, 1); q.fillRect(0, 4, 2, 1); return c; }));
+  for (let x = a & ~1; x < b; x += 2) { const wx = x + cx, l = wFloodVis(X, wx); if (l < 0.03) continue; const am = min(1, l * 1.6), sp = tm * (2 + 3 * am),
       s = (sin(wx * 0.09 - sp * 2 + (dim ? 2 : 0)) * 1.8 + sin(wx * 0.23 - sp * 3.1) * 1.2 + sin(wx * 0.045 + sp) * 2) * am, y = round(GY - l * WFLH - s - (dim ? 4 : 0)), bot = GY + 2; if (y >= bot) continue;
     if (dim) { R(x, y, 2, bot - y, C[1]); R(x, y, 2, 1, C[3]); continue; }
-    const crest = s > 1.5 * am || l > 1.06; R(x, y, 2, bot - y, C[2]); R(x, y, 2, 1, crest ? C[5] : C[4]);
-    if (bot - y > 3) { R(x, y + 1, 2, crest ? 2 : 1, C[3]); if (l > 1.06 && hash(wx >> 1, gl >> 1) < 0.6) R(x, y - 2 - (hash(wx, gl) < 0.4 ? 1 : 0), 2, 2, C[5]); }
+    const crest = s > 1.5 * am || l > 1.06, deep = bot - y > 9; /* the top rows are every other pixel, so legs and the far water show through the surface */
+    if (deep) { g.drawImage(wt[(y + (x >> 1)) & 1], x, y + 1); R(x, y + 6, 2, bot - y - 6, C[2]); } else R(x, y, 2, bot - y, C[2]); R(x, y, 2, 1, crest ? C[5] : C[4]);
+    if (bot - y > 3) { if (!deep || crest) R(x, y + 1, 2, crest ? 2 : 1, C[3]); if (l > 1.06 && hash(wx >> 1, gl >> 1) < 0.6) R(x, y - 2 - (hash(wx, gl) < 0.4 ? 1 : 0), 2, 2, C[5]); }
     if (bot - y > 8) { if (((wx + gl) >> 2) % 5 < 2) R(x, y + 4 + ((wx >> 4) & 1), 2, 1, C[3]); if (((wx * 3 + gl * 2) >> 3) % 7 === 0) R(x, y + 8 + ((wx >> 3) % 3) * 2, 2, 1, C[4]); R(x, bot - 3, 2, 3, C[1]); } } }
 const wFloodY = (X, wx) => GY - wFloodAt(X, wx) * WFLH;
-function wFloodBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood') return; const C = WFLC, a = max(0, round(X.x0 - 40 - cx)), b = min(W, round(X.x1 + 18 - cx)), gx = round(X.x0 - 96 - cx);
+function wFloodBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood') return; const C = WFLC, a = max(0, round(X.x0 - 40 - cx)), b = min(W, round(X.x1 + 160 - cx)), gx = round(X.x0 - 96 - cx);
   /* the burst gate and the water pouring through it */
   if (X.st >= 2 && gx > -90 && gx < W) { g.drawImage(F.fl.gate, gx, GY - 104); const p = X.st === 2 ? clamp(wFloodAt(X, X.x0 + 60) + 0.3, 0.3, 1) : X.dr * 0.3, d = floor(time * 80);
     if (X.st < 4) for (let k = 0; k < 17; k++) { if (hash(k, 40) > p) continue; const x = gx + 26 + k * 2, top = GY - 104 + 50 + round(abs(k - 8) * 1.6 + hash(k, 41) * 8); R(x, top, 2, GY + 1 - top, hash(k, 44) < 0.5 ? C[3] : C[2]); for (let y = top + (d + k * 7) % 22 - 8; y < GY - 2; y += 22) if (y >= top) { R(x, y, 2, 7, C[4]); R(x, y + 5, 2, 2, C[5]); } }
@@ -1285,7 +1302,7 @@ function wFloodBack(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood') retur
     g.drawImage(s, X1 - 1, y); R(X1, y, q.w, 1, '#d8d0a8'); R(X1, y + 1, q.w, 1, '#a8a07c'); for (let x = X1 + 6; x < X1 + q.w; x += 13) R(x, y, 1, 2, '#6a644c');
     const lx = X1 + q.w - 8, fl = sin(time * 9 + q.x) > -0.7; R(lx, y - 16, 2, 16, '#2a2018'); R(lx + 1, y - 16, 1, 16, '#5a4630'); R(lx - 4, y - 17, 6, 1, '#2a2018'); R(lx - 5, y - 16, 4, 6, '#1a140e'); R(lx - 4, y - 15, 2, 4, fl ? '#fff2a0' : '#e8c850'); R(lx - 4, y - 12, 2, 1, '#e8a030');
     wglow(lx - 3, y - 13, 20, '240,220,110', 0.3 + 0.05 * sin(time * 11 + q.x)); } }
-function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.st < 2) return; const C = WFLC, [ta, tb, tc, td, te] = WFLT, a = max(0, round(X.x0 - 40 - cx)), b = min(W, round(X.x1 + 18 - cx)), warn = X.st === 2 && X.t > ta && X.t < ta + tb, span = X.x1 - X.x0 + 40;
+function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.st < 2) return; const C = WFLC, [ta, tb, tc, td, te] = WFLT, a = max(0, round(X.x0 - 40 - cx)), b = min(W, round(X.x1 + 160 - cx)), warn = X.st === 2 && X.t > ta && X.t < ta + tb, span = X.x1 - X.x0 + 40;
   if (b <= a) return;
   /* wet shine left on the cobbles once the water has been through */
   if (X.n > 0 || X.t > ta + tb + tc || X.st > 2) for (let k = 0; k < 46; k++) { const wx = X.x0 - 10 + hash(k, 88) * span, x = round(wx - cx); if (x < a || x >= b || hash(k, floor(time * 2.5 + k * 0.3)) < 0.35) continue; if (X.st < 4 && wFloodAt(X, wx) > 0.3) continue; R(x, GY + 1 + (k % 4), 3 + (k % 3) * 2, 1, k % 5 === 0 ? '#a8c8b0' : '#4e6e62'); }
@@ -1296,6 +1313,10 @@ function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.
   /* what the water carries east, riding the surface */
   for (let k = 0; k < 7; k++) { const s = F.fl.deb[k % 5], wx = X.x0 - 20 + (time * (34 + k * 9) + k * 137) % span, l = wFloodAt(X, wx); if (l < 0.5) continue; const x = round(wx - cx); if (x < -24 || x > W + 4) continue; g.drawImage(s, x - (s.width >> 1), round(GY - l * WFLH - s.height + 4 + sin(time * 3.1 + k * 2))); }
   wWater(X, cx, a, b, 0);
+  /* the head of the surge: a curling front with foam on its lip, rolling east ahead of the hump behind it */
+  if (X.st === 2 && X.t >= ta + tb && X.t < ta + tb + tc) { const xf = X.x0 - 40 + (X.x1 - X.x0 + 130) * (X.t - ta - tb) / tc; if (xf < X.x1 - 6 && wFloodAt(X, xf - 12) > 1.05) { const hd = F.fl.head || (F.fl.head = [0, 1, 2].map(v => { const c = mk(34, 40), q = c.getContext('2d'), P = (x, y, w, h, col) => { q.fillStyle = col; q.fillRect(x, y, w, h); };
+          for (let x = 0; x < 34; x++) { const top = x < 22 ? round(9 - 5 * sin(x / 22 * 1.571)) : round(4 + (x - 22) * (x - 22) * 0.28), cap = x < 10 ? 1 : x < 18 ? 2 : 3; if (top >= 40) continue; P(x, top, 1, 40 - top, C[2]); P(x, top, 1, cap, C[5]); P(x, top + cap, 1, 2, C[4]); P(x, top + cap + 2, 1, x > 12 ? 3 : 1, C[3]); if (x > 17 && x < 31) P(x, top + cap + 5 + ((31 - x) >> 2), 1, 4 + ((x - 17) >> 2), C[1]); if (x > 23 && (x + v) % 3 === 0) P(x, top + cap + 2, 1, 5 + ((x * 3 + v) % 4), C[4]); }
+          for (let k = 0; k < 9; k++) { const fx = 27 + ((k * 5 + v * 3) % 7), fy = 14 + ((k * 7 + v * 4) % 20); P(fx, fy, k % 2 + 1, 1, k % 3 ? C[5] : C[4]); } for (let k = 0; k < 5; k++) P(28 + ((k * 3 + v) % 6), 1 + ((k * 5 + v * 2) % 6), 1, 1, C[5]); for (let k = 0; k < 6; k++) P(3 + k * 3, 16 + ((k + v) % 3) * 5, 2, 1, C[3]); return c; })); g.drawImage(hd[floor(time * 10) % 3], round(xf - cx) - 22, GY + 2 - 40); } }
   /* lamp light lying broken on the water, spray where it breaks on the posts, and the run-off from the landings as it falls */
   const fall = X.st === 3 || (X.st === 2 && (X.t > ta + tb + tc + td || (X.n > 0 && X.t < 1.6))), d = floor(time * 70);
   for (const q of WPL || plats) { if (!q.fl) continue; const X1 = round(q.x - q.w / 2 - cx); if (X1 > W + 8 || X1 + q.w < -8) continue; const lxw = q.x + q.w / 2 - 11, l = wFloodAt(X, lxw), sy = round(GY - l * WFLH);

@@ -453,9 +453,12 @@ const WRA_HOOD = { a: [5, 12], g: ['abcd', 'wxyz'], p: { a: '#141020', b: '#2e25
   '..cbbbb....'] };
 function enmWraith(e, q) {
   const { b0, b1, b2 } = ENM, { st, a, wl, wu, su, ru, mov, vl } = q, hu = q.hk || 0, rim = q.lx < 0 ? '#9a5ae0' : '#1a1024', wind = st === 'wind', strike = st === 'strike', hot = wind || strike, vol = a === 'volley' && hot;
-  const drift = 1.5 + abs(vl) * 1.4 + (mov ? 1 : 0), rc = strike ? -3 : q.rec ? round(-3 * (1 - ease(min(1, ru * 4)))) : round(wu * 1.5), slump = q.rec ? round(3 * sin(min(1, ru * 1.6) * PI)) : 0, lift = vol && wind ? -round(wu * 3) : 0;
-  const ox = k => round(sin(time * 2.6 + k * 4 + e.ph) * 2.5 * k - k * k * drift) + rc + (q.hd || -1) * round(hu * 5 * (1 - k) - hu * 3 * k);
-  const eyec = vol ? '#ffe0ff' : hot ? '#ff9aff' : '#b47aff', Y0 = lift + slump;
+  const drift = 1.5 + abs(vl) * 1.4 + (mov ? 1 : 0), slump = q.rec ? round(3 * sin(min(1, ru * 1.6) * PI)) : 0, lift = vol && wind ? -round(wu * 3) : wind ? -round(wu * 2) : strike ? 1 : 0;
+  /* the pose of the whole figure: B0 moves the hood, B1 the hem (px, + is forward), FL flares the robe. Gathering, it arches back and rises with the hem swinging
+     forward; casting, it whips over the hand; spent, it hangs forward and straightens; thrown back, the robe flies open; struck from behind, it folds */
+  const z5 = min(1, su * 5), er = q.rec ? ease(min(1, ru * 2.5)) : 1, B0 = wind ? -5 * wu : strike ? -5 + 11 * z5 : q.rec ? 6 * (1 - er) : 0, B1 = wind ? 4 * wu : strike ? 4 - 9 * z5 : q.rec ? -5 * (1 - er) : 0, FL = vol && wind ? 4 * wu : strike ? -2 : hu > 0 && !(q.hd > 0) ? 5 * hu : 0;
+  const ox = k => round(sin(time * 2.6 + k * 4 + e.ph) * 2.5 * k - k * k * drift) + round(B0 * (1 - k) + B1 * k) + (q.hd || -1) * round(hu * 6 * (1 - k) - hu * 4 * k);
+  const eyec = vol ? '#ffe0ff' : hot ? '#ff9aff' : '#b47aff', Y0 = lift + slump + (q.hd > 0 ? round(hu * 3) : 0);
   enmDangle(ox(1) - 1, -7 + Y0, 14, j => sin(time * 3 + j * 0.35 + e.ph) * j * 0.25 - j * drift * 0.1, b0, 2, b1);
   // rear arm: only raised while casting
   const armB = (tx, ty) => { const [ex, ey, ax, ay] = enmIK(ox(0.3) + 1, -24 + Y0, tx, ty, 8, 8, 1); enmLn(ox(0.3) + 1, -24 + Y0, ex, ey, b0, 1); enmLn(ex, ey, ax, ay, b0, 1); for (let i = -1; i <= 1; i++) enmLn(ax, ay, ax + 4, ay + i * 3 - 1, b0, 1); };
@@ -466,7 +469,7 @@ function enmWraith(e, q) {
   for (let i = 0; i < 6; i++) { const bx = -8 + i * 3 + ox(0.68), Ln = 8 + (i * 5 % 4) * 3 + round(sin(time * 2.5 + i * 1.9 + e.ph) * 2) + (q.rec ? 2 : 0), hf = Ln >> 1, f = j => sin(time * 4 + j * 0.45 + i * 1.3 + e.ph) * j * 0.22 - j * drift * 0.12, c = i & 1 ? '#221a3c' : '#2e2550';
     enmDangle(bx, -8 + Y0, hf, f, c, 2); enmDangle(bx, -8 + Y0 + hf, Ln - hf, j => f(j + hf), c, 1, '#8a74d0'); }
   // hood and robe
-  for (let y = -28; y <= -8; y++) { const k = (y + 38) / 44, w = 12 + round(k * 4 + sin(time * 5 + y * 0.5 + e.ph) * 1.5 * k), x0 = round(-w / 2) + ox(k), yy = y + Y0, le = q.lx < 0 ? x0 : x0 + w - 2, se = q.lx < 0 ? x0 + w - 3 : x0;
+  for (let y = -28; y <= -8; y++) { const k = (y + 38) / 44, w = 12 + round(k * 4 + sin(time * 5 + y * 0.5 + e.ph) * 1.5 * k + FL * k), x0 = round(-w / 2) + ox(k), yy = y + Y0, le = q.lx < 0 ? x0 : x0 + w - 2, se = q.lx < 0 ? x0 + w - 3 : x0;
     R(x0, yy, w, 1, '#2e2550'); R(le, yy, 2, 1, y % 4 ? '#55449a' : '#8a74d0'); R(se, yy, 3, 1, '#141020');
     if (y > -26) R(x0 + 4 + round(sin(time * 3 + y * 0.3 + e.ph) * 1.5), yy, 2, 1, '#141020'); }
   { const cx0 = ox(0.4), beat = 0.5 + 0.5 * sin(time * (hot ? 16 : q.rec ? 3 : 5) + e.ph);
@@ -530,7 +533,8 @@ function enmBrute(e, q) {
   else if (q.rec && ch) { const k1 = ease(min(1, ru / 0.3)), k2 = ease(clamp((ru - 0.3) / 0.7, 0, 1)); lean = 12 - 17 * k1 + 7 * k2; sqz = 4 * (1 - k2); aa = 3.2 - 2.9 * k1 + 0.65 * k2; mo = 5 - 3 * k2; paw = -1 + k2; }
   else if (q.rec && qk) { const k = ease(clamp((ru - 0.55) / 0.45, 0, 1)), tug = ru < 0.55 ? sin(time * 34) : 0; lean = 4 - 2 * k + tug; sqz = 6 - 6 * k; aa = 1.25 - 0.3 * k + tug * 0.03; mo = 4 - 2 * k; two = 1 - k; plant = 1 - k; hd = 3 * (1 - k); }
   else if (q.rec) { const k = ease(ru); lean = 3 + 3 * sin(min(1, ru * 3) * PI) * (1 - ru) - k; sqz = 3 * (1 - k); aa = 1.2 - 0.25 * k; mo = 4 - 2 * k; }
-  else if (hu > 0) { lean = 2 + (q.hd || -1) * 7 * hu; sqz = 3 * hu; aa = 1.5 + hu * 0.3; hook = hu; hd = 3 * hu; }   // staggers a step: the shoulder drops, the cleaver sags
+  else if (hu > 0 && q.hd > 0) { lean = 2 + 8 * hu; sqz = 5 * hu; aa = 1.6 + hu * 0.3; hook = hu; hd = 4 * hu; }   // struck from behind: buckles over its own belly, the cleaver drags
+  else if (hu > 0) { lean = 2 - 7 * hu; sqz = hu; aa = 0.95 - 1.5 * hu; hd = -2 * hu; mo += 2 * hu; }   // staggers a step: the shoulder drops, the cleaver sags
   const by = round(abs(s) * 2), L = round(lean), Y = by + round(sqz) + (mov || run ? 0 : round(q.br * 0.6)), jig = mov || run ? round(sin(q.ph * 2 - 0.9) * (run ? 2 : 1)) : round(q.br * 0.7 + hu * 2);
   const F0 = BRU_P.a, F1 = BRU_P.b, F2 = BRU_P.c;
   const leg = (bx, sg, dark) => { const sc = wind && ch && sg < 0 ? sin(time * 13) * 5 * paw : 0, [kx, ky, fx, fy] = enmIK(bx, -18 + Y, bx + sg * s * step + sc - (paw < 0 ? paw * 5 : 0), -max(0, sg * c) * (run ? 6 : 3) - (sc > 2 ? 2 : 0), 10, 9.5, -1);

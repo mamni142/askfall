@@ -246,6 +246,127 @@ function huskFrame(q) { if (q.hurt >= 0) return [q.hd > 0 ? 'hurtf' : 'hurtb', q
   return q.mov ? ['walk', q.ph, 1] : ['idle', q.idle, 1]; }
 const TYPES = { husk: HUSK, husk_b: { of: 'husk', mats: HUSK_M, clips: HUSK.clips, frame: huskFrame, glint: HUSK.glint, tell: HUSK.tell, noGib: HUSK.noGib, snap: HUSK.snap, draw(P, F) { HV = 1; try { huskDraw(P, F); } finally { HV = 0; } } } };
 
+/* ───────────── shared limbs for the upright kinds ───────────── */
+/* a planted-foot gait: stance (60 % of the cycle) carries the foot back exactly as fast as the ground passes, swing brings it forward */
+function stepFoot(ph, sl, x0, lift, tip) { ph -= floor(ph); tip = tip || 0.45; if (ph < 0.6) { const k = ph / 0.6, off = k > 0.8 ? (k - 0.8) / 0.2 : 0; return [x0 - sl * ph, off * off * 1.1, k < 0.12 ? 0.22 * (1 - k / 0.12) : -tip * off * off]; }
+  const u = (ph - 0.6) / 0.4, e = ez(u); return [x0 - 0.6 * sl + 0.6 * sl * e, 1.1 * (1 - u) * (1 - u) + lift * sin(PI * u), -tip * (1 - u) * (1 - u) + 0.22 * u * u - 0.35 * sin(PI * u)]; }
+/* leg: hip -> knee -> ankle by IK, then a boot. o = [thigh, shin, r hip, r knee, r ankle, boot length, boot r, thigh mat, shin mat, boot mat] */
+function leg(hx, hy, z, tx, ty, tp, o) { const t = ik(hx, hy, tx, ty + o[6], o[0], o[1], -1), kx = IK[0], ky = IK[1];
+  seg(hx, hy, z, o[2], kx, ky, z * 1.04, o[3], o[7]); seg(kx, ky, z * 1.04, o[3] * 0.96, t[0], t[1], z, o[4], o[8]);
+  seg(t[0] - o[6] * 0.5, t[1] - 0.1, z, o[6], t[0] + o[5] * cos(tp), t[1] - o[6] * 0.25 + o[5] * sin(tp), z * 1.06, o[6] * 0.8, o[9]); }
+/* arm: shoulder -> elbow -> wrist by IK (dir: which way the elbow breaks). Returns the wrist; HAND holds it too. */
+const HAND = [0, 0];
+function arm(sx, sy, z0, tx, ty, z1, l1, l2, r0, r1, r2, m1, m2, dir) { const t = ik(sx, sy, tx, ty, l1, l2, dir), ex = IK[0], ey = IK[1], zm = (z0 + z1) / 2 + (z1 - z0) * 0.1;
+  seg(sx, sy, z0, r0, ex, ey, zm, r1, m1); seg(ex, ey, zm, r1 * 0.98, t[0], t[1], z1, r2, m2); HAND[0] = t[0]; HAND[1] = t[1]; return t; }
+
+/* ═════════════ SLAKTAREN (brute): a butcher as broad as a door, bigger than the heroes. A heavy oxblood leather apron with old stains over the
+   whole front, straps over a slab of shoulders, a belt hung with hooks and chain, a small sackcloth hood sunk between the shoulders
+   under a crown of iron nails, wrapped forearms, a studded shoulder pad, tall boots, and a notched, bloodied cleaver in a gauntlet. ═════════════ */
+const BRU_M = [null,
+  ['#2c2026', '#7c5c4e', '#b88e70', 0.0, 1, 0.8, 0],     // 1 weathered skin (upper arms only)
+  ['#221a20', '#544038', '#7c6050', 0.0, 1, 0.6, 0],     // 2 skin, far side
+  ['#22090c', '#641a18', '#9c3826', 0.15, 0.94, 0.9, 0], // 3 oxblood apron leather, lit fold (the one warm colour)
+  ['#17070a', '#40100f', '#6a221a', 0.0, 1, 0.6, 0],     // 4 apron, shaded fold
+  ['#13111a', '#2c2834', '#474352', 0.0, 1, 0.8, 0],     // 5 breeches
+  ['#1b1513', '#45362d', '#77634f', 0.12, 0.94, 1.0, 0], // 6 boots
+  ['#1a1a24', '#555866', '#a2a6b4', 0.5, 0.9, 1.0, 0],   // 7 iron
+  ['#6c7078', '#c6cace', '#ffffff', 0.8, 0.88, 1.0, 0],  // 8 honed bevel
+  ['#ffb040', '#ffd070', '#fff0c0', 0, 1, 0, 1],         // 9 eye
+  ['#0d0909', '#2b1c17', '#4d3428', 0.1, 0.95, 0.8, 0],  // 10 black-brown leather (straps, belt, gauntlet, pauldron)
+  ['#080406', '#160a0c', '#2a1214', 0.0, 1, 0.0, 0],     // 11 slits and holes
+  ['#36050a', '#84101a', '#c02424', 0.25, 0.9, 0.3, 0],  // 12 blood
+  ['#16161e', '#3a3e4a', '#6a6f7e', 0.3, 0.93, 0.9, 0],  // 13 cleaver steel
+  ['#20130c', '#55331e', '#885634', 0.0, 1, 0.6, 0],     // 14 grip wrap
+  ['#352b22', '#877153', '#c6ad82', 0.0, 1, 0.9, 0],     // 15 sackcloth hood
+  ['#28241f', '#676054', '#9b917c', 0.0, 1, 0.8, 0],     // 16 dirty linen (shirt, forearm wraps)
+  ['#3a2a10', '#9a7430', '#e2c264', 0.5, 0.9, 0.8, 0]];  // 17 brass
+const BK = 1.18, BSL = 26 / BK;
+const BRU_IDLE = { px: -2, py: 18.6, l1: 0.1, l2: 0.16, hp: 0, jw: 0.2, nx: 5.5, ny: 0, np: 0, fx: -6.5, fy: 0, fp: 0, ax: 5.5, ay: -15, ba: -0.72, ox: -4.5, oy: -15, sw: 0, yw: 0, bl: 0, tw: 0 };
+const BLEG_N = [10, 9.5, 4.2, 3.4, 3.1, 6.4, 2.9, 5, 6, 6], BLEG_F = [10, 9.5, 4.0, 3.2, 2.9, 6.0, 2.8, 5, 6, 6];
+function bruteDraw(P, F) {
+  setView(F, 0.5 + P.yw, BK);
+  const px = P.px, py = P.py, s1 = sin(P.l1), c1 = cos(P.l1), s2 = sin(P.l2), c2 = cos(P.l2), mx = px + 10 * s1, my = py + 10 * c1, shx = mx + 12 * s2, shy = my + 12 * c2, sw = P.sw;
+  // legs: dark breeches into tall heavy boots with iron toes
+  leg(px - 0.5, py - 1.5, -4.8, P.fx, P.fy, P.fp, BLEG_F); leg(px + 0.5, py - 1.5, 4.8, P.nx, P.ny, P.np, BLEG_N);
+  ell(P.nx + 5.2 * cos(P.np), P.ny + 2.2 + 5.2 * sin(P.np), 5.1, P.np, 2.3, 2.0, 2.4, 7); ell(P.fx + 5 * cos(P.fp), P.fy + 2.1 + 5 * sin(P.fp), -5.1, P.fp, 2.2, 1.9, 2.3, 7);
+  ell(px, py, 0, P.l1, 7.6, 6.2, 7.8, 5);
+  // the trunk in a grimy shirt; over its whole front a heavy leather apron: bib, belly, and a skirt to the shins
+  const bx = px + 6 * s1 + 3.0, by = py + 6.5 * c1 + P.bl, BRX = 10.6, BRY = 9.6, BRZ = 9.4, ta = P.l1 * 0.5;
+  ell(bx, by, 0, ta, BRX, BRY, BRZ, 16); ell(bx + 3.0, by - 0.6, 0, ta, BRX - 0.4, BRY + 0.5, BRZ + 0.35, 3);
+  const ccx = mx + 5.5 * s2, ccy = my + 5.5 * c2; ell(ccx, ccy, 0, P.l2, 9.4, 7.8, 9.4, 16); ell(ccx + 2.6, ccy - 0.5, 0, P.l2, 8.6, 7.6, 9.2, 3);
+  rag(px + 2, px + 13, py + 1.5, 1.5, 15.5, sw * 0.8, 3, 1.4, 6.5); rag(px - 2.5, px + 5.5, py + 1, 8.2, 13, sw * 0.6 + 0.05, 3, -1.6, 0.6);
+  { const sp = (ux, uy) => { const x = bx + 3.0 + ux * (BRX - 0.4), y = by - 0.6 + uy * (BRY + 0.5); return [x, y, (BRZ + 0.35) * sqrt(max(0.02, 1 - ux * ux - uy * uy))]; };   // stains: old blood in the leather, one fresh run
+    let p = sp(0.1, -0.25); ell(p[0], p[1], p[2] - 0.25, 0.3, 2.8, 2.0, 0.5, 4); p = sp(0.42, 0.3); ell(p[0], p[1], p[2] - 0.25, -0.2, 2.0, 2.6, 0.5, 4);
+    p = sp(0.3, -0.05); ell(p[0], p[1], p[2] - 0.1, 0, 1.5, 1.2, 0.4, 12); const q = sp(0.28, -0.5); seg(p[0], p[1], p[2] + 0.1, 0.45, q[0], q[1], q[2] + 0.1, 0.3, 12); }
+  // belt over the apron: brass buckle, two iron hooks and a length of chain hanging off it
+  { const ex = bx + 1.8, ey = by - 2.6; ell(ex, ey, 0, ta, BRX + 2.1, 1.45, BRZ + 1.3, 10); ell(ex + 10.2, ey + 0.1, 6.6, ta, 1.5, 1.9, 1.2, 17);
+    for (let k = 0; k < 2; k++) { const x0 = ex + 3.5 - k * 5.5, z0 = BRZ + 1.0 - k * 0.3, y0 = ey - 1.2; seg(x0, y0, z0, 0.55, x0 - sw * 2, y0 - 3.4, z0, 0.5, 7); seg(x0 - sw * 2, y0 - 3.4, z0, 0.5, x0 - sw * 2 + 1.5, y0 - 4.7, z0, 0.45, 7); seg(x0 - sw * 2 + 1.5, y0 - 4.7, z0, 0.45, x0 - sw * 2 + 2.7, y0 - 3.5, z0, 0.25, 7); }
+    let cx = ex - 9.5, cy = ey - 0.5; for (let i = 0; i < 5; i++) { const an = sw * (0.6 + 0.3 * i) - 0.15, nx = cx - sin(an) * 2.2, ny = cy - cos(an) * 2.2; ell((cx + nx) / 2, (cy + ny) / 2, 5.5, an, i & 1 ? 0.65 : 1.05, 1.45, i & 1 ? 1.05 : 0.6, 7); cx = nx; cy = ny; }
+    seg(cx, cy, 5.5, 0.6, cx - 0.3, cy - 3, 5.5, 0.6, 7); seg(cx - 0.3, cy - 3, 5.5, 0.6, cx + 1.7, cy - 4.4, 5.5, 0.5, 7); seg(cx + 1.7, cy - 4.4, 5.5, 0.5, cx + 3.2, cy - 2.9, 5.5, 0.28, 7); }
+  // the slab of the shoulders, the apron's straps over it
+  ell(shx - 1, shy - 1.6, 0, P.l2 * 0.6, 10.6, 4.9, 11.6, 16);
+  seg(shx + 5.5, shy - 5.5, 6.2, 1.05, shx - 0.5, shy + 2.6, 6.8, 1.05, 10); seg(shx - 0.5, shy + 2.6, 6.8, 1.05, shx - 8, shy - 3.5, 5.5, 1.0, 10); seg(shx + 5.5, shy - 5.5, -6.2, 1.05, shx - 0.5, shy + 2.6, -6.8, 1.05, 10);
+  // the head, small and sunk between the shoulders: a sackcloth hood tied at the neck, one slit with a lit eye, a sewn mouth, a crown of iron nails driven through a band
+  { const hx = shx + 2.4 + 2.2 * sin(P.hp), hy = shy + 4.0 + 0.8 * cos(P.hp), c = cos(P.hp), s = sin(P.hp), L = (x, y) => [hx + x * c - y * s, hy + x * s + y * c];
+    ell(hx - 0.6, hy - 3.6, 0, P.hp * 0.5, 5.6, 2.4, 5.4, 15); ell(hx - 0.3, hy - 2.7, 0, P.hp * 0.5, 4.9, 0.75, 4.8, 10);
+    ell(hx, hy, 0, P.hp, 4.5, 4.9, 4.3, 15); let p = L(2.0, -2.3 - P.jw * 0.8); ell(p[0], p[1], 0, P.hp - 0.2, 3.2, 2.5, 3.3, 15);
+    p = L(3.3, 0.9); ell(p[0], p[1], 2.2, P.hp - 0.1, 1.5, 0.85, 1.6, 11); p = L(3.6, 0.9); ell(p[0], p[1], 2.5, 0, 0.7, 0.55, 0.6, 9); mark('e', p[0], p[1], 2.5);
+    for (let i = 0; i < 3; i++) { const a = L(3.9 - i * 0.2, -2.0 - P.jw * 0.6), z = 0.6 + i * 1.0; seg(a[0], a[1] + 0.7, z + 1.1, 0.3, a[0] + 0.25, a[1] - 0.8, z + 1.0, 0.3, 11); }
+    p = L(0, 3.5); ell(p[0], p[1], 0, P.hp, 4.75, 1.25, 4.55, 7);
+    for (let i = 0; i < 7; i++) { const an = i * TAU / 7 + 0.4, a = L(cos(an) * 4.0, 3.2), b = L(cos(an) * 5.0, 8.3 + (i % 3 === 0 ? 1.2 : 0)); seg(a[0], a[1], sin(an) * 3.8, 0.75, b[0], b[1], sin(an) * 4.8, 0.2, 7); const d = L(cos(an) * 4.3, 3.6); ell(d[0], d[1], sin(an) * 4.2, 0, 0.9, 0.9, 0.9, 7); } }
+  mark('s', shx - 2, shy + 3, 0);
+  // the far arm: wrapped to the elbow, its hand long gone, an iron hook on a leather cup (it steadies the haft when the blow is two-handed)
+  const NSX = shx + 1, NSY = shy - 1.5, hw = ik(NSX, NSY, NSX + P.ax, NSY + P.ay, 10, 9, P.ay > 4 ? 1 : -1), hx0 = hw[0], hy0 = hw[1], dx = cos(P.ba), dy = sin(P.ba);
+  { const two = P.tw > 0.5, zt = two ? 6.5 : -10; arm(shx - 1.5, shy - 2, -10, two ? hx0 - dx * 3.4 : shx - 1.5 + P.ox, two ? hy0 - dy * 3.4 : shy - 2 + P.oy, zt, 9.5, 9.5, 3.3, 2.7, 2.3, 2, 16, 1); const ax = HAND[0], ay = HAND[1]; ell(ax, ay, zt, 0, 2.5, 2.5, 2.3, 10);
+    if (!two) { seg(ax, ay, zt, 0.8, ax + 0.6, ay - 3.8, zt, 0.75, 7); seg(ax + 0.6, ay - 3.8, zt, 0.75, ax + 3.0, ay - 5.4, zt, 0.6, 7); seg(ax + 3.0, ay - 5.4, zt, 0.6, ax + 4.8, ay - 3.4, zt, 0.3, 7); } }
+  // the cleaver arm: a studded leather pad on the shoulder, bare upper arm, wrapped forearm, the fist closed in a gauntlet round the grip
+  { ell(NSX - 0.3, NSY + 0.8, 9.8, P.l2 * 0.5, 5.4, 4.2, 4.7, 10); for (let i = -1; i <= 1; i++) ell(NSX - 0.3 + i * 2.9, NSY + 2.3 - abs(i) * 1.1, 13.4 - abs(i) * 0.4, 0, 0.8, 0.8, 0.7, 7);
+    const el = P.ay > 4 ? 1 : -1; arm(NSX, NSY, 10, NSX + P.ax, NSY + P.ay, 10.8, 10, 9, 4.0, 3.3, 2.9, 1, 16, el); const wx = HAND[0], wy = HAND[1], z = 11.2, nx = dy, ny = -dx, ex = IK[0], ey = IK[1];
+    ell(ex + (wx - ex) * 0.25, ey + (wy - ey) * 0.25, 10.5, 0, 3.5, 3.5, 3.3, 10);
+    // haft: wrapped grip with dark bands, iron pommel
+    seg(wx - dx * 4.0, wy - dy * 4.0, z, 1.1, wx + dx * 3.6, wy + dy * 3.6, z, 1.05, 14); ell(wx - dx * 4.6, wy - dy * 4.6, z, 0, 1.6, 1.6, 1.5, 7); ell(wx + dx * 3.2, wy + dy * 3.2, z, P.ba, 0.7, 1.5, 1.5, 10);
+    ell(wx, wy, z, 0, 3.1, 3.1, 2.8, 10); ell(wx + nx * 1.4, wy + ny * 1.4, z + 1.6, P.ba, 2.3, 0.9, 1.6, 7);
+    // blade: thick iron spine, dark body, a bright bevel with two notches, blood down the front half
+    const a0 = 3.4, a1 = 23.5, wb = 2.8, we = 8.4, B = (a, w, zz, k) => qp(k, wx + dx * a + nx * w, wy + dy * a + ny * w, zz);
+    B(a0, -wb, z, 0); B(a1, -wb - 1.0, z, 1); B(a1 + 0.8, we - 2.4, z + 0.5, 2); B(a0, we - 3.0, z + 0.5, 3); quad(13);
+    seg(wx + dx * a0 - nx * wb, wy + dy * a0 - ny * wb, z, 0.8, wx + dx * a1 - nx * (wb + 1.0), wy + dy * a1 - ny * (wb + 1.0), z, 0.7, 7);
+    for (const r of [[a0 + 0.6, 8.6], [9.6, 15.2], [16.2, a1 + 0.6]]) { B(r[0], we - 3.0, z + 0.5, 0); B(r[1], we - 2.5, z + 0.5, 1); B(r[1] - 0.5, we, z - 0.1, 2); B(r[0] + 0.5, we - 0.4, z - 0.1, 3); quad(8); }
+    B(12.5, 0.2, z + 0.62, 0); B(a1 + 0.2, -0.6, z + 0.62, 1); B(a1 + 0.5, we - 2.6, z + 0.62, 2); B(10.5, we - 3.0, z + 0.62, 3); quad(12); B(8.6, we - 3.1, z + 0.62, 0); B(13, 1.6, z + 0.62, 1); B(10.6, we - 3.0, z + 0.62, 2); tri(0, 1, 2, 12);
+    ell(wx + dx * (a1 - 3.0) - nx * 0.4, wy + dy * (a1 - 3.0) - ny * 0.4, z + 0.6, 0, 1.0, 1.0, 0.5, 11);
+    mark('t', wx + dx * a1 + nx * we * 0.6, wy + dy * a1 + ny * we * 0.6, z); }
+}
+function bruteGait(p, run) { const q = mkPose(BRU_IDLE), w = p * TAU, sl = run ? BSL * 1.5 : BSL, a = stepFoot(p, sl, run ? 9 : 6.5, run ? 4.5 : 2.6), b = stepFoot(p + 0.5, sl, run ? 9 : 6.5, run ? 4 : 2.2);
+  q.nx = a[0]; q.ny = a[1]; q.np = a[2]; q.fx = b[0] - 1.5; q.fy = b[1]; q.fp = b[2];
+  q.px = (run ? 0 : -2) + 0.7 * sin(w); q.py = (run ? 17.2 : 18.3) + (run ? 1.0 : 0.7) * cos(2 * w - 0.5); q.bl = (run ? 1.1 : 0.7) * sin(2 * w - 1.6); q.l1 = run ? 0.42 : 0.14; q.l2 = (run ? 0.72 : 0.2) + 0.05 * sin(2 * w + 0.4); q.hp = (run ? -0.25 : 0) + 0.05 * sin(2 * w - 1); q.jw = run ? 0.9 : 0.3 + 0.2 * sin(w);
+  if (run) { q.ax = -5 + 1.2 * sin(w); q.ay = -13 + 0.8 * cos(2 * w); q.ba = -2.55 + 0.1 * sin(2 * w); q.ox = 6 - 4 * sin(w); q.oy = -13; q.sw = 0.8 + 0.15 * sin(2 * w); q.yw = 0.1; }
+  else { q.ax = 5.5 + 2.2 * sin(w + 0.3); q.ay = -15 + 0.5 * cos(2 * w); q.ba = -0.72 + 0.1 * sin(w - 0.4); q.ox = -4.5 - 2.6 * sin(w + 0.3); q.oy = -15; q.sw = 0.3 + 0.12 * sin(2 * w - 1.3); }
+  return q; }
+function bruteIdle(u) { const q = mkPose(BRU_IDLE), w = u * TAU, b = sin(w); q.py = 18.6 + 0.3 * b; q.bl = 0.5 * sin(w - 0.8); q.l2 = 0.16 + 0.03 * b; q.hp = 0.05 * sin(w - 1.4); q.jw = 0.2 + 0.25 * max(0, sin(w - 0.5)); q.ax = 5.5 + 0.4 * sin(w - 1); q.ay = -15 + 0.35 * b; q.ba = -0.72 + 0.04 * sin(w - 0.7); q.oy = -15 + 0.3 * b; q.sw = 0.05 * sin(w - 1.5); return q; }
+const B_UP = { px: -3.5, py: 19.2, l1: -0.08, l2: -0.25, hp: 0.15, jw: 0.9, ax: -3.5, ay: 13, ba: 2.2, ox: -7, oy: -10, nx: 6.5, yw: -0.1, sw: 0.3, bl: 0.8 };
+const B_DOWN = { px: 1.5, py: 15, l1: 0.42, l2: 0.9, hp: -0.2, jw: 1, ax: 13, ay: -8, ba: -0.7, ox: -8, oy: -8, nx: 8, yw: 0.12, sw: -0.4, bl: -1 };
+const B_LEAN = { px: -4, py: 17, l1: 0.35, l2: 0.6, hp: -0.25, jw: 0.7, ax: -3, ay: -14.5, ba: -2.3, ox: -8, oy: -12, nx: 7, fx: -9.5, sw: 0.5 };
+const B_QUP = { px: -3, py: 19.4, l1: -0.12, l2: -0.3, hp: 0.2, jw: 1, ax: 1, ay: 16, ba: 1.8, tw: 1, nx: 7, sw: 0.3, bl: 1 };
+const B_SLAM = { px: 1, py: 13.8, l1: 0.5, l2: 1.0, hp: -0.3, jw: 1, ax: 13, ay: -6.5, ba: -0.7, tw: 1, nx: 8.5, sw: -0.5, bl: -1.2 };
+const B_BACK = { px: -5.5, py: 18.2, l1: -0.25, l2: -0.32, hp: 0.5, jw: 1, ax: 1, ay: -18, ba: -1.6, ox: -8, oy: -9, nx: 7, ny: 2.6, np: 0.4, bl: 1.4, sw: 0.6, yw: -0.12 };
+const B_LAID = { px: 0, py: 7.6, l1: 1.25, l2: 1.5, hp: -0.4, jw: 1, ax: 12, ay: -5, ba: -0.1, ox: 6, oy: -5, nx: -10, ny: 0.5, np: -1.2, fx: -14, fy: 0.5, fp: -1.2, bl: 0, sw: -0.8, yw: 0.08 };
+function bruteFrame(q) { if (q.hurt >= 0) return [q.hd > 0 ? 'hurtf' : 'hurtb', q.hurt]; const st = q.st, ch = q.a === 'charge', qk = q.a === 'quake';
+  if (st === 'wind') return [ch ? 'cwind' : qk ? 'qwind' : 'wind', q.wl]; if (st === 'strike') return ch ? ['run', time * 2.6, 1] : [qk ? 'qstrike' : 'strike', q.su]; if (st === 'rec') return [ch ? 'crec' : qk ? 'qrec' : 'rec', q.ru];
+  return q.mov ? ['walk', q.ph, 1] : ['idle', q.idle, 1]; }
+const BRUTE = { mats: BRU_M, draw: bruteDraw, frame: bruteFrame, glint: '#fff4d8', tell: 'rgba(255,200,110,0.95)', stride: 26, idleT: 2.4, dieT: 1.0, cut: 'hurtb', snap: { hurtb: 1, hurtf: 1, run: 1 }, clips: {
+  idle: { n: 10, f: bruteIdle, loop: 1 }, walk: { n: 14, f: p => bruteGait(p, 0), loop: 1 }, run: { n: 8, f: p => bruteGait(p, 1), loop: 1 },
+  wind: { n: 8, f: seq(BRU_IDLE, [[0, {}], [0.22, { py: 17.4, l2: 0.3, ax: 7, ay: -15, ba: -0.8, bl: -0.6 }], [0.62, mkPose(B_UP, { ax: -2, ay: 13.5, ba: 2.0, l2: -0.2 }), 'out'], [1, B_UP, 'lin']]) },
+  strike: { n: 6, f: seq(BRU_IDLE, [[0, B_UP], [0.35, { px: -1, py: 18, l1: 0.2, l2: 0.45, ax: 10, ay: 9, ba: 0.9, jw: 1, nx: 7.5, ox: -8, oy: -9 }, 'in'], [0.7, { px: 1, py: 15.5, l1: 0.4, l2: 0.85, ax: 14, ay: -9, ba: -0.75, ox: -8, oy: -8, nx: 8, yw: 0.12, sw: -0.4, jw: 1, bl: -1.5 }, 'lin'], [1, B_DOWN, 'out']]) },
+  rec: { n: 8, f: seq(BRU_IDLE, [[0, B_DOWN], [0.25, mkPose(B_DOWN, { py: 15.5, ax: 12.4, ay: -7.4, bl: 0.6 })], [0.7, { px: -1, py: 17.6, l1: 0.2, l2: 0.4, ax: 8, ay: -14.5, ba: -0.8, nx: 6.5 }], [1, {}]]) },
+  cwind: { n: 8, f: seq(BRU_IDLE, [[0, {}], [0.4, B_LEAN], [0.6, mkPose(B_LEAN, { fx: -5, fy: 2.8, fp: -0.6 })], [0.8, mkPose(B_LEAN, { fx: -11, py: 16.6 })], [0.9, mkPose(B_LEAN, { fx: -5, fy: 2.8, fp: -0.6 })], [1, mkPose(B_LEAN, { fx: -11, py: 16.4, l2: 0.68 })]]) },
+  crec: { n: 8, f: seq(BRU_IDLE, [[0, { px: -5, py: 16.2, l1: -0.12, l2: 0.05, nx: 10.5, np: 0.3, fx: 1.5, ax: 3, ay: -14.5, ba: -1.3, ox: -8, oy: -11, sw: -0.7, bl: 1.2, jw: 1 }], [0.35, { px: -2.5, py: 17.2, l1: 0.28, l2: 0.55, hp: -0.3, nx: 8, fx: -3, jw: 1, bl: -0.8 }, 'out'], [0.7, { py: 17.9, l1: 0.2, l2: 0.4, hp: -0.15, jw: 0.8, bl: 0.6 }], [1, {}]]) },
+  qwind: { n: 8, f: seq(BRU_IDLE, [[0, {}], [0.28, { py: 17, l2: 0.35, ax: 8, ay: -14, ba: -0.6, tw: 1, bl: -0.6 }], [0.72, mkPose(B_QUP, { ay: 15, ba: 1.6 }), 'out'], [1, B_QUP, 'lin']]) },
+  qstrike: { n: 6, f: seq(BRU_IDLE, [[0, B_QUP], [0.2, { px: -1, py: 18.5, l1: 0.15, l2: 0.3, ax: 10, ay: 11, ba: 0.8, tw: 1, jw: 1, nx: 8 }, 'in'], [0.4, B_SLAM, 'lin'], [0.6, mkPose(B_SLAM, { py: 13.2, bl: 1.2 }), 'out'], [1, B_SLAM]]) },
+  qrec: { n: 8, f: seq(BRU_IDLE, [[0, B_SLAM], [0.2, mkPose(B_SLAM, { py: 14.6, l2: 0.92, ax: 12.4, ay: -6 })], [0.38, B_SLAM], [0.55, mkPose(B_SLAM, { py: 14.8, l2: 0.9, ax: 12.2, ay: -5.8 })], [0.8, { px: -1, py: 17.6, l1: 0.2, l2: 0.4, ax: 8, ay: -14.5, ba: -0.8, nx: 6.5, tw: 0 }, 'back'], [1, {}]]) },
+  hurtb: { n: 7, f: seq(BRU_IDLE, [[0, B_BACK], [0.25, mkPose(B_BACK, { px: -6.5, ny: 0.5, np: 0, l2: -0.2, bl: -0.8 }), 'out'], [0.7, { px: -3, py: 18, l2: 0.3, bl: 0.5, jw: 0.6 }], [1, {}]]) },
+  hurtf: { n: 7, f: seq(BRU_IDLE, [[0, { px: -1, py: 16.5, l1: 0.45, l2: 0.95, hp: -0.5, jw: 1, ax: 8, ay: -11, ba: -0.6, ox: 3, oy: -16, bl: -1.4, sw: -0.6, yw: 0.1 }], [0.3, { px: -0.5, py: 16.8, l1: 0.42, l2: 0.88, hp: -0.4, jw: 0.8, ax: 8, ay: -11, ba: -0.65, ox: 3, oy: -16, bl: 0.8, sw: -0.2, yw: 0.1 }, 'out'], [0.75, { py: 18.2, l2: 0.25, bl: -0.3 }], [1, {}]]) },
+  die: { n: 16, f: seq(BRU_IDLE, [[0, B_BACK], [0.2, mkPose(B_BACK, { px: -7, ny: 0.4, np: 0, ax: 3, ay: -18.5, ba: -1.5, bl: -1 }), 'out'], [0.42, { px: -4, py: 12, l1: 0.2, l2: 0.6, hp: -0.4, jw: 1, ax: 5, ay: -16, ba: -1.4, ox: 2, oy: -14, nx: 4, fx: -9, bl: 1.5 }, 'in'], [0.56, { px: -3.5, py: 11.6, l1: 0.3, l2: 0.75, hp: -0.5, jw: 1, ax: 6, ay: -15, ba: -1.3, ox: 2, oy: -14, nx: 4, fx: -9, bl: -0.8 }], [0.78, B_LAID, 'in'], [0.86, mkPose(B_LAID, { py: 8.6, bl: 1.2, hp: -0.1 }), 'out'], [1, B_LAID, 'in']]) } } };
+TYPES.brute = BRUTE;
+
 /* ───────────── baking: one frame per job, a clip's frames side by side in one canvas, both facings ───────────── */
 const SETS = {}, QUEUE = []; const STAT = { jobs: 0, ms: 0, worst: 0, err: 0, drawMs: 0, draws: 0 };
 function rimOf() { try { if (typeof T !== 'undefined' && T && typeof T.rim === 'string' && /^#[0-9a-f]{6}$/i.test(T.rim)) return T.rim; } catch (e) { } return '#a8c0d2'; }
@@ -279,7 +400,7 @@ function prepare() { if (!win.E3D) return; const out = wantOut(); if (out < 2) r
 /* ───────────── drawing ───────────── */
 const sign = v => v > 0 ? 1 : v < 0 ? -1 : 0, REC = new WeakMap();
 let RIMCV = null, RIMX = null; const CC = [];
-const TINT = [null, 'rgba(150,72,30,0.17)', 'rgba(38,84,128,0.2)'], VAR = [[1, 1, 0], [0.96, 0.9, 0.07], [1.03, 1.09, -0.05], [1.06, 1.0, 0.03], [0.93, 0.97, -0.03]];   // [width, height, lean]
+const TINT = ['rgba(238,228,200,0.2)', 'rgba(64,108,82,0.3)', 'rgba(152,64,26,0.28)', null], VAR = [[1, 1, 0], [1.08, 0.84, 0.14], [0.92, 1.17, -0.1], [1.16, 1.0, 0.02], [0.9, 0.92, 0.06]];   /* tint: bone white, grey-green, rust, plain; build: plain, bent and low, upright and lanky, broad, small */   // [width, height, lean]
 function hsh(e, k) { return floor(abs(sin((e.ph || 0) * k + k)) * 9973); }
 /* the frame as this one creature wears it: its own tint, an elite's charring or stone skin, kept inside the figure's own shape */
 function wear(f, i, tint, el, n) { let c = CC[i]; if (!c || f.w > c.width || f.h > c.height) { c = CC[i] = newCv(max(c ? c.width : 0, ceil(f.w / 32) * 32 + 32), max(c ? c.height : 0, ceil(f.h / 32) * 32 + 32)); c.x = c.getContext('2d'); } const x = c.x;

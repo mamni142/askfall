@@ -737,7 +737,7 @@ function* wBuildG(ai) {
       if (RES.some(r => x > r[0] - 18 && x < r[1] + 18)) return;
       if (kind === 'sconce' && nearL(40)) kind = 'niche'; if (kind === 'sconce' && !wall(x, 126)) kind = i === 0 ? 'post' : 'niche'; if (kind === 'niche' && !wall(x, 116)) kind = i === 0 ? 'cairn' : 'impale'; if ((kind === 'cage' || kind === 'chain') && !wall(x, 44)) kind = i === 0 ? 'gibbet' : 'impale'; if (kind === 'web' && !wall(x, 150)) kind = i === 0 ? 'cairn' : 'impale'; if (kind !== 'sconce' && kind !== 'niche' && kind !== 'web' && kind !== 'cage' && kind !== 'chain' && nearL(30)) return;
       slots.push({ x, kind, n }); if (kind === 'sconce') ACC.push([x, 146, 30, 0.75]); if (kind === 'post') ACC.push([x + 10, GY - 50, 34, 0.8]); }); }
-  const HB = WPB(L, H, VY), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES };
+  const HB = WPB(L, H, VY), spots = [], perch = [], C = { i, HB, F, wall, PILS, slots, landY, spots, perch, HOLES, ROSE, nw, RES }; F.whd = { slots, RES, PILS, HOLES };
   if (V) V.hall(C); else { bWall(C); if (C.i > 0) wBayVar(C); yield 0; bDecor(C); if (T.key === 'cathedral') wSootPews(C); if (T.tower) wTowerBase(C); } yield 0;
 
   /* ---- accent light baked into the stone: a hard-edged pool of the accent colour round every flame ---- */
@@ -798,7 +798,7 @@ function wForeClear(c) { try { const w = c.width, h = c.height, x = c.getContext
     for (let px = 0; px < w; px++) if (wide[px]) { let end = keep; for (let y = h - 1; y >= y1; y--) if (d[(y * w + px) * 4 + 3] === 0) { end = max(keep, y + 1); break; } if (bad[px]) for (let y = 0; y < end; y++) d[(y * w + px) * 4 + 3] = 0; else for (let y = 0; y < y1; y++) if (hash(px >> 1, (y >> 1) + 77) < (wide[px] - 1) / 8) d[(y * w + px) * 4 + 3] = 0; if (bad[px]) for (let y = keep; y < h; y++) if (y < h - 14 - ((px * 7) % 5)) d[(y * w + px) * 4 + 3] = 0; }
     x.putImageData(im, 0, 0); } catch (e) {} return c; }
 /* while an arena is locked the near layer thins out in three dithered steps over 0.4 s and comes back the same way */
-{ const r1 = render; render = function () { const A = WF && WF.amb; if (!A || !T || A.k !== T.key || state === 'title' || typeof fore === 'undefined' || !fore) return r1.apply(this, arguments);
+{ const r1 = render; render = function () { const A = WF && WF.amb; if (!A || !T || A.k !== T.key || state === 'title' || typeof fore === 'undefined' || !fore || WHDS.on) return r1.apply(this, arguments);
     if (!A.nfD || A.nfD[0] !== fore && !A.nfD.includes(fore)) { if (A.nfD && fore.width < 8) return r1.apply(this, arguments); const src = fore, w = src.width, h = src.height; A.nfD = [src]; for (let k = 1; k <= 3; k++) { const c = mk(w, h), x = c.getContext('2d'); if (k < 3) { x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, w, h), d = im.data; for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) { const b = ((px & 1) + ((y & 1) << 1)) ^ ((y & 1) ? 1 : 0); if (b < k * 1.5) d[(y * w + px) * 4 + 3] = 0; } x.putImageData(im, 0, 0); } A.nfD.push(c); } A.nfK = 0; A.nfT = time; }
     const dt = clamp(time - A.nfT, 0, 0.1); A.nfT = time; A.nfK = clamp(A.nfK + (lock ? dt : -dt) / 0.4, 0, 1); const lv = A.nfK <= 0 ? 0 : A.nfK < 0.4 ? 1 : A.nfK < 0.8 ? 2 : 3;
     if (fore !== A.nfD[0] || !lv) return r1.apply(this, arguments); const f0 = fore; fore = A.nfD[lv]; try { return r1.apply(this, arguments); } finally { fore = f0; } }; }
@@ -808,7 +808,7 @@ if (typeof dripAdd === 'function') { const d0 = dripAdd; dripAdd = function (x, 
 const WPD = { crate: { hp: 2, w: 9, h: 17 }, barrel: { hp: 2, w: 7, h: 21 }, grave: { hp: 3, w: 7, h: 23 }, cstand: { hp: 2, w: 5, h: 38 }, bones: { hp: 2, w: 10, h: 11 }, pew: { hp: 3, w: 14, h: 20 }, banner: { hp: 2, w: 5, h: 44 }, ice: { hp: 2, w: 6, h: 25 } };
 const WPK = { moor: ['urn', 0.18, 'grave', 0.48, 'crate', 0.6, 'coffin', 0.74, 'statue', 0.9], plague: ['barrel', 0.3, 'crate', 0.56, 'urn', 0.66, 'coffin', 0.8, 'statue', 0.9], fortress: ['ice', 0.26, 'barrel', 0.44, 'crate', 0.6, 'banner', 0.72, 'statue', 0.88],
   cathedral: ['cstand', 0.22, 'pew', 0.44, 'urn', 0.56, 'banner', 0.66, 'coffin', 0.76, 'statue', 0.9], crypt: ['bones', 0.28, 'cstand', 0.45, 'urn', 0.58, 'coffin', 0.78, 'statue', 0.9] };
-function drawProp(p, cx) { const S0 = WF && WF.pspr && WF.pspr[p.type]; if (S0 && S0.m) { const X = round(p.x - cx) + (p.sh > 0 ? round(sin(time * 70) * 1.4) : 0); if (X < -40 || X > W + 40) return; const hurt = !p.dead && p.hp < p.max, c = p.dead ? S0.d : hurt ? S0.m : S0.a; g.drawImage(c, X - (c.width >> 1), GY + 1 - c.height);
+function drawProp(p, cx) { if (WHDS.on && wHdProp(p, cx)) return; const S0 = WF && WF.pspr && WF.pspr[p.type]; if (S0 && S0.m) { const X = round(p.x - cx) + (p.sh > 0 ? round(sin(time * 70) * 1.4) : 0); if (X < -40 || X > W + 40) return; const hurt = !p.dead && p.hp < p.max, c = p.dead ? S0.d : hurt ? S0.m : S0.a; g.drawImage(c, X - (c.width >> 1), GY + 1 - c.height);
     const fl = p.dead ? null : hurt ? S0.flm : S0.fl; if (fl) { const q = WF.qs || 0; for (const [dx, dy] of fl) { const k = floor(time * 9 + dx + p.x) & 3, hh = 3 + (k === 1 ? 1 : 0) + (q > 0.1 ? 2 : 0), ox = k === 2 ? 1 : 0; R(X + dx, GY + dy - hh + 3, 2, hh, T.ac.f[1]); R(X + dx + ox, GY + dy - hh + 2, 1, 2, T.ac.f[2]); R(X + dx, GY + dy + 1, 2, 2, T.ac.f[2]); R(X + dx, GY + dy + 3, 2, 1, T.ac.f[0]); } } return; }
   wDrawProp0(p, cx); }
 function wDrawProp0(p, cx) { const X = round(p.x - cx) + (p.sh > 0 ? round(rnd(-1.5, 1.5)) : 0); if (X < -30 || X > W + 30) return; const S = WF && WF.pspr && WF.pspr[p.type]; if (!S) return; const c = p.dead ? S.d : S.a; g.drawImage(c, X - (c.width >> 1), GY + 1 - c.height); if (p.dead) return;
@@ -849,7 +849,7 @@ function updWorld(dt) {
   if (typeof lightning !== 'undefined') { if (lightning > F.lp + 0.5) { let x = camX + rnd(50, W - 50), y = 0; const pts = []; while (y < 196) { pts.push([round(x), y]); y += 2; x += rnd(-2.5, 2.5) + (random() < 0.1 ? rnd(-9, 9) : 0); } F.bolt = pts; } F.lp = lightning; }
 }
 function drawBackFx(cx) {
-  const F = WF; if (!F || !T) return; const A = T.ramp, AC = T.ac, on = x => x > cx - 50 && x < cx + W + 50;
+  const F = WF; if (!F || !T) return; if (WHDS.on) return wHdBackFx(cx); const A = T.ramp, AC = T.ac, on = x => x > cx - 50 && x < cx + W + 50;
   if (F.bolt && WLT > 0.5) { for (const [px, py] of F.bolt) if (px >= 0 && px < L && topEdge[px] > py) { R(px - cx - 1, py, 3, 2, 'rgba(190,240,225,0.3)'); R(px - cx, py, 1, 2, '#f4fbe2'); }
     for (let sx = 0; sx < W; sx += 2) { const wx = sx + cx; if (wx >= 0 && wx < L) { const te = topEdge[wx]; if (te > 0 && te < GY) R(sx, te, 2, 1, A[11]); } } }
   wMechBack(cx); wPlats(cx);
@@ -870,7 +870,7 @@ function drawBackFx(cx) {
     else g.drawImage(F.spr[c.hp <= 0 && hash(floor(time * 1.6 + c.p), c.hx) > 0.78 ? 'peck' : 'sit'][fi], X - 6, Y - 10 - (c.hp > 0 ? round(sin(c.hp / 0.2 * PI) * 3) : 0)); }
 }
 function drawFrontFx(cx) {
-  const F = WF; if (!F || !T) return; const AC = T.ac; wMechFront(cx);
+  const F = WF; if (!F || !T) return; if (WHDS.on) return wHdFrontFx(cx); const AC = T.ac; wMechFront(cx);
   if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; /* the old scaled mist bitmaps are gone: every act has its own fog banks with a lit edge now */ } g.globalAlpha = 1;
   if (WS !== 1 && WS !== 4) { g.globalCompositeOperation = 'source-over'; /* light through the cloud breaks: hard-stepped bands falling down and to the right, the same way as the engine's window light */
   if (WS === 0 || WS === 3) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = round((((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 340), ph = sin(time * 0.35 + k * 2.1), a = ph > 0.3 ? 0.05 : ph > -0.5 ? 0.035 : 0, w = 22 + k * 7; if (!a || x > W + 20 || x < -200) continue; g.fillStyle = T.glowc + a + ')'; for (let y = -78; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o, y, w + round(y * 26 / GY / 4) * 4, 6); } g.fillStyle = T.glowc + (a * 0.8) + ')'; for (let y = -78; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o + 6, y, max(4, (w >> 1) - 2), 6); } } g.globalCompositeOperation = 'source-over'; } }
@@ -1975,7 +1975,7 @@ function wDepthActs(A, Hz, D, tone, P) { const fb = (a, b) => (A.fb = [wFogBand(
     const w0 = 520, deep = wSil(w0, px => { const sp = px % 65; return sp < 9 ? 20 : 200; }, [wMix(Hc, '#4a86c8', 0.42), wMix(Hc, '#4a86c8', 0.6), wMix(Hc, '#4a86c8', 0.3)], (x, tp) => { x.fillStyle = wMix(Hc, '#4a86c8', 0.42); for (let k = 0; k < 8; k++) for (let sp = 9; sp < 65; sp++) { const a = (sp - 9) / 56, yb = 20 + round((1 - sin(a * 3.1416)) ** 0.6 * 30); x.fillRect(k * 65 + sp, 0, 1, yb); } for (let k = 0; k < 8; k += 3) { P(x, k * 65 + 34, 150, 3, 4, '#5ab8f0'); P(x, k * 65 + 35, 148, 1, 2, '#a8e8ff'); } });
     A.bg = wMix(Hc, '#4a86c8', 0.55); A.fb = [wFogBand(wMix(Hc, '#4a86c8', 0.5), 1), wFogBand(wMix(Hc, D, 0.5), 4)]; A.dp = [{ c: deep, r: 0.1, y: 0 }, { c: A.fb[0], r: 0.14, v: 2, y: 160 }, { c: back, r: 0.3, y: 0 }]; } }
 /* the frame: compose, hand over, give back */
-{ const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || state === 'title' || !(A.ring || A.dp || A.cl || A.far)) return r0.apply(this, arguments);
+{ const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; if (WHDS.on) return r0.apply(this, arguments); WLT = lt; if (!A || !T || A.k !== T.key || state === 'title' || !(A.ring || A.dp || A.cl || A.far)) return r0.apply(this, arguments);
     const s0 = sky, f0 = far, m0 = mid, g0 = fog; let sk = sky, fr = far; if (A.ring) { const east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sk = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; } if (A.far) fr = A.far[floor(time * 5) & 3];
     if (A.dpx && camX + W < A.dpx) { far = mid = fog = A.blank; } else if (A.cl || A.dp) { const x = A.skx; if (sk) x.drawImage(sk, 0, 0); else { x.fillStyle = A.bg || T.ramp[0]; x.fillRect(0, 0, W, H); } if (A.cl) for (const [c, v, y] of A.cl) wTileTo(x, c, time * v + camX * 0.04, y + VY);
       if (A.dp) { for (const p of A.dp) { const c = p.c === 'far' ? fr : p.c === 'mid' ? m0 : p.c; if (c) wTileTo(x, c, camX * p.r + (p.o || 0) + (p.v ? time * p.v : 0), p.y ? p.y + VY : p.dy || 0); } far = mid = fog = A.blank; } else far = fr; sky = A.skc; } else { sky = sk; far = fr; }
@@ -2061,3 +2061,739 @@ const WBRK_HOOK = [];
 { const m0 = wMech, b0 = wMechBack; wMech = function (dt) { m0(dt); wBrkUpd(dt); if (!wBrk.hk) { wBrk.hk = 1; const q0 = quakeAt; quakeAt = function (x, r) { const v = q0.apply(this, arguments); try { wQuake(x, min(1.5, (r || 120) / 150)); } catch (e) {} return v; };
       if (typeof ultBeat === 'function') { const u0 = ultBeat; ultBeat = function (h) { const v = u0.apply(this, arguments); try { if (h) wQuake(h.x + (h.face || 1) * 70, 0.8); } catch (e) {} return v; }; } } };
   wMechBack = function (cx) { b0(cx); wBrkDraw(cx); }; }
+
+/* =====================================================================================================================
+   THE WORLD AT DISPLAY RESOLUTION (hi-res path, act I "Askheden" so far)
+   When the canvas runs at 2x or 3x (HIRES_NOW > 1, js/game.js) and window.WHD is on (F7, saved as 'askfall.whd'), the
+   moor is not the 640x360 pixel picture enlarged: every layer is drawn again as smooth shapes at the canvas's own
+   resolution. Nothing of the game changes: W, H, GY, platforms, props, camera and all logic stay in 640x360 units, and
+   the pixel path above is what runs at scale 1, with the flag off, and in every other act.
+   How it sits on the engine, all from this file:
+   - the outermost render wrapper (end of this block) decides per frame; when the hi-res path is on it hands the engine
+     blank sky / far / mid / hall / fore canvases, no rain colour and no engine flames, and takes fxBetween (the one call
+     game.js makes between the backdrop and the hall) to draw sky, planes, haze and the baked hall sections itself;
+   - drawBackFx / drawFrontFx / drawProp / wPlats branch to the wHd* versions while WHDS.on is set;
+   - static art is baked into offscreen canvases at the canvas scale (coordinates still in game units): the sky, the
+     parallax planes, and the playfield in sections of WHD_SW units, each drawn a few items per frame (wHdWork) and
+     kept in a small cache; until a section is ready the pixel hall is shown in its place;
+   - everything here is decoration: it reads the world (topEdge, WF, plats, props) and writes nothing the game reads.
+   ===================================================================================================================== */
+var WHD = true; try { const v = localStorage.getItem('askfall.whd'); if (v === '0') WHD = false; } catch (e) { }
+if (typeof window !== 'undefined') window.WHD = WHD;
+const WHD_SW = 256, WHD_KEEP = 6, WHD_BUD = 2.2;
+const WHDS = { on: false, s: 0, k: '', ep: 0, sec: new Map(), bk: null, sky: null, cl: null, pl: null, fg: null, fo: null, spr: new Map(), items: null, lab: '', labT: 0, bl: null, nf: 0, nfT: 0, disc: new Map(), base: null, ms: 0, n: 0 };
+if (typeof addEventListener === 'function') addEventListener('keydown', e => { if (e && e.code === 'F7' && !e.repeat) { if (e.preventDefault) e.preventDefault(); WHD = window.WHD = !WHD; try { localStorage.setItem('askfall.whd', WHD ? '1' : '0'); } catch (x) { } WHDS.lab = WHD ? 'VÄRLD SKARP' : 'VÄRLD PIXEL'; WHDS.labT = performance.now() + 1300; } }, true);
+
+/* ---------- small tools ---------- */
+const wHdMk = (w, h) => mk(max(1, Math.ceil(w)), max(1, Math.ceil(h)));
+const wHdA = (c, a) => { const p = hex(c); return 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + a + ')'; };
+const wHdC = (m, t) => WCT[m + t];
+const wHdLg = (X, x0, y0, x1, y1, st) => { const gr = X.createLinearGradient(x0, y0, x1, y1); for (let k = 0; k < st.length; k += 2) gr.addColorStop(st[k], st[k + 1]); return gr; };
+const wHdRg = (X, x, y, r0, r1, st) => { const gr = X.createRadialGradient(x, y, r0, x, y, r1); for (let k = 0; k < st.length; k += 2) gr.addColorStop(st[k], st[k + 1]); return gr; };
+/* a closed smooth blob through points (Catmull-Rom as beziers) */
+function wHdBlob(P, pts, t = 0.5) { const n = pts.length; P.moveTo(pts[0][0], pts[0][1]); for (let k = 0; k < n; k++) { const p0 = pts[(k + n - 1) % n], p1 = pts[k], p2 = pts[(k + 1) % n], p3 = pts[(k + 2) % n]; P.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * t / 3, p1[1] + (p2[1] - p0[1]) * t / 3, p2[0] - (p3[0] - p1[0]) * t / 3, p2[1] - (p3[1] - p1[1]) * t / 3, p2[0], p2[1]); } P.closePath(); return P; }
+/* an open smooth line through points, appended to path P (first point is a moveTo unless cont) */
+function wHdCurve(P, pts, cont, t = 0.5) { const n = pts.length; if (cont) P.lineTo(pts[0][0], pts[0][1]); else P.moveTo(pts[0][0], pts[0][1]); for (let k = 0; k < n - 1; k++) { const p0 = pts[max(0, k - 1)], p1 = pts[k], p2 = pts[k + 1], p3 = pts[min(n - 1, k + 2)]; P.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * t / 3, p1[1] + (p2[1] - p0[1]) * t / 3, p2[0] - (p3[0] - p1[0]) * t / 3, p2[1] - (p3[1] - p1[1]) * t / 3, p2[0], p2[1]); } return P; }
+/* a limb: a tapering body round a centre line [[x, y, width], ...], added to path P as one closed outline */
+function wHdLimb(P, pts) { const n = pts.length, L0 = [], R0 = []; for (let k = 0; k < n; k++) { const a = pts[max(0, k - 1)], b = pts[min(n - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, hw = pts[k][2] / 2; L0.push([pts[k][0] + nx * hw, pts[k][1] + ny * hw]); R0.push([pts[k][0] - nx * hw, pts[k][1] - ny * hw]); }
+  wHdCurve(P, L0); const e = pts[n - 1], tip = pts[n - 1][2] / 2; if (tip > 0.3) { P.lineTo(R0[n - 1][0], R0[n - 1][1]); } wHdCurve(P, R0.reverse(), true); P.closePath(); return P; }
+/* toon shading of a closed shape: body tone, a shade band along the lower right, a light band along the upper left (only where the shape is thick enough to carry one) */
+function wHdToon(X, P, base, lite, dark, rw = 0.7, sw = 1.5, ink = 0, k = 0) {
+  X.save(); if (ink) { X.strokeStyle = typeof ink === 'string' ? ink : '#03070a'; X.lineWidth = 1; X.lineJoin = 'round'; X.stroke(P); }
+  X.fillStyle = dark || base; X.fill(P);
+  if (dark && sw > 0) { X.save(); X.clip(P); X.translate(-sw, -sw); X.fillStyle = base; X.fill(P); X.restore(); }
+  if (lite && rw > 0) { const kk = k || rw + sw + 0.4; X.save(); X.clip(P); X.translate(-kk, -kk); X.clip(P); X.fillStyle = lite; X.fillRect(-4000, -4000, 9000, 9000); X.translate(kk + rw, kk + rw); X.clip(P); X.translate(-rw - sw, -rw - sw); X.fillStyle = base; X.fill(P); X.restore(); }
+  X.restore(); }
+/* a soft tint laid inside a shape (volume, grime, haze): fill style st over the box [x0,y0,x1,y1], clipped to P */
+function wHdIn(X, P, st, x0, y0, x1, y1, op) { X.save(); X.clip(P); if (op) X.globalCompositeOperation = op; X.fillStyle = st; X.fillRect(x0, y0, x1 - x0, y1 - y0); X.restore(); }
+const wHdRR = (P, x, y, w, h, r) => { r = min(r, w / 2, h / 2); P.moveTo(x + r, y); P.lineTo(x + w - r, y); P.quadraticCurveTo(x + w, y, x + w, y + r); P.lineTo(x + w, y + h - r); P.quadraticCurveTo(x + w, y + h, x + w - r, y + h); P.lineTo(x + r, y + h); P.quadraticCurveTo(x, y + h, x, y + h - r); P.lineTo(x, y + r); P.quadraticCurveTo(x, y, x + r, y); P.closePath(); return P; };
+/* a dead tree as limbs: the same forking as w_deadTree, as tapering curves. Returns { P (all limbs), tips } */
+function wHdTree(x, yb, h, sd, wd0, lean = 0, dmax = 6) { const P = new Path2D(), tips = [];
+  const br = (px, py, a, len, wd, dep) => { const hh = hash(px * 0.37 + dep, py * 0.61 + sd), sn = hash(py + sd, px) < 0.5 ? -1 : 1, bend = (hash(px + dep * 3, sd + py) - 0.5) * 0.5, mx = px + cos(a + bend * 0.5) * len * 0.5, my = py + sin(a + bend * 0.5) * len * 0.5, ex = px + cos(a) * len, ey = py + sin(a) * len, w1 = max(0.35, wd - (dep > 3 ? 0.5 : 1.1));
+    wHdLimb(P, [[px, py, wd], [mx, my, (wd + w1) / 2], [ex, ey, len < 7 || dep > dmax ? 0.25 : w1]]);
+    if (len < 7 || dep > dmax) { tips.push([ex, ey]); return; }
+    if (hh < 0.14 && dep > 0) return;
+    br(ex, ey, a + sn * (0.18 + hh * 0.45), len * (0.7 + hh * 0.12), max(0.5, wd - 1), dep + 1); br(ex, ey, a - sn * (0.35 + hash(px + sd, py) * 0.6), len * (0.55 + hash(ex, ey) * 0.2), max(0.4, wd - 1.6), dep + 1);
+    if (wd > 3 && hash(ex, sd) < 0.5) br(px + cos(a) * len * 0.55, py + sin(a) * len * 0.55, a + sn * 1.1, len * 0.42, 1.2, dep + 3); };
+  /* root flare */
+  wHdBlob(P, [[x - wd0 * 1.5, yb + 1], [x - wd0 * 0.6, yb - 5], [x, yb - 8], [x + wd0 * 0.6, yb - 5], [x + wd0 * 1.5, yb + 1]], 0.4);
+  br(x, yb - 3, -PI / 2 + lean, h * 0.36, wd0, 0); return { P, tips }; }
+
+/* ---------- when the hi-res path runs ---------- */
+function wHdWant() { if (typeof hiresWant !== 'function') return 1; if (typeof HIRES_FORCE !== 'undefined' && HIRES_FORCE) return HIRES_FORCE; const st = state; let n = 1; try { state = 'play'; n = hiresWant(); } catch (e) { } finally { state = st; } return n; }
+function wHdOk() { return !!(WHD && typeof Path2D === 'function' && T && T.key === 'moor' && WF && WF.whd && WF.amb && WF.amb.k === 'moor' && topEdge); }
+function wHdSync(s) { const S = WHDS, k = T.key + ':' + s + ':' + L; if (S.k === k) return; S.k = k; S.s = s; S.ep++; S.sec.clear(); S.spr.clear(); S.sky = S.cl = S.pl = S.fg = S.fo = S.items = S.base = null; S.disc.clear(); S.bk = wHdJobs(); }
+/* background baking: a queue of small jobs, a few ms per frame */
+function wHdWork(ms) { const S = WHDS, t0 = performance.now(); let n = 0; while (S.bk && S.bk.length) { const j = S.bk[0]; let done = true; try { done = j(t0 + ms); } catch (e) { done = true; if (!S.err) { S.err = 1; console.error('whd bake:', e); } } if (done) S.bk.shift(); n++; if (performance.now() - t0 >= ms) break; }
+  /* the playfield sections round the camera */
+  if (performance.now() - t0 < ms && S.items) { const c0 = floor((camX - 80) / WHD_SW), c1 = floor((camX + W + 80) / WHD_SW), vis0 = floor(camX / WHD_SW), vis1 = floor((camX + W - 1) / WHD_SW); const ord = []; for (let k = vis0; k <= vis1; k++) ord.push(k); for (let k = c0; k <= c1; k++) if (!ord.includes(k)) ord.push(k);
+    for (const k of ord) { if (k < 0 || k * WHD_SW >= L) continue; const sc = wHdSec(k); if (!sc.done) { wHdSecStep(sc, t0 + ms); if (performance.now() - t0 >= ms) break; } } } }
+
+/* ---------- the backdrop: sky, drifting cloud, the dead sun, four planes with fog between them ---------- */
+const wHdK = k => WCT[MSKYM + k];
+/* a cloud mass: billowed top, a ragged underside that thins into the air, inner tiers of billows, and a lip of light on the side that faces (lx, ly) */
+function wHdCloud(X, cx, cy, w, h, sd, top, body, rim, a = 1, o = {}) { const n0 = max(4, round(w / (h * 1.2))), pf = [], pb = [], mk = (row, sc, dy, nar, n = n0) => { const out = []; for (let k = 0; k <= n; k++) { const u = k / n, e = sin(u * PI) ** 0.6, r = h * (0.5 + 0.5 * hash(k + row * 17, sd)) * (0.3 + 0.7 * e) * sc; out.push([cx + (u - 0.5) * w * nar + (hash(sd + row * 5, k + 7) - 0.5) * h * 0.5, r * 1.5, r * (0.75 + 0.25 * hash(k + 3, sd + row)), dy]); } return out; };
+  pf.push(...mk(0, 1, 0, 1)); pb.push(...(o.deck ? mk(3, 0.6, 0, 0.8, max(2, round(n0 / 3))) : mk(3, 0.42, 0, 0.9)));
+  const x0 = cx - w / 2 - h, x1 = cx + w / 2 + h, env = (L2, x) => { let t = 0; for (const p of L2) { const d = (x - p[0]) / p[1]; if (d > -1 && d < 1) t = max(t, p[2] * sqrt(1 - d * d)); } return t; };
+  const path = (L2, dy, close) => { const P = new Path2D(); P.moveTo(x0, cy + dy); for (let x = x0; x <= x1; x += 0.4) P.lineTo(x, cy + dy - env(L2, x)); if (close) { for (let x = x1; x >= x0; x -= 0.5) { const u = clamp((x - x0) / (x1 - x0), 0, 1); P.lineTo(x, cy + h * 0.22 * sin(u * PI) ** 0.7 + env(pb, x)); } } else { P.lineTo(x1, cy + h * 2); P.lineTo(x0, cy + h * 2); } P.closePath(); return P; };
+  const P = path(pf, 0, true), y0 = cy - h * 1.05, y1 = cy + h * 0.7, lx = o.lx === undefined ? -0.65 : o.lx, ly = o.ly === undefined ? -0.76 : o.ly, lip = (Pt, wd, col) => { const Q = new Path2D(); Q.rect(x0 - 9, y0 - 9, x1 - x0 + 18, h * 4); Q.addPath(Pt, new DOMMatrix().translate(-lx * wd, -ly * wd)); X.fillStyle = col; X.fill(Q, 'evenodd'); };
+  X.save(); X.globalAlpha = a; X.fillStyle = wHdLg(X, 0, y0, 0, y1, [0, top, 0.42, body, 0.7, wHdA(body, 0.92), 1, wHdA(body, o.fade === undefined ? 0.3 : o.fade)]); X.fill(P); X.clip(P);
+  /* billows inside the mass: each tier a shade darker below its own lit lip */
+  for (let j = 1; j <= (o.tiers === undefined ? 2 : o.tiers); j++) { const Tj = path(mk(j, 0.8 - j * 0.12, 0, 0.92 - j * 0.14), h * 0.3 * j, false); X.save(); X.clip(Tj); X.fillStyle = wHdA(body, 0.3); X.fillRect(x0, y0, x1 - x0, h * 3); if (rim) { X.globalAlpha = a * 0.5; lip(Tj, 1.1, rim); } X.restore(); }
+  if (rim) lip(P, 1.4, rim);
+  X.restore(); }
+function wHdSkyBake() { const s = WHDS.s, c = wHdMk(W * s, H * s), X = c.getContext('2d'), K = wHdK, SX = 250, SY = 136; X.setTransform(s, 0, 0, s, 0, 0);
+  X.fillStyle = wHdLg(X, 0, 0, 0, H, [0, wMix('#03090c', K(0), 0.6), 0.2, K(1), 0.42, K(3), 0.58, K(5), 0.7, K(6), 0.8, wMix(K(7), K(8), 0.5), 0.9, K(7), 1, K(5)]); X.fillRect(0, 0, W, H);
+  /* the red light of the dead sun in the air round it: round, wide, fading to nothing; and a pale break in the cloud low in the east */
+  X.fillStyle = wHdRg(X, SX, SY, 18, 230, [0, 'rgba(170,40,26,0.5)', 0.22, 'rgba(140,34,26,0.3)', 0.55, 'rgba(96,28,26,0.12)', 1, 'rgba(60,20,20,0)']); X.fillRect(0, 0, W, H);
+  X.fillStyle = wHdRg(X, 470, 238, 10, 230, [0, 'rgba(120,190,160,0.22)', 1, 'rgba(120,190,160,0)']); X.fillRect(0, 0, W, H);
+  const cloud = (cx, cy, w, h, sd, dep, al) => { const dx = SX - cx, dy = SY - cy, d = hypot(dx, dy) || 1, warm = clamp(1 - d / 250, 0, 1) ** 1.3, top = wMix(wMix(K(3), K(6), dep), '#5a2a24', warm * 0.55), body = wMix(wMix(K(1), K(4), dep), '#1c0e10', warm * 0.5), rim = wHdA(wMix(wMix(K(7), K(9), dep * 0.5), '#f0643a', warm), (0.45 + 0.45 * warm) * (cy < 40 ? 0.3 : 1));
+    wHdCloud(X, cx, cy, w, h, sd, top, body, rim, al, { lx: dx / d, ly: dy / d, fade: 0.2, deck: cy < 100 ? 1 : 0 }); };
+  /* far banks low over the horizon, paler the lower they lie */
+  for (let k = 0; k < 8; k++) { const u = hash(k, 1501), cy = 172 + u * 60, w = 150 + hash(k, 1502) * 220, cx = hash(k, 1503) * (W + 200) - 100, h = 8 + (1 - u) * 10; if (abs(cx - SX) < w / 2 + 40 && cy < 180) continue; cloud(cx, cy, w, h, 40 + k, 0.75 + u * 0.25, 0.7); }
+  /* the storm itself: masses that stand round the sun and leave it bare; their sides toward it burn */
+  for (const [cx, cy, w, h, sd] of [[60, 132, 230, 30, 71], [452, 124, 250, 32, 72], [610, 150, 200, 24, 73], [-20, 78, 260, 38, 74], [150, 62, 240, 34, 75], [352, 58, 260, 36, 76], [560, 70, 280, 40, 77], [250, 24, 360, 34, 78], [40, 16, 300, 30, 79], [520, 10, 320, 32, 80]]) cloud(cx, cy, w, h, sd, cy > 100 ? 0.45 : cy > 40 ? 0.2 : 0, 0.96);
+  return { c }; }
+/* drifting cloud: one high deck of torn dark masses that tiles sideways and passes slowly over everything */
+function wHdCloudBake(v) { const s = WHDS.s, w = 800, hh = 104, c = wHdMk(w * s, hh * s), X = c.getContext('2d'), K = wHdK; X.setTransform(s, 0, 0, s, 0, 0);
+  for (const o of [-w, 0, w]) { X.save(); X.translate(o, 0); for (let k = 0; k < 5; k++) { const cx = (k + 0.5) / 5 * w + (hash(k, 1511) - 0.5) * 90, cy = 30 + hash(k, 1513) * 34, bw = 170 + hash(k, 1514) * 130, bh = 18 + hash(k, 1516) * 14;
+      wHdCloud(X, cx, cy, bw, bh, 60 + k, wMix(K(2), K(4), 0.5), wMix('#03090c', K(1), 0.7), null, 0.9, { fade: 0.12, tiers: 2, deck: 1 }); } X.restore(); }
+  return { c, w, h: hh, y: -12, v: 5, r: 0.03 }; }
+/* a silhouette given form: a shaded far side, a lip of light on the side toward the dead sun at sx (warm near it, pale far from it) */
+function wHdForm(X, P, sx, shade, sw = 4, sy = 60) { X.save(); X.clip(P); const lit = wHdRg(X, sx, sy, 20, 300, [0, 'rgba(236,100,56,0.8)', 0.16, 'rgba(200,104,70,0.42)', 0.4, 'rgba(150,200,180,0.3)', 1, 'rgba(150,200,180,0.24)']);
+  for (const d of [-1, 1]) { X.save(); X.beginPath(); if (d > 0) X.rect(sx, -400, 4000, 900); else X.rect(sx - 4000, -400, 4000, 900); X.clip();
+    let Q = new Path2D(); Q.rect(-4000, -400, 9000, 900); Q.addPath(P, new DOMMatrix().translate(-d * sw, 0)); X.fillStyle = shade; X.fill(Q, 'evenodd');
+    Q = new Path2D(); Q.rect(-4000, -400, 9000, 900); Q.addPath(P, new DOMMatrix().translate(d * 1.1, 1)); X.fillStyle = lit; X.fill(Q, 'evenodd'); X.restore(); }
+  X.restore(); }
+/* a skyline as a closed path: top(px) sampled finer than a game pixel, closed along the bottom yb */
+function wHdSkyline(top, w, yb, x0 = 0, st = 0.34) { const P = new Path2D(); P.moveTo(x0, yb); for (let px = x0; px <= x0 + w + 0.001; px += st) P.lineTo(px, top(px)); P.lineTo(x0 + w, yb); P.closePath(); return P; }
+function wHdPlane(w, y0, y1, r, o, draw) { const s = WHDS.s, c = wHdMk(w * s, (y1 - y0) * s), X = c.getContext('2d'); X.setTransform(s, 0, 0, s, 0, -y0 * s); for (const dx of [-w, 0, w]) { X.save(); X.translate(dx, 0); draw(X); X.restore(); } return { c, w, y: y0, h: y1 - y0, r, o: o || 0 }; }
+/* a hanged shape for the planes: rope, head, body, feet, in one flat tone */
+function wHdFarHanged(X, x, y, ln, col, sc = 1) { X.fillStyle = col; X.fillRect(x - 0.25 * sc, y, 0.5 * sc, ln); const P = new Path2D(); P.ellipse(x, y + ln + 1.6 * sc, 1.5 * sc, 1.8 * sc, 0, 0, 6.2832); wHdBlob(P, [[x - 2 * sc, y + ln + 3.4 * sc], [x + 2 * sc, y + ln + 3.4 * sc], [x + 2.2 * sc, y + ln + 12 * sc], [x + 1 * sc, y + ln + 18 * sc], [x - 1 * sc, y + ln + 17 * sc], [x - 2.2 * sc, y + ln + 12 * sc]], 0.6); X.fill(P); }
+function wHdCityBake() { const K = wHdK, w1 = 640, TAU = 6.2832;
+  const top = p => { const px = ((p % w1) + w1) % w1; let t = 176 + 5 * sin(px / w1 * TAU) + 3 * sin(px / w1 * TAU * 3 + 1); const u = px - 250;
+    if (px > 120 && px < 500) { t = min(t, 160 - (floor(px / 8) % 2) * 2); const hx = (px - 120) % 26, hk = floor((px - 120) / 26); t = min(t, 150 - (hash(hk, 1101) * 16 | 0) - max(0, 7 - abs(hx - 13) * (0.6 + hash(hk, 1102) * 0.5))); }
+    if (u > -46 && u < 46) t = min(t, 122 - max(0, 14 - abs(u) * 0.5));
+    if (abs(u) < 13) t = min(t, 44 + (abs(u) > 10 ? 4 : 0) - max(0, (7 - abs(u)) * 4));
+    if (abs(u - 34) < 5) t = min(t, 96 - max(0, (5 - abs(u - 34)) * 5)); if (abs(u + 34) < 5) t = min(t, 100 - max(0, (5 - abs(u + 34)) * 5));
+    if (abs(px - 150) < 7) t = min(t, 128 - max(0, (5 - abs(px - 150)) * 3)); if (abs(px - 452) < 8) t = min(t, 120 - max(0, (6 - abs(px - 452)) * 3)); return t; };
+  const c0 = wMix(K(6), '#3c6f7c', 0.42), c1 = wMix(K(8), '#5f96a0', 0.35);
+  return wHdPlane(w1, 8, 224, 0.05, -8, X => { const P = wHdSkyline(top, w1, 226);
+    X.fillStyle = wHdLg(X, 0, 30, 0, 200, [0, wMix(c0, '#0c2226', 0.25), 0.45, c0, 1, c1]); X.fill(P);
+    /* the belfry: the sky and the ring stand in its openings; the edges that face the sun take its red */
+    X.save(); X.globalCompositeOperation = 'destination-out'; for (const bx of [243.2, 253.2]) { const Q = new Path2D(); Q.moveTo(bx, 71); Q.lineTo(bx, 54); Q.quadraticCurveTo(bx + 1.8, 50.4, bx + 3.6, 54); Q.lineTo(bx + 3.6, 71); Q.closePath(); X.fill(Q); } X.restore();
+    wHdForm(X, P, 268, wHdA(wMix(c0, '#0a1c22', 0.7), 0.5), 3.4);
+    /* roofs a shade darker than their walls, and mist lying at the foot of the town */
+    X.save(); X.clip(P); const Rf = wHdSkyline(p => top(p) + 5 + 3 * hash(floor(p / 13), 1105), w1, 226); const Qr = new Path2D(); Qr.rect(-10, 0, w1 + 20, 230); Qr.addPath(Rf); X.fillStyle = wHdA(wMix(c0, '#0a1c22', 0.6), 0.32); X.fill(Qr, 'evenodd'); X.fillStyle = wHdLg(X, 0, 150, 0, 200, [0, wHdA(c1, 0), 1, wHdA(wMix(c1, '#9fd0bc', 0.3), 0.75)]); X.fillRect(0, 150, w1, 80); X.restore();
+    X.fillStyle = wMix(c0, '#0c2226', 0.4); for (let y = 78; y < 118; y += 9) X.fillRect(249.2, y, 1.6, 5); for (let px = 120; px < 500; px += 4) X.fillRect(px, 160, 2, 1.6);
+    for (let k = 0; k < 44; k++) { const lx = 126 + floor(hash(k, 1111) * 370), ly = top(lx) + 7 + floor(hash(k, 1112) * 16); if (ly < 160) { X.fillStyle = k % 3 ? 'rgba(244,164,76,0.95)' : 'rgba(190,120,60,0.85)'; X.fillRect(lx, ly, 1, 1.9); if (k % 4 === 0) X.fillRect(lx + 1.8, ly, 1, 1.9); if (k % 7 === 0) { X.fillStyle = 'rgba(255,170,80,0.16)'; X.fillRect(lx - 2, ly - 2, 5.6, 6); } } } }); }
+function wHdFarBake() { const K = wHdK, w = 560, TAU = 6.2832, per = (x, f, s) => sin(x / w * TAU * f + s);
+  /* two ridges of the dead town beyond the heath: towers and the far cathedral, then lower roofs */
+  const T1 = [], T2 = []; for (let k = 0; k < 5; k++) T1.push([hash(k, 21) * w, 9 + hash(k, 22) * 16, 50 + hash(k, 23) * 80, 24 + hash(k, 24) * 40]);
+  for (let k = 0; k < 26; k++) T2.push([hash(k, 1) * w, 5 + hash(k, 2) * 14, 22 + hash(k, 3) * 60, 10 + hash(k, 4) * 26, k]);
+  const wr = (px, cx) => { let d = px - cx; d -= round(d / w) * w; return d; };
+  const h1 = p => { const px = ((p % w) + w) % w; let t = 178 + per(px, 2, 1) * 9 + per(px, 5, 3) * 5; for (const [cx, tw, th, roof] of T1) { const d = abs(wr(px, cx)); if (d <= tw) { const q = d / tw; t = min(t, 204 - th - max(0, 1 - q / 0.4) * roof - (q > 0.78 ? 9 - (q - 0.78) * 30 : 0)); } if (d < 0.6) t = min(t, 204 - th - roof - 7); }
+    for (const sg of [-1, 1]) { const d = abs(px - (300 + sg * 17)); if (d <= 8) { const q = d / 8; t = min(t, 96 - max(0, 1 - q / 0.5) * 26 - (q > 0.7 ? 6 : 0)); } if (d < 0.6) t = min(t, 62); }
+    if (px > 291 && px < 310) t = min(t, 118 - max(0, 8 - abs(px - 300)) * 2.4); if (px > 325 && px < 365) t = min(t, 126 + ((px - 325) % 12 < 3 ? -7 : 0)); if (px < 275 && px > 235) t = min(t, 136 + ((275 - px) % 10 < 3 ? -6 : 0)); return t; };
+  const h2 = p => { const px = ((p % w) + w) % w; let t = 190 + per(px, 3, 2) * 7 + per(px, 8, 5) * 3; for (const [cx, tw, th, roof, k] of T2) { const d = abs(wr(px, cx)); if (d <= tw) { const q = d / tw; t = min(t, 208 - th - (1 - q) * roof * (q < 0.25 ? 1.8 : 1) - (q > 0.8 && k % 3 === 0 ? 6 : 0)); } if (k % 4 === 0 && d < 1.2) t = min(t, 208 - th - roof * 1.8 - (d < 0.5 ? 6 : 3)); }
+    /* the gallows hill and the low mound east of it */
+    { const u = (px - 198) / 48; if (abs(u) < 1) t = min(t, 178 - 26 * (1 - u * u) ** 0.8); const u2 = (px - 394) / 28; if (abs(u2) < 1) t = min(t, 180 - 13 * (1 - u2 * u2) ** 0.8); } return t; };
+  const a0 = wMix(K(5), '#2f5c66', 0.4), a1 = wMix(K(7), '#4c8088', 0.3), b0 = wMix(K(3), '#1c3c44', 0.4), b1 = wMix(K(6), '#3a6a6c', 0.3), dk = wMix(K(1), '#0a1c20', 0.5);
+  return wHdPlane(w, 50, 224, 0.1, 0, X => { const P1 = wHdSkyline(h1, w, 226), P2 = wHdSkyline(h2, w, 226);
+    X.fillStyle = wHdLg(X, 0, 60, 0, 205, [0, a0, 1, a1]); X.fill(P1);
+    wHdForm(X, P1, 300, wHdA(wMix(a0, '#0a1c22', 0.7), 0.5), 3.6); X.save(); X.clip(P1); X.fillStyle = wHdLg(X, 0, 150, 0, 205, [0, wHdA(a1, 0), 1, wHdA(wMix(a1, '#9fd0bc', 0.3), 0.6)]); X.fillRect(0, 150, w, 80); X.restore();
+    X.fillStyle = 'rgba(240,170,90,0.85)'; X.fillRect(299.4, 84, 2.2, 4); X.fillRect(283, 100, 0.9, 3); X.fillRect(317, 100, 0.9, 3);
+    /* the wheel on its pole and the gibbet on the hill, dark against the pale ridge behind */
+    X.fillStyle = dk; X.fillRect(196.2, 118, 1.6, 36); X.save(); X.translate(197, 116); X.strokeStyle = dk; X.lineWidth = 1.1; X.beginPath(); X.ellipse(0, 0, 9, 5, 0, 0, TAU); X.stroke(); X.lineWidth = 0.7; X.beginPath(); for (let q = 0; q < 4; q++) { const a = q * 0.785 + 0.3; X.moveTo(cos(a) * 9, sin(a) * 5); X.lineTo(-cos(a) * 9, -sin(a) * 5); } X.stroke(); X.fillRect(5, 1, 1.6, 6); X.fillRect(-8, -3, 1.6, 5); X.restore();
+    X.fillRect(171.6, 132, 1.3, 24); X.fillRect(171.6, 132, 12, 1.2); wHdFarHanged(X, 183, 133.2, 5, dk, 0.45);
+    X.fillStyle = wHdLg(X, 0, 120, 0, 215, [0, b0, 1, b1]); X.fill(P2);
+    wHdForm(X, P2, 300, wHdA(wMix(b0, '#06141a', 0.7), 0.55), 3);
+    for (const [cx, tw, th, roof, k] of T2) if (hash(k, 5) < 0.75) { const lx = floor(cx), ly = 208 - th + 8 + floor(hash(k, 6) * 30); if (ly > h2(lx) + 2 && ly < 205) { X.fillStyle = k % 3 === 0 ? 'rgba(255,160,70,0.9)' : 'rgba(150,200,170,0.5)'; X.fillRect(lx, ly, 0.9, 1.8); if (k % 5 === 0) X.fillRect(lx + 2, ly, 0.9, 1.8); } } }); }
+function wHdMidBake() { const K = wHdK, w = 720, TAU = 6.2832, gy = x => 207 + sin(x / w * TAU * 3) * 2 + sin(x / w * TAU * 7 + 1) * 1.5;
+  const c0 = wMix(K(2), '#102a30', 0.5), c1 = wMix(K(5), '#2c5a5c', 0.45), cl = wHdA(K(8), 0.55), cd = wMix(K(0), '#06141a', 0.5);
+  /* a ruined arcade: piers, round arches, a broken end */
+  const arcade = (x0, n, top, span, pw, brk) => { const P = new Path2D(), x1 = x0 + n * span + pw, yd = top - 12, r = (span - pw) / 2;
+    if (brk) { P.moveTo(x0, 216); P.lineTo(x0, yd); P.lineTo(x0 - 2, yd); P.lineTo(x0 - 2, yd - 3); P.lineTo(x0 + brk - 34, yd - 3); P.lineTo(x0 + brk - 28, yd + 5); P.lineTo(x0 + brk - 20, yd + 7); P.lineTo(x0 + brk - 16, yd + 18); P.lineTo(x0 + brk - 6, yd + 22); P.lineTo(x0 + brk - 2, yd + 38); P.lineTo(x0 + brk + 6, yd + 44); P.lineTo(x0 + brk + 10, yd + 70); P.lineTo(x0 + brk + 18, yd + 78); P.lineTo(x0 + brk + 22, 216); }
+    else { P.moveTo(x0, 216); P.lineTo(x0, yd); P.lineTo(x0 - 2, yd); P.lineTo(x0 - 2, yd - 3); P.lineTo(x1 + 2, yd - 3); P.lineTo(x1 + 2, yd); P.lineTo(x1, yd); P.lineTo(x1, 216); } P.closePath();
+    const Hh = new Path2D(); for (let k = 0; k < n; k++) { const cx = x0 + pw + k * span + r; Hh.moveTo(cx - r, 218); Hh.lineTo(cx - r, top + r * 0.9); Hh.ellipse(cx, top + r * 0.9, r, r * 0.9 + 4, 0, PI, TAU); Hh.lineTo(cx + r, 218); Hh.closePath(); }
+    return { P, Hh, x0, x1, yd }; };
+  return wHdPlane(w, 16, 224, 0.36, 0, X => { const body = wHdLg(X, 0, 60, 0, 214, [0, c0, 1, c1]);
+    for (const A of [arcade(34, 3, 104, 62, 13, 150), arcade(492, 1, 128, 54, 11, 0)]) { const c = wHdMk(1, 1); X.save(); /* arches cut out of the wall: clip to wall minus openings */ const Q = new Path2D(); Q.rect(A.x0 - 6, 0, A.x1 - A.x0 + 30, 230); Q.addPath(A.Hh); X.clip(Q, 'evenodd'); X.fillStyle = body; X.fill(A.P); X.clip(A.P);
+      X.strokeStyle = wHdA(cd, 0.35); X.lineWidth = 0.5; X.beginPath(); for (let y = A.yd + 5; y < 214; y += 8) { X.moveTo(A.x0 - 4, y); X.lineTo(A.x1 + 24, y); } X.stroke();
+      X.strokeStyle = cl; X.lineWidth = 1.1; X.translate(0.6, 0.7); X.stroke(A.P); X.stroke(A.Hh); X.restore(); }
+    /* gallows with two hanged, a chapel with one lit window, grave crosses */
+    X.fillStyle = body; const G = new Path2D(); G.rect(330, 118, 4, 98); G.rect(322, 116, 50, 4); G.moveTo(334, 135); G.lineTo(348, 120); G.lineTo(350, 121.4); G.lineTo(334, 138.5); G.closePath(); G.rect(324, 204, 16, 4); X.fill(G); X.save(); X.clip(G); X.strokeStyle = cl; X.lineWidth = 1; X.translate(0.5, 0.6); X.stroke(G); X.restore();
+    wHdFarHanged(X, 352.5, 120, 14, body, 0.95); wHdFarHanged(X, 366.5, 120, 20, body, 0.95);
+    const Ch = new Path2D(); Ch.moveTo(628, 216); Ch.lineTo(628, 170); Ch.lineTo(625, 170); Ch.lineTo(639, 156); Ch.lineTo(653, 170); Ch.lineTo(650, 170); Ch.lineTo(650, 216); Ch.closePath(); Ch.rect(637.4, 144, 3.2, 14); Ch.rect(634, 148, 10, 2.6); X.fill(Ch); X.save(); X.clip(Ch); X.strokeStyle = cl; X.lineWidth = 1; X.translate(0.5, 0.6); X.stroke(Ch); X.restore();
+    { const Wd = new Path2D(); Wd.moveTo(636, 193); Wd.lineTo(636, 186); Wd.quadraticCurveTo(638.5, 181, 641, 186); Wd.lineTo(641, 193); Wd.closePath(); X.fillStyle = wHdRg(X, 638.5, 187, 0, 6, [0, '#ffe6a0', 0.5, '#ff9a3a', 1, '#b8480e']); X.fill(Wd); X.fillStyle = c0; X.fillRect(638.2, 183.5, 0.6, 9.5); X.fillRect(636, 188, 5, 0.6); X.fillStyle = wHdRg(X, 638.5, 188, 2, 22, [0, 'rgba(255,154,58,0.28)', 1, 'rgba(255,154,58,0)']); X.fillRect(616, 166, 45, 44); }
+    X.fillStyle = body; for (let k = 0; k < 9; k++) { const cx = 24 + floor(hash(k, 44) * 670), hh = 9 + floor(hash(k, 45) * 13), ln = (hash(k, 46) - 0.5) * 4; X.save(); X.translate(cx, gy(cx) + 3); X.rotate(ln * 0.05); X.fillRect(-1, -hh - 3, 2, hh + 3); X.fillRect(-4, -hh + 1, 8, 2); X.restore(); }
+    /* the dead trees of the middle distance */
+    for (let k = 0; k < 5; k++) { const tx = [270, 430, 590, 16, 700][k], Tr = wHdTree(tx, gy(tx) + 2, 132 + hash(k, 33) * 50, k * 7, 8 + (k % 3) * 1.5, (hash(k, 32) - 0.5) * 0.3, 6), tb = wHdLg(X, 0, 40, 0, 214, [0, wMix(cd, c0, 0.35), 1, wMix(c0, c1, 0.35)]); X.fillStyle = tb; X.fill(Tr.P); X.save(); X.clip(Tr.P); const Q = new Path2D(); Q.rect(tx - 200, -20, 400, 260); Q.addPath(Tr.P, new DOMMatrix().translate(1.3, 1.1)); X.fillStyle = cl; X.fill(Q, 'evenodd'); const Q2 = new Path2D(); Q2.rect(tx - 200, -20, 400, 260); Q2.addPath(Tr.P, new DOMMatrix().translate(-2.2, -0.6)); X.fillStyle = wHdA(cd, 0.5); X.fill(Q2, 'evenodd'); X.restore(); }
+    /* the ground they stand on */
+    const Gd = wHdSkyline(gy, w, 232); X.fillStyle = wHdLg(X, 0, 203, 0, 226, [0, wMix(c1, c0, 0.4), 1, c1]); X.fill(Gd); X.save(); X.clip(Gd); X.strokeStyle = wHdA(K(8), 0.4); X.lineWidth = 0.9; X.translate(0, 0.5); X.stroke(Gd); X.restore(); }); }
+function wHdNearBake() { const K = wHdK, w2 = 760, TAU = 6.2832, ST = []; for (let k = 0; k < 6; k++) ST.push([60 + k * 124 + (hash(k, 1121) * 30 | 0), 7 + (hash(k, 1122) * 6 | 0), 40 + (hash(k, 1123) * 44 | 0), k]);
+  const gy = px => 200 + 4 * sin(px / w2 * TAU * 2) + 2 * sin(px / w2 * TAU * 5 + 2), c0 = wMix(K(0), '#06161a', 0.5), c1 = wMix(K(3), '#17393c', 0.5), cl = wHdA(K(8), 0.6), cm = wMix(K(2), '#0e2a2e', 0.5);
+  return wHdPlane(w2, 104, 226, 0.66, 0, X => { const body = wHdLg(X, 0, 110, 0, 216, [0, c0, 0.7, cm, 1, c1]);
+    /* standing stones: leaning slabs with a struck-off top, lit on the upper left */
+    for (const [sx, sw, sh, k] of ST) { const P = new Path2D(), yb = gy(sx) + 4, ln = (hash(k, 1124) - 0.5) * 5, t = yb - sh; wHdBlob(P, [[sx - sw, yb], [sx - sw + 1 + ln * 0.3, yb - sh * 0.5], [sx - sw + 3 + ln, t + 4], [sx - 1 + ln, t], [sx + sw - 3 + ln, t + 5], [sx + sw - 1 + ln * 0.4, yb - sh * 0.45], [sx + sw, yb]], 0.35);
+      X.fillStyle = body; X.fill(P); X.save(); X.clip(P); X.fillStyle = wHdA(c0, 0.5); X.beginPath(); X.moveTo(sx + ln + 1, t - 2); X.lineTo(sx + sw + 4, t - 2); X.lineTo(sx + sw + 4, yb); X.lineTo(sx + 2, yb); X.closePath(); X.fill(); X.strokeStyle = cl; X.lineWidth = 1.4; X.translate(0.7, 0.8); X.stroke(P); X.restore(); }
+    /* far gallows with their dead */
+    for (const gx of [236, 440, 610, 700]) { const G = new Path2D(); G.rect(gx, 128, 2.2, 78); G.rect(gx, 128, 22, 2.2); G.moveTo(gx + 2, 136); G.lineTo(gx + 8, 130); G.lineTo(gx + 9.4, 130); G.lineTo(gx + 2, 138.4); G.closePath(); X.fillStyle = body; X.fill(G); X.save(); X.clip(G); X.strokeStyle = cl; X.lineWidth = 0.9; X.translate(0.5, 0.5); X.stroke(G); X.restore(); wHdFarHanged(X, gx + 17.5, 130, 8, c0, 0.8); }
+    const Gd = wHdSkyline(gy, w2, 232); X.fillStyle = wHdLg(X, 0, 196, 0, 226, [0, cm, 1, c1]); X.fill(Gd);
+    /* heather along the rise */
+    X.strokeStyle = cm; X.lineWidth = 0.7; X.beginPath(); for (let px = 0; px < w2; px += 2.4) if (hash(floor(px), 1131) < 0.6) { const hh = 2 + hash(floor(px), 1132) * 4.5, ln = (hash(floor(px), 1133) - 0.5) * 3; X.moveTo(px, gy(px) + 0.5); X.quadraticCurveTo(px + ln * 0.3, gy(px) - hh * 0.6, px + ln, gy(px) - hh); } X.stroke();
+    X.save(); X.clip(Gd); X.strokeStyle = cl; X.lineWidth = 0.9; X.translate(0, 0.5); X.stroke(Gd); X.restore(); }); }
+/* fog: a long soft bank with a lit top, tiling sideways */
+function wHdFogBake(col, top, sd, hh, w = 448) { const s = WHDS.s, c = wHdMk(w * s, hh * s), X = c.getContext('2d'), TAU = 6.2832; X.setTransform(s, 0, 0, s, 0, 0);
+  const tp = px => 12 + 5 * sin(px / w * TAU * 2 + sd) + 3 * sin(px / w * TAU * 5 + sd * 2) - 4 * max(0, sin(px / w * TAU * 9 + sd * 3)) ** 2;
+  const P = wHdSkyline(tp, w, hh + 2, 0, 1); X.fillStyle = wHdLg(X, 0, 2, 0, hh, [0, wHdA(top, 0.0), 0.22, wHdA(top, 0.5), 0.5, wHdA(col, 0.82), 1, wHdA(col, 0.96)]); X.fill(P);
+  /* loose banks riding above */
+  for (const o of [-w, 0, w]) for (let k = 0; k < 5; k++) { const cx = floor(hash(k, sd * 7 + 1) * w) + o, hw = 16 + floor(hash(k, sd * 7 + 2) * 22), cy = 5 + floor(hash(k, sd * 7 + 3) * 5); X.fillStyle = wHdRg(X, cx, cy, 0, hw, [0, wHdA(top, 0.34), 1, wHdA(top, 0)]); X.save(); X.translate(cx, cy); X.scale(1, 0.2); X.translate(-cx, -cy); X.fillRect(cx - hw, cy - hw, hw * 2, hw * 2); X.restore(); }
+  return { c, w, h: hh }; }
+/* the dead sun, drawn live: a black disc, a corona that breathes, eight broken rays */
+function wHdSun(east, lt) { const RX = 250, RY = 60, t = time, TAU = 6.2832, k = east ? 1 : 0.72;
+  g.save(); g.globalCompositeOperation = 'lighter'; { const sp = wHdSpr('sunglow', 240, 240, X => { X.fillStyle = wHdRg(X, 120, 120, 20, 119, [0, 'rgba(255,70,34,0.42)', 0.25, 'rgba(210,44,26,0.2)', 0.6, 'rgba(150,26,22,0.06)', 1, 'rgba(120,20,20,0)']); X.fillRect(0, 0, 240, 240); }); g.globalAlpha = clamp(k * (0.92 + 0.08 * sin(t * 0.8)), 0, 1); g.drawImage(sp.c, RX - 120, RY - 120, 240, 240); g.globalAlpha = 1; }
+  for (let q = 0; q < 8; q++) { const a = q * 0.7854 + 0.26 + 0.02 * sin(t * 0.3 + q), len = (east ? 34 : 20) + ((q * 5) % 4) * (east ? 8 : 5) + 4 * sin(t * 1.1 + q * 2.4), r0 = 30, ca = cos(a), sa = sin(a), nx = -sa, ny = ca;
+    for (const [u0, u1, w0] of [[0, 0.42, 1.5], [0.5, 0.72, 0.9], [0.8, 1, 0.5]]) { const a0 = r0 + len * u0, a1 = r0 + len * u1; g.fillStyle = u0 < 0.3 ? 'rgba(230,64,34,0.5)' : u0 < 0.6 ? 'rgba(176,36,26,0.38)' : 'rgba(120,20,22,0.28)'; g.beginPath(); g.moveTo(RX + ca * a0 + nx * w0, RY + sa * a0 + ny * w0); g.lineTo(RX + ca * a1 + nx * w0 * 0.35, RY + sa * a1 + ny * w0 * 0.35); g.lineTo(RX + ca * a1 - nx * w0 * 0.35, RY + sa * a1 - ny * w0 * 0.35); g.lineTo(RX + ca * a0 - nx * w0, RY + sa * a0 - ny * w0); g.closePath(); g.fill(); } }
+  g.globalCompositeOperation = 'source-over';
+  const ring = (rb, amp, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * TAU, fl = max(0, sin(a * 7 + t * 1.3) * 0.9 + sin(a * 3 - t * 0.7) * 0.6 + sin(a * 13 + t * 2.1) * 0.3), r = rb + fl * amp; if (i) g.lineTo(RX + cos(a) * r, RY + sin(a) * r); else g.moveTo(RX + cos(a) * r, RY + sin(a) * r); } g.closePath(); g.fill(); };
+  ring(28.6, 2.6 * k + 0.6, '#6a0e14'); ring(27.8, 1.9 * k + 0.4, '#b01f1a'); ring(27.1, 1.1 * k + 0.3, '#e8482a'); ring(26.5, 0.5, '#ff9a4a');
+  g.fillStyle = '#03070a'; g.beginPath(); g.arc(RX, RY, 26, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255,200,140,0.55)'; g.lineWidth = 0.5; g.beginPath(); g.arc(RX, RY, 26.2, PI * 0.55, PI * 1.25); g.stroke(); g.restore(); }
+function wHdTile(p, off, y) { const s = WHDS.s, w = p.w; let X = -(((off % w) + w) % w); X = round(X * s) / s; for (; X < W; X += w) g.drawImage(p.c, X, y, w, p.h); }
+/* everything behind the playfield, then the playfield itself; called in place of fx.js's fxBetween */
+function wHdBetween(cx) { const S = WHDS, s = S.s, east = camX / max(1, L - W) > 0.5, lt = S.lt || 0;
+  if (S.sky) g.drawImage(S.sky.c, 0, -VY, W, H); else { g.fillStyle = wHdK(2); g.fillRect(0, -VY, W, H); }
+  wHdSun(east, lt);
+  if (S.cl && S.cl[0]) { const c = S.cl[0]; wHdTile(c, time * c.v + camX * c.r, c.y - VY); }
+  if (lt > 0.02) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(150,215,195,' + min(0.5, lt * 0.42) + ')'; g.fillRect(0, -VY, W, H); g.globalCompositeOperation = 'source-over'; }
+  const P = S.pl; if (P) { if (P.city) wHdTile(P.city, camX * 0.05 - 8, P.city.y); if (P.far) { wHdTile(P.far, camX * 0.1, P.far.y); wHdFarFires(camX * 0.1); }
+    if (P.mid) wHdTile(P.mid, camX * 0.36, P.mid.y); if (S.fg) wHdTile(S.fg[1], camX * 0.5 - time * 5, 168); if (P.near) wHdTile(P.near, camX * 0.66, P.near.y); }
+  /* air between the backdrop and the playfield */
+  g.fillStyle = S.hz || (S.hz = wHdLg(g, 0, GY - 96, 0, GY + 2, [0, 'rgba(94,154,144,0)', 0.6, 'rgba(94,154,144,0.16)', 1, 'rgba(110,170,156,0.34)'])); g.fillRect(0, GY - 96, W, 98);
+  wHdHall(cx); }
+/* the two watch fires on the far ridge */
+function wHdFarFires(off) { const w = 560; for (const [fx, fy, sd] of [[226, 160, 0], [394, 165, 2]]) { let X = fx - (((off % w) + w) % w); for (; X < W + 20; X += w) { if (X < -20) continue; const f = 0.75 + 0.25 * sin(time * 9 + sd) * sin(time * 5.3 + sd * 2); g.globalCompositeOperation = 'lighter'; g.fillStyle = wHdRg(g, X, fy - 2, 0, 11, [0, 'rgba(255,140,50,' + 0.5 * f + ')', 1, 'rgba(255,90,40,0)']); g.fillRect(X - 11, fy - 13, 22, 22); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#ff7a3a'; g.beginPath(); g.moveTo(X - 1.6, fy); g.quadraticCurveTo(X - 1.8, fy - 2.5, X + 0.4 * sin(time * 7 + sd), fy - 4.2 - 1.2 * f); g.quadraticCurveTo(X + 1.8, fy - 2.5, X + 1.6, fy); g.closePath(); g.fill(); g.fillStyle = '#ffe6a0'; g.fillRect(X - 0.5, fy - 1.6, 1, 1.4); } } }
+function wHdJobs() { const S = WHDS, K = wHdK, Hz = K(5); return [
+  () => { S.sky = wHdSkyBake(); return true; }, () => { S.cl = [wHdCloudBake(0)]; return true; },
+  () => { S.pl = { city: wHdCityBake() }; return true; }, () => { S.pl.far = wHdFarBake(); return true; }, () => { S.pl.mid = wHdMidBake(); return true; }, () => { S.pl.near = wHdNearBake(); return true; },
+  () => { /* the far fog lies at the foot of the far ridge and is baked into it; the nearer bank drifts */ const f0 = wHdFogBake(wMix(Hz, '#3f7a70', 0.5), '#8fc4a8', 1, 46, S.pl.far.w), fp = S.pl.far, X = fp.c.getContext('2d'); X.setTransform(S.s, 0, 0, S.s, 0, -fp.y * S.s); X.drawImage(f0.c, 0, 150, f0.w, f0.h); f0.c.width = f0.c.height = 1; S.fg = [null, wHdFogBake(wMix(Hz, '#2c5a56', 0.4), '#74b09a', 4, 46)]; return true; },
+  () => { S.items = wHdItems(); return true; }, () => { wHdLive(); return true; }]; }
+
+/* ---------- the playfield: ruin walls, the set pieces, what stands on the heath, the ground in section ---------- */
+const wHdM = m => t => WCT[m + t];
+/* bone things */
+function wHdSkull(X, x, y, r, fl = 1, dim = 0) { const bn = wHdM(MBONE), P = new Path2D(); P.ellipse(x, y, r, r * 0.92, 0, 0, 6.2832); wHdRR(P, x - r * 0.62, y + r * 0.3, r * 1.24, r * 0.95, r * 0.3);
+  wHdToon(X, P, bn(dim ? 2 : 3), bn(dim ? 4 : 5), bn(1), r * 0.22, r * 0.3, 1);
+  X.fillStyle = '#080a0a'; X.beginPath(); X.ellipse(x - r * 0.38 * fl, y + r * 0.12, r * 0.27, r * 0.33, 0, 0, 6.2832); X.ellipse(x + r * 0.36 * fl, y + r * 0.12, r * 0.24, r * 0.3, 0, 0, 6.2832); X.fill(); X.beginPath(); X.moveTo(x, y + r * 0.45); X.lineTo(x - r * 0.14, y + r * 0.78); X.lineTo(x + r * 0.14, y + r * 0.78); X.closePath(); X.fill();
+  X.strokeStyle = '#080a0a'; X.lineWidth = r * 0.09; X.beginPath(); for (const d of [-0.3, 0, 0.3]) { X.moveTo(x + d * r, y + r * 0.95); X.lineTo(x + d * r, y + r * 1.22); } X.stroke(); }
+function wHdBone(X, x0, y0, x1, y1, w = 1.3, t = 3) { const bn = wHdM(MBONE), a = Math.atan2(y1 - y0, x1 - x0); X.save(); X.lineCap = 'round'; X.strokeStyle = '#060909'; X.lineWidth = w + 1; X.beginPath(); X.moveTo(x0, y0); X.lineTo(x1, y1); X.stroke(); X.strokeStyle = bn(t); X.lineWidth = w; X.stroke(); X.strokeStyle = bn(min(5, t + 1)); X.lineWidth = w * 0.4; X.beginPath(); X.moveTo(x0 + sin(a) * w * 0.25, y0 - cos(a) * w * 0.25); X.lineTo(x1 + sin(a) * w * 0.25, y1 - cos(a) * w * 0.25); X.stroke();
+  X.fillStyle = bn(t); for (const [px, py] of [[x0, y0], [x1, y1]]) { X.beginPath(); X.arc(px + sin(a) * w * 0.5, py - cos(a) * w * 0.5, w * 0.62, 0, 6.2832); X.arc(px - sin(a) * w * 0.5, py + cos(a) * w * 0.5, w * 0.62, 0, 6.2832); X.fill(); } X.restore(); }
+/* a hanging or impaled skeleton, 42 units from crown to toe; o: { tilt, noL, noR, legs: 0 none } */
+function wHdSkel(X, cx, top, o = {}) { const bn = wHdM(MBONE), tl = o.tilt || 0, sx = cx + tl * 1.2;
+  /* legs and arms behind the ribs */
+  if (o.legs !== 0) { wHdBone(X, cx - 2, top + 25, cx - 3, top + 33, 1.2, 2); wHdBone(X, cx - 3, top + 33, cx - 2.4, top + 41, 1.1, 2); wHdBone(X, cx + 2, top + 25, cx + 3.4, top + 33, 1.2, 3); wHdBone(X, cx + 3.4, top + 33, cx + 2.6, top + 41.5, 1.1, 3); }
+  if (!o.noL) { wHdBone(X, cx - 4.6, top + 10.5, cx - 6.4, top + 18, 1.1, 2); wHdBone(X, cx - 6.4, top + 18, cx - 5.6, top + 25, 1, 2); }
+  if (!o.noR) { wHdBone(X, cx + 4.6, top + 10.5, cx + 6.6, top + 18, 1.1, 3); wHdBone(X, cx + 6.6, top + 18, cx + 6, top + 25.5, 1, 3); }
+  /* spine, ribs, pelvis */
+  X.save(); X.lineCap = 'round'; X.strokeStyle = '#060909'; X.lineWidth = 2.6; X.beginPath(); X.moveTo(sx, top + 7); X.lineTo(cx, top + 24); X.stroke(); X.strokeStyle = bn(2); X.lineWidth = 1.5; X.stroke(); X.setLineDash([1.1, 0.7]); X.strokeStyle = bn(4); X.lineWidth = 1; X.stroke(); X.setLineDash([]);
+  const Rb = new Path2D(); wHdBlob(Rb, [[cx - 4.8, top + 10], [cx, top + 8.6], [cx + 4.8, top + 10], [cx + 4.4, top + 17], [cx + 2, top + 20], [cx - 2, top + 20], [cx - 4.4, top + 17]], 0.7); X.fillStyle = '#060909'; X.strokeStyle = '#060909'; X.lineWidth = 1; X.fill(Rb); X.stroke(Rb); X.clip(Rb); X.strokeStyle = bn(4); X.lineWidth = 1.05; for (let k = 0; k < 5; k++) { const y = top + 10.6 + k * 2.1; X.beginPath(); X.moveTo(cx - 5, y + 0.8); X.quadraticCurveTo(cx, y - 0.9, cx + 5, y + 0.8); X.stroke(); } X.strokeStyle = bn(2); X.lineWidth = 1.1; X.beginPath(); X.moveTo(cx, top + 9); X.lineTo(cx, top + 20); X.stroke(); X.restore();
+  const Pv = new Path2D(); wHdBlob(Pv, [[cx - 4.4, top + 23], [cx, top + 22], [cx + 4.4, top + 23], [cx + 3, top + 26.6], [cx, top + 25.4], [cx - 3, top + 26.6]], 0.6); wHdToon(X, Pv, bn(3), bn(5), bn(1), 0.5, 0.6, 1);
+  wHdSkull(X, sx + tl * 0.6, top + 3.4, 3.5, tl < 0 ? -1 : 1); }
+/* a hanged one in a shroud bound with cord, bare feet; 36 units from the noose down */
+function wHdShroud(X, cx, top, sd) { const rg = wHdM(MRAG), tl = hash(sd, 1) < 0.5 ? 1 : -1, len = 22 + hash(sd, 2) * 5, P = new Path2D();
+  wHdBlob(P, [[cx + tl, top + 0.2], [cx + tl + 3.3, top + 2.6], [cx + 4.6, top + 9], [cx + 5, top + 7 + len * 0.6], [cx + 3.4, top + 7 + len], [cx + 1.5, top + 9.5 + len], [cx - 1.5, top + 8.4 + len], [cx - 3.6, top + 7 + len], [cx - 5, top + 7 + len * 0.6], [cx - 4.6, top + 9], [cx + tl - 3.3, top + 2.6]], 0.55);
+  /* feet */
+  const fl = wHdM(MFLESH); for (const s of [-1, 1]) { const F = new Path2D(); wHdBlob(F, [[cx + s * 1.6 - 1, top + 6.5 + len], [cx + s * 1.6 + 1, top + 6.5 + len], [cx + s * 1.8 + 1.1, top + 12 + len], [cx + s * 2.2 + (s > 0 ? 2 : 0.8), top + 14 + len], [cx + s * 1.6 - 1, top + 13.6 + len]], 0.5); wHdToon(X, F, fl(s > 0 ? 3 : 2), fl(4), fl(1), 0.4, 0.5, 1); }
+  wHdToon(X, P, rg(2), rg(4), rg(1), 0.8, 1.5, 1);
+  X.save(); X.clip(P); X.strokeStyle = wHdA(rg(0), 0.7); X.lineWidth = 0.6; X.beginPath(); for (let k = 0; k < 3; k++) { const fx = cx - 2.6 + k * 2.6; X.moveTo(fx, top + 10 + k); X.quadraticCurveTo(fx + (hash(sd, k + 9) - 0.5) * 2, top + 16 + len * 0.4, fx + (k - 1) * 0.7, top + 5 + len); } X.stroke();
+  const wdc = wHdM(MWOOD); for (const yy of [top + 13.5, top + 20.5]) { X.strokeStyle = wdc(1); X.lineWidth = 1.6; X.beginPath(); X.moveTo(cx - 6, yy); X.quadraticCurveTo(cx, yy + 1.4, cx + 6, yy); X.stroke(); X.strokeStyle = wdc(4); X.lineWidth = 0.7; X.beginPath(); X.moveTo(cx - 6, yy - 0.3); X.quadraticCurveTo(cx, yy + 1.1, cx + 6, yy - 0.3); X.stroke(); }
+  const bl = wHdM(MBLO); X.fillStyle = wHdA(bl(2), 0.85); X.beginPath(); X.moveTo(cx - 1.2, top + 15.6); X.quadraticCurveTo(cx + 1.8, top + 16, cx + 1, top + 19); X.quadraticCurveTo(cx + 0.6, top + 24, cx, top + 26); X.quadraticCurveTo(cx - 1.4, top + 21, cx - 1.2, top + 15.6); X.fill(); X.restore(); }
+function wHdRope(X, x, y0, y1, w = 0.9) { const wdc = wHdM(MWOOD); X.save(); X.strokeStyle = '#080807'; X.lineWidth = w + 0.7; X.beginPath(); X.moveTo(x, y0); X.lineTo(x, y1); X.stroke(); X.strokeStyle = wdc(3); X.lineWidth = w; X.stroke(); X.strokeStyle = wdc(5); X.lineWidth = w * 0.5; X.setLineDash([1.2, 1.2]); X.stroke(); X.restore(); }
+function wHdChain(X, x, y0, y1) { const ir = wHdM(MIRON); X.save(); X.lineWidth = 0.7; for (let y = y0, k = 0; y < y1 - 0.5; y += 2.6, k++) { X.strokeStyle = '#05090b'; X.lineWidth = 1.5; X.beginPath(); if (k & 1) { X.moveTo(x, y - 0.4); X.lineTo(x, min(y1, y + 3)); } else X.ellipse(x, y + 1.3, 1.15, 1.75, 0, 0, 6.2832); X.stroke(); X.strokeStyle = ir(k & 1 ? 3 : 4); X.lineWidth = 0.7; X.stroke(); } X.restore(); }
+function wHdNoose(X, x, y) { const wdc = wHdM(MWOOD); X.save(); X.strokeStyle = '#080807'; X.lineWidth = 1.7; X.beginPath(); X.ellipse(x, y + 2.6, 2.3, 3, 0, 0, 6.2832); X.stroke(); X.strokeStyle = wdc(4); X.lineWidth = 0.9; X.stroke(); X.fillStyle = wdc(3); X.fillRect(x - 0.9, y - 1.6, 1.8, 2.4); X.restore(); }
+
+/* ---------- ruin walls ---------- */
+function wHdWallPath(xa, xb) { /* the silhouette of the wall between xa and xb as one path (several closed pieces), with chipped corners; null if there is none */
+  const P = new Path2D(); let any = false, open = false, lastT = GY, x0 = 0; const a = max(0, floor(xa)), b = min(L - 1, Math.ceil(xb)), te = x => { const v = topEdge[x]; return v >= GY - 1 ? GY + 2 : v < -VY ? -VY - 6 : v; };
+  for (let x = a; x <= b + 1; x++) { const t = x <= b ? te(x) : GY + 2;
+    if (!open) { if (t < GY) { open = true; any = true; x0 = x; P.moveTo(x, GY + 2); lastT = GY + 2; } else continue; }
+    if (t !== lastT) { const up = t < lastT, ch = min(2.2, abs(t - lastT) * 0.3) * (hash(x, 1601) < 0.6 ? 1 : 0.3);
+      if (lastT > GY) { P.lineTo(x, t + ch); P.lineTo(x + ch * 0.8, t); }
+      else if (t > GY) { P.lineTo(x - ch * 0.8, lastT); P.lineTo(x, lastT + ch); P.lineTo(x, GY + 2); P.closePath(); open = false; lastT = GY + 2; continue; }
+      else if (up) { P.lineTo(x, lastT); P.lineTo(x, t + ch); P.lineTo(x + ch * 0.8, t); } else { P.lineTo(x - ch * 0.8, lastT); P.lineTo(x, lastT + ch); P.lineTo(x, t); }
+      lastT = t; } }
+  if (open) { P.lineTo(b + 1, lastT); P.lineTo(b + 1, GY + 2); P.closePath(); }
+  return any ? P : null; }
+function wHdWall(X, xa, xb) { const P = wHdWallPath(xa - 30, xb + 30); if (!P) return; const wl = wHdM(MWALL), BW = 28, BH = 12, RIM = T.rim;
+  X.save(); X.fillStyle = wHdLg(X, 0, -VY, 0, GY, [0, wMix(wl(1), wl(2), 0.5), 0.35, wMix(wl(2), wl(3), 0.55), 0.8, wMix(wl(2), wl(3), 0.2), 1, wl(2)]); X.fill(P); X.clip(P);
+  /* courses of ashlar: single stones a shade off, joints as a dark line with a lit lip under it, a few stones fallen out, a few cracks */
+  const r0 = floor(-VY / BH), r1 = floor(GY / BH);
+  for (let row = r0; row <= r1; row++) { const ox = (row % 2 ? BW >> 1 : 0) + floor(hash(row, 1) * 8), y = row * BH, c0 = floor((xa - 30 + ox) / BW), c1 = floor((xb + 30 + ox) / BW);
+    for (let col = c0; col <= c1; col++) { const bx = col * BW - ox, h = hash(row * 7 + 1, col);
+      if (h < 0.035) { const Q = new Path2D(); wHdRR(Q, bx + 1, y + 1, BW - 2, BH - 2, 1.5); X.fillStyle = wl(0); X.fill(Q); X.fillStyle = wHdA(wl(4), 0.8); X.fillRect(bx + 2, y + BH - 2.2, BW - 4, 1); }
+      else if (h < 0.2) { X.fillStyle = wHdA(wl(0), 0.22); X.fillRect(bx, y, BW, BH); } else if (h > 0.86) { X.fillStyle = wHdA(wl(5), 0.16); X.fillRect(bx, y, BW, BH); }
+      if (h > 0.5 && h < 0.56) { X.strokeStyle = wHdA(wl(0), 0.8); X.lineWidth = 0.6; X.beginPath(); X.moveTo(bx + BW * 0.4, y + 0.5); X.lineTo(bx + BW * 0.5, y + BH * 0.4); X.lineTo(bx + BW * 0.46, y + BH * 0.62); X.lineTo(bx + BW * 0.58, y + BH); X.stroke(); } } }
+  X.lineWidth = 0.7; for (const [dy, col] of [[0, wHdA(wl(0), 0.75)], [0.75, wHdA(wl(5), 0.2)]]) { X.strokeStyle = col; X.beginPath(); for (let row = r0; row <= r1; row++) { const ox = (row % 2 ? BW >> 1 : 0) + floor(hash(row, 1) * 8), y = row * BH + dy; X.moveTo(xa - 30, y); X.lineTo(xb + 30, y); for (let col2 = floor((xa - 30 + ox) / BW); col2 <= floor((xb + 30 + ox) / BW); col2++) { const bx = col2 * BW - ox + dy; X.moveTo(bx, y); X.lineTo(bx, y + BH - dy); } } X.stroke(); }
+  /* damp at the foot, and the air of the heath lying against the lower courses */
+  X.fillStyle = wHdLg(X, 0, GY - 60, 0, GY, [0, 'rgba(4,10,10,0)', 1, 'rgba(4,10,10,0.42)']); X.fillRect(xa - 30, GY - 60, xb - xa + 60, 62);
+  /* broken edge: a pale lip on top and on the side that faces the light, shade on the other */
+  X.save(); X.translate(-1.6, -1.2); const Q2 = new Path2D(); Q2.rect(-4000, -4000, 9000, 9000); Q2.addPath(P); X.fillStyle = wHdA(wl(0), 0.55); X.fill(Q2, 'evenodd'); X.restore();
+  X.save(); X.translate(1.1, 1.5); const Q3 = new Path2D(); Q3.rect(-4000, -4000, 9000, 9000); Q3.addPath(P); X.fillStyle = wMix(wl(5), RIM, 0.35); X.fill(Q3, 'evenodd'); X.restore();
+  X.restore(); }
+function wHdWallTop(X, xa, xb) { /* moss on the broken tops, ivy let down over the face */ const ms = wHdM(MMOSS);
+  for (let x = max(2, floor(xa) - 8); x < min(L - 2, xb + 8); x += 3) { const te = topEdge[x]; if (!(te > -VY && te < GY - 2) || hash(x, 99) > 0.55) continue; const w = 3 + hash(x, 98) * 5, P = new Path2D(); wHdBlob(P, [[x - w, te + 0.6], [x - w * 0.5, te - 1.6 - hash(x, 97)], [x + w * 0.4, te - 1.9], [x + w, te + 0.6], [x + w * 0.3, te + 1.6 + hash(x, 96) * 2], [x - w * 0.4, te + 1.3]], 0.6); if (topEdge[min(L - 1, floor(x + w))] > te + 1 || topEdge[max(0, floor(x - w))] > te + 1) continue; wHdToon(X, P, ms(2), ms(4), ms(1), 0.5, 0.6); }
+  for (let k = 0; k < L / 30; k++) { const x = 4 + floor(hash(k, 100) * (L - 8)), te = topEdge[x]; if (x < xa - 12 || x > xb + 12 || te < 12 || te > 180) continue; const len = 8 + floor(hash(k, 101) * 34), pts = []; for (let t = 0; t <= len && te + t < GY - 2; t += 3) pts.push([x + sin(t * 0.45 + k) * 1.8, te + t]); if (pts.length < 2) continue;
+    X.save(); X.lineCap = 'round'; const P = wHdCurve(new Path2D(), pts); X.strokeStyle = ms(1); X.lineWidth = 1.3; X.stroke(P); X.strokeStyle = ms(2); X.lineWidth = 0.7; X.stroke(P);
+    for (let q = 1; q < pts.length; q++) { const [px, py] = pts[q], sd = q & 1 ? 1 : -1; const Lf = new Path2D(); Lf.moveTo(px, py); Lf.quadraticCurveTo(px + sd * 2.4, py - 1.6, px + sd * 3, py + 0.8); Lf.quadraticCurveTo(px + sd * 1.2, py + 1.4, px, py); X.fillStyle = ms(q % 3 ? 3 : 4); X.fill(Lf); } X.restore(); } }
+function wHdStreaks(X, xa, xb) { const bl = wHdM(MBLO); for (let k = 0; k < L / 34; k++) { const x = 20 + floor(hash(k, 140) * (L - 40)); if (x < xa - 4 || x > xb + 4) continue; const te = max(0, topEdge[x]), y = te + 2; if (!(te < 170 && hash(k, 142) < 0.55)) continue; const len = 6 + floor(hash(k, 143) * 30); if (topEdge[x] > y || topEdge[min(L - 1, x + 2)] > y) continue;
+    const gr = wHdLg(X, 0, y, 0, y + len, [0, wHdA(bl(3), 0.9), 0.3, wHdA(bl(2), 0.85), 1, wHdA(bl(1), 0.5)]); X.fillStyle = gr; X.beginPath(); X.moveTo(x - 1.2, y); X.lineTo(x + 1.4, y); X.quadraticCurveTo(x + 0.8, y + len * 0.5, x + 0.5, y + len); X.arc(x, y + len, 0.6, 0, PI); X.quadraticCurveTo(x - 0.6, y + len * 0.5, x - 1.2, y); X.fill(); } }
+function wHdPillar(X, px) { const st = wHdM(MSTONE), P = new Path2D(), y0 = 44; P.moveTo(px - 15, y0); P.lineTo(px + 15, y0); P.lineTo(px + 15, y0 + 4); P.quadraticCurveTo(px + 13, y0 + 12, px + 10, y0 + 14); P.lineTo(px + 10, 196); P.quadraticCurveTo(px + 12, 198, px + 13, 204); P.lineTo(px + 14.5, GY + 1); P.lineTo(px - 14.5, GY + 1); P.lineTo(px - 13, 204); P.quadraticCurveTo(px - 12, 198, px - 10, 196); P.lineTo(px - 10, y0 + 14); P.quadraticCurveTo(px - 13, y0 + 12, px - 15, y0 + 4); P.closePath();
+  X.save(); X.strokeStyle = '#04080a'; X.lineWidth = 1.2; X.stroke(P); X.fillStyle = wHdLg(X, px - 15, 0, px + 15, 0, [0, st(4), 0.16, st(5), 0.3, st(4), 0.62, st(3), 0.86, st(2), 1, st(1)]); X.fill(P); X.clip(P);
+  X.strokeStyle = wHdA(st(0), 0.7); X.lineWidth = 0.7; X.beginPath(); for (let y = y0 + 14 + 24; y < 196; y += 38) { X.moveTo(px - 12, y); X.lineTo(px + 12, y); } X.moveTo(px - 16, y0 + 4.4); X.lineTo(px + 16, y0 + 4.4); X.moveTo(px - 12, y0 + 14.4); X.lineTo(px + 12, y0 + 14.4); X.moveTo(px - 13, 196.4); X.lineTo(px + 13, 196.4); X.moveTo(px - 15, 204.4); X.lineTo(px + 15, 204.4); X.stroke();
+  X.strokeStyle = wHdA(st(5), 0.35); X.beginPath(); for (let y = y0 + 14 + 24.8; y < 196; y += 38) { X.moveTo(px - 12, y); X.lineTo(px + 6, y); } X.moveTo(px - 16, y0 + 0.5); X.lineTo(px + 16, y0 + 0.5); X.stroke();
+  X.fillStyle = wHdLg(X, 0, 150, 0, GY, [0, 'rgba(4,10,10,0)', 1, 'rgba(4,10,10,0.35)']); X.fillRect(px - 16, 150, 32, 66); X.restore(); }
+function wHdHole(X, hx) { /* an arched opening through the wall: the backdrop shows through, a mullion stands in it */ const st = wHdM(MSTONE), arch = (hw, spr, base) => { const P = new Path2D(); P.moveTo(hx - hw, base); P.lineTo(hx - hw, spr); P.quadraticCurveTo(hx - hw, spr - hw * 1.3, hx, spr - hw * 1.75); P.quadraticCurveTo(hx + hw, spr - hw * 1.3, hx + hw, spr); P.lineTo(hx + hw, base); P.closePath(); return P; };
+  const O = arch(11.5, 86, 131), I = arch(8, 86, 128); wHdToon(X, O, st(3), st(5), st(1), 0.8, 1.2); X.save(); X.globalCompositeOperation = 'destination-out'; X.fill(I); X.restore();
+  X.save(); X.clip(I); X.fillStyle = 'rgba(4,9,10,0.5)'; X.fillRect(hx - 9, 60, 5, 70); X.fillStyle = st(2); X.fillRect(hx - 0.8, 104 + hash(hx, 3) * 9, 1.6, 30); X.restore();
+  const Sl = new Path2D(); wHdRR(Sl, hx - 14, 131, 28, 3.4, 0.8); wHdToon(X, Sl, st(3), st(5), st(1), 0.6, 0.8); }
+function wHdGate(X) { const st = wHdM(MSTONE), wl = wHdM(MWALL), gx = L - 46, yb = GY, P = new Path2D(), I = new Path2D();
+  P.moveTo(gx - 24, yb); P.lineTo(gx - 24, yb - 58); P.quadraticCurveTo(gx - 24, yb - 80, gx, yb - 82); P.quadraticCurveTo(gx + 24, yb - 80, gx + 24, yb - 58); P.lineTo(gx + 24, yb); P.closePath();
+  I.moveTo(gx - 18, yb + 1); I.lineTo(gx - 18, yb - 58); I.quadraticCurveTo(gx - 18, yb - 76, gx, yb - 77); I.quadraticCurveTo(gx + 18, yb - 76, gx + 18, yb - 58); I.lineTo(gx + 18, yb + 1); I.closePath();
+  wHdToon(X, P, st(3), st(5), st(1), 0.9, 1.4, 1);
+  X.save(); X.clip(P); X.strokeStyle = wHdA(st(0), 0.7); X.lineWidth = 0.6; X.beginPath(); for (let y = yb - 9; y > yb - 58; y -= 9) { X.moveTo(gx - 25, y); X.lineTo(gx - 17, y); X.moveTo(gx + 17, y); X.lineTo(gx + 25, y); } for (let a = 0.35; a < PI - 0.3; a += 0.3) { X.moveTo(gx - cos(a) * 17, yb - 58 - sin(a) * 18); X.lineTo(gx - cos(a) * 26, yb - 58 - sin(a) * 25); } X.stroke(); X.restore();
+  X.fillStyle = wHdLg(X, 0, yb - 78, 0, yb, [0, '#020405', 1, wl(0)]); X.fill(I); X.save(); X.clip(I); X.strokeStyle = wHdA(wl(3), 0.5); X.lineWidth = 1.2; X.translate(1, 1); X.stroke(I); X.restore();
+  /* the keystone with its skull, the threshold */
+  const Kb = new Path2D(); wHdRR(Kb, gx - 7, yb - 91, 14, 14, 1); wHdToon(X, Kb, st(3), st(5), st(1), 0.7, 1, 1); wHdSkull(X, gx, yb - 85.5, 3.6);
+  const Th = new Path2D(); wHdRR(Th, gx - 28, yb - 3, 56, 4, 0.8); wHdToon(X, Th, st(3), st(5), st(1), 0.7, 0.9, 1); }
+function wHdNiche(X, x, n) { const st = wHdM(MSTONE), wl = wHdM(MWALL), yb = 168, v = n % 3, P = new Path2D(); P.moveTo(x - 11, yb); P.lineTo(x - 11, yb - 27); P.quadraticCurveTo(x - 11, yb - 38, x, yb - 38.5); P.quadraticCurveTo(x + 11, yb - 38, x + 11, yb - 27); P.lineTo(x + 11, yb); P.closePath();
+  X.save(); X.strokeStyle = st(4); X.lineWidth = 3.4; X.stroke(P); X.strokeStyle = st(2); X.lineWidth = 1; X.translate(0.9, 0.9); X.stroke(P); X.restore(); X.fillStyle = wHdLg(X, x - 11, 0, x + 11, 0, [0, wl(0), 0.6, wl(1), 1, wl(2)]); X.fill(P);
+  const Kb = new Path2D(); wHdRR(Kb, x - 2.4, yb - 42, 4.8, 5, 0.6); wHdToon(X, Kb, st(4), st(5), st(1), 0.5, 0.6);
+  if (v === 0) { for (const [dx, dy, fl, dm] of [[-7, -4, 1, 1], [7, -4, -1, 1], [0, -4, 1, 0], [-3.5, -10.6, -1, 0], [3.5, -10.6, 1, 1], [0, -17, 1, 0]]) wHdSkull(X, x + dx, yb + dy - 0.6, 3.3, fl, dm); }
+  else if (v === 1) { /* a small saint, hands together, under a ring of worn gold */ const S2 = new Path2D(); wHdBlob(S2, [[x - 5.5, yb - 1], [x - 5, yb - 14], [x - 3.2, yb - 21], [x, yb - 22.5], [x + 3.2, yb - 21], [x + 5, yb - 14], [x + 5.5, yb - 1]], 0.5); S2.ellipse(x, yb - 26, 3, 3.3, 0, 0, 6.2832); wHdToon(X, S2, st(3), st(5), st(1), 0.7, 1, 1); X.strokeStyle = WCT[MGOLDM + 3]; X.lineWidth = 0.8; X.beginPath(); X.arc(x, yb - 26.4, 5.2, 0, 6.2832); X.stroke(); X.strokeStyle = wHdA(st(0), 0.7); X.lineWidth = 0.6; X.beginPath(); X.moveTo(x - 3.6, yb - 17); X.lineTo(x, yb - 13); X.lineTo(x + 3.6, yb - 17); X.moveTo(x - 2, yb - 12); X.lineTo(x - 2.4, yb - 1); X.moveTo(x + 2, yb - 12); X.lineTo(x + 2.4, yb - 1); X.stroke(); }
+  else { wHdBone(X, x - 9, yb - 2.4, x + 1, yb - 3.4); wHdBone(X, x - 1, yb - 1.4, x + 9, yb - 2.2, 1.2, 2); wHdSkull(X, x + 4.6, yb - 5.6, 3, -1); }
+  const Sl = new Path2D(); wHdRR(Sl, x - 15, yb, 30, 3.2, 0.7); wHdToon(X, Sl, st(3), st(5), st(1), 0.6, 0.8); }
+function wHdSconce(X, x) { const ir = wHdM(MIRON), y = 150, P = new Path2D(); P.moveTo(x - 1.4, y - 2); P.lineTo(x + 1.4, y - 2); P.lineTo(x + 1.2, y + 11); P.lineTo(x, y + 13.4); P.lineTo(x - 1.2, y + 11); P.closePath(); wHdRR(P, x - 5.4, y - 0.4, 10.8, 2.4, 0.6); P.moveTo(x - 5.6, y - 3.6); P.lineTo(x + 5.6, y - 3.6); P.lineTo(x + 3.6, y); P.lineTo(x - 3.6, y); P.closePath(); wHdToon(X, P, ir(3), ir(5), ir(1), 0.5, 0.7, 1); }
+function wHdWeb(X, ox, oy, s, r) { X.save(); X.strokeStyle = 'rgba(150,180,180,0.34)'; X.lineWidth = 0.4; X.beginPath(); const D = [[1, 0], [0.83, 0.45], [0.45, 0.83], [0.05, 1]]; for (const [dx, dy] of D) { X.moveTo(ox, oy); X.lineTo(ox + s * dx * r, oy + dy * r); } for (const q of [0.45, 0.75, 1]) { X.moveTo(ox + s * r * q, oy); for (let k = 1; k < 4; k++) { const [dx, dy] = D[k], [ex, ey] = D[k - 1]; X.quadraticCurveTo(ox + s * (dx + ex) * r * q * 0.44, oy + (dy + ey) * r * q * 0.44, ox + s * dx * r * q * 0.94, oy + dy * r * q * 0.94); } } X.stroke(); X.restore(); }
+function wHdBracket(X, x, y0) { const ir = wHdM(MIRON), P = new Path2D(); wHdRR(P, x - 9, y0, 2.4, 9.6, 0.5); wHdRR(P, x - 8.4, y0 + 1, 13, 2.6, 0.6); P.moveTo(x - 7, y0 + 8.6); P.lineTo(x + 1, y0 + 3.4); P.lineTo(x + 2.4, y0 + 3.6); P.lineTo(x - 7, y0 + 9.8); P.closePath(); wHdToon(X, P, ir(2), ir(4), ir(1), 0.5, 0.7, 1); }
+
+/* ---------- the set pieces of the heath ---------- */
+function wHdBigTree(X) { const TX = 432, wd = wHdM(MWOOD), ms = wHdM(MMOSS), RIM = T.rim; X.save(); X.translate(TX - 140, GY - 217);
+  const cxy = y => 140 + sin(y * 0.021) * 6, hwf = y => 12 + (y > 168 ? (y - 168) ** 1.5 * 0.1 : 0) + sin(y * 0.05) * 2 + (y < 40 ? -(40 - y) * 0.12 : 0), P = new Path2D(), TR = new Path2D();
+  /* the trunk: snapped top, a swelling waist, roots that take hold of the ground */
+  { const Lp = [], Rp = []; for (let y = 2; y <= 216; y += 6) { Lp.push([cxy(y) - hwf(y), y]); Rp.push([cxy(y) + hwf(y), y]); }
+    TR.moveTo(Lp[0][0], Lp[0][1]); TR.lineTo(cxy(0) - 6, -2); TR.lineTo(cxy(0) - 2.4, 1.6); TR.lineTo(cxy(0) + 2, -5); TR.lineTo(cxy(0) + 5, -0.6); TR.lineTo(cxy(0) + 8, -3); TR.lineTo(Rp[0][0], Rp[0][1]); wHdCurve(TR, Rp, true);
+    TR.bezierCurveTo(176, 214, 188, 217, 198, 221); TR.lineTo(170, 221); TR.quadraticCurveTo(160, 216, 152, 221); TR.lineTo(134, 221); TR.quadraticCurveTo(126, 215, 118, 221); TR.lineTo(92, 221); TR.bezierCurveTo(102, 217, 112, 213, Lp[Lp.length - 1][0], Lp[Lp.length - 1][1]); wHdCurve(TR, Lp.reverse(), true); TR.closePath(); }
+  /* the great limbs, and their twigs */
+  const limb = pts => wHdLimb(P, pts), tw = (px, py, a, len, w0, d) => { const ex = px + cos(a) * len, ey = py + sin(a) * len, b = (hash(px + d, py) - 0.5) * 0.4; wHdLimb(P, [[px, py, w0], [px + cos(a + b) * len * 0.5, py + sin(a + b) * len * 0.5, w0 * 0.75], [ex, ey, max(0.3, w0 * 0.5)]]); if (len > 7 && d < 5) { tw(ex, ey, a - 0.3 - hash(px + d, py) * 0.5, len * 0.7, max(0.5, w0 - 1), d + 1); if (hash(py, px + d) < 0.7) tw(ex, ey, a + 0.35 + hash(py, px) * 0.5, len * 0.6, max(0.4, w0 - 1.4), d + 1); } };
+  limb([[150, 74, 13], [128, 62, 10], [100, 57, 8.4], [72, 50, 7.4], [44, 41, 6], [12, 28, 4]]); tw(12, 28, -2.75, 22, 3, 1); tw(81, 53, -1.9, 26, 3, 2);
+  limb([[132, 56, 12], [160, 46, 9], [198, 36, 7.6], [232, 27, 6.4], [262, 19, 4]]); tw(262, 19, -0.3, 22, 3, 1); tw(198, 36, -1.1, 26, 3, 2);
+  limb([[146, 116, 9], [166, 108, 6.6], [190, 96, 5.4], [214, 84, 3.4]]); tw(214, 84, -0.5, 22, 3, 1); tw(180, 101, -1.05, 26, 3, 2);
+  limb([[140, 34, 8], [128, 24, 6], [112, 14, 4.6], [96, 4, 3]]); tw(96, 4, -2.3, 22, 3, 1); tw(118, 18, -2.05, 24, 2.6, 2);
+  X.lineJoin = 'round';
+  /* the boughs: dark, a soft lit upper side, a pale lip where the dead light catches them */
+  X.strokeStyle = '#05090a'; X.lineWidth = 1.3; X.stroke(P); X.fillStyle = wd(1); X.fill(P);
+  X.save(); X.clip(P); X.translate(0, -2.2); X.fillStyle = wd(2); X.fill(P); X.restore();
+  X.save(); X.clip(P); X.translate(0.5, 1.1); { const Q = new Path2D(); Q.rect(-400, -400, 1200, 1200); Q.addPath(P); X.fillStyle = wMix(wd(4), RIM, 0.4); X.fill(Q, 'evenodd'); } X.restore();
+  /* the shade the trunk throws on the roots of the boughs */
+  X.save(); X.clip(P); X.strokeStyle = 'rgba(3,7,7,0.5)'; X.lineWidth = 9; X.stroke(TR); X.restore();
+  /* the trunk: round, lit from the upper left */
+  X.strokeStyle = '#05090a'; X.lineWidth = 1.3; X.stroke(TR); X.fillStyle = wd(1); X.fill(TR); X.save(); X.clip(TR);
+  X.fillStyle = wHdLg(X, 122, 0, 160, 0, [0, wd(3), 0.22, wMix(wd(3), wd(2), 0.5), 0.5, wd(2), 0.8, wd(1), 1, wMix(wd(0), wd(1), 0.5)]); X.fillRect(60, -20, 180, 250);
+  X.save(); X.translate(1.3, 0.6); { const Q = new Path2D(); Q.rect(-400, -400, 1200, 1200); Q.addPath(TR); X.fillStyle = wMix(wd(5), RIM, 0.45); X.fill(Q, 'evenodd'); } X.restore();
+  /* bark: long furrows down the trunk, knots, the hollow */
+  X.lineCap = 'round'; for (let k = 0; k < 9; k++) { const u = (k + 0.5) / 9 - 0.5, y0 = 20 + hash(k, 1611) * 60, y1 = y0 + 50 + hash(k, 1612) * 90, pts = []; for (let y = y0; y <= min(214, y1); y += 10) pts.push([cxy(y) + u * 2 * hwf(y) * 0.86 + sin(y * 0.09 + k) * 1.2, y]); if (pts.length < 2) continue; const F = wHdCurve(new Path2D(), pts); X.strokeStyle = wHdA(wd(0), u > 0 ? 0.6 : 0.42); X.lineWidth = 0.9 + hash(k, 1613) * 0.6; X.stroke(F); if (u < 0.1) { X.save(); X.translate(-0.8, 0); X.strokeStyle = wHdA(wd(5), 0.3); X.lineWidth = 0.5; X.stroke(F); X.restore(); } }
+  X.fillStyle = wHdLg(X, 0, 150, 0, 221, [0, 'rgba(4,8,8,0)', 1, 'rgba(4,8,8,0.5)']); X.fillRect(80, 150, 130, 72);
+  X.restore();
+  { const Hl = new Path2D(); Hl.ellipse(137, 150, 5, 9.4, 0.08, 0, 6.2832); X.fillStyle = '#030605'; X.fill(Hl); X.strokeStyle = wHdA(wd(5), 0.6); X.lineWidth = 0.9; X.beginPath(); X.ellipse(137, 150, 6, 10.4, 0.08, PI * 0.9, PI * 1.75); X.stroke(); X.strokeStyle = wd(0); X.lineWidth = 0.8; X.beginPath(); X.ellipse(137, 150, 6.2, 10.6, 0.08, -0.4, PI * 0.8); X.stroke();
+    for (const [kx, ky] of [[146, 100], [133, 190]]) { X.fillStyle = wd(0); X.beginPath(); X.ellipse(kx, ky, 2, 3, 0, 0, 6.2832); X.fill(); X.strokeStyle = wHdA(wd(5), 0.55); X.lineWidth = 0.6; X.beginPath(); X.ellipse(kx, ky, 2.9, 3.9, 0, PI * 0.9, PI * 1.8); X.stroke(); } }
+  /* moss where the roots take hold; nooses left on the boughs */
+  for (const [mx, mw] of [[104, 9], [128, 7], [160, 8], [184, 7]]) { const Mo = new Path2D(); wHdBlob(Mo, [[mx - mw, 221.5], [mx - mw * 0.5, 217.6], [mx + mw * 0.3, 216.8], [mx + mw, 221.5]], 0.6); wHdToon(X, Mo, ms(2), ms(4), ms(1), 0.5, 0.6); }
+  for (const [nx, ny] of [[88, 58], [196, 39]]) { wHdRope(X, nx, ny, ny + 15); wHdNoose(X, nx, ny + 16); } wHdRope(X, 232, 29, 41);
+  X.restore(); }
+function wHdHead(X) { /* the fallen head of a crowned colossus, sunk to the lip in the heath, eyes shut, weeping */ const st = wHdM(MSTONE), ms = wHdM(MMOSS), bl = wHdM(MBLO), RIM = T.rim; X.save(); X.translate(774 - 38, GY - 58); X.rotate(0.02); const cx = 32, P = new Path2D();
+  wHdBlob(P, [[6, 62], [5, 40], [8, 26], [16, 18.6], [32, 16.4], [48, 18.6], [56, 26], [59, 40], [58, 62]], 0.6);
+  const Cr = new Path2D(); [6, 12, 4, 13, 7].forEach((hh, k) => { const sx = 10 + k * 11, y = 19 + (abs(k - 2) === 2 ? 3 : abs(k - 2)); Cr.moveTo(sx - hh * 0.34 - 1, y); Cr.lineTo(sx + (k === 2 ? 0.4 : 0), y - hh); Cr.lineTo(sx + hh * 0.34 + 1.6, y); Cr.closePath(); });
+  wHdToon(X, Cr, st(3), st(5), st(1), 0.7, 0.9, 1); wHdToon(X, P, st(3), wMix(st(5), RIM, 0.4), st(1), 1.3, 3.2, 1);
+  X.save(); X.clip(P); X.fillStyle = wHdLg(X, 6, 0, 60, 0, [0, wHdA(st(5), 0.22), 0.4, wHdA(st(4), 0), 0.7, wHdA(st(0), 0), 1, wHdA(st(0), 0.5)]); X.fillRect(0, 0, 66, 64);
+  /* the band of the crown across the brow */
+  const Bd = new Path2D(); Bd.moveTo(4, 19.4); Bd.quadraticCurveTo(32, 15, 60, 19.4); Bd.lineTo(60, 26.4); Bd.quadraticCurveTo(32, 22, 4, 26.4); Bd.closePath(); X.fillStyle = st(3); X.fill(Bd); X.fillStyle = wHdLg(X, 4, 0, 60, 0, [0, st(4), 0.5, st(3), 1, st(1)]); X.fill(Bd); X.strokeStyle = st(5); X.lineWidth = 0.7; X.beginPath(); X.moveTo(4, 19.8); X.quadraticCurveTo(32, 15.4, 60, 19.8); X.stroke(); X.strokeStyle = st(0); X.beginPath(); X.moveTo(4, 26.4); X.quadraticCurveTo(32, 22, 60, 26.4); X.stroke(); X.fillStyle = st(0); for (let q = 14; q < 56; q += 9) { X.beginPath(); X.ellipse(q, 22.4 - sin((q - 4) / 56 * PI) * 2.2, 1.3, 1.6, 0, 0, 6.2832); X.fill(); }
+  /* brows, shut lids, the nose, the mouth */
+  X.lineCap = 'round'; for (const s of [-1, 1]) { X.strokeStyle = st(0); X.lineWidth = 1.5; X.beginPath(); X.moveTo(cx + s * 4, 32.6); X.quadraticCurveTo(cx + s * 11, 28.4, cx + s * 18.5, 34.6); X.stroke(); X.strokeStyle = wHdA(st(5), 0.7); X.lineWidth = 0.6; X.beginPath(); X.moveTo(cx + s * 4, 31.4); X.quadraticCurveTo(cx + s * 11, 27.2, cx + s * 18.5, 33.4); X.stroke();
+    X.fillStyle = st(2); X.beginPath(); X.ellipse(cx + s * 11, 38.4, 6, 3, 0, 0, 6.2832); X.fill(); X.strokeStyle = st(0); X.lineWidth = 0.9; X.beginPath(); X.moveTo(cx + s * 5, 39.4); X.quadraticCurveTo(cx + s * 11, 42.6, cx + s * 17, 39.4); X.stroke(); X.strokeStyle = wHdA(st(5), 0.6); X.lineWidth = 0.6; X.beginPath(); X.moveTo(cx + s * 5.4, 40.6); X.quadraticCurveTo(cx + s * 11, 43.8, cx + s * 16.6, 40.6); X.stroke(); }
+  const Ns = new Path2D(); Ns.moveTo(30.4, 32); Ns.lineTo(33.8, 32); Ns.lineTo(36.6, 51); Ns.quadraticCurveTo(32, 55.6, 27.6, 51); Ns.closePath(); wHdToon(X, Ns, st(3), st(5), st(1), 0.8, 1.4); X.strokeStyle = st(0); X.lineWidth = 1; X.beginPath(); X.moveTo(26, 57.4); X.quadraticCurveTo(32, 55.6, 38, 57.4); X.stroke();
+  /* the crack, the tear of old blood, moss on the weather side */
+  X.strokeStyle = st(0); X.lineWidth = 0.9; X.beginPath(); let px = 47, py = 16; X.moveTo(px, py); for (let k = 0; k < 16; k++) { py += 3; px += (hash(k, 61) < 0.5 ? (hash(k, 62) < 0.7 ? -1.7 : 1.7) : 0); X.lineTo(px, py); } X.stroke(); X.strokeStyle = wHdA(st(5), 0.5); X.lineWidth = 0.4; X.translate(-0.7, 0); X.stroke(); X.translate(0.7, 0);
+  X.fillStyle = wHdLg(X, 0, 41, 0, 58, [0, bl(3), 1, bl(1)]); X.beginPath(); X.moveTo(36, 41); X.lineTo(39.6, 41); X.quadraticCurveTo(38.4, 50, 38, 57); X.lineTo(37, 57); X.quadraticCurveTo(37, 48, 36, 41); X.fill();
+  for (let k = 0; k < 7; k++) { const a = 3.5 + k * 0.2, mx = 32 + cos(a) * 26 + hash(k, 64) * 3, my = 44 + sin(a) * 27 + 2, Mo = new Path2D(); Mo.ellipse(mx, my, 2.6 + hash(k, 65) * 2, 1.5 + hash(k, 66), a + 1.2, 0, 6.2832); X.fillStyle = ms(k % 2 ? 3 : 2); X.fill(Mo); }
+  X.restore(); X.restore();
+  for (const [dx, w2, h2] of [[38, 11, 7], [52, 6, 4], [-52, 9, 6]]) { const R2 = new Path2D(); wHdBlob(R2, [[774 + dx, GY + 1], [774 + dx + 1, GY - h2 * 0.7], [774 + dx + w2 * 0.5, GY - h2], [774 + dx + w2, GY - h2 * 0.6], [774 + dx + w2 + 1, GY + 1]], 0.5); wHdToon(X, R2, st(3), st(5), st(1), 0.6, 1, 1); } }
+function wHdAqueduct(X) { /* a broken aqueduct: one pier whole with half its arch, the next a stump */ const st = wHdM(MSTONE), ms = wHdM(MMOSS), RIM = T.rim, X0 = 1052, Y0 = GY - 151; X.save(); X.translate(X0, Y0); const P = new Path2D();
+  /* pier, the channel on top, the arch springing to its broken crown */
+  P.moveTo(0, 152); P.lineTo(0, 16); P.lineTo(-1, 16); P.lineTo(-1, 2); P.lineTo(60, 2); P.lineTo(62, 5); P.lineTo(66, 6); P.lineTo(68, 10); P.lineTo(73, 12); P.lineTo(74, 16.5);
+  /* outer curve of the arch ring back down to the pier: centre (62,62), r 49 -> inner r 39 */
+  { const a1 = 1.9; P.lineTo(62 - cos(a1) * 49, 62 - sin(a1) * 49); P.lineTo(62 - cos(a1 - 0.06) * 44, 62 - sin(a1 - 0.06) * 44); P.lineTo(62 - cos(a1 - 0.14) * 39, 62 - sin(a1 - 0.14) * 39); for (let a = a1 - 0.2; a > 0.0; a -= 0.1) P.lineTo(62 - cos(a) * 39, 62 - sin(a) * 39); P.lineTo(23, 62); P.lineTo(23, 152); P.closePath(); }
+  const Sp = new Path2D(); Sp.moveTo(100, 152); Sp.lineTo(100, 96); Sp.lineTo(104, 92); Sp.lineTo(108, 94); Sp.lineTo(110, 88); Sp.lineTo(116, 90); Sp.lineTo(118, 96); Sp.lineTo(123, 97); Sp.lineTo(123, 152); Sp.closePath();
+  for (const Q of [P, Sp]) { wHdToon(X, Q, st(3), wMix(st(5), RIM, 0.4), st(1), 1.2, 2.4, 1); X.save(); X.clip(Q);
+    X.fillStyle = wHdLg(X, 0, 0, 0, 152, [0, wHdA(st(5), 0.14), 0.5, wHdA(st(3), 0), 1, wHdA(st(0), 0.45)]); X.fillRect(-4, 0, 140, 154);
+    X.strokeStyle = wHdA(st(0), 0.6); X.lineWidth = 0.6; X.beginPath(); for (let y = 24; y < 152; y += 8) { const rw = floor(y / 8); X.moveTo(-2, y); X.lineTo(130, y); for (let bx = -6 + (rw & 1) * 6; bx < 130; bx += 12) { X.moveTo(bx, y); X.lineTo(bx, y + 8); } } X.stroke(); X.restore(); }
+  /* the voussoirs of the arch and the lip of the channel */
+  X.save(); X.clip(P); X.strokeStyle = wHdA(st(0), 0.75); X.lineWidth = 0.7; X.beginPath(); for (let a = 0.12; a < 1.9; a += 0.133) { X.moveTo(62 - cos(a) * 38, 62 - sin(a) * 38); X.lineTo(62 - cos(a) * 50, 62 - sin(a) * 50); } X.stroke(); X.strokeStyle = wHdA(st(1), 0.9); X.lineWidth = 1; X.beginPath(); X.arc(62, 62, 49.4, PI, PI + 1.9); X.stroke(); X.fillStyle = st(4); X.fillRect(-1, 2, 76, 1.6); X.fillStyle = wHdA(st(0), 0.7); X.fillRect(-1, 15.6, 62, 0.9); X.restore();
+  /* moss and ivy off the channel */
+  for (let x = 2; x < 66; x += 4) if (hash(x, 76) < 0.6) { const Mo = new Path2D(); wHdBlob(Mo, [[x - 3, 2.4], [x - 1, 0.4], [x + 2, 0.2], [x + 4, 2.4], [x + 1, 4 + hash(x, 77) * 3], [x - 1, 3.4]], 0.6); wHdToon(X, Mo, ms(2), ms(4), ms(1), 0.5, 0.6); if (hash(x, 77) < 0.4) { const len = 6 + hash(x, 78) * 22, pts = []; for (let t = 0; t <= len; t += 3) pts.push([x + sin(t * 0.5 + x) * 1.4, 3 + t]); const Iv = wHdCurve(new Path2D(), pts); X.strokeStyle = ms(1); X.lineWidth = 1.2; X.stroke(Iv); X.strokeStyle = ms(3); X.lineWidth = 0.6; X.stroke(Iv); for (let q = 1; q < pts.length; q++) { const [px, py] = pts[q], sd = q & 1 ? 1 : -1; X.fillStyle = ms(q % 3 ? 3 : 4); X.beginPath(); X.moveTo(px, py); X.quadraticCurveTo(px + sd * 2.2, py - 1.4, px + sd * 2.8, py + 0.8); X.quadraticCurveTo(px + sd, py + 1.3, px, py); X.fill(); } } }
+  X.restore();
+  /* fallen blocks */
+  for (const [dx, w2, h2, ln] of [[58, 13, 8, 0.1], [76, 10, 7, -0.15], [44, 8, 6, 0]]) { X.save(); X.translate(X0 + dx + w2 / 2, GY + 0.5); X.rotate(ln); const B = new Path2D(); wHdRR(B, -w2 / 2, -h2, w2, h2 + 1, 1); wHdToon(X, B, st(3), st(5), st(1), 0.7, 1.2, 1); X.restore(); } }
+function wHdWheel(X) { /* a breaking wheel on its pole, the broken man still on it */ const wd = wHdM(MWOOD), X0 = 1392 - 20, Y0 = GY - 92, rg = wHdM(MRAG), bl = wHdM(MBLO); X.save(); X.translate(X0, Y0);
+  const Po = new Path2D(); Po.moveTo(18, 93); Po.lineTo(18.3, 18); Po.lineTo(21.7, 18); Po.lineTo(22.2, 93); Po.closePath(); wHdToon(X, Po, wd(3), wd(5), wd(1), 0.6, 1, 1); X.strokeStyle = wHdA(wd(0), 0.7); X.lineWidth = 0.6; X.beginPath(); for (let y = 30; y < 90; y += 13) { X.moveTo(18.4, y); X.lineTo(22, y + 0.6); } X.stroke();
+  /* the wheel seen from below: a rim, a hub, eight spokes */
+  X.save(); X.translate(20, 14); X.strokeStyle = '#060808'; X.lineWidth = 3.6; X.beginPath(); X.ellipse(0, 0, 15, 6.4, 0, 0, 6.2832); X.stroke(); X.strokeStyle = wd(2); X.lineWidth = 2.4; X.stroke(); X.strokeStyle = wd(4); X.lineWidth = 0.8; X.beginPath(); X.ellipse(0, -0.7, 15, 6.4, 0, PI, 6.2832); X.stroke();
+  X.strokeStyle = '#060808'; X.lineWidth = 1.7; X.beginPath(); for (let a = 0; a < 3.2; a += 0.524) { X.moveTo(-cos(a) * 14, -sin(a) * 6); X.lineTo(cos(a) * 14, sin(a) * 6); } X.stroke(); X.strokeStyle = wd(3); X.lineWidth = 0.9; X.stroke(); X.fillStyle = wd(4); X.strokeStyle = '#060808'; X.lineWidth = 0.6; X.beginPath(); X.ellipse(0, 0, 2.8, 1.8, 0, 0, 6.2832); X.fill(); X.stroke(); X.restore();
+  /* the man: ribs and skull on the rim, limbs let down through the spokes, a rag */
+  wHdBone(X, 8, 13, 3, 24, 1.2, 3); wHdBone(X, 30, 15, 34, 30, 1.2, 3); wHdBone(X, 13, 17, 11, 31, 1.1, 2);
+  const Rg = new Path2D(); wHdBlob(Rg, [[11, 13.4], [25, 13], [24, 16.4], [23, 21], [21.4, 17], [17, 23.4], [14, 16.6]], 0.4); wHdToon(X, Rg, rg(3), rg(4), rg(1), 0.5, 0.7, 1);
+  X.strokeStyle = WCT[MBONE + 3]; X.lineWidth = 0.9; X.lineCap = 'round'; X.beginPath(); for (let k = 0; k < 4; k++) { X.moveTo(12.5 + k * 3, 12.6); X.lineTo(12.5 + k * 3, 8.6); } X.stroke(); wHdSkull(X, 27.4, 7.4, 3.4);
+  X.fillStyle = wHdA(bl(2), 0.9); X.fillRect(19.6, 20, 0.9, 9); X.restore(); }
+function wHdMilestone(X) { const st = wHdM(MSTONE), ms = wHdM(MMOSS), RIM = T.rim; X.save(); X.translate(200 - 14, GY - 40);
+  const Pl = new Path2D(); wHdRR(Pl, 2, 33, 24, 9, 1.2); wHdToon(X, Pl, st(2), st(4), st(1), 0.7, 1.2, 1);
+  const Sh = new Path2D(); Sh.moveTo(6, 33.4); Sh.lineTo(6, 9); Sh.quadraticCurveTo(6, 3, 14.5, 3); Sh.quadraticCurveTo(23, 3, 23, 9); Sh.lineTo(23, 33.4); Sh.closePath(); wHdToon(X, Sh, st(3), wMix(st(5), RIM, 0.4), st(1), 1, 2.6, 1);
+  X.save(); X.clip(Sh); X.fillStyle = wHdLg(X, 6, 0, 23, 0, [0, wHdA(st(5), 0.25), 0.6, wHdA(st(4), 0), 1, wHdA(st(0), 0.3)]); X.fillRect(4, 0, 22, 36);
+  /* cut into the face: the dead sun with its rays, three lines of a way-mark */
+  X.strokeStyle = st(1); X.lineWidth = 0.8; X.beginPath(); X.arc(13, 13, 2.4, 0, 6.2832); for (let q = 0; q < 8; q++) { const a = q * 0.785 + 0.3; X.moveTo(13 + cos(a) * 3.6, 13 + sin(a) * 3.6); X.lineTo(13 + cos(a) * 5.4, 13 + sin(a) * 5.4); } X.stroke(); X.fillStyle = st(1); X.beginPath(); X.arc(13, 13, 1.5, 0, 6.2832); X.fill();
+  for (const [yy, a, b] of [[20.6, 8.4, 17.6], [24.4, 8.4, 15], [28.2, 8.4, 16.6]]) { X.strokeStyle = st(1); X.lineWidth = 0.8; X.beginPath(); X.moveTo(a, yy); X.lineTo(b, yy); X.stroke(); X.strokeStyle = wHdA(st(5), 0.6); X.lineWidth = 0.4; X.beginPath(); X.moveTo(a, yy + 0.7); X.lineTo(b, yy + 0.7); X.stroke(); }
+  X.strokeStyle = st(1); X.lineWidth = 0.6; X.beginPath(); X.moveTo(20.6, 7); X.lineTo(19, 11); X.lineTo(19.6, 13); X.lineTo(17.6, 16); X.stroke(); X.restore();
+  for (const [mx, mw] of [[5, 4.6], [22, 4]]) { const Mo = new Path2D(); wHdBlob(Mo, [[mx - mw, 42], [mx - mw * 0.4, 38.4], [mx + mw * 0.4, 38], [mx + mw, 42]], 0.6); wHdToon(X, Mo, ms(2), ms(4), ms(1), 0.5, 0.6); } X.restore(); }
+function wHdNotePost(X) { /* the gallows post with a nailed note at x 862 */ const wd = t => wMix(WCT[MWOOD + max(0, t - 1)], '#17302f', 0.42), bn = wHdM(MBONE), X0 = 862 - 10, Y0 = GY - 82; X.save(); X.translate(X0, Y0); const P = new Path2D(); wHdRR(P, 8, 6, 5, 79, 0.6); wHdRR(P, 8, 6, 20.4, 4, 0.6); P.moveTo(13, 21.6); P.lineTo(22.6, 10); P.lineTo(24.6, 10); P.lineTo(13, 24.6); P.closePath(); wHdToon(X, P, wd(3), wd(5), wd(1), 0.7, 1.3, 1);
+  X.strokeStyle = wHdA(wd(0), 0.6); X.lineWidth = 0.5; X.beginPath(); for (let y = 14; y < 82; y += 9) { X.moveTo(9, y); X.lineTo(12.4, y + 1); } X.stroke(); wHdRope(X, 24.4, 10, 21); wHdNoose(X, 24.4, 21.6);
+  X.save(); X.translate(10.5, 45.5); X.rotate(-0.06); const N = new Path2D(); N.moveTo(-4.5, -5.5); N.lineTo(4.5, -5.5); N.lineTo(4.5, 4.4); N.lineTo(3.4, 5.5); N.lineTo(-3.6, 5.5); N.lineTo(-4.5, 4.6); N.closePath(); wHdToon(X, N, bn(4), bn(5), bn(2), 0.4, 0.8, 1); X.strokeStyle = wHdA(bn(1), 0.9); X.lineWidth = 0.5; X.beginPath(); for (let y = -2.4; y < 4; y += 2) { X.moveTo(-2.8, y); X.lineTo(2.6 - (y > 2 ? 1.6 : 0), y); } X.stroke(); X.fillStyle = WCT[MIRON + 5]; X.beginPath(); X.arc(0, -4.2, 0.6, 0, 6.2832); X.fill(); X.restore(); X.restore(); }
+
+/* ---------- what stands in the slots ---------- */
+function wHdPost(X, x) { /* a lantern post with its hook; the lantern itself hangs live */ const wd = t => wMix(WCT[MWOOD + max(0, t - 1)], '#17302f', 0.42), st = wHdM(MSTONE), ir = wHdM(MIRON), P = new Path2D(); P.moveTo(x - 1.2, GY - 62); P.lineTo(x + 1.6, GY - 62); P.lineTo(x + 2.2, GY - 3); P.lineTo(x - 1.8, GY - 3); P.closePath(); wHdToon(X, P, wd(3), wd(5), wd(1), 0.6, 1, 1);
+  X.strokeStyle = wHdA(wd(0), 0.6); X.lineWidth = 0.5; X.beginPath(); for (let y = GY - 52; y < GY - 6; y += 11) { X.moveTo(x - 1.4, y); X.lineTo(x + 1.8, y + 0.7); } X.stroke();
+  const Ft = new Path2D(); wHdRR(Ft, x - 3.6, GY - 4.4, 7.6, 3, 0.7); wHdRR(Ft, x - 4.6, GY - 1.8, 9.6, 2.6, 0.7); wHdToon(X, Ft, st(3), st(5), st(1), 0.5, 0.8, 1);
+  X.save(); X.lineCap = 'round'; const Hk = new Path2D(); Hk.moveTo(x + 0.2, GY - 63); Hk.quadraticCurveTo(x + 0.6, GY - 69.4, x + 5.6, GY - 68.6); Hk.quadraticCurveTo(x + 10, GY - 67.6, x + 10, GY - 63.4); X.strokeStyle = '#05090b'; X.lineWidth = 2.2; X.stroke(Hk); X.strokeStyle = ir(3); X.lineWidth = 1.2; X.stroke(Hk); X.strokeStyle = ir(5); X.lineWidth = 0.4; X.translate(-0.3, -0.3); X.stroke(Hk); X.restore();
+  const Cp = new Path2D(); wHdRR(Cp, x - 2, GY - 65, 4.4, 4, 0.6); wHdToon(X, Cp, ir(3), ir(5), ir(1), 0.4, 0.6, 1); }
+function wHdGibbet(X, x, d) { const wd = t => wMix(WCT[MWOOD + max(0, t - 1)], '#17302f', 0.42), st = wHdM(MSTONE), ir = wHdM(MIRON); X.save(); X.translate(x, 0); X.scale(d, 1); const P = new Path2D();
+  P.moveTo(-2.2, GY - 4); P.lineTo(-1.8, GY - 107); P.lineTo(2, GY - 107); P.lineTo(2.4, GY - 4); P.closePath(); wHdRR(P, -12, GY - 105.4, 32, 4.2, 0.6); P.moveTo(2, GY - 88); P.lineTo(15, GY - 101.4); P.lineTo(17.4, GY - 101.4); P.lineTo(2, GY - 84.6); P.closePath();
+  wHdToon(X, P, wd(3), wd(5), wd(1), 0.7, 1.3, 1); X.strokeStyle = wHdA(wd(0), 0.6); X.lineWidth = 0.5; X.beginPath(); for (let y = GY - 95; y < GY - 8; y += 17) { X.moveTo(-1.9, y); X.lineTo(2.2, y + 0.8); } for (let q = -8; q < 18; q += 9) { X.moveTo(q, GY - 105); X.lineTo(q + 0.6, GY - 101.6); } X.stroke();
+  const Ir = new Path2D(); wHdRR(Ir, -3.2, GY - 108, 6.6, 3.2, 0.5); wHdRR(Ir, 15, GY - 106.4, 2.4, 6.4, 0.5); wHdToon(X, Ir, ir(3), ir(5), ir(1), 0.4, 0.6, 1);
+  const Ft = new Path2D(); wHdRR(Ft, -5.4, GY - 5.4, 11, 6, 0.9); wHdToon(X, Ft, st(3), st(5), st(1), 0.6, 1, 1); X.restore(); }
+function wHdImpale(X, x, n) { const wd = wHdM(MWOOD), bl = wHdM(MBLO), ln = n % 2 ? 0.05 : -0.05; X.save(); X.translate(x, GY); X.rotate(ln); const P = new Path2D(); P.moveTo(-1.3, 1); P.lineTo(-1.1, -60); P.lineTo(0, -66.5); P.lineTo(1.1, -60); P.lineTo(1.3, 1); P.closePath();
+  wHdToon(X, P, wd(3), wd(5), wd(1), 0.5, 0.8, 1); X.fillStyle = wHdLg(X, 0, -66, 0, -40, [0, bl(3), 1, wHdA(bl(1), 0)]); X.fill(P);
+  wHdSkel(X, 0, -58, { tilt: n & 1 ? 1 : -1, noR: n % 3 === 1, noL: n % 4 === 2 });
+  X.fillStyle = wd(4); X.fillRect(-0.5, -64, 1, 6.6); X.fillStyle = wHdA(bl(2), 0.9); X.fillRect(-1, -36, 2, 3.4); X.restore(); }
+function wHdCairn(X, x) { const st = wHdM(MSTONE); for (const [bx, by, rx, ry, k] of [[6, 14, 5, 3, 0], [15, 14, 6, 3.4, 1], [22, 15, 3.4, 2.6, 2], [10, 9, 5, 3, 3], [18, 9, 4, 2.6, 4], [14, 5, 4, 2.4, 5]]) { const P = new Path2D(), X0 = x - 13 + bx, Y0 = GY - 17 + by; wHdBlob(P, [[X0 - rx, Y0 + ry * 0.4], [X0 - rx * 0.7, Y0 - ry * 0.8], [X0 + rx * 0.2, Y0 - ry], [X0 + rx, Y0 - ry * 0.2], [X0 + rx * 0.8, Y0 + ry], [X0 - rx * 0.5, Y0 + ry]], 0.6); wHdToon(X, P, st(k % 2 ? 3 : 2), st(5), st(1), 0.6, 1, 1); } wHdSkull(X, x + 1.4, GY - 20.6, 3.4); }
+function wHdCandle(X, x, yb, h) { const wx = wHdM(MWAX), P = new Path2D(); wHdRR(P, x - 0.2, yb - h, 2.2, h + 0.4, 0.5); P.ellipse(x + 0.9, yb, 2.2, 0.8, 0, 0, 6.2832); wHdToon(X, P, wx(3), wx(5), wx(1), 0.4, 0.6, 1); X.fillStyle = '#1a140c'; X.fillRect(x + 0.7, yb - h - 1, 0.4, 1.1); }
+function wHdBrazier(X, bx) { /* an iron fire bowl on three legs; the flame is live */ const ir = wHdM(MIRON), P = new Path2D(); P.moveTo(bx - 9, 196); P.lineTo(bx + 9, 196); P.quadraticCurveTo(bx + 7.4, 201.6, bx + 2.6, 202.4); P.lineTo(bx + 1.6, 206); P.lineTo(bx + 7.6, GY + 0.6); P.lineTo(bx + 5.6, GY + 0.6); P.lineTo(bx + 0.6, 208.4); P.lineTo(bx + 0.6, GY + 0.6); P.lineTo(bx - 0.6, GY + 0.6); P.lineTo(bx - 0.6, 208.4); P.lineTo(bx - 5.6, GY + 0.6); P.lineTo(bx - 7.6, GY + 0.6); P.lineTo(bx - 1.6, 206); P.lineTo(bx - 2.6, 202.4); P.quadraticCurveTo(bx - 7.4, 201.6, bx - 9, 196); P.closePath(); wHdRR(P, bx - 10, 194.6, 20, 2.2, 0.8);
+  wHdToon(X, P, ir(2), ir(4), ir(1), 0.6, 0.9, 1); X.fillStyle = WCT[MFIRE + 2]; for (let q = -6; q <= 6; q += 3) X.fillRect(bx + q - 0.5, 197.6, 1, 2); X.fillStyle = WCT[MFIRE + 1]; X.fillRect(bx - 8, 193.8, 16, 1); }
+function wHdBonePile(X, x, sd) { wHdBone(X, x - 12, GY - 2, x, GY - 4); wHdBone(X, x - 6, GY - 1, x + 9, GY - 2, 1.2, 2); if (sd & 1) wHdBone(X, x + 2, GY - 7, x + 7, GY - 2); if (sd & 2) { X.strokeStyle = WCT[MBONE + 3]; X.lineWidth = 0.9; X.lineCap = 'round'; X.beginPath(); for (let k = 0; k < 4; k++) { X.moveTo(x - 11 + k * 3, GY - 2); X.quadraticCurveTo(x - 12 + k * 3, GY - 7, x - 9.6 + k * 3, GY - 8.4); } X.stroke(); } wHdSkull(X, x + (sd & 2 ? 3 : -8), GY - 6, 3.3, sd & 1 ? -1 : 1); if (sd & 8) wHdSkull(X, x - 13, GY - 3.6, 2.8, -1, 1); }
+/* a grave: 0 round-headed slab, 1 cross, 2 ringed cross, 3 obelisk, 4 a broken slab; stands at x, leans by ln */
+function wHdGrave(X, x, kind, w, h, ln, sd) { const st = wHdM(MSTONE), ms = wHdM(MMOSS), RIM = T.rim; X.save(); X.translate(x, GY + 1.5); X.rotate(Math.atan(ln)); const P = new Path2D(), hw = w / 2;
+  if (kind === 0 || kind === 4) { if (kind === 4) { const t = -h * 0.55; P.moveTo(-hw, 0); P.lineTo(-hw, t - 2); P.lineTo(-hw * 0.4, t + 1.4); P.lineTo(0, t - 3); P.lineTo(hw * 0.5, t + 2.4); P.lineTo(hw, t + 5); P.lineTo(hw, 0); P.closePath(); } else { P.moveTo(-hw, 0); P.lineTo(-hw, -h + hw); P.quadraticCurveTo(-hw, -h, 0, -h); P.quadraticCurveTo(hw, -h, hw, -h + hw); P.lineTo(hw, 0); P.closePath(); } }
+  else if (kind === 1 || kind === 2) { const aw = hw + 2, ay = -h + max(5, h * 0.3); wHdRR(P, -2.1, -h, 4.2, h, 0.6); wHdRR(P, -aw, ay - 2.1, aw * 2, 4.2, 0.6); if (kind === 2) { P.moveTo(aw - 1.6, ay); P.arc(0, ay, aw - 1.6, 0, 6.2832); P.moveTo(aw - 3.8, ay); P.arc(0, ay, aw - 3.8, 0, 6.2832, true); } wHdRR(P, -4.2, -3, 8.4, 3.4, 0.6); }
+  else { P.moveTo(-hw, 0); P.lineTo(-hw, -4); P.lineTo(-hw + 1.4, -4); P.lineTo(-hw + 1.4, -6); P.lineTo(-hw + 2.6, -6); P.lineTo(-2.4, -h + 5); P.lineTo(0, -h); P.lineTo(2.4, -h + 5); P.lineTo(hw - 2.6, -6); P.lineTo(hw - 1.4, -6); P.lineTo(hw - 1.4, -4); P.lineTo(hw, -4); P.lineTo(hw, 0); P.closePath(); }
+  wHdToon(X, P, st(3), wMix(st(5), RIM, 0.45), st(1), 0.9, kind === 1 || kind === 2 ? 1.1 : 1.8, 1);
+  X.save(); X.clip(P, kind === 2 ? 'nonzero' : 'nonzero'); X.fillStyle = wHdLg(X, 0, -h, 0, 0, [0, wHdA(st(5), 0.16), 0.5, wHdA(st(3), 0), 1, wHdA(st(0), 0.4)]); X.fillRect(-hw - 6, -h - 2, w + 12, h + 4);
+  if (kind === 0 && w > 9) { /* the sunk panel and a sign cut in it */ const Q = new Path2D(); Q.moveTo(-hw + 2.2, -2.4); Q.lineTo(-hw + 2.2, -h + hw + 0.6); Q.quadraticCurveTo(-hw + 2.2, -h + 2.4, 0, -h + 2.4); Q.quadraticCurveTo(hw - 2.2, -h + 2.4, hw - 2.2, -h + hw + 0.6); Q.lineTo(hw - 2.2, -2.4); Q.closePath(); X.strokeStyle = st(1); X.lineWidth = 0.7; X.stroke(Q); X.save(); X.translate(0.6, 0.6); X.strokeStyle = wHdA(st(5), 0.5); X.lineWidth = 0.4; X.stroke(Q); X.restore();
+    const gl = floor(hash(sd, 30) * 3), gy = -h + hw + 1.5; X.strokeStyle = st(1); X.lineWidth = 0.9; X.beginPath(); if (gl === 0) { X.moveTo(0, gy - 2.6); X.lineTo(0, gy + 4.6); X.moveTo(-2.4, gy); X.lineTo(2.4, gy); } else if (gl === 1) { X.arc(0, gy, 2, 0, 6.2832); X.moveTo(-1.6, gy + 3.6); X.lineTo(1.6, gy + 3.6); } else for (let k = 0; k < 3; k++) { X.moveTo(-2.6, gy - 1 + k * 2.6); X.lineTo(2.6 - (k & 1), gy - 1 + k * 2.6); } X.stroke(); }
+  if (hash(sd, 31) < 0.5 && kind !== 1 && kind !== 2) { X.strokeStyle = wHdA(st(0), 0.85); X.lineWidth = 0.6; X.beginPath(); let px = (hash(sd, 32) - 0.5) * w * 0.5, py = -h + 2; X.moveTo(px, py); for (let k = 0; k < 5; k++) { py += h * 0.11; px += (hash(sd + k, 33) - 0.5) * 2.4; X.lineTo(px, py); } X.stroke(); }
+  X.restore();
+  /* moss creeping up from the foot on the weather side */
+  const Mo = new Path2D(), mh = 2.5 + hash(sd, 34) * 3.5; wHdBlob(Mo, [[-hw - 1.4, 0.6], [-hw - 0.6, -mh], [-hw * 0.3, -mh * 0.5], [hw * 0.2, -1.4], [hw * 0.6, 0.6]], 0.6); X.save(); if (kind !== 1 && kind !== 2) X.clip(P); wHdToon(X, Mo, ms(2), ms(4), ms(1), 0.5, 0.6); X.restore(); X.restore(); }
+
+/* ---------- the ground in section ---------- */
+function wHdGround(X, xa, xb) { const er = wHdM(MEARTH), ms = wHdM(MMOSS), st = wHdM(MSTONE), wd = wHdM(MWOOD), RIM = T.rim, B = H - VY + 2, x0 = xa - 2, x1 = xb + 2;
+  /* soil going down into the dark */
+  X.fillStyle = wHdLg(X, 0, GY, 0, B, [0, wMix(wd(5), er(5), 0.25), 0.12, wMix(wd(4), er(4), 0.2), 0.34, wMix(wd(3), er(3), 0.3), 0.62, wMix(wd(2), er(2), 0.45), 1, wMix(wd(1), er(1), 0.5)]); X.fillRect(x0, GY, x1 - x0, B - GY);
+  /* a peat seam and a clay seam: long soft bands that rise and fall */
+  const seam = (yy, th, col, sd) => { const P = new Path2D(), f = x => yy + sin(x * 0.011 + sd) * 2.6 + sin(x * 0.031 + sd * 2) * 1.2; P.moveTo(x0, f(x0)); for (let x = x0; x <= x1 + 6; x += 6) P.lineTo(x, f(x)); for (let x = x1 + 6; x >= x0; x -= 6) P.lineTo(x, f(x) + th + sin(x * 0.02 + sd) * 1.1); P.closePath(); X.fillStyle = col; X.fill(P); };
+  /* strata: a dark peat seam, a pale clay seam, a gravel seam, each with a lit upper edge */
+  seam(GY + 13, 3.6, wHdA(wd(1), 0.7), 1.3); seam(GY + 12.3, 0.7, wHdA(wd(5), 0.4), 1.3); seam(GY + 24, 2.2, wHdA(wMix(wd(5), st(4), 0.4), 0.2), 2.6); seam(GY + 23.4, 0.6, wHdA(wd(5), 0.3), 2.6); seam(GY + 36, 6, 'rgba(3,6,6,0.4)', 4.1); seam(GY + 35.4, 0.6, wHdA(wd(4), 0.3), 4.1);
+  /* field stones, few and large, each a little deeper in shade */
+  for (let cx = floor(x0 / 17) - 1; cx <= floor(x1 / 17) + 1; cx++) for (let cy = 0; cy < 4; cy++) { const h = hash(cx, cy + 40); if (h > 0.5 - cy * 0.07) continue; const sx = cx * 17 + 3 + hash(cx, cy + 41) * 10, sy = GY + 10.5 + cy * 10.6 + sin(sx * 0.011 + 1.3 + cy) * 2.2 + hash(cx, cy + 42) * 2.4, rx = 2.6 + h * 9.5, ry = rx * (0.42 + hash(cx, cy + 43) * 0.14), a = (hash(cx, cy + 44) - 0.5) * 0.3, P = new Path2D(), dp = cy / 4;
+    X.save(); X.translate(sx, sy); X.rotate(a); wHdBlob(P, [[-rx, ry * 0.2], [-rx * 0.7, -ry * 0.8], [rx * 0.1, -ry], [rx * 0.9, -ry * 0.5], [rx, ry * 0.3], [rx * 0.4, ry], [-rx * 0.5, ry * 0.9]], 0.75);
+    X.fillStyle = 'rgba(2,4,4,0.4)'; X.beginPath(); X.ellipse(0.6, ry * 0.7, rx * 1.05, ry * 0.7, 0, 0, 6.2832); X.fill(); X.fillStyle = wMix(st(4), wd(2), 0.1 + dp * 0.5); X.fill(P); X.save(); X.clip(P); X.fillStyle = wMix(st(2), '#030504', 0.1 + dp * 0.3); X.beginPath(); X.ellipse(rx * 0.2, ry * 1.1, rx * 1.3, ry * 1.1, 0, 0, 6.2832); X.fill(); X.fillStyle = wMix(wMix(st(5), RIM, 0.4), wd(3), dp * 0.6); X.beginPath(); X.ellipse(-rx * 0.15, -ry * 1.02, rx * 0.8, ry * 0.42, -0.1, 0, 6.2832); X.fill(); X.restore(); X.restore(); }
+  /* roots let down from the turf */
+  for (let k = 0; k < L / 64; k++) { const x = 16 + floor(hash(k, 83) * (L - 32)); if (x < x0 - 10 || x > x1 + 10) continue; const len = 10 + floor(hash(k, 84) * 22), pts = []; let px = x; for (let t = 0; t <= len; t += 4) { pts.push([px, GY + 3 + t, max(0.5, 2.2 * (1 - t / len))]); px += (hash(k, t + 85) - 0.5) * 3.4; }
+    const P = wHdLimb(new Path2D(), pts); if (len > 14) { const m = pts[2], sd = k & 1 ? 1 : -1; wHdLimb(P, [[m[0], m[1], 1.1], [m[0] + sd * 3.6, m[1] + 2.4, 0.8], [m[0] + sd * 7, m[1] + 4.2, 0.4]]); } X.fillStyle = wd(1); X.fill(P); X.save(); X.clip(P); X.translate(-0.5, 0); X.strokeStyle = wHdA(wd(5), 0.55); X.lineWidth = 0.5; X.stroke(P); X.restore(); }
+  /* a few bones half out of the soil */
+  for (let k = 0; k < L / 150; k++) { const x = 30 + floor(hash(k, 86) * (L - 70)), y = GY + 16 + floor(hash(k, 87) * 22); if (x < x0 - 20 || x > x1 + 20) continue; if (hash(k, 88) < 0.4) { X.save(); X.beginPath(); X.rect(x - 6, y - 6, 14, 9.6); X.clip(); wHdSkull(X, x + 1, y, 3.4, k & 1 ? 1 : -1, 1); X.restore(); } else wHdBone(X, x, y + (k & 1), x + 11, y - (k & 1) + 1, 1.2, 2); }
+  X.fillStyle = wHdLg(X, 0, GY + 34, 0, B, [0, 'rgba(2,4,4,0)', 1, 'rgba(2,4,4,0.45)']); X.fillRect(x0, GY + 30, x1 - x0, B - GY - 30);
+  /* the sod: a dark turf with a ragged underside, and on top of it the lip the fighters stand on */
+  { const P = new Path2D(); P.moveTo(x0, GY - 0.4); P.lineTo(x1, GY - 0.4); for (let x = x1; x >= x0 - 4; x -= 4) { const xi = round(x / 4) * 4; P.lineTo(xi, GY + 5.4 + hash(xi, 1621) * 3 + (hash(xi, 1622) < 0.16 ? 3 : 0)); } P.closePath();
+    X.fillStyle = wHdLg(X, 0, GY, 0, GY + 9, [0, ms(3), 0.4, wMix(ms(2), er(3), 0.4), 1, wMix(ms(1), er(2), 0.6)]); X.fill(P);
+    X.fillStyle = 'rgba(2,5,4,0.45)'; X.save(); X.translate(0, 1.6); const Q = new Path2D(); Q.rect(x0 - 4, GY + 2, x1 - x0 + 8, 16); Q.addPath(P); X.clip(Q, 'evenodd'); X.fillRect(x0, GY + 2, x1 - x0, 13); X.restore();
+    X.fillStyle = wMix(ms(5), RIM, 0.5); X.fillRect(x0, GY - 0.4, x1 - x0, 1.2); X.fillStyle = ms(4); X.fillRect(x0, GY + 0.8, x1 - x0, 0.9); X.fillStyle = ms(3); X.fillRect(x0, GY + 1.7, x1 - x0, 0.9); X.fillStyle = wHdA(ms(1), 0.6); X.fillRect(x0, GY + 2.6, x1 - x0, 0.6); }
+  /* flat stones set in the lip, and old blood over its edge */
+  for (let k = 0; k < L / 130; k++) { const x = 70 + floor(hash(k, 85) * (L - 180)), w = 9 + floor(hash(k, 86) * 14); if (x + w < x0 || x > x1) continue; const P = new Path2D(); wHdRR(P, x, GY - 0.6, w, 2.6, 1); wHdToon(X, P, st(3), wMix(st(5), RIM, 0.4), st(1), 0.5, 0.7); }
+  const bl = wHdM(MBLO); for (let x = 6; x < L - 6; x += 14 + floor(hash(x, 150) * 40)) { if (x < x0 - 6 || x > x1 + 6) continue; const h = hash(x, 151), ln = 1 + h * h * 3, w2 = h > 0.7 ? 2 : 1.2; X.fillStyle = wHdA(bl(3), 0.9); X.beginPath(); X.moveTo(x - 1.6, GY - 0.4); X.lineTo(x + w2 + 1.4, GY - 0.4); X.quadraticCurveTo(x + w2 + 0.6, GY + 0.8, x + w2, GY + 1 + ln); X.arc(x + w2 / 2, GY + 1 + ln, w2 / 2, 0, PI); X.quadraticCurveTo(x - 0.6, GY + 0.8, x - 1.6, GY - 0.4); X.fill(); if (h > 0.85) { X.fillStyle = wHdA(bl(2), 0.8); X.beginPath(); X.ellipse(x + 1, GY + 0.4, 5, 0.9, 0, 0, 6.2832); X.fill(); } } }
+function wHdPool(X, x, w) { const bl = wHdM(MBLO); X.fillStyle = wHdA(bl(2), 0.92); X.beginPath(); X.ellipse(x, GY + 0.5, w / 2, 1.1, 0, 0, 6.2832); X.fill(); X.fillStyle = wHdA(bl(4), 0.8); X.beginPath(); X.ellipse(x - w * 0.14, GY + 0.2, w * 0.16, 0.36, 0, 0, 6.2832); X.fill(); X.fillStyle = wHdA(bl(2), 0.9); for (let k = 0; k < w / 5; k++) { const px = x - w / 2 + 1 + hash(x, k) * (w - 2), ln = 1 + hash(k, x) * 3; X.fillRect(px, GY + 0.8, 0.8, ln); } }
+
+/* ---------- the loose things that can be broken: whole, struck, and what is left of them ---------- */
+function wHdRubble(X, mat, wd, hh, n, sd) { const m = wHdM(mat); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n - 0.5, x = u * wd * 0.9 + (hash(k, sd) - 0.5) * 3, rx = wd / n * (0.55 + hash(k, sd + 1) * 0.5), ry = hh * (0.35 + hash(k, sd + 2) * 0.65) * (1 - abs(u) * 0.9), a = (hash(k, sd + 3) - 0.5) * 0.7, P = new Path2D(); X.save(); X.translate(x, 0); X.rotate(a * 0.3);
+    P.moveTo(-rx, 0.5); P.lineTo(-rx * 0.8, -ry * 0.6); P.lineTo(-rx * 0.1, -ry); P.lineTo(rx * 0.7, -ry * 0.7); P.lineTo(rx, 0.5); P.closePath(); wHdToon(X, P, m(k % 2 ? 3 : 2), m(5), m(1), 0.5, 0.8, 1); X.restore(); } }
+const WHD_PROP = {
+  urn: { w: 18, h: 21, a(X) { const st = wHdM(MSTONE), P = new Path2D(); P.ellipse(0, -9, 5.8, 6.2, 0, 0, 6.2832); wHdRR(P, -2.6, -16.6, 5.2, 3, 0.4); wHdRR(P, -3.8, -18.2, 7.6, 1.8, 0.6); wHdRR(P, -3.6, -3, 7.2, 3.2, 0.7);
+      X.save(); X.lineCap = 'round'; for (const s of [-1, 1]) { X.strokeStyle = '#05090a'; X.lineWidth = 1.9; X.beginPath(); X.moveTo(s * 3, -15.6); X.quadraticCurveTo(s * 7.6, -15, s * 5.6, -10.4); X.stroke(); X.strokeStyle = st(s < 0 ? 4 : 2); X.lineWidth = 0.9; X.stroke(); } X.restore();
+      wHdToon(X, P, st(3), st(5), st(1), 0.8, 1.5, 1); X.save(); X.clip(P); X.fillStyle = WCT[MGOLDM + 3]; X.fillRect(-7, -10.4, 14, 1.3); X.fillStyle = WCT[MGOLDM + 5]; X.fillRect(-1, -10.4, 3.4, 0.6); X.fillStyle = wHdA(st(0), 0.7); X.fillRect(-7, -9.1, 14, 0.6); X.restore(); },
+    d(X) { wHdRubble(X, MSTONE, 12, 5.4, 4, 21); X.fillStyle = WCT[MGOLDM + 4]; X.fillRect(-3, -1.4, 1.4, 0.8); X.fillRect(4, -1, 1, 0.7); } },
+  coffin: { w: 22, h: 42, a(X) { const wd = wHdM(MWOOD), ir = wHdM(MIRON), P = new Path2D(); P.moveTo(-4.2, -39); P.lineTo(4.2, -39); P.lineTo(7.2, -30); P.lineTo(4.8, 0.4); P.lineTo(-4.8, 0.4); P.lineTo(-7.2, -30); P.closePath();
+      wHdBone(X, 6.6, -21, 9, -17.4, 0.9, 3); wHdToon(X, P, wd(3), wd(5), wd(1), 0.8, 1.6, 1); X.save(); X.clip(P);
+      X.strokeStyle = wHdA(wd(0), 0.7); X.lineWidth = 0.6; X.beginPath(); for (const x of [-2.2, 2.2]) { X.moveTo(x, -39); X.lineTo(x * 1.1, 0); } X.stroke();
+      for (const y of [-33.4, -17, -7.4]) { X.fillStyle = ir(2); X.fillRect(-8, y, 16, 1.6); X.fillStyle = ir(4); X.fillRect(-8, y, 9, 0.5); }
+      X.fillStyle = WCT[MGOLDM + 3]; X.fillRect(-1, -30.4, 2, 12.4); X.fillRect(-4, -26.6, 8, 2); X.fillStyle = WCT[MGOLDM + 5]; X.fillRect(-1, -30.4, 0.7, 12.4); X.fillRect(-4, -26.6, 8, 0.6); X.restore();
+      X.fillStyle = '#05090a'; X.fillRect(-1.8, -11.6, 3.6, 3.6); X.fillStyle = WCT[MGOLDM + 4]; X.fillRect(-0.9, -10.7, 1.8, 1.8); },
+    d(X) { const wd = wHdM(MWOOD); for (const [x, a, l] of [[-6, -0.5, 9], [-1, 0.25, 8], [4, -0.2, 7], [7, 0.6, 6]]) { X.save(); X.translate(x, 0); X.rotate(a); const P = new Path2D(); P.moveTo(-1, 0.5); P.lineTo(-0.9, -l); P.lineTo(0.2, -l - 1.5); P.lineTo(1, -l + 0.6); P.lineTo(1, 0.5); P.closePath(); wHdToon(X, P, wd(3), wd(5), wd(1), 0.4, 0.6, 1); X.restore(); }
+      const B = new Path2D(); wHdRR(B, -9, -1.6, 18, 2.2, 0.6); wHdToon(X, B, wd(2), wd(4), wd(1), 0.4, 0.6, 1); wHdBone(X, -5, -3, 3.4, -4.4, 1.1, 3); wHdSkull(X, 2.4, -6.4, 2.9); } },
+  statue: { w: 34, h: 58, base(X) { const st = wHdM(MSTONE), P = new Path2D(); wHdRR(P, -11, -11.4, 22, 9.4, 0.8); wHdRR(P, -12.4, -3.4, 24.8, 3.8, 0.7); wHdToon(X, P, st(3), st(5), st(1), 0.8, 1.6, 1); X.fillStyle = st(0); X.fillRect(-5, -9.2, 10, 4); X.fillStyle = WCT[MGOLDM + 3]; X.fillRect(-4, -8.2, 8, 1); X.fillStyle = WCT[MGOLDM + 5]; X.fillRect(2.4, -8.2, 1.6, 1); },
+    a(X) { const st = wHdM(MSTONE), RIM = T.rim;
+      /* wings folded behind, three rows of feathers each */
+      for (const s of [-1, 1]) { const Wg = new Path2D(); Wg.moveTo(s * 2.5, -47); Wg.bezierCurveTo(s * 9, -54, s * 13.4, -46, s * 11.4, -38); Wg.lineTo(s * 12.4, -32); Wg.lineTo(s * 9.6, -34); Wg.lineTo(s * 9.8, -27); Wg.lineTo(s * 7, -30); Wg.lineTo(s * 6.4, -24.4); Wg.lineTo(s * 3, -30); Wg.closePath(); wHdToon(X, Wg, st(s < 0 ? 3 : 2), st(5), st(1), 0.7, 1.1, 1);
+        X.save(); X.clip(Wg); X.strokeStyle = wHdA(st(0), 0.65); X.lineWidth = 0.6; X.beginPath(); for (const q of [0.4, 0.62, 0.84]) { X.moveTo(s * 3, -47 + q * 16); X.quadraticCurveTo(s * 8, -50 + q * 20, s * 12.6, -42 + q * 14); } X.stroke(); X.restore(); }
+      /* the robed figure, head bowed in its hood, hands on the hilt of a sword set point down */
+      const B = new Path2D(); wHdBlob(B, [[-3.6, -44.6], [0, -45.6], [3.6, -44.6], [5.6, -38], [6.2, -24], [7.4, -11], [-7.4, -11], [-6.2, -24], [-5.6, -38]], 0.5); wHdToon(X, B, st(3), wMix(st(5), RIM, 0.4), st(1), 1, 2.2, 1);
+      X.save(); X.clip(B); X.strokeStyle = wHdA(st(0), 0.6); X.lineWidth = 0.7; X.beginPath(); for (const [x0, x1] of [[-3.4, -5], [3.4, 5], [-1.6, -2.4], [1.8, 2.6]]) { X.moveTo(x0, -30); X.quadraticCurveTo(x0 * 1.1, -20, x1, -11); } X.stroke(); X.restore();
+      const Hd = new Path2D(); Hd.moveTo(-3.6, -44); Hd.quadraticCurveTo(-4.4, -51.4, 0, -52.2); Hd.quadraticCurveTo(4.4, -51.4, 3.6, -44); Hd.closePath(); wHdToon(X, Hd, st(3), wMix(st(5), RIM, 0.4), st(1), 0.8, 1.2, 1); X.fillStyle = st(0); X.beginPath(); X.ellipse(0.2, -47.2, 2, 2.5, 0, 0, 6.2832); X.fill(); X.fillStyle = st(2); X.beginPath(); X.ellipse(0.2, -46.4, 1.3, 1.6, 0, 0, 6.2832); X.fill();
+      const Sw = new Path2D(); wHdRR(Sw, -0.8, -36, 1.6, 25, 0.3); wHdRR(Sw, -3.4, -36.8, 6.8, 1.5, 0.4); wHdRR(Sw, -0.7, -40.4, 1.4, 3.8, 0.4); wHdToon(X, Sw, st(4), st(5), st(1), 0.3, 0.4, 1);
+      const Ar = new Path2D(); wHdBlob(Ar, [[-5.4, -41], [-3.6, -42], [-0.8, -37.4], [0.8, -37.4], [3.6, -42], [5.4, -41], [2.4, -34.4], [-2.4, -34.4]], 0.4); wHdToon(X, Ar, st(4), st(5), st(1), 0.5, 0.7, 1);
+      this.base(X); },
+    d(X) { this.base(X); X.save(); X.translate(0, -11); wHdRubble(X, MSTONE, 14, 9, 4, 31); X.restore(); X.save(); X.translate(-10, 0); wHdRubble(X, MSTONE, 6, 3, 2, 33); X.restore(); } },
+  pillar: { w: 28, h: 106, base(X) { const st = wHdM(MSTONE), P = new Path2D(); wHdRR(P, -8, -10.4, 16, 2.6, 0.6); wHdRR(P, -10, -8.2, 20, 6.4, 0.7); wHdRR(P, -11.2, -2, 22.4, 2.4, 0.6); wHdToon(X, P, st(3), st(5), st(1), 0.8, 1.5, 1); },
+    a(X) { const st = wHdM(MSTONE), RIM = T.rim, Sh = new Path2D(); Sh.rect(-6, -95, 12, 85.4); X.strokeStyle = '#04080a'; X.lineWidth = 1.2; X.stroke(Sh); X.fillStyle = wHdLg(X, -6, 0, 6, 0, [0, wMix(st(5), RIM, 0.3), 0.14, st(4), 0.4, st(3), 0.75, st(2), 1, st(1)]); X.fill(Sh);
+      X.strokeStyle = wHdA(st(0), 0.5); X.lineWidth = 0.6; X.beginPath(); for (const x of [-3.4, -0.6, 2.4]) { X.moveTo(x, -93); X.lineTo(x, -11); } X.stroke(); X.strokeStyle = wHdA(st(5), 0.3); X.beginPath(); for (const x of [-2.7, 0.1]) { X.moveTo(x, -93); X.lineTo(x, -11); } X.stroke();
+      const Bd = new Path2D(); for (const y of [-66, -38]) wHdRR(Bd, -7.2, y, 14.4, 3.2, 0.6); wHdToon(X, Bd, st(3), st(5), st(1), 0.6, 1, 1);
+      const Cp = new Path2D(); wHdRR(Cp, -8.4, -97, 16.8, 2.6, 0.5); wHdRR(Cp, -10.4, -102, 20.8, 5.4, 0.7); wHdRR(Cp, -11.4, -104, 22.8, 2.4, 0.6); wHdToon(X, Cp, st(3), st(5), st(1), 0.8, 1.4, 1); X.fillStyle = st(0); X.fillRect(-3.2, -100.4, 6.4, 2.2); X.fillStyle = WCT[MGOLDM + 3]; X.fillRect(-2.2, -100, 4.4, 1); this.base(X); },
+    d(X) { const st = wHdM(MSTONE), P = new Path2D(); P.moveTo(-6, -10); P.lineTo(-6, -22); P.lineTo(-3.4, -27); P.lineTo(-1, -21.6); P.lineTo(1.6, -29); P.lineTo(4, -23); P.lineTo(6, -25.4); P.lineTo(6, -10); P.closePath(); wHdToon(X, P, st(3), st(5), st(1), 0.8, 1.6, 1); this.base(X); X.save(); X.translate(9, 0); wHdRubble(X, MSTONE, 7, 4, 2, 41); X.restore(); } },
+  crate: { w: 28, h: 22, box(X, dm) { const wd = wHdM(MWOOD), ir = wHdM(MIRON), P = new Path2D(); wHdRR(P, -10, -17.6, 20, 18, 0.7); wHdToon(X, P, wd(3), wd(5), wd(1), 0.7, 1.4, 1); X.save(); X.clip(P);
+      X.strokeStyle = wHdA(wd(0), 0.7); X.lineWidth = 0.6; X.beginPath(); for (const x of [-5, 0, 5]) { X.moveTo(x, -14.4); X.lineTo(x, -3.4); } X.stroke();
+      X.lineCap = 'butt'; X.strokeStyle = wd(1); X.lineWidth = 3; X.beginPath(); X.moveTo(-8.4, -13.6); X.lineTo(8.4, -4.4); X.stroke(); X.strokeStyle = wd(4); X.lineWidth = 1.7; X.stroke();
+      for (const y of [-17.6, -3.4]) { X.fillStyle = wd(4); X.fillRect(-10, y, 20, 3.2); X.fillStyle = wd(5); X.fillRect(-10, y, 20, 0.6); X.fillStyle = wd(1); X.fillRect(-10, y + 2.6, 20, 0.6); }
+      if (dm) { X.fillStyle = '#04080a'; X.beginPath(); X.moveTo(1.6, -18); X.lineTo(11, -18); X.lineTo(11, -8.4); X.lineTo(6.4, -10.6); X.lineTo(5, -7.4); X.lineTo(2.6, -11); X.closePath(); X.fill(); X.strokeStyle = wd(5); X.lineWidth = 0.6; X.beginPath(); X.moveTo(1.6, -18); X.lineTo(2.6, -11); X.lineTo(5, -7.4); X.moveTo(-5.4, -10); X.lineTo(-3.6, -2); X.stroke(); }
+      X.restore(); for (const [x, y] of dm ? [[-10.4, -18], [-10.4, -3.2], [7.6, -3.2]] : [[-10.4, -18], [7.6, -18], [-10.4, -3.2], [7.6, -3.2]]) { const C = new Path2D(); wHdRR(C, x, y, 2.8, 2.8, 0.4); wHdToon(X, C, ir(3), ir(5), ir(1), 0.4, 0.5, 1); } },
+    a(X) { this.box(X, 0); }, m(X) { this.box(X, 1); },
+    d(X) { const wd = wHdM(MWOOD); for (const [x, a, l, t] of [[-10, 0, 15, 3], [4, 0, 8, 2], [-2, -0.34, 13, 3]]) { X.save(); X.translate(x, -0.2); X.rotate(a); const P = new Path2D(); wHdRR(P, 0, -2, l, 2.2, 0.4); wHdToon(X, P, wd(t), wd(5), wd(1), 0.4, 0.6, 1); X.restore(); } const ir = wHdM(MIRON), C = new Path2D(); wHdRR(C, -8.4, -4.6, 2.8, 2.8, 0.4); wHdToon(X, C, ir(3), ir(5), ir(1), 0.4, 0.5, 1); } },
+  barrel: { w: 22, h: 26, body(X, dm) { const wd = wHdM(MWOOD), ir = wHdM(MIRON), P = new Path2D(); P.moveTo(-5.4, -22); P.lineTo(5.4, -22); P.quadraticCurveTo(9.4, -11, 5.8, 0.4); P.lineTo(-5.8, 0.4); P.quadraticCurveTo(-9.4, -11, -5.4, -22); P.closePath(); wHdToon(X, P, wd(3), wd(5), wd(1), 0.8, 1.6, 1); X.save(); X.clip(P);
+      X.strokeStyle = wHdA(wd(0), 0.6); X.lineWidth = 0.6; X.beginPath(); for (const x of [-3.4, 0, 3.4]) { X.moveTo(x, -22); X.quadraticCurveTo(x * 1.5, -11, x, 0); } X.stroke(); for (const y of [-19, -5.4]) { X.fillStyle = ir(2); X.fillRect(-9, y, 18, 2.2); X.fillStyle = ir(4); X.fillRect(-9, y, 8, 0.6); }
+      if (dm) { X.fillStyle = '#04080a'; X.beginPath(); X.moveTo(0, -17); X.lineTo(5, -18); X.lineTo(6.4, -8); X.lineTo(2.4, -10); X.lineTo(0.6, -6.4); X.closePath(); X.fill(); X.strokeStyle = wd(5); X.lineWidth = 0.6; X.beginPath(); X.moveTo(0, -17); X.lineTo(0.6, -6.4); X.stroke(); } X.restore(); },
+    a(X) { this.body(X, 0); }, m(X) { this.body(X, 1); }, d(X) { const wd = wHdM(MWOOD), ir = wHdM(MIRON); for (let k = 0; k < 6; k++) { X.save(); X.translate(-9 + k * 3.4, 0); X.rotate(-0.5 + (k % 3) * 0.3); const P = new Path2D(); wHdRR(P, -0.9, -6 - (k % 2) * 2, 1.8, 6.4 + (k % 2) * 2, 0.4); wHdToon(X, P, wd(2 + k % 3), wd(5), wd(1), 0.3, 0.5, 1); X.restore(); } X.strokeStyle = '#05090b'; X.lineWidth = 1.6; X.beginPath(); X.ellipse(6, -2.6, 5, 2.3, 0, 0, 6.2832); X.stroke(); X.strokeStyle = ir(3); X.lineWidth = 0.8; X.stroke(); } },
+  bones: { w: 30, h: 17, a(X) { wHdBone(X, -11, -1.4, -1, -3); wHdBone(X, -4, -1, 9, -2.4, 1.2, 2); wHdBone(X, 2, -6, 10, -2); wHdBone(X, -9, -5, 0, -6.4, 1.1, 2); wHdSkull(X, -5, -8.4, 3.1); wHdSkull(X, 3, -5.6, 2.8, -1); wHdSkull(X, -10, -3.6, 2.6, 1, 1); },
+    m(X) { wHdBone(X, -9, -1.4, 1, -2.6); wHdBone(X, -2, -1, 9, -2, 1.2, 2); wHdBone(X, 0, -5, 7, -2); wHdSkull(X, 1, -4.6, 2.8, -1); }, d(X) { wHdBone(X, -7, -1.2, 2, -2); wHdBone(X, 1, -1, 9, -1.6, 1.1, 2); } },
+  grave: { w: 26, h: 29, a(X) { X.translate(0, -GY - 1.5 + 0.4); wHdGrave(X, 0, 0, 13, 24.6, 0, 7); }, m(X) { X.save(); X.translate(0, -GY - 1.5 + 0.4); wHdGrave(X, 0, 4, 13, 26, 0, 7); X.restore(); X.save(); X.translate(8.6, 0); wHdRubble(X, MSTONE, 6, 4, 2, 51); X.restore(); },
+    d(X) { const st = wHdM(MSTONE), P = new Path2D(); P.moveTo(-6.5, 0.4); P.lineTo(-6.5, -4.4); P.lineTo(-3.4, -6.4); P.lineTo(-0.6, -3.6); P.lineTo(2.4, -5.6); P.lineTo(6.5, -3); P.lineTo(6.5, 0.4); P.closePath(); wHdToon(X, P, st(3), st(5), st(1), 0.7, 1.2, 1); X.save(); X.translate(-10, 0); wHdRubble(X, MSTONE, 5, 3, 2, 53); X.restore(); X.save(); X.translate(9.4, 0); wHdRubble(X, MSTONE, 6, 3.6, 2, 55); X.restore(); } } };
+function wHdProp(p, cx) { const D = WHD_PROP[p.type]; if (!D) return false; const hurt = !p.dead && p.hp < p.max, st = p.dead ? 'd' : hurt && D.m ? 'm' : 'a', sp = wHdSpr('pr_' + p.type + st, D.w, D.h + 2, X => { X.translate(D.w / 2, D.h); D[st](X); });
+  const X = p.x - cx + (p.sh > 0 ? sin(time * 70) * 1.4 : 0); if (X < -40 || X > W + 40) return true; g.drawImage(sp.c, round((X - D.w / 2) * WHDS.s) / WHDS.s, GY + 1 - D.h, sp.w, sp.h); return true; }
+/* a rat: a low body, a round ear, a tail that whips as it runs */
+function wHdRat(X, d, mv, ph) { const rg = wHdM(MRAG); g.save(); g.translate(X, GY); g.scale(d, 1); const bob = mv ? sin(time * 28 + ph) * 0.4 : 0;
+  g.strokeStyle = rg(4); g.lineWidth = 0.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-4.4, -1.6); g.quadraticCurveTo(-8, -2 + sin(time * 14 + ph) * (mv ? 1.4 : 0.5), -10.6, -1 + sin(time * 14 + ph + 1) * (mv ? 1.2 : 0.4)); g.stroke();
+  g.fillStyle = '#0a0d0c'; g.beginPath(); g.ellipse(-0.4, -2.3 + bob, 4.6, 2.5, 0, 0, 6.2832); g.ellipse(3.6, -2 + bob, 2.4, 1.7, 0.2, 0, 6.2832); g.fill();
+  g.fillStyle = rg(2); g.beginPath(); g.ellipse(-0.6, -2.5 + bob, 4, 2, 0, 0, 6.2832); g.ellipse(3.6, -2.1 + bob, 2, 1.3, 0.2, 0, 6.2832); g.fill(); g.fillStyle = rg(3); g.beginPath(); g.ellipse(-1, -3.3 + bob, 2.8, 0.8, 0, 0, 6.2832); g.fill();
+  g.fillStyle = rg(4); g.beginPath(); g.arc(2.6, -3.6 + bob, 0.9, 0, 6.2832); g.fill(); g.fillStyle = '#e0c8a0'; g.fillRect(4.4, -2.6 + bob, 0.5, 0.5); g.fillStyle = WCT[MFLESH + 3]; g.fillRect(5.6, -1.9 + bob, 0.6, 0.5);
+  if (mv) { g.fillStyle = '#0a0d0c'; const q = floor(time * 14) & 1; g.fillRect(q ? -3 : -2, -0.6, 1, 0.8); g.fillRect(q ? 2 : 3, -0.6, 1, 0.8); } g.restore(); }
+/* what a breaking blow leaves: cracks in the lip of the ground, chips that fly and come to rest, a puff of dust */
+function wHdBrk(cx) { const A0 = WF.amb, S = WHDS; if (S.nf > 0.01) { g.fillStyle = 'rgba(0,0,0,' + (0.15 * S.nf).toFixed(3) + ')'; g.fillRect(0, -VY, W, GY + VY); } if (A0) { A0.nfK = S.nf; A0.nfT = time; }
+  const B = WF.brk; if (!B || B.k !== T.key) return;
+  if (!B.hdm) { B.hdm = new Map(); for (const m in B.chips) for (const s of B.chips[m]) B.hdm.set(s, +m); }
+  for (const c of B.crk) { const X = c.x - cx; if (X < -40 || X > W + 40) continue; const k = min(1, c.t / 0.12) * c.w * (c.t > 13 ? 14 - c.t : 1), hw = 28 * k; if (hw < 1) continue; g.save(); g.beginPath(); g.rect(X - hw, GY, hw * 2, 12); g.clip(); g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const [col, lw, oy] of [['#020403', 0.9, 0], ['rgba(140,170,140,0.35)', 0.4, 0.6]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (const sg of [-1, 1]) { let px = X, py = GY + 1.6 + oy; g.moveTo(px, py); for (let i = 1; i <= 7; i++) { px += sg * (3 + hash(c.v * 9 + i, sg + 2) * 2.6); py = GY + 2 + oy + hash(i, c.v * 5 + sg + 7) * 5.4 * (i / 7 + 0.3); g.lineTo(px, py); if (i % 3 === 1) { g.lineTo(px + sg * 1.6, py + 2.6); g.moveTo(px, py); } } g.moveTo(X, GY + 1.6 + oy); g.lineTo(X + (c.fl ? 1.4 : -1.4), GY + 7 + oy); } g.stroke(); } g.restore(); }
+  for (const d of B.deb) { const X = d.x - cx; if (X < -10 || X > W + 10) continue; const s = d.s[0] || d.s, m = B.hdm.get(d.s), mt = m === undefined ? MSTONE : m, sz = max(1.2, (s.width || 4) * 0.5), al = d.r && d.t > 8 ? clamp(1 - (d.t - 8), 0, 1) : 1; if (al <= 0) continue; const a = d.r ? d.ph * 0.8 : d.t * 9 + d.ph;
+    g.save(); g.globalAlpha = al; g.translate(X, d.y - sz * 0.6); g.rotate(a); g.fillStyle = '#04080a'; g.beginPath(); g.moveTo(-sz - 0.4, sz * 0.5 + 0.4); g.lineTo(-sz * 0.4 - 0.2, -sz * 0.7 - 0.4); g.lineTo(sz + 0.4, -sz * 0.3 - 0.3); g.lineTo(sz * 0.6 + 0.3, sz * 0.7 + 0.4); g.closePath(); g.fill();
+    g.fillStyle = WCT[mt + 3]; g.beginPath(); g.moveTo(-sz, sz * 0.5); g.lineTo(-sz * 0.4, -sz * 0.7); g.lineTo(sz, -sz * 0.3); g.lineTo(sz * 0.6, sz * 0.7); g.closePath(); g.fill(); g.fillStyle = WCT[mt + 5]; g.beginPath(); g.moveTo(-sz, sz * 0.5); g.lineTo(-sz * 0.4, -sz * 0.7); g.lineTo(sz * 0.2, -sz * 0.5); g.lineTo(-sz * 0.5, sz * 0.3); g.closePath(); g.fill(); g.restore(); }
+  for (const q of B.pf) { const X = q.x - cx, u = clamp(q.t / 0.45, 0, 1); for (let k = 0; k < 4; k++) { const ox = (k - 1.5) * 7 * (0.5 + u), r = 4 + u * (9 + k * 2); g.fillStyle = 'rgba(132,150,136,' + ((1 - u) * 0.32).toFixed(3) + ')'; g.beginPath(); g.ellipse(X + ox, GY - 3 - u * (5 + k * 2), r, r * 0.7, 0, 0, 6.2832); g.fill(); } } }
+
+/* ---------- the list of things in the playfield (built once per act and scale), and the sections they are baked into ---------- */
+function wHdItems() { const I = [], F = WF, D = F.whd, add = (x0, x1, f) => I.push({ x0, x1, f }), S = WHDS, cd = S.cand = [];
+  const lightAt = x => T.lights.some(l => abs(l[0] - x) < 26), res = x => D.RES.some(r => x > r[0] && x < r[1]), wallAt = (x, y) => x >= 2 && x < L - 2 && topEdge[floor(x)] <= y && topEdge[floor(x) - 2] <= y && topEdge[floor(x) + 2] <= y;
+  const cand = (x, yb, h) => { cd.push({ x: x + 0.9, y: yb - h - 1, p: hash(x, yb) * 6, s: 1 }); return [x, yb, h]; };
+  add(0, L, (X, xa, xb) => wHdWall(X, xa, xb));
+  for (const hx of D.HOLES) add(hx - 16, hx + 16, X => wHdHole(X, hx));
+  for (const px of D.PILS) if (px >= 16 && px < L - 16 && topEdge[px] < 44) add(px - 18, px + 18, X => wHdPillar(X, px));
+  add(0, L, (X, xa, xb) => { wHdWallTop(X, xa, xb); wHdStreaks(X, xa, xb); });
+  add(L - 80, L, X => wHdGate(X));
+  /* on the wall */
+  for (const s of D.slots) { const x = s.x, k = s.kind; if (abs(x - 200) < 30) continue;
+    if (k === 'sconce') add(x - 8, x + 8, X => wHdSconce(X, x));
+    else if (k === 'niche') { const v = s.n % 3, cs = v === 0 ? [cand(x + 12, 168, 5), cand(x - 13, 168, 3)] : v === 1 ? [cand(x - 13, 168, 4), cand(x + 12, 168, 6)] : []; add(x - 18, x + 18, X => { wHdNiche(X, x, s.n); for (const c of cs) wHdCandle(X, c[0], c[1], c[2]); }); }
+    else if (k === 'cage' || k === 'chain') { const y0 = max(0, topEdge[x] + 2); if (y0 > 0) add(x - 12, x + 8, X => wHdBracket(X, x, y0)); }
+    else if (k === 'web') add(x - 40, x + 40, X => { wHdWeb(X, x - 14, 136, 1, 22); wHdWeb(X, x + 14, 136, -1, 18); }); }
+  for (const px of D.PILS) if (px >= 30 && px <= L - 60 && topEdge[px] <= 40) for (const sg of [-1, 1]) if (wallAt(px + sg * 26, 60) && hash(px, sg + 3) < 0.7) add(px - 40, px + 40, X => wHdWeb(X, px + sg * 11, 59, sg, 19));
+  /* the set pieces */
+  add(1040, 1200, X => wHdAqueduct(X)); add(700, 850, X => wHdHead(X)); add(290, 580, X => wHdBigTree(X)); add(1360, 1420, X => wHdWheel(X));
+  for (const s of D.slots) { const x = s.x, k = s.kind; if (abs(x - 200) < 30) continue;
+    if (k === 'post') add(x - 8, x + 14, X => wHdPost(X, x));
+    else if (k === 'gibbet') { const d = s.n % 2 ? 1 : -1; add(x - 24, x + 24, X => wHdGibbet(X, x, d)); }
+    else if (k === 'impale') add(x - 14, x + 14, X => wHdImpale(X, x, s.n));
+    else if (k === 'cairn') { const cs = [cand(x - 11, GY, 4), cand(x + 9, GY, 3)]; add(x - 16, x + 16, X => { wHdCairn(X, x); for (const c of cs) wHdCandle(X, c[0], c[1], c[2]); }); } }
+  add(840, 890, X => wHdNotePost(X));
+  /* graves, bones, candles left burning, the fire bowls */
+  for (let k = 0; k < L / 95; k++) { const x = 80 + floor(hash(k, 90) * (L - 200)), w = 9 + floor(hash(k, 91) * 6), h = 14 + floor(hash(k, 92) * 20), kind = floor(hash(k, 94) * 5), ln = (hash(k, 93) - 0.5) * 0.3; if (lightAt(x) || res(x)) continue; add(x - 16, x + 16, X => wHdGrave(X, x, kind, w, kind === 4 ? h * 0.8 | 0 : h, ln, k * 13)); }
+  for (let k = 0; k < L / 100; k++) { const x = 60 + floor(hash(k, 80) * (L - 120)); if (!lightAt(x) && !res(x)) add(x - 18, x + 18, X => wHdBonePile(X, x, floor(hash(x, 1) * 16))); }
+  for (let x = 150; x < L - 130; x += 120 + floor(hash(x, 14) * 90)) { if (lightAt(x) || res(x) || D.slots.some(s => abs(s.x - x) < 26 && (s.kind === 'impale' || s.kind === 'sarc' || s.kind === 'cairn'))) continue; const n = 3 + floor(hash(x, 15) * 3), cs = []; for (let q = 0; q < n; q++) cs.push(cand(x - 4 + q * 4 + (q % 2), GY, 2 + floor(hash(x, q) * 6))); const x0 = x;
+    add(x - 10, x + 30, X => { const wx = wHdM(MWAX), P = new Path2D(); P.ellipse(x0 - 3 + n * 2, GY + 0.2, 4 + n * 2.2, 1, 0, 0, 6.2832); X.fillStyle = wx(2); X.fill(P); X.fillStyle = wx(4); X.beginPath(); X.ellipse(x0 - 3 + n * 1.4, GY - 0.1, 2 + n, 0.45, 0, 0, 6.2832); X.fill(); for (const c of cs) wHdCandle(X, c[0], c[1], c[2]); }); }
+  for (const [bx] of T.lights) add(bx - 12, bx + 12, X => wHdBrazier(X, bx));
+  add(180, 220, X => wHdMilestone(X));
+  add(0, L, (X, xa, xb) => wHdGround(X, xa, xb));
+  /* blood under the hanged, flowers of the heath */
+  F.cages.forEach((c, k) => { if (c.kind !== 'chain' || c.len > 0) add(c.x - 10, c.x + 10, X => wHdPool(X, c.x, 9 + (k % 4) * 2)); });
+  for (const s of D.slots) if (s.kind === 'impale') add(s.x - 10, s.x + 10, X => wHdPool(X, s.x, 15));
+  add(1380, 1404, X => wHdPool(X, 1392, 11));
+  add(0, L, (X, xa, xb) => { const ms = wHdM(MMOSS), bl = wHdM(MBLO); for (let k = 0; k < L / 24; k++) { const x = floor(hash(k, 70) * L), y = GY - 3 - floor(hash(k, 71) * 4); if (x < xa - 4 || x > xb + 4) continue; X.strokeStyle = ms(2); X.lineWidth = 0.6; X.beginPath(); X.moveTo(x + 0.5, GY); X.quadraticCurveTo(x + 1.2, (GY + y) / 2, x + 0.5, y); X.stroke(); X.fillStyle = bl(3); X.beginPath(); X.ellipse(x - 0.6, y, 1.2, 0.9, -0.4, 0, 6.2832); X.ellipse(x + 1.6, y - 0.1, 1.2, 0.9, 0.4, 0, 6.2832); X.ellipse(x + 0.5, y - 1, 1, 1.1, 0, 0, 6.2832); X.fill(); X.fillStyle = bl(5); X.beginPath(); X.ellipse(x + 0.2, y - 0.9, 0.5, 0.5, 0, 0, 6.2832); X.fill(); X.fillStyle = WCT[MGOLDM + 5]; X.fillRect(x + 0.25, y - 0.25, 0.5, 0.5); } });
+  return I; }
+function wHdSec(k) { const S = WHDS; let sc = S.sec.get(k); if (!sc) { const s = S.s, c = wHdMk(WHD_SW * s, H * s), X = c.getContext('2d'), xa = k * WHD_SW, xb = xa + WHD_SW; X.setTransform(s, 0, 0, s, -xa * s, VY * s);
+    sc = { k, c, X, i: 0, done: false, xa, xb, list: S.items.filter(it => it.x1 > xa - 2 && it.x0 < xb + 2) }; S.sec.set(k, sc);
+    if (S.sec.size > WHD_KEEP) { const ck = (camX + W / 2) / WHD_SW - 0.5; let far = null; for (const q of S.sec.values()) if (q !== sc && (!far || abs(q.k - ck) > abs(far.k - ck))) far = q; if (far) { S.sec.delete(far.k); far.c.width = far.c.height = 1; } } }
+  return sc; }
+function wHdSecStep(sc, tEnd) { while (sc.i < sc.list.length) { const it = sc.list[sc.i++], X = sc.X; X.save(); try { it.f(X, sc.xa, sc.xb); } catch (e) { if (!WHDS.err) { WHDS.err = 1; console.error('whd item:', e); } } X.restore(); if (performance.now() >= tEnd) break; } if (sc.i >= sc.list.length) { sc.done = true; sc.X = null; sc.list = null; } }
+function wHdHall(cx) { const S = WHDS; for (let k = floor(cx / WHD_SW); k * WHD_SW < cx + W; k++) { if (k < 0 || k * WHD_SW >= L) continue; const sc = S.sec.get(k), sx = k * WHD_SW;
+    if (sc && sc.done) g.drawImage(sc.c, sx - cx, -VY, WHD_SW, H); else if (S.h0) { const w = min(WHD_SW, L - sx); g.drawImage(S.h0, sx, 0, w, H, sx - cx, -VY, w, H); } } }
+
+/* ---------- sprites for what moves: baked at the canvas scale, drawn sheared, turned or sliding ---------- */
+function wHdSpr(key, w, h, draw) { const S = WHDS; let sp = S.spr.get(key); if (sp) return sp; const s = S.s, c = wHdMk(w * s, h * s), X = c.getContext('2d'); X.setTransform(s, 0, 0, s, 0, 0); draw(X); sp = { c, w, h }; S.spr.set(key, sp); return sp; }
+function wHdSlab(q) { const w = q.w; return wHdSpr('slab' + w + '_' + round(q.x), w + 4, 22, X => { const st = wHdM(MSTONE), ms = wHdM(MMOSS), ir = wHdM(MIRON), bl = wHdM(MBLO), RIM = T.rim; X.translate(2, 1);
+    const P = new Path2D(); P.moveTo(0.6, 0); P.lineTo(w - 0.6, 0); P.lineTo(w, 0.8); P.lineTo(w, 5); P.lineTo(w - 1.4, 6.2); P.lineTo(1.2, 6.2); P.lineTo(0, 5); P.lineTo(0, 0.8); P.closePath();
+    X.strokeStyle = '#04080a'; X.lineWidth = 1.1; X.lineJoin = 'round'; X.stroke(P); X.fillStyle = wHdLg(X, 0, 0, 0, 6.2, [0, st(5), 0.35, st(4), 1, st(3)]); X.fill(P); X.save(); X.clip(P);
+    X.fillStyle = wMix('#eef6e2', RIM, 0.35); X.fillRect(0, 0, w, 1.1); X.fillStyle = st(2); X.fillRect(0, 5.2, w, 1.2); X.fillStyle = wHdLg(X, 0, 0, w, 0, [0, wHdA(st(5), 0.2), 0.5, wHdA(st(5), 0), 0.8, wHdA(st(0), 0), 1, wHdA(st(0), 0.4)]); X.fillRect(0, 1, w, 4.4);
+    X.strokeStyle = wHdA(st(0), 0.7); X.lineWidth = 0.5; X.beginPath(); for (let x = 3; x < w - 3; x += 3) if (hash(floor(x / 3) + q.x, 5) < 0.2) { X.moveTo(x, 1.2); X.lineTo(x + 0.4, 5.2); } X.stroke(); X.restore();
+    /* iron clamps, moss on the weather side, blood over the edge */
+    for (const sx of [2.4, w - 5.4]) { const C = new Path2D(); wHdRR(C, sx, -0.5, 3, 2.6, 0.5); wHdToon(X, C, ir(3), ir(5), ir(1), 0.4, 0.5, 1); }
+    for (let x = 6; x < w - 8; x += 4) if (hash(x, q.x + 30) < 0.45) { const mw = 2 + hash(x, q.x) * 3.4, M = new Path2D(); wHdBlob(M, [[x - mw, 0.5], [x - mw * 0.4, -1.3], [x + mw * 0.5, -1.1], [x + mw, 0.5], [x + mw * 0.2, 1.4 + hash(x, 31) * 1.6], [x - mw * 0.5, 1.2]], 0.6); wHdToon(X, M, ms(2), ms(4), ms(1), 0.4, 0.5); }
+    for (let k = 0; k < 2 + w / 22; k++) { const x = 3 + floor(hash(q.x, k + 20) * (w - 5)), ln = 3 + hash(k, q.x + 21) ** 2 * 13; X.fillStyle = wHdLg(X, 0, 0, 0, ln + 1, [0, bl(3), 0.4, bl(2), 1, wHdA(bl(1), 0.7)]); X.beginPath(); X.moveTo(x - 1.4, 0.2); X.lineTo(x + 1.6, 0.2); X.quadraticCurveTo(x + 0.7, 1.4, x + 0.5, 1 + ln); X.arc(x, 1 + ln, 0.55, 0, PI); X.quadraticCurveTo(x - 0.6, 1.4, x - 1.4, 0.2); X.fill(); } }); }
+function wHdTrestle(w, hh) { return wHdSpr('tr' + w + '_' + hh, w + 6, hh + 4, X => { const wd = t => wMix(WCT[MWOOD + min(5, t + 1)], '#c8b07a', t > 3 ? 0.3 : 0.08), st = wHdM(MSTONE), ir = wHdM(MIRON), rg = wHdM(MRAG), xa = 5, xb = w - 5; X.translate(3, 0);
+    const k = min(hh - 4, 30, xb - xa), Br = new Path2D(); Br.moveTo(xa + 0.6, k + 1.4); Br.lineTo(xa + k, 0.4); Br.lineTo(xa + k + 2.4, 0.4); Br.lineTo(xa + 0.6, k + 4.2); Br.closePath(); Br.moveTo(xb - 0.6, 11.4); Br.lineTo(xb - 8, 0.4); Br.lineTo(xb - 10, 0.4); Br.lineTo(xb - 0.6, 14); Br.closePath(); wHdToon(X, Br, wd(2), wd(4), wd(1), 0.5, 0.8, 1);
+    if (hh > 40) { const R = new Path2D(); wHdBlob(R, [[xa - 0.6, 29.6], [xa + 3.4, 29.6], [xa + 3, 33], [xa + 2.2, 38.6], [xa + 1.4, 34.6], [xa + 0.4, 37], [xa - 0.4, 32.6]], 0.4); wHdToon(X, R, rg(3), rg(4), rg(1), 0.4, 0.5, 1); }
+    for (const x of [xa, xb]) { const P = new Path2D(); P.moveTo(x - 1.5, 0); P.lineTo(x + 1.5, 0); P.lineTo(x + 1.7, hh); P.lineTo(x - 1.7, hh); P.closePath(); wHdToon(X, P, wd(3), wd(5), wd(1), 0.6, 0.9, 1); X.strokeStyle = wHdA(wd(0), 0.6); X.lineWidth = 0.5; X.beginPath(); for (let y = 6; y < hh - 3; y += 9) { X.moveTo(x - 1.2, y); X.lineTo(x + 1.3, y + 0.7); } X.stroke();
+      const C = new Path2D(); wHdRR(C, x - 2.6, -0.4, 5.2, 2.4, 0.5); wHdToon(X, C, ir(3), ir(5), ir(1), 0.4, 0.5, 1); const Ft = new Path2D(); wHdRR(Ft, x - 3.2, hh - 1.6, 6.4, 3.4, 0.8); wHdToon(X, Ft, st(2), st(4), st(1), 0.5, 0.7, 1); } }); }
+function wHdHang(c) { const kind = c.kind, len = c.len, key = 'hg' + kind + '_' + len + '_' + round(c.x); return wHdSpr(key, 34, len + 58, X => { const cx = 17, sd = round(c.x) % 7 + 3, ir = wHdM(MIRON);
+    if (kind === 'hanged') { wHdRope(X, cx, 0, len + 2); wHdShroud(X, cx, len, sd); wHdNoose(X, cx + (hash(sd, 1) < 0.5 ? 1 : -1) * 0.6, len + 3.4); X.globalCompositeOperation = 'source-atop'; X.fillStyle = 'rgba(2,6,6,0.3)'; X.fillRect(0, 0, 40, len + 60); }
+    else if (kind === 'skel') { wHdRope(X, cx, 0, len + 2); wHdSkel(X, cx, len, { tilt: sd & 1 ? 1 : -1, noL: sd % 3 === 0 }); wHdNoose(X, cx + (sd & 1 ? 1 : -1) * 0.4, len + 6.6); }
+    else if (kind === 'cage') { wHdChain(X, cx, 0, len + 1); const y = len, bn = wHdM(MBONE);
+      /* what is left of the one inside, then the bars over it */
+      wHdSkull(X, cx - 0.6 + (sd & 1), y + 10.4, 3.3, sd & 1 ? -1 : 1); X.strokeStyle = bn(3); X.lineWidth = 0.9; X.lineCap = 'round'; X.beginPath(); for (let k = 0; k < 3; k++) { X.moveTo(cx - 3.4, y + 16.6 + k * 2); X.quadraticCurveTo(cx, y + 15.6 + k * 2, cx + 3.6, y + 16.6 + k * 2); } X.stroke(); wHdBone(X, cx - 2.4, y + 26.4, cx - 2.8, y + 34, 1, 3); wHdBone(X, cx + 2.4, y + 26.4, cx + 2.8, y + 36, 1, 3); wHdBone(X, cx + 8.4, y + 18.6, cx + 9.4, y + 26.4, 0.9, 3);
+      const B = new Path2D(); for (const dx of [-7, -3.6, 0, 3.6, 7]) { B.moveTo(cx + dx - 0.5, y + 25); B.lineTo(cx + dx - 0.5, y + 5.4); B.lineTo(cx + sign(dx) * 0.6 - 0.4, y + 0.8); B.lineTo(cx + sign(dx) * 0.6 + 0.6, y + 0.8); B.lineTo(cx + dx + 0.5, y + 5.4); B.lineTo(cx + dx + 0.5, y + 25); B.closePath(); } wHdRR(B, cx - 7.6, y + 5, 15.2, 1.3, 0.4); wHdRR(B, cx - 7.6, y + 14, 15.2, 1.2, 0.4); wHdRR(B, cx - 8.4, y + 24, 16.8, 2.2, 0.6); wHdRR(B, cx - 1.4, y - 0.4, 2.8, 2, 0.5);
+      wHdToon(X, B, ir(3), ir(5), ir(1), 0.35, 0.4, 1); }
+    else { wHdChain(X, cx, 0, len); X.strokeStyle = ir(4); X.lineWidth = 0.9; X.lineCap = 'round'; X.beginPath(); X.moveTo(cx, len); X.lineTo(cx, len + 3.6); X.quadraticCurveTo(cx - 0.4, len + 5.4, cx - 2.6, len + 3.4); X.stroke(); } }); }
+function wHdLantern() { return wHdSpr('lantern', 14, 22, X => { const ir = wHdM(MIRON); X.translate(1, 0); X.strokeStyle = ir(4); X.lineWidth = 0.7; X.beginPath(); X.arc(6, 2, 1.5, 0, 6.2832); X.stroke();
+    const G = new Path2D(); wHdRR(G, 2.6, 5, 6.8, 9.6, 0.6); X.fillStyle = wHdLg(X, 0, 5, 0, 15, [0, '#ffe6a0', 0.45, '#ffb04a', 1, '#c85a14']); X.fill(G); X.fillStyle = wHdRg(X, 6, 11, 0, 4, [0, 'rgba(255,255,230,0.95)', 1, 'rgba(255,230,160,0)']); X.fill(G);
+    const P = new Path2D(); P.moveTo(1.6, 5.2); P.lineTo(6, 2.6); P.lineTo(10.4, 5.2); P.closePath(); wHdRR(P, 1.2, 14.2, 9.6, 2.2, 0.5); wHdRR(P, 2.2, 4.8, 1, 9.8, 0.3); wHdRR(P, 8.8, 4.8, 1, 9.8, 0.3); wHdRR(P, 5.6, 4.8, 0.8, 9.8, 0.2); wHdRR(P, 5.4, 16.2, 1.2, 2, 0.4); wHdToon(X, P, ir(2), ir(5), ir(1), 0.35, 0.4, 1); }); }
+/* grass in cells of 16 units, each baked with a margin so it can lean on its own */
+function wHdGrassSpr(front) { const cells = 12, cw = 24; return wHdSpr(front ? 'grF' : 'grB', cells * cw, front ? 8 : 20, X => { const ms = wHdM(MMOSS), RIM = T.rim, hi = front ? 4.6 : 15, lo = front ? 1.6 : 6, yb = front ? 8 : 20;
+    for (let c = 0; c < cells; c++) { const x0 = c * cw + 4; for (let k = 0; k < (front ? 15 : 21); k++) { const sd = c * 31 + k + (front ? 720 : 700), bx = x0 + hash(sd, 1) * 16, h = lo + hash(sd, 2) ** 1.4 * (hi - lo), ln = (hash(sd, 3) - 0.4) * h * 0.42, w = (front ? 0.9 : 1.15) + hash(sd, 4) * 0.7, tone = hash(sd, 5), P = new Path2D();
+        P.moveTo(bx - w / 2, yb); P.quadraticCurveTo(bx - w * 0.3 + ln * 0.2, yb - h * 0.55, bx + ln, yb - h); P.quadraticCurveTo(bx + w * 0.5 + ln * 0.3, yb - h * 0.5, bx + w / 2, yb); P.closePath();
+        X.fillStyle = front ? (tone < 0.5 ? ms(1) : wMix(ms(1), ms(2), 0.6)) : wHdLg(X, 0, yb - h, 0, yb, [0, tone > 0.7 ? wMix(ms(4), RIM, 0.3) : tone > 0.35 ? ms(3) : ms(2), 0.6, tone > 0.5 ? ms(2) : wMix(ms(1), ms(2), 0.5), 1, ms(1)]); X.fill(P);
+        if (!front && hash(sd, 6) > 0.9 && h > hi - 4) { X.fillStyle = WCT[MBONE + 3]; X.beginPath(); X.ellipse(bx + ln, yb - h, 0.55, 1.3, ln * 0.1, 0, 6.2832); X.fill(); } } } }); }
+function wHdSwayTree(v) { return wHdSpr('tree' + v, 132, 118, X => { const wd = wHdM(MWOOD), RIM = T.rim, Tr = wHdTree(66, 116, 84 + v * 10, 900 + v * 7, 6, 0, 6), P = Tr.P; X.strokeStyle = '#05090a'; X.lineWidth = 1; X.lineJoin = 'round'; X.stroke(P); X.fillStyle = wd(1); X.fill(P);
+    X.save(); X.clip(P); X.translate(-1.5, -1); X.fillStyle = wd(2); X.fill(P); X.restore(); X.save(); X.clip(P); X.translate(-3.2, -2.2); X.clip(P); X.translate(3.2, 2.2); X.translate(0.8, 0.8); const Q = new Path2D(); Q.rect(-200, -200, 600, 600); Q.addPath(P); X.fillStyle = wMix(wd(5), RIM, 0.4); X.fill(Q, 'evenodd'); X.restore(); }); }
+function wHdFogSpr(v) { return wHdSpr('fog' + v, 170, 26, X => { const cx = 85; for (const [ox, oy, rx, ry, a] of [[0, 15, 80, 9, 0.5], [-28 + v * 20, 11, 40, 7, 0.42], [30 - v * 14, 13, 46, 6, 0.36]]) { X.save(); X.translate(cx + ox, oy); X.scale(1, ry / rx); X.fillStyle = wHdRg(X, 0, 0, 0, rx, [0, 'rgba(126,186,164,' + a + ')', 0.55, 'rgba(84,140,126,' + a * 0.6 + ')', 1, 'rgba(60,110,100,0)']); X.fillRect(-rx, -rx, rx * 2, rx * 2); X.restore(); } }); }
+function wHdBough(k) { const D = [[70, 1], [700, -1], [1150, 1]][k], tx = D[0], dr = D[1]; return wHdSpr('bough' + k, 320, 190, X => { X.translate(160 - tx, VY); const P = new Path2D();
+    const br = (px, py, s0, len, wd, d) => { const an = dr > 0 ? s0 : PI - s0; let ex = px + cos(an) * len, ey = py + sin(an) * len; if (ey > 104) { if (py > 96) return; const q = (104 - py) / (ey - py); ex = px + (ex - px) * q; ey = 104; len *= q; } const b = (hash(px + d, py + 3) - 0.5) * 0.3, an2 = an + b; wHdLimb(P, [[px, py, wd], [px + cos(an2) * len * 0.5, py + sin(an2) * len * 0.5, max(0.6, wd - 0.6)], [ex, ey, len > 9 ? max(0.5, wd - 1.2) : 0.3]]);
+      if (len > 9) { const nl = len * 0.74, lim = nl > 16 ? 0.8 : 1.35; br(ex, ey, clamp(s0 - 0.2 - hash(px + d, py) * 0.6, -lim, lim), nl, max(0.5, wd - 1.2), d + 1); br(ex, ey, clamp(s0 + 0.25 + hash(py, px + d) * 0.6, -lim, lim), len * 0.7, max(0.4, wd - 1.5), d + 1); } };
+    br(tx - dr * 30, -VY - 22, 0.5, 74, 9, 0); br(tx + dr * 40, -VY - 14, 0.72, 40, 5.6, 1);
+    X.fillStyle = '#03080a'; X.fill(P); X.save(); X.clip(P); X.translate(-1.7, -1.3); X.clip(P); X.translate(1.7, 1.3); X.translate(0.7, 0.7); const Q = new Path2D(); Q.rect(tx - 400, -200, 800, 500); Q.addPath(P); X.fillStyle = '#17332f'; X.fill(Q, 'evenodd'); X.restore(); }); }
+function wHdFence() { return wHdSpr('fence', 1400, 34, X => { X.fillStyle = '#030708'; const y0 = 34;
+    for (const [a, b] of [[250, 560], [860, 1120]]) { for (let fx = a; fx < b; fx += 7) { const hh = 26 + ((fx - a) % 21 === 0 ? 5 : 0), P = new Path2D(); P.rect(fx, y0 - hh, 1.6, hh); P.moveTo(fx - 1.2, y0 - hh); P.lineTo(fx + 0.8, y0 - hh - 5.4); P.lineTo(fx + 2.8, y0 - hh); P.closePath(); X.fill(P); } X.fillRect(a, y0 - 20, b - a, 1.6); X.fillRect(a, y0 - 8, b - a, 2.2); }
+    X.beginPath(); X.moveTo(0, y0); for (let fx = 0; fx <= 1400; fx += 4) X.lineTo(fx, y0 - 7 - sin(fx / 1400 * 6.283 * 9) * 2 - sin(fx / 1400 * 6.283 * 23) * 1.5); X.lineTo(1400, y0); X.closePath(); X.fill();
+    X.strokeStyle = 'rgba(58,108,96,0.6)'; X.lineWidth = 0.5; X.beginPath(); for (const [a, b] of [[250, 560], [860, 1120]]) { X.moveTo(a, y0 - 20.2); X.lineTo(b, y0 - 20.2); for (let fx = a; fx < b; fx += 7) { X.moveTo(fx + 0.1, y0 - 26); X.lineTo(fx + 0.1, y0 - 9); } } X.stroke(); }); }
+function wHdProps() { /* nothing yet: the loose props keep their pixel sprites */ }
+function wHdLive() { wHdGrassSpr(0); wHdGrassSpr(1); wHdLantern(); for (let v = 0; v < 3; v++) { wHdSwayTree(v); wHdFogSpr(v); wHdBough(v); } wHdFence(); for (const c of WF.cages) wHdHang(c); }
+
+/* ---------- drawn every frame ---------- */
+/* a flame: three nested tongues that lean and lick; cols dark to light */
+function wHdFlame(x, y, w, h, cols, sd) { const t = time, f1 = sin(t * 11 + sd) * 0.5 + sin(t * 17.3 + sd * 2) * 0.5, f2 = sin(t * 7.1 + sd * 3), ln = f1 * w * 0.28;
+  for (let k = 0; k < 3; k++) { const q = 1 - k * 0.3, hh = h * q * (1 + 0.1 * f2 * (k + 1)), ww = w * q; g.fillStyle = cols[k]; g.beginPath(); g.moveTo(x - ww, y); g.bezierCurveTo(x - ww * 1.25, y - hh * 0.45, x - ww * 0.2 + ln * 0.4, y - hh * 0.62, x + ln * q, y - hh); g.bezierCurveTo(x + ww * 0.3 + ln * 0.4, y - hh * 0.55, x + ww * 1.25, y - hh * 0.4, x + ww, y); g.quadraticCurveTo(x, y + ww * 0.5, x - ww, y); g.fill(); } }
+function wHdGlow(x, y, r, rgb, a) { /* a baked soft disc, added to the picture: no gradient is built per frame */ const sp = wHdSpr('glow' + rgb, 64, 64, X => { X.fillStyle = wHdRg(X, 32, 32, 0, 32, [0, 'rgba(' + rgb + ',1)', 0.4, 'rgba(' + rgb + ',0.4)', 1, 'rgba(' + rgb + ',0)']); X.fillRect(0, 0, 64, 64); }), sm = g.imageSmoothingEnabled, ry = arguments.length > 5 ? arguments[5] : r; g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'lighter'; g.globalAlpha = min(1, a); g.drawImage(sp.c, x - r, y - ry, r * 2, ry * 2); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = sm; }
+function wHdCrow(X, Y, f, st, ph) { g.save(); g.translate(X, Y); g.scale(f, 1); g.fillStyle = '#070a0e'; g.strokeStyle = '#070a0e';
+  if (st === 'fly') { const wu = sin(time * 17 + ph); g.beginPath(); g.ellipse(0, 0, 4.2, 1.9, -0.1, 0, 6.2832); g.fill(); g.beginPath(); g.moveTo(3.4, -0.6); g.lineTo(6.4, -0.2); g.lineTo(3.6, 0.8); g.fill(); g.beginPath(); g.moveTo(-1.6, -0.6); g.quadraticCurveTo(-1, -5.5 * wu - 1, -5.6, -6.4 * wu); g.quadraticCurveTo(-2, -2 * wu, 1.8, -0.4); g.fill(); g.beginPath(); g.moveTo(-3.4, 0); g.lineTo(-7.4, 1.4); g.lineTo(-3.4, 1.4); g.fill(); }
+  else { const pk = st === 'peck'; g.beginPath(); g.ellipse(-0.6, -4.4, 4, 2.9, -0.35, 0, 6.2832); g.fill(); g.beginPath(); g.ellipse(pk ? 3.4 : 2.6, pk ? -3.4 : -7.2, 2.1, 1.9, 0, 0, 6.2832); g.fill(); g.beginPath(); if (pk) { g.moveTo(4.6, -3.2); g.lineTo(6.6, -0.6); g.lineTo(3.8, -2.2); } else { g.moveTo(4.2, -7.8); g.lineTo(7.4, -6.8); g.lineTo(4.2, -6.2); } g.fill(); g.beginPath(); g.moveTo(-3.4, -3.4); g.lineTo(-8, -0.4); g.lineTo(-3.6, -1.8); g.fill(); g.lineWidth = 0.6; g.beginPath(); g.moveTo(-0.6, -1.8); g.lineTo(-0.8, 0); g.moveTo(1, -1.8); g.lineTo(1, 0); g.stroke(); g.fillStyle = '#3a5a58'; g.beginPath(); g.ellipse(-1.2, -5.4, 2.4, 1, -0.4, PI, 6.2832); g.fill(); g.fillStyle = '#b8480e'; g.fillRect(pk ? 3.8 : 3, pk ? -4 : -7.8, 0.6, 0.6); }
+  g.restore(); }
+function wHdBackFx(cx) { const F = WF, S = WHDS, A = F.amb, AC = T.ac, RP = T.ramp, on = x => x > cx - 60 && x < cx + W + 60, sm = g.imageSmoothingEnabled;
+  if (S.tl) { T.lights = S.tl; S.tl = null; }
+  /* lightning: the bolt itself, and the wall tops catching it */
+  if (F.bolt && WLT > 0.5) { g.save(); g.lineJoin = 'round'; g.beginPath(); let st = 0; for (const [px, py] of F.bolt) { if (px >= 0 && px < L && topEdge[px] > py) { if (st) g.lineTo(px - cx, py); else { g.moveTo(px - cx, py); st = 1; } } else st = 0; } g.strokeStyle = 'rgba(190,240,225,0.3)'; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = '#f4fbe2'; g.lineWidth = 0.8; g.stroke(); g.restore(); }
+  /* a far flight of birds, now and then */
+  { const cyc = (time / 23) % 1; if (cyc < 0.42) { const u = cyc / 0.42, bx = W + 30 - u * (W + 90), by0 = 34 + floor(time / 23) % 3 * 9; g.strokeStyle = '#05080b'; g.lineWidth = 0.7; g.beginPath(); for (let k = 0; k < 6; k++) { const x = bx + (k % 2 ? k : -k) * 4 + k * 5, y = by0 + k * 3 + sin(time * 2 + k) * 2, wy = sin(time * 7 + k * 1.3) * 1.8; if (x < -6 || x > W + 6) continue; g.moveTo(x - 3.4, y + wy); g.quadraticCurveTo(x - 1.4, y - 0.4, x, y + 0.6); g.quadraticCurveTo(x + 1.4, y - 0.4, x + 3.4, y + wy); } g.stroke(); } }
+  g.imageSmoothingEnabled = true;
+  /* the dead trees of the heath, leaning and springing back as the gusts pass */
+  for (const t of A.tp) { const X = t.x - cx; if (X < -70 || X > W + 70) continue; const sp = wHdSwayTree(t.v), gv = wGust(t.x), sa = (1.2 * sin(time * 1.9 + t.p) + 3.2 * max(-0.4, gv)) / 110; g.save(); g.translate(X, GY + 1); g.transform(1, 0, -sa, 1, 0, 0); g.drawImage(sp.c, -66, -116, sp.w, sp.h); g.restore(); }
+  /* crows going over low */
+  { const cyc = (time / 31 + 0.3) % 1; if (cyc < 0.16) { const u = cyc / 0.16; for (let k = 0; k < 9; k++) { const x = -40 + u * (W + 160) - k * 13 - hash(k, 921) * 20, y = 70 + hash(k, 922) * 70 + sin(time * 3 + k * 1.7) * 6 - u * 20; if (x < -12 || x > W + 12) continue; wHdCrow(x, y, 1, 'fly', k * 2.1); } } }
+  /* lamp light lying on the ground */
+  for (const s of F.sc) { if (!s.lan || !on(s.x)) continue; const X = s.x - cx, f = 0.9 + 0.1 * sin(time * 14 + s.x) * sin(time * 9 + s.x * 2); wHdGlow(X, GY + 0.6, 52 * f, '240,165,68', 0.42, 4.7 * f); }
+  /* ground fog rolling through behind the fighters */
+  for (let k = 0; k < 13; k++) { const wx = ((k * 189 + time * (9 + (k % 3) * 5)) % (L + 300)) - 150, X = wx - cx; if (X < -180 || X > W + 10) continue; const mid = 1 - abs(wx / L - 0.5) * 1.2; if (hash(k, 811) > 0.5 + mid * 0.6) continue; const sp = wHdFogSpr(k % 3); g.drawImage(sp.c, round(X * S.s) / S.s, GY - 22 + (k % 2) * 3 + sin(time * 0.5 + k) * 1.5, sp.w, sp.h); }
+  /* the tall grass, bowing as each gust passes */
+  { const sp = wHdGrassSpr(0), s = S.s; for (let c = floor(cx / 16) - 1; c * 16 < cx + W + 16; c++) { const wx = c * 16; if (wx < 0 || wx >= L - 16) continue; const gv = wGust(wx), sh = 0.1 + 0.22 * gv + 0.03 * sin(time * 3.1 + c * 1.7), ci = ((c % 12) + 12) % 12; g.save(); g.transform(1, 0, -sh, 1, sh * (GY + 1), 0); g.drawImage(sp.c, ci * 24 * s, 0, 24 * s, 20 * s, wx - cx - 4, GY + 1 - 20, 24, 20); g.restore(); } }
+  g.imageSmoothingEnabled = false;
+  { const dt = clamp(time - S.nfT, 0, 0.1); S.nfT = time; S.nf = clamp(S.nf + (lock ? dt : -dt) / 0.4, 0, 1); } wHdBrk(cx); wHdPlats(cx);
+  /* eyes in the dark places */
+  for (const e of F.eyes) { if (!on(e.x) || sin(time * 0.33 + e.p) < -0.25) continue; let nr = false; for (const h of heroes) if (abs(h.x - e.x) < 44) nr = true; if (nr) continue; const bl = (time * 0.6 + e.p) % 1, shut = bl < 0.09 && hash(floor(time * 0.6 + e.p), 3) < 0.6, X = e.x - cx; if (shut) continue; g.fillStyle = bl > 0.5 ? AC.f[2] : AC.f[1]; g.beginPath(); g.ellipse(X - 1.5, e.y + 0.5, 0.7, 0.5, 0, 0, 6.2832); g.ellipse(X + 1.5, e.y + 0.5, 0.7, 0.5, 0, 0, 6.2832); g.fill(); }
+  /* candles, wall torches, lanterns, the soul fires in their bowls */
+  const CF = ['#c8501a', '#ffb040', '#fff8dc'];
+  for (const q of S.cand || []) if (on(q.x)) { wHdFlame(q.x - cx, q.y + 0.4, 0.75, 3.2, CF, q.p); }
+  for (const s of F.sc) { if (!on(s.x)) continue; const X = s.x - cx; if (s.lan) { const sp = wHdLantern(), gv = max(0, wGust(s.x)), sa = sin(time * 1.9 + s.x) * 0.06 + sin(time * 3.3 + s.x * 0.5) * 0.03 + gv * 0.11 * sin(time * 4.3 + s.x), fl = 0.5 + 0.1 * sin(time * 17 + s.x); g.imageSmoothingEnabled = true; g.save(); g.translate(X, s.py); g.rotate(-sa); g.drawImage(sp.c, -7, 0, sp.w, sp.h); g.restore(); g.imageSmoothingEnabled = false; const LX = X + sa * (s.y - 3 - s.py); wHdGlow(LX, s.y - 3, 34 + sin(time * 10 + s.x) * 2, AC.rgb, fl * 0.6); }
+    else { wHdFlame(X, s.y - 3.4, 2.6, 9, AC.f, s.x); wHdGlow(X, s.y - 7, 36 + sin(time * 10 + s.x) * 2, AC.rgb, 0.36); } }
+  for (const [lx, ly] of T.lights) { if (!on(lx)) continue; const X = lx - cx; wHdFlame(X, ly - 1.4, 6.4, 20, [RP[8], RP[10], RP[12]], lx); wHdGlow(X, ly - 9, 56 + sin(time * 11 + lx) * 4, '120,210,170', 0.3); }
+  /* the hanged, swinging wider when a gust comes through */
+  g.imageSmoothingEnabled = true; for (const c of F.cages) { if (!on(c.x)) continue; const sp = wHdHang(c), sa = sin(sin(time * c.sp + c.ph) * c.amp + c.kick * sin(time * 5.5 + c.ph)); g.save(); g.translate(c.x - cx, c.y0); g.rotate(-sa); g.drawImage(sp.c, -17, 0, sp.w, sp.h); g.restore(); } g.imageSmoothingEnabled = false;
+  for (const s of F.drips) if (on(s.x) && s.t < 0.7) { g.fillStyle = s.c; g.beginPath(); g.ellipse(s.x - cx + 0.5, s.y + 0.8, 0.6, s.t < 0.3 ? 1.3 : 0.8, 0, 0, 6.2832); g.fill(); }
+  for (const d of F.drops) { g.fillStyle = d.c; g.beginPath(); g.ellipse(d.x - cx + 0.5, d.y - 0.6, 0.55, 1.7, 0, 0, 6.2832); g.fill(); }
+  /* corpse lights wandering over the graves */
+  for (const w of F.wisps) { const fx = t => w.x + sin(t * w.s + w.p) * 46 + sin(t * w.s * 2.3 + w.p) * 9, fy = t => w.y + sin(t * w.s * 1.7 + w.p * 2) * 13, wx = fx(time); if (!on(wx)) continue; const X = wx - cx, Y = fy(time), pulse = 0.6 + 0.4 * sin(time * 3 + w.p);
+    g.strokeStyle = wHdA(AC.f[1], 0.5); g.lineWidth = 0.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y); for (let q = 1; q < 6; q++) g.lineTo(fx(time - q * 0.07) - cx, fy(time - q * 0.07) + q * 0.6); g.stroke(); g.fillStyle = AC.f[1]; g.beginPath(); g.arc(X, Y, 1.5, 0, 6.2832); g.fill(); g.fillStyle = AC.f[2]; g.beginPath(); g.arc(X, Y - 0.2, 0.8, 0, 6.2832); g.fill(); wHdGlow(X, Y, 15, AC.rgb, 0.3 * pulse + 0.14); }
+  for (const r of F.rats) wHdRat(r.x - cx, r.d > 0 ? 1 : -1, r.p <= 0, r.x * 0.1);
+  for (const c of F.crows) { if (c.st === 2 || !on(c.x)) continue; const X = c.x - cx, Y = c.y; if (c.st === 1 || c.st === 3) wHdCrow(X, Y, c.f, 'fly', c.p); else wHdCrow(X, Y - (c.hp > 0 ? sin(c.hp / 0.2 * PI) * 3 : 0), c.f, c.hp <= 0 && hash(floor(time * 1.6 + c.p), c.hx) > 0.78 ? 'peck' : 'sit', c.p); }
+  g.imageSmoothingEnabled = sm; }
+function wHdPlats(cx) { const P = WPL || plats; for (const q of P) { if (q.led) continue; const x0 = round(q.x - q.w / 2 - cx); if (x0 > W || x0 + q.w < 0) continue; const y = round(q.y), hh = GY - y - 5; if (!q.noch && y > 0 && hh > 6) { const tr = wHdTrestle(q.w, hh); g.drawImage(tr.c, x0 - 3, y + 5, tr.w, tr.h); } const sl = wHdSlab(q); g.drawImage(sl.c, x0 - 2, y - 1, sl.w, sl.h); } }
+function wHdFrontFx(cx) { const F = WF, S = WHDS, A = F.amb, east = clamp(camX / max(1, L - W), 0, 1), sm = g.imageSmoothingEnabled;
+  /* the short grass in front of the feet */
+  g.imageSmoothingEnabled = true; { const sp = wHdGrassSpr(1), s = S.s; for (let c = floor((cx - 5) / 16) - 1; c * 16 + 5 < cx + W + 16; c++) { const wx = c * 16 + 5; if (wx < 0 || wx >= L - 16) continue; const gv = wGust(wx + 40), sh = 0.1 + 0.2 * gv, ci = (((c * 7) % 12) + 12) % 12; g.save(); g.transform(1, 0, -sh, 1, sh * (GY + 3), 0); g.drawImage(sp.c, ci * 24 * s, 0, 24 * s, 8 * s, wx - cx - 4, GY + 3 - 8, 24, 8); g.restore(); } } g.imageSmoothingEnabled = false;
+  /* what the wind carries: ash and dead leaves */
+  { const gs = wGust(cx + W / 2), n = round((18 + 22 * east) * (gs > 0.5 ? 1.6 : 1)); for (let k = 0; k < min(64, n); k++) { const f = A.fk[k], gv = wGust(cx + f.s * W), sp = f.v * (1 + 0.7 * max(0, gv)), x = (((f.s * (W + 60) + time * sp - cx * (f.n ? 1.3 : 0.6)) % (W + 60) + W + 60) % (W + 60)) - 30, y = 20 + f.y * (GY - 10) + sin(time * 1.3 + f.p) * 8 + sin(time * 3.1 + f.p * 2) * 3;
+      if (f.n) { const a = time * 5 + k; g.save(); g.translate(x, y); g.rotate(sin(a) * 1.2); g.fillStyle = '#4a2c1a'; g.beginPath(); g.ellipse(0, 0, 2.1, 0.9 + 0.5 * cos(a), 0, 0, 6.2832); g.fill(); g.fillStyle = '#9a5a24'; g.beginPath(); g.ellipse(0.3, -0.2, 1.2, 0.45, 0, 0, 6.2832); g.fill(); g.restore(); }
+      else { const ln = gv > 0.8 ? 4.5 : 1.6; g.strokeStyle = k % 3 ? 'rgba(168,180,164,0.8)' : 'rgba(224,100,42,0.9)'; g.lineWidth = 0.7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - ln, y - ln * 0.12); g.stroke(); } } }
+  /* light through the breaks in the cloud: soft slanted bands, falling down and to the right */
+  g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = ((((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160) - 340, ph = sin(time * 0.35 + k * 2.1), a = clamp((ph + 0.5) * 0.06, 0, 0.055), w = 22 + k * 7; if (a < 0.004 || x > W + 20 || x < -220) continue;
+    const gr = wHdLg(g, x, 0, x + w + 30, 0, [0, 'rgba(120,210,170,0)', 0.25, 'rgba(120,210,170,' + a + ')', 0.6, 'rgba(120,210,170,' + a * 0.8 + ')', 1, 'rgba(120,210,170,0)']); g.save(); g.transform(1, 0, 96 / (GY + 78), 1, 0, 0); g.fillStyle = gr; g.fillRect(x - 78 * 96 / (GY + 78) * 0 - 34, -78, w + 30, GY + 78); g.restore(); }
+  g.globalCompositeOperation = 'source-over';
+  /* sparks adrift */
+  for (let k = 0; k < 5; k++) { const sp = 16 + hash(k, 3) * 24, ph = hash(k, 4) * 6.28, x = (((hash(k, 1) * 997 - cx * 0.9 + sin(time * 0.9 + ph) * 14) % (W + 40)) + W + 40) % (W + 40) - 20, yy = (hash(k, 2) * (H + 30) + time * sp) % (H + 30) - 15, y = yy - VY; g.fillStyle = k % 3 === 0 ? '#e08a2a' : k % 3 === 1 ? '#8a5a1e' : '#c2561a'; g.beginPath(); g.ellipse(x, y, 0.9, 0.55 + 0.25 * sin(time * 5 + ph), sin(time * 2 + ph), 0, 6.2832); g.fill(); }
+  if (WLT > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(170,225,205,' + min(1, WLT) * 0.16 + ')'; g.fillRect(0, -VY, W, H); g.globalCompositeOperation = 'source-over'; }
+  g.imageSmoothingEnabled = sm; }
+/* the near layer and the rain: after the light pass, in place of the engine's tile(fore) */
+function wHdFore(off) { const S = WHDS, F = WF, s = S.s, w = 1400, sm = g.imageSmoothingEnabled, o = ((off % w) + w) % w;
+  const al = 1 - S.nf * 0.86;
+  g.globalAlpha = al; [[70, 1], [700, -1], [1150, 1]].forEach((D, k) => { const sp = wHdBough(k); for (let X = D[0] - 160 - o; X < W; X += w) { if (X < -330) continue; g.drawImage(sp.c, round(X * s) / s, -VY, sp.w, sp.h); } });
+  /* nooses left hanging from boughs out of sight */
+  g.lineCap = 'round'; for (let k = 0; k < 12; k++) { const fx = floor(hash(k, 110) * w), len = 14 + floor(hash(k, 111) * 46); for (let X = fx - o; X < W + 10; X += w) { if (X < -10) continue; const sw = sin(time * 1.3 + k) * 1.6 + wGust(camX + X) * 1.4; g.strokeStyle = '#03080a'; g.lineWidth = 1; g.beginPath(); g.moveTo(X, -VY); g.quadraticCurveTo(X + sw * 0.4, -VY + len * 0.5, X + sw, -VY + len); g.stroke(); g.lineWidth = 0.8; g.beginPath(); g.ellipse(X + sw, -VY + len + 3.2, 2.2, 3.2, sw * 0.05, 0, 6.2832); g.stroke(); } }
+  g.globalAlpha = 1; { const sp = wHdFence(); for (let X = -o; X < W; X += w) g.drawImage(sp.c, round(X * s) / s, H - VY - 34, sp.w, sp.h); }
+  if (S.drift) { /* the engine's drifting embers, as soft two-tone motes with a short tail, half as many; baked once, so a frame only places them */ const mote = hot => wHdSpr('mote' + hot, 4, 10, X => { const r = hot ? 0.75 : 0.55; X.lineCap = 'round'; X.strokeStyle = wHdLg(X, 0, 0.6, 0, 8, hot ? [0, 'rgba(200,70,30,0)', 1, 'rgba(200,70,30,0.45)'] : [0, 'rgba(120,150,130,0)', 1, 'rgba(120,150,130,0.3)']); X.lineWidth = r * 1.3; X.beginPath(); X.moveTo(2, 0.8); X.lineTo(2, 8); X.stroke(); X.fillStyle = hot ? 'rgba(230,96,40,0.85)' : 'rgba(150,180,160,0.5)'; X.beginPath(); X.arc(2, 8.4, r, 0, 6.2832); X.fill(); if (hot) { X.fillStyle = 'rgba(255,210,140,0.8)'; X.beginPath(); X.arc(2, 8.4, r * 0.45, 0, 6.2832); X.fill(); } }), m1 = mote(1), m0 = mote(0); g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'lighter'; for (let k = 0; k < S.drift.length; k += 2) { const e = S.drift[k], x = (((e.x - camX * 0.8 + sin(time + e.p) * 9) % W) + W) % W, y = (e.y + time * e.s * 1.4) % H - VY, sp = e.s > 12 ? m1 : m0; g.drawImage(sp.c, x - 2, y - 8.4, sp.w, sp.h); } g.globalCompositeOperation = 'source-over'; }
+  /* rain: long thin strokes that lean with the wind, and a small crown where a drop ends on the floor line */
+  if (S.rain) { const sp = []; g.save(); g.transform(1, 0, -0.22, 1, 0, 0); g.fillStyle = 'rgba(190,225,212,0.42)';
+    for (const r of rain) { r.y += r.v / 60; r.x -= r.v * 0.22 / 60; if (r.y > GY - r.l) { sp.push(r.x); r.y = -VY - 8 - (round(r.x) * 7) % 40; r.x = random() * (W + 60); continue; } g.fillRect(r.x + 0.22 * r.y, r.y, 0.45, r.l * 2.2); } g.restore();
+    g.fillStyle = 'rgba(205,235,222,0.6)'; for (const x of sp) { g.fillRect(x - 0.2, GY - 2.8, 0.4, 2.4); g.fillRect(x - 2, GY - 1.7, 0.9, 0.4); g.fillRect(x + 1.1, GY - 1.7, 0.9, 0.4); g.fillRect(x - 1.1, GY - 1, 0.7, 0.4); g.fillRect(x + 0.4, GY - 1, 0.7, 0.4); } }
+  g.imageSmoothingEnabled = sm; }
+
+/* ---------- the light pass's own shapes, smooth while the hi-res world is on (fx.js draws them; only the sprites are swapped) ---------- */
+function wHdDisc(rx, ry, c, lv, pw) { const S = WHDS, key = rx + '|' + ry + '|' + c.k + '|' + pw; let s = S.disc.get(key); if (s) return s; if (S.disc.size > 500) S.disc.clear();
+  const w = rx * 2 + 1, h = ry * 2 + 1; s = mk(w, h); const x = s.getContext('2d'), im = x.createImageData(w, h), d = im.data;
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) { const dx = (px - rx) / (rx + 0.5), dy = (py - ry) / (ry + 0.5), dd = sqrt(dx * dx + dy * dy); if (dd >= 1) continue; const q = min(1, (1 - dd) ** pw * 1.12), i = (py * w + px) * 4; d[i] = c.r; d[i + 1] = c.g; d[i + 2] = c.b; d[i + 3] = round(255 * q * q * (3 - 2 * q)); }
+  x.putImageData(im, 0, 0); S.disc.set(key, s); return s; }
+function wHdBase(A) { const S = WHDS; if (S.base) return S.base; const D = (typeof FINACT !== 'undefined' && FINACT[T.key]) || { sh: [160, 188, 194] }, sh = D.sh, c = mk(W, H), x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data;
+  for (let y = 0; y < H; y++) { const v = max(clamp(1 - y / 64, 0, 1), clamp((y - (GY + VY + 8)) / 52, 0, 1) * 0.5), k = 1 - 0.26 * v; for (let px = 0; px < W; px++) { const i = (y * W + px) * 4; d[i] = sh[0] * k; d[i + 1] = sh[1] * k; d[i + 2] = sh[2] * k; d[i + 3] = 255; } }
+  x.putImageData(im, 0, 0); return S.base = c; }
+
+/* ---------- the switch: one wrapper round render ---------- */
+
+{ const r0 = render;
+  render = function () { const S = WHDS; S.n++;
+    let s = 1, ok = false; try { ok = wHdOk() && state !== 'title' && g === main; if (ok) { s = HIRES_NOW > 1 ? HIRES_NOW : wHdWant(); if (s > 1) { wHdSync(s); wHdWork(HIRES_NOW > 1 ? WHD_BUD : 6); } } } catch (e) { ok = false; if (!S.err) { S.err = 1; console.error('whd:', e); } }
+    if (!ok && S.k && T && T.key !== 'moor' && state === 'play') wHdFree();
+    if (!ok || HIRES_NOW < 2 || S.s !== HIRES_NOW || S.err) { S.on = false; return wHdLabel(r0.apply(this, arguments)); }
+    if (!S.bl) S.bl = { sky: mk(2, 2), far: mk(W, 2), mid: mk(W, 2), hall: mk(2, 2), fore: mk(W, 2) };
+    const B = S.bl, k = { sky, far, mid, hall, fore, fog, rain: T.rain, lt: typeof lightning === 'number' ? lightning : 0, fb: typeof fxBetween === 'function' ? fxBetween : null, tile, fd: typeof finDisc === 'function' ? finDisc : null }, TT = T; let FA = null, fbase = null;
+    S.drift = typeof drift !== 'undefined' ? drift.splice(0) : null; S.h0 = hall; S.lt = k.lt; WLT = k.lt; S.rain = k.rain; S.tl = T.lights; S.on = true;
+    try { sky = B.sky; far = B.far; mid = B.mid; hall = B.hall; fore = B.fore; T.rain = null; T.lights = []; lightning = 0; fxBetween = wHdBetween; tile = function (img, off, y) { if (img === B.fore) return wHdFore(off); if (img === B.far || img === B.mid) return; return k.tile(img, off, y); };
+      if (k.fd) { finDisc = wHdDisc; try { FA = finAct(); fbase = FA.base; FA.base = wHdBase(FA); } catch (e) { FA = null; } }
+      return wHdLabel(r0.apply(this, arguments)); }
+    finally { S.on = false; if (S.drift) { drift.push(...S.drift); S.drift = null; } sky = k.sky; far = k.far; mid = k.mid; hall = k.hall; fore = k.fore; fog = k.fog; TT.rain = k.rain; if (S.tl) { TT.lights = S.tl; S.tl = null; } lightning = k.lt; if (k.fb) fxBetween = k.fb; tile = k.tile; if (k.fd) finDisc = k.fd; if (FA) FA.base = fbase; } }; }
+/* leaving the heath: give the baked pictures back */
+function wHdFree() { const S = WHDS, z = c => { if (c && c.c) c.c.width = c.c.height = 1; }; z(S.sky); for (const c of S.cl || []) z(c); for (const k in S.pl || {}) z(S.pl[k]); for (const c of S.fg || []) z(c); for (const c of S.sec.values()) z(c); for (const c of S.spr.values()) z(c); S.sec.clear(); S.spr.clear(); S.disc.clear(); S.sky = S.cl = S.pl = S.fg = S.items = S.base = S.bk = S.hz = null; S.k = ''; }
+function wHdLabel(r) { const S = WHDS; if (S.lab) { if (performance.now() >= S.labT) S.lab = ''; else if (typeof hfText === 'function' && typeof HF5 !== 'undefined' && g === main) try { main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over'; const w = hfW(HF5, S.lab) + 12, x = (W - w) >> 1; main.fillStyle = '#050308'; main.fillRect(x, 76, w, 15); main.fillStyle = '#c8963c'; main.fillRect(x, 76, w, 1); main.fillRect(x, 90, w, 1); hfText(HF5, S.lab, W >> 1, 80, '#ffe6a0', 1, 3); main.restore(); } catch (e) { } } return r; }

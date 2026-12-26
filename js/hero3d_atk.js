@@ -50,8 +50,8 @@
     C.atk4 = { dur: 0.42, keys: [K(0, S3), K(0.1, ant, 'out'), K(0.117, { ...ant, pT: 0.25, yaw: 0.2 }, 'in'), K(0.183, hit, 'snap'), K(0.24, ov, 'out'), K(0.42, S4, 'back')], trail: [[0.11, 0.22]] }; }
 
   /* 5 gravestroke (and 10, the ground slam, the same blow slower and deeper): a short hop with the blade hauled far back over the head, then both hands bring it down into the ground */
-  const grave = (q, deep) => { const up = { rx: -1, ry: 4, yaw: -0.6, pB: -0.1, sB: -0.1, cB: -0.3, cT: -0.3, hB: -0.2, fLx: -4, fLy: 6, fLp: 0.5, fRx: 4, fRy: 8, fRp: 0.4, sx: -1, sy: 12.5, sz: 5.8, sa: 2.6, sb: 0.15, sr: 0, grip: 2, glow: 0.3 },
-      apex = { ...up, ry: 8, cB: -0.4, fLy: 10, fRy: 12, sa: 2.78, sx: -2, glow: 0.6 },
+  const grave = (q, deep) => { const up = { rx: -1, ry: 4, yaw: -0.6, pB: -0.1, sB: -0.1, cB: -0.3, cT: -0.3, hB: -0.2, fLx: -4, fLy: 6, fLp: 0.5, fRx: 4, fRy: 8, fRp: 0.4, sx: 1, sy: 13.5, sz: 8.5, sa: 2.6, sb: 0.3, sr: 0, grip: 2, glow: 0.3 },
+      apex = { ...up, ry: 8, cB: -0.4, fLy: 10, fRy: 12, sa: 2.78, sx: 0, glow: 0.6 },
       hit = { rx: 4, ry: -8 - deep, yaw: -0.3, pB: 0.3, sB: 0.2, cB: 0.45 + deep * 0.03, cT: 0.15, hB: 0.2, fLx: -10, fLp: 0.6, fRx: 12, sx: 9, sy: -6, sz: 0, sa: -1.05, sb: 0, sr: 0, grip: 2, trail: 1, glow: 1 },
       ov = { ...hit, ry: hit.ry - 1, cB: hit.cB + 0.07, sa: -1.12, trail: 0.3, glow: 0.6 }, hold = { ...hit, ry: hit.ry + 1, cB: hit.cB - 0.05, sa: -1.08, trail: 0, glow: 0.2 },
       end = { rx: 3, ry: -3.5, yaw: -0.4, pB: 0.12, cB: 0.2, fLx: -8, fRx: 9, sx: 8, sy: -5, sz: 1, sa: -0.9, sb: 0, sr: 0, grip: 2 };

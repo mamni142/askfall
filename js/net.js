@@ -10,7 +10,7 @@
    Only the room code is given to the broker; names, keys and game state go directly between the two players.
    Nothing here touches the game until the online panel is used: the load-time hooks are pass-throughs. */
 const NET = {
-  v: 6, on: false, open: false, view: '', role: null, phase: 'off', /* off | connecting | lobby | game */
+  v: 7, on: false, open: false, view: '', role: null, phase: 'off', /* off | connecting | lobby | game */
   code: '', peer: null, conn: null, pc: null, inp: null, broker: true, up: false, bye: false,
   names: ['SPELARE 1', 'SPELARE 2'], ready: [false, false], emo: ['', ''], emoT: [0, 0],
   ping: -1, app: -1, st: {}, rx: 0, beat: 0, retry: 0, tm: 0, peerHid: false, hash: '', hashP: null,
@@ -623,13 +623,13 @@ function netTx(s, x, y, col, sc, al, sh) {
 function netWrap(s, n) { const out = []; let l = ''; for (const w of String(s).split(/\s+/)) { if (l && (l + ' ' + w).length > n) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) out.push(l); return out; }
 function netRc(x, y, w, h, c) { NUI.x.fillStyle = c; NUI.x.fillRect(x, y, w, h); }
 function netStoneInit() {
-  const c = NUI.stone = document.createElement('canvas'); c.width = 480; c.height = 270; const k = c.getContext('2d'); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  k.fillStyle = '#0c0a10'; k.fillRect(0, 0, 480, 270);
-  for (let row = 0; row * 14 < 270; row++) for (let x0 = -(row % 2) * 17; x0 < 480; ) { const w = 26 + Math.floor(rn() * 14), v = 20 + Math.floor(rn() * 9), y = row * 14; k.fillStyle = `rgb(${v + 3},${v},${v + 6})`; k.fillRect(x0, y, w - 1, 13); k.fillStyle = `rgb(${v + 12},${v + 8},${v + 14})`; k.fillRect(x0, y, w - 1, 1); k.fillStyle = `rgb(${v - 7},${v - 8},${v - 3})`; k.fillRect(x0, y + 12, w - 1, 1); for (let i = 0; i < 7; i++) { k.fillStyle = rn() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(120,110,130,0.10)'; k.fillRect(x0 + Math.floor(rn() * (w - 2)), y + 1 + Math.floor(rn() * 11), 1 + Math.floor(rn() * 2), 1); } x0 += w; }
+  const c = NUI.stone = document.createElement('canvas'); c.width = NUI.W + 260; c.height = NUI.H + 130; const k = c.getContext('2d'), SW = c.width, SH = c.height; let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  k.fillStyle = '#0c0a10'; k.fillRect(0, 0, SW, SH);
+  for (let row = 0; row * 14 < SH; row++) for (let x0 = -(row % 2) * 17; x0 < SW; ) { const w = 26 + Math.floor(rn() * 14), v = 20 + Math.floor(rn() * 9), y = row * 14; k.fillStyle = `rgb(${v + 3},${v},${v + 6})`; k.fillRect(x0, y, w - 1, 13); k.fillStyle = `rgb(${v + 12},${v + 8},${v + 14})`; k.fillRect(x0, y, w - 1, 1); k.fillStyle = `rgb(${v - 7},${v - 8},${v - 3})`; k.fillRect(x0, y + 12, w - 1, 1); for (let i = 0; i < 7; i++) { k.fillStyle = rn() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(120,110,130,0.10)'; k.fillRect(x0 + Math.floor(rn() * (w - 2)), y + 1 + Math.floor(rn() * 11), 1 + Math.floor(rn() * 2), 1); } x0 += w; }
 }
 /* bevelled iron frame over stone; kind: 0 raised panel, 1 sunken well */
 function netFrame(x, y, w, h, kind, tint) {
-  const k = NUI.x; if (!NUI.stone) netStoneInit(); k.drawImage(NUI.stone, x % 240, y % 120, w, h, x, y, w, h); if (kind || tint) netRc(x, y, w, h, tint || 'rgba(2,1,4,0.55)');
+  const k = NUI.x; if (!NUI.stone) netStoneInit(); k.drawImage(NUI.stone, ((x % 240) + 240) % 240, ((y % 120) + 120) % 120, w, h, x, y, w, h); if (kind || tint) netRc(x, y, w, h, tint || 'rgba(2,1,4,0.55)');
   const hi = kind ? '#08060a' : '#7a7480', lo = kind ? '#5a5560' : '#121016', md = '#2e2a34';
   netRc(x - 1, y - 1, w + 2, 1, '#000'); netRc(x - 1, y + h, w + 2, 1, '#000'); netRc(x - 1, y, 1, h, '#000'); netRc(x + w, y, 1, h, '#000');
   netRc(x, y, w, 1, hi); netRc(x, y, 1, h, hi); netRc(x, y + h - 1, w, 1, lo); netRc(x + w - 1, y, 1, h, lo);
@@ -689,10 +689,10 @@ function netStatus() {
   return [host ? 'BÅDA ÄR REDO – STARTA SPELET' : 'BÅDA ÄR REDO – VÄNTAR PÅ ATT VÄRDEN STARTAR SPELET', 2];
 }
 function netDraw() {
-  const k = NUI.x, v = NET.view; if (!k) return; NUI.btns = []; k.clearRect(0, 0, 480, 270); netRc(0, 0, 480, 270, 'rgba(3,2,6,0.82)'); const now = netNow();
+  const k = NUI.x, v = NET.view; if (!k) return; NUI.btns = []; const CW = NUI.W, CH = NUI.H, OX = NUI.ox, OY = NUI.oy; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, CW, CH); netRc(0, 0, CW, CH, 'rgba(3,2,6,0.82)'); k.setTransform(1, 0, 0, 1, OX, OY); /* the layout is 480 x 270, centred on the game's own frame; the lobby panel itself reaches the edges */ const now = netNow();
   if (v === 'lobby') {
     const host = NET.role === 'host', me = netMe();
-    netPanel(8, 5, 464, 260, 'LOBBY', 'ASKFALL ONLINE · TVÅ SPELARE');
+    netPanel(8 - OX, 5 - OY, CW - 16, CH - 10, 'LOBBY', 'ASKFALL ONLINE · TVÅ SPELARE');
     netFrame(20, 39, 150, 40, 1); netTx('RUMSKOD', 26, 44, '#d03038', 1); netTx(NET.code, 95, 53, '#ffe6a0', 3, 1, '#5a0c10');
     netBtn('cpc', NUI.copied === 'cpc' && now - NUI.copyT < 1500 ? 'KOPIERAD ✓' : 'KOPIERA KOD', 180, 39, 136, 18); netBtn('cpl', NUI.copied === 'cpl' && now - NUI.copyT < 1500 ? 'KOPIERAD ✓' : 'KOPIERA LÄNK', 324, 39, 136, 18);
     netTx(host ? 'GE KODEN ELLER LÄNKEN TILL DIN MEDSPELARE' : 'DU ÄR GÄST HOS ' + NET.names[0], 320, 66, '#9a8a8e', 1, 1);
@@ -798,22 +798,22 @@ function netPanelKey(e) {
   if (v === 'menu') { if (c === 'KeyS' || c === 'Digit1') netClick('host'); else if (c === 'KeyG' || c === 'Digit2') netClick('join'); }
   else if (v === 'lobby' && c === 'KeyR') netClick('ready');
 }
-function netHit(e) { const r = NUI.cv.getBoundingClientRect(); if (!r.width) return null; const x = (e.clientX - r.left) / r.width * 480, y = (e.clientY - r.top) / r.height * 270; for (let i = NUI.btns.length - 1; i >= 0; i--) { const b = NUI.btns[i]; if (!b.off && x >= b.x - 1 && x < b.x + b.w + 1 && y >= b.y - 1 && y < b.y + b.h + 1) return b; } return null; }
+function netHit(e) { const r = NUI.cv.getBoundingClientRect(); if (!r.width) return null; const x = (e.clientX - r.left) / r.width * NUI.W - NUI.ox, y = (e.clientY - r.top) / r.height * NUI.H - NUI.oy; for (let i = NUI.btns.length - 1; i >= 0; i--) { const b = NUI.btns[i]; if (!b.off && x >= b.x - 1 && x < b.x + b.w + 1 && y >= b.y - 1 && y < b.y + b.h + 1) return b; } return null; }
 /* small pixel plates outside the panel: the title button, the in-game indicator and the key legend */
-function netMini(id, w, h, css) { const c = document.createElement('canvas'); c.id = id; c.width = w; c.height = h; c.className = 'ov hide'; c.style.cssText = css + `;width:${w / 4.8}%;height:${h / 2.7}%`; ($('stage') || document.body).appendChild(c); return c; }
+function netMini(id, w, h, css) { const c = document.createElement('canvas'); c.id = id; c.width = w; c.height = h; c.className = 'ov hide'; c.style.cssText = css + `;width:${w / NUI.W * 100}%;height:${h / NUI.H * 100}%`; ($('stage') || document.body).appendChild(c); return c; }
 function netOn(c, fn) { const cv0 = NUI.cv, x0 = NUI.x; NUI.x = c.getContext('2d'); NUI.x.clearRect(0, 0, c.width, c.height); try { fn(); } finally { NUI.x = x0; } }
 function netTitleBtn() {
   const b = NET.btn; if (!b) return; const show = state === 'title' && !NET.on && !NET.open && !netSetOpen(); if (show !== NET.btnOn) { NET.btnOn = show; b.classList.toggle('hide', !show); }
   if (show && NET.btnHov !== NET.btnDrawn) { NET.btnDrawn = NET.btnHov; netOn(b, () => { const sv = [NUI.btns, NUI.hover]; NUI.hover = NET.btnHov ? 'online' : ''; netBtn('online', 'ONLINE', 2, 2, 62, 18); netRc(66, 1, 17, 20, '#000'); netRc(67, 2, 15, 18, '#1c1218'); netRc(67, 2, 15, 1, '#d89a28'); netRc(67, 19, 15, 1, '#7a4e12'); netTx('O', 74, 8, '#ffe690', 1, 1); NUI.btns = sv[0]; NUI.hover = sv[1]; }); }
 }
-function netToast(lines, ms) { let t = NET.toast; if (!t) t = NET.toast = netMini('nettoast', 400, 50, 'left:8.33%;bottom:2%;pointer-events:none;z-index:8;transition:opacity .8s'); netOn(t, () => { netFrame(1, 1, 398, 48, 0, 'rgba(2,1,4,0.6)'); netTx('DINA TANGENTER', 200, 5, '#d03038', 1, 1); lines.forEach((l, i) => netTx(l, 200, 16 + i * 11, '#d8c8a8', 1, 1)); }); t.classList.remove('hide'); t.style.opacity = 1; clearTimeout(NET.toT); NET.toT = setTimeout(() => { t.style.opacity = 0; NET.toT = setTimeout(() => t.classList.add('hide'), 900); }, ms); }
+function netToast(lines, ms) { let t = NET.toast; if (!t) t = NET.toast = netMini('nettoast', 400, 50, 'left:' + ((NUI.W - 400) / 2 / NUI.W * 100) + '%;bottom:2%;pointer-events:none;z-index:8;transition:opacity .8s'); netOn(t, () => { netFrame(1, 1, 398, 48, 0, 'rgba(2,1,4,0.6)'); netTx('DINA TANGENTER', 200, 5, '#d03038', 1, 1); lines.forEach((l, i) => netTx(l, 200, 16 + i * 11, '#d8c8a8', 1, 1)); }); t.classList.remove('hide'); t.style.opacity = 1; clearTimeout(NET.toT); NET.toT = setTimeout(() => { t.style.opacity = 0; NET.toT = setTimeout(() => t.classList.add('hide'), 900); }, ms); }
 /* small indicator at the top during play: connection lamp, the other player's name, ping, how to open the menu */
 function netInd(force) {
   const e = NET.ind; if (!e) return; const now = netNow(); if (!force && now - NET.indT < 500) return; NET.indT = now;
   const show = NET.on && NET.phase === 'game' && !NET.open; e.classList.toggle('hide', !show); if (!show) return;
   const p = Math.round(NET.ping), host = NET.role === 'host', gone = host && !NET.up, blink = Math.floor(now / 500) % 2;
   const s = gone ? `MEDSPELAREN ÄR BORTA · KOD ${NET.code} GÄLLER` : `${NET.names[host ? 1 : 0]} · ${p < 0 ? '–' : p} MS${NET.st.path === 'VIA RELÄ' ? ' · VIA RELÄ' : ''}${NET.peerHid ? (host ? ' · HENS FLIK ÄR DOLD' : ' · VÄRDENS FLIK ÄR DOLD') : ''}${host && document.hidden ? ' · DIN FLIK ÄR DOLD' : ''} · F2 MENY`, sig = s + (gone || NET.peerHid ? blink : '');
-  if (sig === NET.indH) return; NET.indH = sig; NET.indS = s; const w = netTW(s, 1) + 20; if (e.width !== w) { e.width = w; e.style.width = w / 4.8 + '%'; }
+  if (sig === NET.indH) return; NET.indH = sig; NET.indS = s; const w = netTW(s, 1) + 20; if (e.width !== w) { e.width = w; e.style.width = w / NUI.W * 100 + '%'; }
   netOn(e, () => { netRc(0, 0, w, 13, 'rgba(3,2,6,0.78)'); netRc(0, 12, w, 1, '#3a2a30'); netLamp(4, 4, gone ? (blink ? 'r' : 'o') : p < 0 || p > 160 ? 'r' : p > 90 || NET.peerHid ? 'a' : 'g'); netTx(s, 13, 3, gone || NET.peerHid ? '#ffb080' : '#c8b8a0', 1); });
 }
 
@@ -825,7 +825,7 @@ function netInd(force) {
     '#netbtn,#netind{pointer-events:auto;cursor:pointer}';
   document.head.appendChild(css); const st = $('stage') || document.body;
   const el = NET.el = document.createElement('div'); el.id = 'net'; el.className = 'ov hide'; st.appendChild(el);
-  const uc = NUI.cv = document.createElement('canvas'); uc.id = 'netcv'; uc.width = 480; uc.height = 270; el.appendChild(uc); NUI.x = uc.getContext('2d');
+  const uc = NUI.cv = document.createElement('canvas'); uc.id = 'netcv'; NUI.W = typeof W === 'number' && W >= 480 ? W : 480; NUI.H = typeof H === 'number' && H >= 270 ? H : 270; NUI.ox = Math.floor((NUI.W - 480) / 2); NUI.oy = Math.floor((NUI.H - 270) / 2); uc.width = NUI.W; uc.height = NUI.H; el.appendChild(uc); NUI.x = uc.getContext('2d');
   const bt = NET.btn = netMini('netbtn', 84, 22, 'right:2%;bottom:3%;left:auto;z-index:7');
   const ind = NET.ind = netMini('netind', 100, 13, 'left:50%;right:auto;top:0;transform:translateX(-50%);z-index:8');
   /* the title menu must not react while the panel is open or while this page is a guest */

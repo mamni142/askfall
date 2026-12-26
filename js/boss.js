@@ -382,9 +382,9 @@ function gbBarrier(cx) { if (!lock || GB.stage === 'done' || GB.stage === 'off')
 /* ================= GRAVVAKTEN: the fight ================= */
 const GBC = { EYE: ['#ffd27a', '#ffa03a', '#ff5a2a'], EYE2: ['#fff6d8', '#ffe08a', '#ffd0a0'], DK: ['#b8480e', '#a8300c', '#8a140a'], DECK: [['slam', 'sweepLo', 'debris', 'slam', 'sweepLo', 'beam'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'debris', 'slam', 'sweepHi', 'sweepLo'], ['slam', 'sweepLo', 'sweepHi', 'beam', 'slam', 'debris', 'sweepLo', 'sweepHi']],
   GAP: [1.2, 0.9, 0.55], TK: [1, 0.85, 0.7], REST: [1.6, 1.4, 1.15], HY: 86 };
-GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'DEN SOM BAD OM LJUS', hp: 185, introT: 4.1, deathT: 6.8, talk: null, plats: [[-112, 44, 64], [112, 44, 64]], dust: ['#6f7ea0', '#c6d0e2', '#222b4c'],
-  bake: [s => { s.vault = gbcVault(); }, s => { const t = gbcTorso(); s.torso = t.img; s.glow = t.glow; }, s => { s.head = gbcHead(); }, s => { s.jaw = gbcJaw(); s.core = gbcCore(); s.elbow = gbcElbow(); }, s => { s.capL = gbcCap(-1); }, s => { s.capR = gbcCap(1); }, s => { s.head1 = gbcHeadW(s.head, 1); s.head2 = gbcHeadW(s.head, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbcCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbcCapW(s[k], 2, k === 'capL' ? -1 : 1); } }, s => { s.ua = gbcArm(0); }, s => { s.fa = gbcArm(1); },
-    s => { s.hands = ghSkins(2);s.curl = gbcHand('curl'); }, s => { s.rubble = gbcRubble(); s.cr1 = gbcCracks('#05060e', null, 9); }, s => { s.cr2 = gbcCracks('#a8480e', '#ffd27a', 11); s.cr3 = gbcCracks('#a0281a', '#ffb04a', 13); }, s => { s.shafts = gbcShafts(); }],
+GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'HAN SOM HÅLLER REPET', hp: 480, introT: 4.1, deathT: 6.8, talk: null, plats: [[-112, 44, 64], [112, 44, 64]], dust: ['#6f7ea0', '#c6d0e2', '#222b4c'],
+  bake: [s => { s.vault = gbcVault(); }, s => { const t = gbcTorso(); s.torso = t.img; s.glow = t.glow; }, s => { s.head = gbcHead(); }, s => { s.jaw = gbcJaw(); s.core = gbcCore(); }, s => { s.capL = gbcCap(-1); }, s => { s.capR = gbcCap(1); }, s => { s.head1 = gbcHeadW(s.head, 1); s.head2 = gbcHeadW(s.head, 2); }, s => { for (const k of ['capL', 'capR']) { s[k + '1'] = gbcCapW(s[k], 1, k === 'capL' ? -1 : 1); s[k + '2'] = gbcCapW(s[k], 2, k === 'capL' ? -1 : 1); } }, s => { s.p32 = gflPal(GCP); },
+    s => { s.hands = ghSkins(2);s.curl = gbcHand('curl'); }, s => { s.rubble = gbcRubble(); }, s => { s.cr2 = gbcCracks('#a8480e', '#ffd27a', 11); s.cr3 = gbcCracks('#a0281a', '#ffb04a', 13); }, s => { s.shafts = gbcShafts(); }],
   init() { const mkH = s => ({ s, x: s * 196, y: GY + 90, tx: s * 196, ty: GY + 90, k: 5, pose: 'open', fl: s < 0, open: false, restT: 0, busy: 0, ctrl: false, floor: false, ca: 0, cv: 0, mvx: 0, jit: 0, lp: 'open', ct: 0, sl: 0, pn: gbPart(s < 0 ? 'handL' : 'handR', 22, 38, 1).gname });
     GB.c = { hands: [mkH(-1), mkH(1)], head: { x: 0, y: 96, vx: 0, vy: 0, tx: 0, ty: 96, jaw: 0, tj: 0, tilt: 0, tv: 0, pn: gbPart('head', 34, 70, 2).gname, down: 0, landed: 0 }, core: { low: 0, restT: 0, ang: 0, av: 0, pn: gbPart('core', 15, 34, 1.6).gname, gone: 0 },
       sway: 0, sv: 0, tsway: 0, dip: 0, dv: 0, rise: 170, eye: 0, eyeK: 0, teye: 0, atk: null, gap: 1.2, deck: [], di: 0, next: '', trans: null, stag: 0, need: GB.S.max * 0.14, stagT: 0, rocks: [], fire: 0, addCd: 6, lastH: 0, reveal: 0, sink: 0, shaft: 0, boomT: 0, tgtI: 0, last: '', decals: [], scorch: [], rings: [], toll: 0, out: null, smoke: 0, dustT: 1, trem: 0, seed: GB.seed0 != null ? GB.seed0 | 0 : floor(Math.random() * 2147483647) }; GB.seed0 = null; },
@@ -393,14 +393,16 @@ GBDEF.crypt = { name: 'GRAVVAKTEN', sub: 'DEN SOM BAD OM LJUS', hp: 185, introT:
     else if (n === 'head') { C.head.vy -= heavy ? 70 : 34; C.head.tv += dir * (heavy ? 1.6 : 0.8); sparks(e.px - dir * 8, e.py - 36, heavy ? 14 : 7, '#ffd27a'); tone(heavy ? 660 : 990, heavy ? 600 : 930, 0.5, 0.12, 'triangle'); tone(heavy ? 1320 : 1980, heavy ? 1240 : 1900, 0.35, 0.05, 'sine'); C.rings.push({ x: e.px - GB.zx, y: e.py - 40, t: 0, max: 0.3, r: 30, c: 1 }); }
     else { C.core.av += dir * (heavy ? 7 : 4); sparks(e.px, e.py - 17, heavy ? 12 : 6, '#ffb04a'); tone(220, 180, 0.3, 0.14, 'triangle'); }
     C.sv += dir * (heavy ? 60 : 24); C.dv += heavy ? 30 : 12; },
-  sync() { const S = GB.S, zx = GB.zx; plats = plats.filter(p => !p.gb || !((S.phase >= 2 && p.x < zx) || (S.phase >= 3 && p.x > zx))); try { $('boss').textContent = S.phase === 2 ? 'GRAVVAKTEN · VREDGAD' : S.phase === 3 ? 'GRAVVAKTEN · BRINNANDE' : 'GRAVVAKTEN'; } catch (e) { } },
+  sync() { const S = GB.S, zx = GB.zx; plats = plats.filter(p => !p.gb || !((S.phase >= 2 && p.x < zx) || (S.phase >= 3 && p.x > zx))); try { $('boss').textContent = S.phase > 1 ? gbcLabel(S.phase) : 'GRAVVAKTEN'; } catch (e) { } },
   intro(t, dt) { gbcIntro(t, dt); }, upd(dt) { gbcUpd(dt); }, death(t, dt) { gbcDeath(t, dt); }, back(cx) { gbcBack(cx); }, front(cx) { gbcFront(cx); } };
 GBDEF.brother = GBDEF.crypt;
 /* gameplay randomness comes from a seed kept in the fight state, so two machines that share the state agree */
 function gbR() { const C = GB.c; C.seed = (C.seed + 0x6D2B79F5) | 0; let t = Math.imul(C.seed ^ C.seed >>> 15, 1 | C.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const gbcLive = C => C.eye > 0.05 ? 1 : 0;
 function gbcBreath(C, lag) { return sin(GB.rt * 1.25 - (lag || 0)) * gbcLive(C); }
-function gbcShoulder(C, s) { return [GB.zx + s * 108 + C.sway, 128 + C.rise + C.dip + gbcBreath(C, 0.3) * 2 + s * sin(GB.rt * 0.55) * gbcLive(C)]; }
+function gbcShoulder(C, s) { return [GB.zx + s * 108 + C.sway, 128 + C.rise + C.dip + round(gbcBreath(C, 0.3) * 1.2)]; }
+/* the name under the bar in his later phases: his own words from the story where it gives them */
+function gbcLabel(n) { let v = ''; try { v = T.boss && T.boss['ph' + n]; } catch (x) { } return 'GRAVVAKTEN · ' + (typeof v === 'string' && v ? v : n === 2 ? 'JAG SLÄPPER INTE REPET' : 'TA HONOM INTE IFRÅN MIG IGEN'); }
 function gbcHeadPos(C) { return [GB.zx + C.head.x + C.sway * 0.7, C.head.y + C.rise * 0.9 + C.dip * 0.6 + gbcBreath(C, 0.7) * 2.2]; }
 function gbcMount(C) { return [GB.zx + C.sway, 164 + C.rise + C.dip + gbcBreath(C, 0.1) * 1.2]; }
 function gbcCorePos(C) { const m = gbcMount(C), l = 26 + C.core.low * 14; return [m[0] + sin(C.core.ang) * l, m[1] + cos(C.core.ang) * l]; }
@@ -454,7 +456,7 @@ function gbcUpd(dt) { const C = GB.c, S = GB.S, ph = S.phase - 1, lv = alive(), 
     if (tr.t > 0.9 && !tr.did) { tr.did = 1; S.phase = tr.to; gbcToll(C, true); sfx.thunder(); flash = max(flash, 0.2); for (const k of [0.4, 0.6, 0.85]) shockRing(GB.zx, GY - 1, 240, tr.to > 2 ? 2 : 1, k); C.dv += 120;
       const side = tr.to === 2 ? -1 : 1, pl = plats.find(p => p.gb && (p.x - GB.zx) * side > 0); if (pl) { plats = plats.filter(p => p !== pl); try { rubble(pl.x, pl.y, pl.y + 10, 22, 0); } catch (e) { } for (let i = 0; i < 26; i++) part(pl.x + rnd(-pl.w / 2, pl.w / 2), pl.y + rnd(0, 6), rnd(-60, 60), -rnd(0, 120), rnd(0.5, 1.1), GBR[0][3 + floor(random() * 4)], { g: 620, s: 2 + floor(random() * 2) }); star(pl.x, pl.y, 50, 1); }
       for (const x of heroes) if (x.st === 'dead' && lv.length) { x.x = lv[0].x; x.y = GY; x.vx = x.vy = 0; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2.5; star(x.x, GY - 20, 60); }
-      banner('', gbLine(tr.to, tr.to === 2 ? 'RES ER, FÖRSAMLING' : 'LJUSET JAG FICK SKALL BRÄNNA ER')); $('boss').textContent = tr.to === 2 ? 'GRAVVAKTEN · VREDGAD' : 'GRAVVAKTEN · BRINNANDE';
+      banner('', gbLine(tr.to, tr.to === 2 ? 'RES ER, FÖRSAMLING' : 'LJUSET JAG FICK SKALL BRÄNNA ER')); $('boss').textContent = gbcLabel(tr.to);
       if (tr.to === 2) { spawn('husk', GB.zx - 150); if (twoP) spawn('husk', GB.zx + 150); C.addCd = twoP ? 18 : 26; } else C.fire = 0.01; }
     if (tr.to === 3 && tr.did && C.fire > 0 && C.fire < 1) C.fire = min(1, C.fire + dt / 1.6);
     if (tr.t > 2.6) { C.trans = null; C.gap = 0.7; C.deck = []; C.di = 0; C.head.tj = 0; } gbcMove(dt); gbcWorld(dt, C); return; }
@@ -533,13 +535,13 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   /* the bell hangs from the roof on two chains */
   for (const s of [-1, 1]) gbChainLive(zx + s * 34 - cx, -4, hx + s * 21, hy - 30, 3, true, sin(t * 0.9 + s) * 2);
   g.drawImage(sp.torso, tx, ty);
-  if (S.hp < S.max * 0.85 || dead) g.drawImage(sp.cr1, tx, ty);
+  
   if (lit || dead) gbcAdd(() => { const pul = 0.5 + 0.5 * sin(t * (2.5 + ph * 1.5)); g.globalAlpha = firing ? (fl ? 1 : 0.8) : [0.45, 0.6, 0.75, 0.9][floor(pul * 3.99)]; g.drawImage(sp.glow, tx, ty); if (firing) g.drawImage(sp.glow, tx, ty); });
   if (ph > 0 || dead) gbcAdd(() => { g.globalAlpha = dead ? 1 : [0.5, 0.7, 0.9][floor((0.5 + 0.5 * sin(t * (ph > 1 ? 7 : 4))) * 2.99)]; g.drawImage(ph > 1 || dead ? sp.cr3 : sp.cr2, tx, ty); });
   if (lit) GBC_CANDLES.torso.forEach(([x, y, hh], i) => gbFlame(tx + x + 1, ty + y - hh - 1, 3, i * 1.7));
   /* arms: shoulder to elbow behind the chapels, elbow to wrist in front of everything */
-  const arms = C.hands.map(h => { const sh = gbcShoulder(C, h.s), wr = ghWrist(sp.hands, h), wx = wr[0], wy = wr[1], dx = wx - sh[0], w = gbSm((dx * h.s + 50) / 100), a = enmIK(sh[0], sh[1], wx, wy, 152, 152, h.s), b = enmIK(sh[0], sh[1], wx, wy, 152, 152, -h.s); return [sh[0] - cx, sh[1], gbLerp(b[0], a[0], w) - cx, gbLerp(b[1], a[1], w), wx - cx, wy, h]; });
-  for (const a of arms) { gbLimb(sp.ua, a[0], a[1], a[2], a[3], a[6].s < 0, 20); gbcLit(a[0], a[1], a[2], a[3], 22, 18.5, 0.12, 0.92); }
+  const arms = C.hands.map(h => { const a = gfArm('c', gbcShoulder(C, h.s), ghWrist(sp.hands, h), ghUp(h), h.s); /* the elbow is kept to its own side, so a forearm never lies across the face */ if ((a[2] - zx) * h.s < 96) a[2] = zx + h.s * 96; a[0] -= cx; a[2] -= cx; a[4] -= cx; a.push(h); return a; });
+  for (const a of arms) gflLimb('cU' + a[6].s, a[0], a[1], a[2], a[3], 23, 20, 1, { sq: 4, pat: (al, s, r, len, t) => gbcMason(al, s, r, len + 99, t), dk: 1 }, sp.p32);
   for (const a of arms) { const s = a[6].s, X = round(a[0]) - 56, Y = round(a[1]) - 74; g.drawImage(gbWl(s < 0 ? 'capL' : 'capR'), X, Y);
     if (lit) { GBC_CANDLES.cap.forEach(([x, y, hh], i) => gbFlame(X + x + 1, Y + y - hh - 1, 3, i * 2.9 + s)); if (hash(floor(t * 9), s + 5) > 0.72) { g.fillStyle = 'rgba(40,10,0,0.4)'; g.fillRect(X + 52, Y + 38, 8, 22); g.fillRect(X + 37, Y + 41, 5, 14); g.fillRect(X + 71, Y + 41, 5, 14); } }
     else { g.fillStyle = 'rgba(6,6,14,0.8)'; g.fillRect(X + 52, Y + 38, 8, 22); g.fillRect(X + 37, Y + 41, 5, 14); g.fillRect(X + 71, Y + 41, 5, 14); g.fillRect(X + 53, Y + 21, 6, 6); } }
@@ -571,8 +573,8 @@ function gbcBack(cx) { const D = GB.def, sp = D.spr, C = GB.c, zx = GB.zx, X0 = 
   g.restore();
   /* flare at the mouth while the beam burns */
   if (firing) { const m = gbcMouth(C), X = round(m[0] - cx), Y = round(m[1]) + 4; g.fillStyle = GBC.DK[ph]; g.fillRect(X - 20, Y - 6, 40, 12); g.fillRect(X - 14, Y - 10, 28, 20); g.fillStyle = col; g.fillRect(X - 16 - fl * 2, Y - 4, 32 + fl * 4, 8); g.fillRect(X - 10, Y - 8, 20, 16); g.fillStyle = '#ffffff'; g.fillRect(X - 9, Y - 3, 18, 6); g.fillRect(X - 5, Y - 6 - fl, 10, 12 + fl * 2); glow(X, Y, 44, 'rgba(255,170,80,0.9)', 0.55); }
-  for (const a of arms) { const h = a[6]; gbLimb(sp.fa, a[2], a[3], a[4], a[5], h.s < 0, 20); gbcLit(a[2], a[3], a[4], a[5], 17.5, 15, 0.06, 0.9); if (GB.pn[h.pn].flash > 0) gbcAdd(() => { g.globalAlpha = 0.5; gbLimb(sp.fa, a[2], a[3], a[4], a[5], h.s < 0, 20); });
-    g.drawImage(sp.elbow, round(a[2]) - 25, round(a[3]) - 25); const ux = a[4] - a[2], uy = a[5] - a[3], d = hypot(ux, uy) || 1, wx = a[4] - ux / d * 12, wy = a[5] - uy / d * 12 + 12; gbChainLive(wx, wy, wx + sin(h.ca) * 18, wy + cos(h.ca) * 18, 0, false, 0); }
+  for (const a of arms) { const h = a[6]; gflLimb('cF' + h.s, a[2], a[3], a[4], a[5], 20, 16, 1, { sq: 4, pat: gbcMason }, sp.p32, GB.pn[h.pn].flash > 0);
+    const ux = a[4] - a[2], uy = a[5] - a[3], d = hypot(ux, uy) || 1, wx = a[4] - ux / d * 12, wy = a[5] - uy / d * 12 + 12; gbChainLive(wx, wy, wx + sin(h.ca) * 18, wy + cos(h.ca) * 18, 0, false, 0); }
   /* what the fight leaves on the floor */
   for (const d of C.decals) { const X = round(zx + d.x - cx), n = d.sm ? 3 : 6; if (d.t < 1 && (floor(t * 10) & 1)) continue; g.fillStyle = '#05060e'; for (let i = 0; i < n; i++) { const k = hash(d.x | 0, i), s = i & 1 ? 1 : -1, l = round((d.sm ? 5 : 9) + k * (d.sm ? 6 : 16)); g.fillRect(X + (s > 0 ? 2 : -l - 2), GY - 1 - (i % 3), l, 1); g.fillRect(X + s * (l + 2) - 1, GY - 3 - (i % 3), 2, 2); } g.fillRect(X - 3, GY - 3, 6, 3); }
   for (const s of C.scorch) { g.fillStyle = s.t < 0.2 ? '#ffffff' : s.t < 0.7 ? '#ffd27a' : s.t < 1.5 ? '#ff7a2a' : s.t < 2.8 ? '#a8300c' : '#2a0a0a'; g.fillRect(round(zx + s.x - cx) - 1, GY - 2, 4, 2); if (s.t < 1.5 && hash(s.x | 0, floor(t * 12)) > 0.7) g.fillRect(round(zx + s.x - cx), GY - 4, 1, 2); }
@@ -611,6 +613,12 @@ function gbcFront(cx) { const D = GB.def, sp = D.spr, C = GB.c; if (!C) return; 
   if (GB.stage === 'fight') for (const p of GB.parts) if (p.open) gbWeak(p.px - cx, p.py, p.w, p.h);
   if (C.shaft > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = C.shaft * (0.85 + 0.15 * sin(t * 1.1)); g.drawImage(sp.shafts, X0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 }
+
+/* Gravvakten's arms: coursed grave stone. Blocks with mortar between the courses, the upright joints staggered, a gold band at the wrist */
+const GCP = [null, '#05060e', '#161c36', '#344064', '#6f7ea0', '#c6d0e2', '#1c0e04', '#7a5a20', '#c8963c', '#ffe6a0', '#ffffff'];
+const gbcMason = (al, s, r, len, t) => { if (al > len - 13 && al < len - 5) return gfQ(6, al > len - 7 ? 1 : al < len - 11 ? 3 : t === 1 ? 1 : 2); const k = floor(al / 15), q = al - k * 15; if (q < 1.2) return gfQ(1, 0); if (q < 2.4 && t > 1) return gfQ(1, min(4, t + 1)); const j = s - ((k & 1) ? r * 0.3 : -r * 0.25); if (j > 0 && j < 1.2) return gfQ(1, 0); if (j >= 1.2 && j < 2.2 && t === 2) return gfQ(1, 3); return (k * 7 + floor(s / 5)) % 9 === 0 && t === 2 && q > 5 && q < 9 ? gfQ(1, 1) : -1; };
+/* the elbow: a round boss of stone the two arms turn on, with a carved ring */
+function gbcKnee(S, ax, ay) { gfBone(S, ax, ay, ax, ay, 19, 19, 1, { soft: 1 }); for (let a = 0; a < 6.3; a += 0.06) { gfTone(S, ax + cos(a) * 11, ay + sin(a) * 11, 1); gfTone(S, ax + cos(a) * 12, ay + sin(a) * 12, sin(a + 0.9) < 0 ? 4 : 2); } gfBone(S, ax, ay, ax, ay, 5, 5, 6, { soft: 1 }); }
 
 /* ================= HEDENS BÖDEL: the hangman of the moor. A hooded colossus grown together with the hanging oak;
    a gallows beam lies across his shoulders and the great blade swings from the tree on its chain ================= */

@@ -32,74 +32,98 @@ function hfText(f, s, x, y, col, al, st, d, sc) {
   for (let i = 0; i < s.length; i++) { const G = f.g[s[i]]; if (!G) { x += (f.sp + 1) * sc; continue; } g.drawImage(A, G.i * f.cw, 0, G.w + 2, f.ch, x - sc, y - 3 * sc, (G.w + 2) * sc, f.ch * sc); x += (G.w + 1) * sc; }
 }
 
-/* ---------- the action bar: static parts painted once per class ---------- */
-const HUDW = 161, HUDH = 42;
-const HUD = { t: 0, ox: 0, oy: 0, nums: [], none: [], numsDone: false, sets: {}, dg: [], bub: [], vh: [], vt: [], s: [0, 1].map(() => ({ h: null, hp: 1, mn: 1, sl: 0, sv: 0, ml: 0, mv: 0, hit: 0, wr: false, wrT: 0, ok: [-1, -1, -1, -1, -1, -1], bl: [0, 0, 0, 0, 0, 0], rk: -1, rkT: 0, kl: ['J', 'K', 'L', 'U', 'O', 'P'], kc: ['', '', '', '', '', ''], kb: 'I' })) };
+/* ---------- the action bar: static parts painted once per class ----------
+   From the left: the blood vial with the health figure on its foot, the hero's face over the P1 / P2 tag, three abilities, the rune
+   device under the level shield (the warrior's dark flame, the paladin's sun), three more abilities, the mana vial. Under every
+   ability sits the key that fires it, drawn as a key cap. The warrior's bar is black iron with bone thorns, the paladin's is
+   steel edged in gold. Other teams: the row from y = 5 + HUDH + 3, 19 px high, under each bar is kept free for buff sockets. */
+const HUDW = 164, HUDH = 47, HUDCX = 92, HUDMX = 149;
+const HUD = { t: 0, ox: 0, oy: 0, nums: [], none: [], numsDone: false, sets: {}, caps: new Map(), dg: [], bub: [], vh: [], vt: [], sw: [], s: [0, 1].map(() => ({ h: null, hp: 1, mn: 1, sl: 0, sv: 0, ml: 0, mv: 0, hit: 0, wr: false, wrT: 0, ok: [-1, -1, -1, -1, -1, -1], bl: [0, 0, 0, 0, 0, 0], rk: -1, rkT: 0, kl: ['J', 'K', 'L', 'U', 'O', 'P'], kc: ['', '', '', '', '', ''], kb: 'I' })) };
 const hudArch = t => t >= 20 ? 15 : max(1, round(sqrt(453.7 - (20 - t) * (20 - t)) - 6.3));
-for (let i = 0; i < 100; i++) HUD.dg.push(String(i)); for (let i = 0; i < 5; i++) HUD.bub.push([floor(hash(i, 5) * 18) - 9, 2.2 + hash(i, 6) * 3, hash(i, 7) * 30]);
+for (let i = 0; i < 1000; i++) HUD.dg.push(String(i)); for (let i = 0; i < 5; i++) HUD.bub.push([floor(hash(i, 5) * 18) - 9, 2.2 + hash(i, 6) * 3, hash(i, 7) * 30]);
 for (let y = 0; y < HUDH; y++) HUD.vh.push(y >= 7 && y <= 36 ? max(0, hudArch(y - 7) - 4) : 0);
 for (let dx = -11; dx < 11; dx++) { let y = 7; while (y < 36 && HUD.vh[y] < (dx < 0 ? -dx : dx + 1)) y++; HUD.vt.push(y); }
+/* the order in which an ability's 7x7 picture fills as its cost is gathered: clockwise from twelve */
+{ const a = []; for (let py = 0; py < 7; py++) for (let px = 0; px < 7; px++) { let t = Math.atan2(px - 3, 3 - py); if (t < 0) t += PI * 2; a.push([px === 3 && py === 3 ? -1 : t, px, py]); } a.sort((p, q) => p[0] - q[0]); for (const p of a) HUD.sw.push(p[1], p[2]); }
 /* icons, 7x7: light attack, heavy attack, roll, bolt, the four talent skills, and a fallback */
 const HUDIC = { atk: [0x01, 0x03, 0x06, 0x4c, 0x38, 0x30, 0x48], heavy: [0x41, 0x63, 0x36, 0x1c, 0x08, 0x00, 0x7f], roll: [0x3c, 0x42, 0x02, 0x0a, 0x1e, 0x08, 0x00], cast: [0x40, 0x24, 0x1c, 0x3e, 0x1c, 0x08, 0x00], virvel: [0x38, 0x45, 0x41, 0x49, 0x41, 0x51, 0x0e], fall: [0x08, 0x08, 0x08, 0x2a, 0x1c, 0x08, 0x7f], kast: [0x30, 0x78, 0x78, 0x38, 0x04, 0x02, 0x01], vigd: [0x08, 0x2a, 0x1c, 0x7f, 0x1c, 0x2a, 0x08], _: [0x08, 0x1c, 0x3e, 0x7f, 0x3e, 0x1c, 0x08] };
-const HUDSKULL = ['..aaaaa..', '.aabbbbb.', 'aabbbbbbc', 'abbbbbbbc', 'akkbbbkkc', 'akkbcbkkc', 'abbbkbbcc', '.cbbkbbc.', '.bkbkbkc.', '.b.b.b.c.'];
-const HUDPAL = { k: '#0a0408', a: '#f0e8d0', b: '#d8d0b8', c: '#8a8474' }, HUDSX = [41, 51, 61, 89, 99, 109];
+const HUDSX = [51, 62, 73, 101, 112, 123], HUDKX = 87;
+/* the faces, 16x16, at rest and wincing: the warrior's scarred face in an open iron helm under a crimson plume, the paladin's great helm with a gold cross and lit eyes */
+const HUDFP = { k: '#050308', s: '#14121c', m: '#383646', l: '#5e5c78', h: '#a8a6c2', w: '#ffffff', r: '#8a0e16', R: '#b01420', Q: '#e02a2a', d: '#6a3a30', f: '#a8705a', F: '#d0a080', e: '#f0e8d0', t: '#d8d0b8', g: '#7a5a20', G: '#c8963c', Y: '#ffe6a0' };
+const HUDFACE = [[
+  ['......kkkkkk....', '..QQkkhhhlllkk..', '.QRRkhhllllllmk.', 'QRRkhwlllllllmsk', 'RRrkhlllllllmmsk', 'Rr.kllkkkkkkkmsk', 'R..klkdffFFfdksk', 'r..klkkkfFFkkksk', '...kmkekfFekfksk', '...kmkdfFFfrdksk', '...kmkdfFFffrksk', '...kmkkdfkkfdkkk', '...kmmkdffffdkmk', '....kmmkdffdkmk.', '.....kmmkkkkmk..', '......kkkkkkk...'],
+  ['......kkkkkk....', '..QQkkhhhlllkk..', '.QRRkhhllllllmk.', 'QRRkhwlllllllmsk', 'RRrkhlllllllmmsk', 'Rr.kllkkkkkkkmsk', 'R..klkdffFFfdksk', 'r..klkkkkffkkksk', '...kmkdkkFkkdksk', '...kmkdfFFfrdksk', '...kmkdffFffrksk', '...kmkkdttttdkkk', '...kmmkdkkkkdkmk', '....kmmkdffdkmk.', '.....kmmkkkkmk..', '......kkkkkkk...']], [
+  ['.....kkkkkk.....', '...kkhhhlllkk...', '..khhwlGGlllmk..', '.khhlllGGllllmk.', '.khllllGGllllsk.', '.kYGGGGGGGGGGgk.', '.kkkkkkGGkkkkkk.', '.kskwYkGGkwYksk.', '.kkkkkkGGkkkkkk.', '.khlllkGGklllsk.', '.khlkllGgllklsk.', '.khlllkGgkllmsk.', '.kmlkllGgllkmsk.', '..kmlllGgllmsk..', '...kmmmggmmsk...', '....kkkkkkkk....'],
+  ['.....kkkkkk.....', '...kkhhhlllkk...', '..khhwlGGlllmk..', '.khhlllGGllllmk.', '.khllllGGllllsk.', '.kYGGGGGGGGGGgk.', '.kkkkkkGGkkkkkk.', '.kskkkkGGkkkksk.', '.kkkggkGGkggkkk.', '.khlllkGGklllsk.', '.khlkllGgllklsk.', '.khlllkGgkllmsk.', '.kmlkllGgllkmsk.', '..kmlllGgllmsk..', '...kmmmggmmsk...', '....kkkkkkkk....']]];
 function hudBuild(cls) {
   if (HUD.sets[cls]) return HUD.sets[cls];
   const base = mk(HUDW, HUDH), ink = '#050308'; let X = base.getContext('2d');
   const P = (px, py, w, h, c) => { X.fillStyle = c; X.fillRect(px, py, w, h); },
-    art = (ox, oy, rows) => { for (let pass = 0; pass < 2; pass++) rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { if (!pass) P(ox + i - 1, oy + j - 1, 3, 3, ink); else P(ox + i, oy + j, 1, 1, HUDPAL[r[i]]); } }); };
-  /* the iron slab between the vials, with thorns along its upper edge */
-  P(27, 6, 107, 35, ink); P(28, 7, 105, 1, '#5e5c78'); P(28, 8, 105, 1, '#383646'); P(28, 9, 105, 29, '#14121c'); P(28, 38, 105, 1, '#2e2c3c'); P(28, 39, 105, 1, '#1c1a26');
-  for (let py = 9; py < 38; py++) for (let px = 28 + (py & 1) * 2; px < 133; px += 4) if (hash(px, py) > 0.55) P(px, py, 1, 1, '#1c1a26');
-  for (const tx of [46, 56, 66, 94, 104, 114]) { P(tx - 1, 4, 3, 3, ink); P(tx, 3, 1, 1, ink); P(tx, 4, 1, 3, '#d8d0b8'); P(tx, 7, 1, 1, '#f0e8d0'); } for (const tx of [51, 61, 99, 109]) P(tx, 7, 1, 1, '#a8a6c2');
+    M = cls ? { hi: '#ffe6a0', li: '#c8963c', lo: '#7a5a20', body: '#22202e', bd: '#16141e', sp: '#2e2c3c', dk: '#1c1a3a', ac: '#c8963c', fa: ['#c8963c', '#7a5a20', '#a8a6c2', '#5e5c78', '#ffe6a0'] }
+      : { hi: '#5e5c78', li: '#383646', lo: '#2e2c3c', body: '#14121c', bd: '#0c0a12', sp: '#1c1a26', dk: '#2a060c', ac: '#b01420', fa: ['#5e5c78', '#383646', '#383646', '#14121c', '#a8a6c2'] },
+    oct = (r, c) => { for (let dy = -r; dy <= r; dy++) { const w = min(r, round(r * 1.45) - abs(dy)); P(HUDCX - w, 19 + dy, w * 2 + 1, 1, c); } };
+  /* the slab between the vials */
+  P(27, 6, 110, 41, ink); P(28, 7, 108, 1, M.hi); P(28, 8, 108, 1, M.li); P(28, 9, 108, 35, M.body); P(28, 44, 108, 1, M.lo); P(28, 45, 108, 1, M.bd);
+  for (let py = 9; py < 44; py++) for (let px = 28 + (py & 1) * 2; px < 136; px += 4) if (hash(px, py) > 0.55) P(px, py, 1, 1, M.sp);
+  /* along its upper edge: bone thorns for the warrior, gold studs for the paladin */
+  for (const sx of HUDSX) { const tx = sx + 5; if (cls) { P(tx - 2, 4, 5, 3, ink); P(tx - 1, 5, 3, 2, '#c8963c'); P(tx - 1, 5, 2, 1, '#ffe6a0'); } else { P(tx - 1, 4, 3, 3, ink); P(tx, 3, 1, 1, ink); P(tx, 4, 1, 3, '#d8d0b8'); P(tx, 7, 1, 1, '#f0e8d0'); } }
   /* experience in two channels that run round the level shield; stamina in one long channel below */
-  P(41, 9, 33, 4, ink); P(87, 9, 33, 4, ink); P(42, 10, 31, 2, '#1c1408'); P(88, 10, 31, 2, '#1c1408'); P(33, 33, 94, 4, ink); P(34, 34, 92, 2, '#1a160a'); P(33, 37, 94, 1, '#383646');
-  /* six sockets for the abilities */
+  P(51, 9, 33, 4, ink); P(101, 9, 33, 4, ink); P(52, 10, 31, 2, '#1c1408'); P(102, 10, 31, 2, '#1c1408'); P(51, 39, 83, 4, ink); P(52, 40, 81, 2, '#1a160a'); P(51, 43, 83, 1, M.li);
+  /* six sockets for the abilities, and under each (and under the rune device) the well its key cap sits in */
   for (const sx of HUDSX) { P(sx, 14, 11, 11, ink); P(sx + 1, 15, 9, 1, '#8a8474'); P(sx + 1, 15, 1, 9, '#8a8474'); P(sx + 1, 23, 9, 1, '#4a3c44'); P(sx + 9, 15, 1, 9, '#4a3c44'); P(sx + 1, 15, 1, 1, '#d8d0b8'); P(sx + 2, 16, 7, 7, '#0c0a12'); P(sx + 5, 18, 1, 1, '#2e2c3c'); P(sx + 5, 19, 1, 2, '#1c1a26'); }
-  /* the rune gem in the middle */
-  for (let dy = -6; dy <= 6; dy++) { const w = 6 - abs(dy); P(80 - w, 19 + dy, w * 2 + 1, 1, ink); }
-  for (let dy = -5; dy <= 5; dy++) { const w = 5 - abs(dy); P(80 - w, 19 + dy, w * 2 + 1, 1, dy < -2 ? '#ffe6a0' : dy < 2 ? '#c8963c' : '#7a5a20'); }
-  for (let dy = -4; dy <= 4; dy++) { const w = 4 - abs(dy); P(80 - w, 19 + dy, w * 2 + 1, 1, cls ? '#1a1408' : '#0a1418'); }
-  P(80, 14, 1, 1, '#ffffff'); P(73, 19, 1, 1, ink); P(87, 19, 1, 1, ink);
-  /* the level on a gold shield that crowns the bar */
-  P(73, 1, 15, 8, ink); P(74, 9, 13, 1, ink); P(76, 10, 9, 1, ink); P(78, 11, 5, 1, ink); P(80, 12, 1, 1, ink);
-  P(74, 2, 13, 1, '#ffe6a0'); P(74, 3, 1, 6, '#c8963c'); P(86, 3, 1, 6, '#7a5a20'); P(75, 3, 11, 6, cls ? '#1c1a3a' : '#2a060c'); P(75, 9, 11, 1, '#7a5a20'); P(77, 10, 7, 1, '#7a5a20'); P(79, 11, 3, 1, '#7a5a20'); P(74, 2, 1, 1, '#ffffff');
-  /* two skulls keep watch where the vials meet the slab */
-  art(31, 0, HUDSKULL); art(121, 0, HUDSKULL);
-  /* the lancet vials: bone outside, glass inside; blood on the left, mana on the right */
-  for (const [vx, bg] of [[0, ['#1e0a10', '#14060a', '#0c0408']], [131, ['#10143a', '#0a0c20', '#060814']]]) {
-    P(vx + 13, 0, 4, 2, ink); P(vx + 14, 0, 2, 1, '#ffe6a0');
+  for (const sx of HUDSX.concat([HUDKX])) { P(sx, 26, 11, 12, ink); P(sx + 1, 27, 9, 10, M.bd); P(sx + 4, 31, 3, 2, M.sp); }
+  /* the rune device's bowl: an iron (gold) rim round a dark well */
+  oct(6, ink); oct(5, cls ? '#c8963c' : '#5e5c78'); for (let dy = 1; dy <= 5; dy++) { const w = min(5, 7 - dy); P(HUDCX - w, 19 + dy, w * 2 + 1, 1, cls ? '#7a5a20' : '#383646'); } P(HUDCX - 3, 14, 2, 1, cls ? '#ffe6a0' : '#a8a6c2'); oct(4, cls ? '#1a1408' : '#16041f');
+  /* the level on a shield that crowns the bar */
+  { const sx = HUDCX - 7; P(sx, 1, 15, 8, ink); P(sx + 1, 9, 13, 1, ink); P(sx + 3, 10, 9, 1, ink); P(sx + 5, 11, 5, 1, ink); P(sx + 7, 12, 1, 1, ink);
+    P(sx + 1, 2, 13, 1, '#ffe6a0'); P(sx + 1, 3, 1, 6, '#c8963c'); P(sx + 13, 3, 1, 6, '#7a5a20'); P(sx + 2, 3, 11, 6, M.dk); P(sx + 2, 9, 11, 1, '#7a5a20'); P(sx + 4, 10, 7, 1, '#7a5a20'); P(sx + 6, 11, 3, 1, '#7a5a20'); P(sx + 1, 2, 1, 1, '#ffffff'); }
+  /* the face plate and the player tag hanging under it */
+  P(30, 13, 20, 20, ink); P(31, 14, 18, 18, M.fa[cls ? 0 : 0]); P(31, 14, 18, 1, M.fa[4]); P(31, 14, 1, 18, M.fa[4]); P(31, 31, 18, 1, M.fa[1]); P(48, 14, 1, 18, M.fa[1]); P(32, 15, 16, 16, M.dk); P(32, 15, 16, 1, cls ? '#101028' : '#1a0408');
+  P(36, 33, 1, 2, ink); P(43, 33, 1, 2, ink); P(33, 34, 14, 9, ink); P(34, 35, 12, 7, M.dk); P(34, 35, 12, 1, M.ac); P(34, 41, 12, 1, cls ? '#101028' : '#1a0408');
+  /* the lancet vials: blood on the left, mana on the right; each stands on a foot that carries its figure */
+  for (const [vx, bg] of [[0, ['#1e0a10', '#14060a', '#0c0408']], [HUDMX - 15, ['#10143a', '#0a0c20', '#060814']]]) {
+    P(vx + 13, 0, 4, 2, ink); P(vx + 14, 0, 2, 1, cls ? '#ffe6a0' : '#e02a2a');
     for (let y = 1; y <= 38; y++) for (let k = 0; k < 5; k++) { const tt = y - 1 - round(k * 1.5), hw = tt < 0 ? 0 : hudArch(tt) - k; if (hw < 1 || y > 38 - (k > 2 ? k - 2 : 0)) continue; if (k === 4 && y > 36) continue;
-      if (k === 0 || k === 3) P(vx + 15 - hw, y, hw * 2, 1, ink); else if (k < 3) { P(vx + 15 - hw, y, hw, 1, k === 1 ? '#d8d0b8' : '#b8b09a'); P(vx + 15, y, hw, 1, k === 1 ? '#8a8474' : '#5a5048'); if (k === 1 && tt < 8) P(vx + 15 - hw, y, 1, 1, '#f0e8d0'); }
+      if (k === 0 || k === 3) P(vx + 15 - hw, y, hw * 2, 1, ink); else if (k < 3) { P(vx + 15 - hw, y, hw, 1, M.fa[k === 1 ? 0 : 2]); P(vx + 15, y, hw, 1, M.fa[k === 1 ? 1 : 3]); if (k === 1 && tt < 8) P(vx + 15 - hw, y, 1, 1, M.fa[4]); }
       else P(vx + 15 - hw, y, hw * 2, 1, bg[y < 14 ? 0 : y < 30 ? 1 : 2]); }
-    P(vx, 37, 30, 5, ink); P(vx + 1, 38, 28, 1, '#d8d0b8'); P(vx + 1, 39, 28, 1, '#8a8474'); P(vx + 1, 40, 28, 1, '#5a5048'); P(vx + 1, 38, 1, 1, '#f0e8d0'); for (let i = 0; i < 3; i++) P(vx + 7 + i * 7, 39, 2, 1, '#c8963c'); }
+    P(vx, 37, 30, 10, ink); P(vx + 1, 38, 28, 8, M.fa[1]); P(vx + 1, 38, 28, 1, M.fa[0]); P(vx + 1, 38, 1, 1, M.fa[4]); P(vx + 4, 39, 22, 7, '#0a0810'); P(vx + 4, 39, 22, 1, ink); P(vx + 2, 41, 1, 2, M.fa[4]); P(vx + 27, 41, 1, 2, M.fa[cls ? 0 : 2]); }
   /* glass laid over the liquids: a lit flank, a shadowed flank, measure marks, a glint */
   const glass = mk(HUDW, HUDH); X = glass.getContext('2d');
-  for (const vx of [0, 131]) { for (let y = 12; y <= 34; y++) { const hw = HUD.vh[y]; if (hw > 4) { P(vx + 15 - hw + 1, y, 1, 1, 'rgba(255,255,255,0.22)'); P(vx + 15 + hw - 2, y, 2, 1, 'rgba(0,0,0,0.28)'); } } P(vx + 8, 11, 1, 5, 'rgba(255,255,255,0.4)'); P(vx + 9, 10, 1, 2, 'rgba(255,255,255,0.4)'); P(vx + 4, 36, 22, 1, 'rgba(0,0,0,0.3)');
+  for (const vx of [0, HUDMX - 15]) { for (let y = 12; y <= 34; y++) { const hw = HUD.vh[y]; if (hw > 4) { P(vx + 15 - hw + 1, y, 1, 1, 'rgba(255,255,255,0.22)'); P(vx + 15 + hw - 2, y, 2, 1, 'rgba(0,0,0,0.28)'); } } P(vx + 8, 11, 1, 5, 'rgba(255,255,255,0.4)'); P(vx + 9, 10, 1, 2, 'rgba(255,255,255,0.4)'); P(vx + 4, 36, 22, 1, 'rgba(0,0,0,0.3)');
     for (const q of [0.25, 0.5, 0.75]) { const y = 36 - round(30 * q); P(vx + 15 - HUD.vh[y], y, 2, 1, 'rgba(0,0,0,0.55)'); P(vx + 13 + HUD.vh[y], y, 2, 1, 'rgba(0,0,0,0.55)'); } }
-  P(78, 17, 1, 1, 'rgba(255,255,255,0.5)'); P(79, 16, 1, 1, 'rgba(255,255,255,0.5)');
-  /* silhouettes for flashes and for the heat of wrath, a dithered veil with cracked glass for the fallen */
+  /* silhouettes for the flashes, a dithered veil with cracked glass for the fallen */
   const sil = c => { const s = mk(HUDW, HUDH), sx = s.getContext('2d'); sx.drawImage(base, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = c; sx.fillRect(0, 0, HUDW, HUDH); return s; };
   const veil = mk(HUDW, HUDH); X = veil.getContext('2d'); X.fillStyle = 'rgba(5,3,8,0.5)'; X.fillRect(0, 0, HUDW, HUDH); X.fillStyle = ink; for (let py = 0; py < HUDH; py++) for (let px = py & 1; px < HUDW; px += 2) X.fillRect(px, py, 1, 1);
   X.globalCompositeOperation = 'destination-in'; X.drawImage(base, 0, 0); X.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 16; i++) P(8 + (i >> 1) + (i * 7 % 3), 12 + i, 1, 1, i % 3 ? '#5a5048' : '#8a8474'); for (let i = 0; i < 7; i++) P(17 + i, 20 + (i * 5 % 4), 1, 1, '#5a5048');
   /* ability icons: lit, spent and white, for each of the six slots */
-  const ic = mk(42, 21); X = ic.getContext('2d'); const SK = SKILLS[cls] || [], NM = ['atk', 'heavy', 'roll', 'cast', SK[0], SK[1]], IC = cls ? ['#fff8dc', '#ffd060', '#c8963c'] : ['#bff8ee', '#3fd0c0', '#1a8a8a'], IB = ['#ffffff', '#d8d0b8', '#8a8474'];
-  for (let i = 0; i < 6; i++) { const R7 = HUDIC[NM[i]] || HUDIC._, C3 = i < 3 ? IB : IC; for (let py = 0; py < 7; py++) for (let px = 0; px < 7; px++) if (R7[py] >> (6 - px) & 1) { P(i * 7 + px, py, 1, 1, C3[py < 2 ? 0 : py < 5 ? 1 : 2]); P(i * 7 + px, 7 + py, 1, 1, py < 4 ? '#4a4858' : '#34323f'); P(i * 7 + px, 14 + py, 1, 1, '#ffffff'); } }
-  /* a ragged halo of rays, two phases, for wrath */
-  const rays = [0, 1].map(ph => { const c = mk(64, 64), cx2 = c.getContext('2d'), C2 = cls ? ['#fff8dc', '#ffd060'] : ['#ff7a3a', '#a01018'];
-    for (let py = 0; py < 64; py++) for (let px = 0; px < 64; px++) { const dx = px - 31.5, dy = py - 31.5, r = hypot(dx, dy), v = (1 - r / 32) * (0.45 + 0.55 * cos(Math.atan2(dy, dx) * 10 + ph * PI)); if (v > 0.12 + BAYER[(px & 3) + (py & 3) * 4] / 20) { cx2.fillStyle = C2[v > 0.5 ? 0 : 1]; cx2.fillRect(px, py, 1, 1); } } return c; });
-  return HUD.sets[cls] = { base, glass, white: sil('#ffffff'), red: sil('#e02a2a'), heat: sil(cls ? '#ffe6a0' : '#ff4a1a'), veil, ic, rays };
+  const ic = mk(42, 21); X = ic.getContext('2d'); const SK = SKILLS[cls] || [], NM = ['atk', 'heavy', 'roll', 'cast', SK[0], SK[1]], IC = cls ? ['#fff8dc', '#ffd060', '#c8963c'] : ['#ffb0d0', '#e02a6a', '#8a1c5a'], IB = ['#ffffff', '#d8d0b8', '#8a8474'], icr = [], icc = [];
+  for (let i = 0; i < 6; i++) { const R7 = HUDIC[NM[i]] || HUDIC._, C3 = i < 3 ? IB : IC; icr.push(R7); icc.push(C3); for (let py = 0; py < 7; py++) for (let px = 0; px < 7; px++) if (R7[py] >> (6 - px) & 1) { P(i * 7 + px, py, 1, 1, C3[py < 2 ? 0 : py < 5 ? 1 : 2]); P(i * 7 + px, 7 + py, 1, 1, py < 4 ? '#4a4858' : '#34323f'); P(i * 7 + px, 14 + py, 1, 1, '#ffffff'); } }
+  /* the two faces */
+  const face = mk(32, 16); X = face.getContext('2d'); HUDFACE[cls].forEach((rows, n) => rows.forEach((r, j) => { for (let i = 0; i < 16; i++) if (r[i] !== '.') P(n * 16 + i, j, 1, 1, HUDFP[r[i]]); }));
+  return HUD.sets[cls] = { base, glass, white: sil('#ffffff'), red: sil('#e02a2a'), veil, ic, icr, icc, face, bg: cls ? '#3a2a10' : '#2a0a20' };
 }
 
 /* ---------- drawing in the bar's own coordinates ---------- */
 function hb(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(HUD.ox + x, HUD.oy + y, w, h); }
-const HUDBL = ['#ff8a7a', '#e02a2a', '#c8141e', '#b01420', '#8a0e16', '#5a0810'], HUDBP = ['#ffffff', '#ff8a7a', '#e02a2a', '#c8141e', '#b01420', '#8a0e16'], HUDBW = ['#fff0b0', '#ffb04a', '#ff7a3a', '#e8401c', '#c8280e', '#8a1408'], HUDMN = ['#e8eeff', '#9ab0ff', '#5a72f0', '#3a52e0', '#2636b0', '#1c2a90'];
-const HUDGEM = [[['#bff8ee', '#3fd0c0', '#1a7a8a'], ['#ffd27a', '#ff5a2a', '#a01018']], [['#fff8dc', '#ffd060', '#c8963c'], ['#ffffff', '#fff0b0', '#ffd060']]];
+const HUDBL = ['#ff8a7a', '#e02a2a', '#c8141e', '#b01420', '#8a0e16', '#5a0810'], HUDBP = ['#ffffff', '#ff8a7a', '#e02a2a', '#c8141e', '#b01420', '#8a0e16'], HUDMN = ['#e8eeff', '#9ab0ff', '#5a72f0', '#3a52e0', '#2636b0', '#1c2a90'];
+const HUDFL = [[['#5a1470', '#e02a6a', '#ffb0d0'], ['#e02a6a', '#ffb0d0', '#ffffff']], [['#c88a1c', '#ffd870', '#fff6d0'], ['#ffd870', '#fff6d0', '#ffffff']]];
 const hudDg = n => HUD.dg[n] || String(n);
-/* the label of a bound key as it is printed on a Swedish keyboard, in at most two glyphs the 3x5 font has */
-const HUDKN = { Comma: ',', Period: '.', Slash: '-', Minus: '+', Space: 'SP', Enter: 'EN', Tab: 'TB', Backspace: 'BS', ArrowLeft: 'VÄ', ArrowRight: 'HÖ', ArrowUp: 'UP', ArrowDown: 'NE', ShiftLeft: 'SK', ShiftRight: 'SK', ControlLeft: 'CT', ControlRight: 'CT', AltLeft: 'AL', AltRight: 'AG', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Å', CapsLock: 'CL', NumpadEnter: 'NE', NumpadAdd: 'N+', NumpadSubtract: 'N-', NumpadDecimal: 'N.' };
+/* the label of a bound key as it is printed on a Swedish keyboard: one glyph, a drawn sign, or two small letters */
+const HUDKN = { Comma: ',', Period: '.', Slash: '-', Minus: '+', Space: 'SP', Enter: 'EN', Tab: 'TB', Backspace: 'BS', ArrowLeft: 'VÄ', ArrowRight: 'HÖ', ArrowUp: 'UP', ArrowDown: 'NE', ShiftLeft: 'SK', ShiftRight: 'SK', ControlLeft: 'CT', ControlRight: 'CT', AltLeft: 'AL', AltRight: 'AG', Semicolon: 'Ö', Quote: 'Ä', BracketLeft: 'Å', CapsLock: 'CL', NumpadEnter: 'EN', NumpadAdd: 'N+', NumpadSubtract: 'N-', NumpadDecimal: 'N.' };
 const hudKey = k => { if (Array.isArray(k)) k = k[0]; k = String(k || ''); if (HUDKN[k]) return HUDKN[k]; if (/^Numpad\d$/.test(k)) return 'N' + k[6]; if (/^F\d+$/.test(k)) return k.slice(0, 2); const t = k.replace(/^Key|^Digit/, '').toUpperCase(); return /^[A-Z0-9]$/.test(t) ? t : t.replace(/[^A-Z0-9]/g, '').slice(0, 2) || '!'; };
+/* signs for the keys that have no letter, 5x7, large enough to read on a cap: comma, full stop, dash, the arrows, space, enter, shift */
+const HUDCG = { ',': [0, 0, 0x0e, 0x0e, 0x0e, 0x06, 0x0c], '.': [0, 0, 0, 0, 0x0e, 0x0e, 0x0e], '-': [0, 0, 0, 0x1f, 0x1f, 0, 0], 'VÄ': [0, 0x04, 0x0c, 0x1f, 0x0c, 0x04, 0], 'HÖ': [0, 0x04, 0x06, 0x1f, 0x06, 0x04, 0], UP: [0, 0x04, 0x0e, 0x1f, 0x04, 0x04, 0], NE: [0, 0x04, 0x04, 0x1f, 0x0e, 0x04, 0], SP: [0, 0, 0, 0x11, 0x11, 0x1f, 0], EN: [0x01, 0x01, 0x05, 0x0d, 0x1f, 0x0c, 0x04], SK: [0x04, 0x0e, 0x1f, 0x0e, 0x0e, 0x0e, 0] };
+/* a key cap, 11x12, in four states side by side: ready (bone), pressed (white, sunk one pixel), not payable (dull), locked (iron) */
+function hudCap(lab) {
+  let c = HUD.caps.get(lab); if (c) return c; if (HUD.caps.size > 200) HUD.caps.clear(); c = mk(44, 12); const x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(px, py, w, h); };
+  const F = [['#f0e8d0', '#d8d0b8', '#8a8474', '#5a5048', '#1a0a10'], ['#ffffff', '#ffffff', '#d8d0b8', '#8a8474', '#050308'], ['#a09a8c', '#7e7868', '#5a5048', '#383040', '#14121c'], ['#4a4858', '#383646', '#2a2836', '#1c1a26', '#0c0a12']];
+  for (let s = 0; s < 4; s++) { const C = F[s], x0 = s * 11, dn = s === 1 ? 1 : 0; P(x0 + 1, dn, 9, 12 - dn, '#050308'); P(x0, 1 + dn, 11, 10 - dn, '#050308'); P(x0 + 1, 1 + dn, 9, 9, C[1]); P(x0 + 1, 1 + dn, 9, 1, C[0]); P(x0 + 9, 2 + dn, 1, 8, C[2]); if (!dn) P(x0 + 1, 10, 9, 1, C[3]); P(x0 + 1, 1 + dn, 1, 1, C[2]); P(x0 + 9, 1 + dn, 1, 1, C[2]);
+    const G5 = HUDCG[lab] || (lab.length === 1 && HF5.g[lab] && !HF5.g[lab].acc ? HF5.g[lab] : null);
+    if (G5) { const rows = G5.rows || G5, w = G5.w || 5, gx = x0 + 1 + ((9 - w) >> 1); for (let Y = 0; Y < 7; Y++) for (let Xp = 0; Xp < w; Xp++) if (rows[Y] >> (w - 1 - Xp) & 1) P(gx + Xp, 2 + dn + Y, 1, 1, C[4]); }
+    else { let w = -1; for (const ch of lab) w += (HF3.g[ch] ? HF3.g[ch].w : 2) + 1; let gx = x0 + 1 + ((9 - w) >> 1); for (const ch of lab) { const G = HF3.g[ch]; if (!G) { gx += 3; continue; } for (let Y = 0; Y < 5; Y++) for (let Xp = 0; Xp < G.w; Xp++) if (G.rows[Y] >> (G.w - 1 - Xp) & 1) P(gx + Xp, 4 + dn + Y, 1, 1, C[4]); if (G.acc === 1) { P(gx, 2 + dn, 1, 1, C[4]); P(gx + 2, 2 + dn, 1, 1, C[4]); } else if (G.acc === 2) P(gx + 1, 2 + dn, 1, 1, C[4]); gx += G.w + 1; } } }
+  HUD.caps.set(lab, c); return c;
+}
 /* a lancet of liquid: lv and lag in rows (0..30); the surface tilts with sl, ripples, and carries a bright meniscus */
 function hudVial(cx, lv, lag, sl, C, ph) {
   const n = round(lv), ln = round(lag);
@@ -109,75 +133,82 @@ function hudVial(cx, lv, lag, sl, C, ph) {
   const y2 = min(36, 38 - n);
   for (let dx = -11; dx < 11; dx++) { const top = clamp(n + round(sl * (dx + 0.5) / 11 + (n < 30 ? sin(time * 4 + dx * 0.7 + ph) * 0.7 : 0)), 1, 30), y1 = max(37 - top, HUD.vt[dx + 11]); if (y2 < y1) continue; hb(cx + dx, y1, 1, y2 - y1 + 1, C[2]); hb(cx + dx, y1, 1, 1, C[0]); if (y2 > y1) hb(cx + dx, y1 + 1, 1, 1, C[1]); }
 }
+/* what an ability costs and what it is paid in (1 stamina, 2 mana): the same figures hero.js and game.js ask for */
+const HUDCOST = { 1: [25, 1], 2: [22, 1], 3: [34, 2], virvel: [30, 1], fall: [25, 2], kast: [25, 2], vigd: [40, 2] };
 
 function hudHero(h, sl, dt) {
-  const S = HUD.s[sl], p = h.pg || PROG[0], cls = h.id ? 1 : 0, A = hudBuild(cls), dead = h.st === 'dead', mhp = h.mhp || 100, hp = dead ? 0 : clamp(h.hp / mhp, 0, 1), mn = clamp(h.mana / (h.mmana || 100), 0, 1), SK = SKILLS[h.id] || [], guest = sl === 1 && typeof netGuest === 'function' && netGuest() && typeof KM !== 'undefined' && !!KM[0], km = (guest ? KM[0] : h.km) || {}, remote = typeof NET !== 'undefined' && !!NET && !!NET.up && sl !== (typeof netGuest === 'function' && netGuest() ? 1 : 0);   // online, the guest plays the second hero with the one-player keys
+  const S = HUD.s[sl], p = h.pg || PROG[0], cls = h.id ? 1 : 0, A = hudBuild(cls), dead = h.st === 'dead', mhp = h.mhp || 100, hp = dead ? 0 : clamp(h.hp / mhp, 0, 1), mn = clamp(h.mana / (h.mmana || 100), 0, 1), SK = SKILLS[h.id] || [], guest = sl === 1 && typeof netGuest === 'function' && netGuest() && typeof KM !== 'undefined' && !!KM[0], km = (guest ? KM[0] : h.km) || {}, remote = typeof NET !== 'undefined' && !!NET && !!NET.up && sl !== (typeof netGuest === 'function' && netGuest() ? 1 : 0);   // online, the guest plays the second hero with the one-player keys; the other machine's hero shows no keys
   /* state kept between frames: the slosh of the liquids, the jolt of a hit, the start of wrath, abilities coming back, the rank climbing */
-  if (S.h !== h) { S.h = h; S.hp = hp; S.mn = mn; S.sl = S.sv = S.ml = S.mv = S.hit = S.wrT = S.rkT = 0; S.wr = h.wrath > 0; S.rk = -1; const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { S.ok[i] = -1; S.bl[i] = 0; S.kc[i] = KC[i] || ''; S.kl[i] = hudKey(KC[i]) || 'JKLUOP'[i]; } S.kb = hudKey(km.burst) || 'I'; }
-  /* the labels follow the player's own bindings, also when they are changed in the middle of a game */
-  { const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { const c = String(Array.isArray(KC[i]) ? KC[i][0] : KC[i] || ''); if (S.kc[i] !== c) { S.kc[i] = c; S.kl[i] = hudKey(c) || 'JKLUOP'[i]; } } const kb = String(km.burst || ''); if (S.kbc !== kb) { S.kbc = kb; S.kb = hudKey(kb) || 'I'; } }
+  if (S.h !== h) { S.h = h; S.hp = hp; S.mn = mn; S.sl = S.sv = S.ml = S.mv = S.hit = S.wrT = S.rkT = 0; S.wr = h.wrath > 0; S.rk = -1; const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { S.ok[i] = -1; S.bl[i] = 0; S.kc[i] = String(Array.isArray(KC[i]) ? KC[i][0] : KC[i] || ''); S.kl[i] = hudKey(KC[i]) || 'JKLUOP'[i]; } S.kbc = String(Array.isArray(km.burst) ? km.burst[0] : km.burst || ''); S.kb = hudKey(km.burst) || 'I'; }
+  /* the caps follow the player's own bindings, also when they are changed in the middle of a game */
+  { const KC = [km.atk, km.heavy, km.roll, km.cast, km.sk1, km.sk2]; for (let i = 0; i < 6; i++) { const c = String(Array.isArray(KC[i]) ? KC[i][0] : KC[i] || ''); if (S.kc[i] !== c) { S.kc[i] = c; S.kl[i] = hudKey(c) || 'JKLUOP'[i]; } } const kb = String(Array.isArray(km.burst) ? km.burst[0] : km.burst || ''); if (S.kbc !== kb) { S.kbc = kb; S.kb = hudKey(kb) || 'I'; } }
   if (hp !== S.hp) { const d = hp - S.hp; S.sv += d * 260; if (d < -0.004) S.hit = min(0.5, 0.26 - d * 1.2); S.hp = hp; } if (mn !== S.mn) { S.mv += clamp((mn - S.mn) * 200, -40, 40); S.mn = mn; }
   S.sv += (-260 * S.sl - 7 * S.sv) * dt; S.sl = clamp(S.sl + S.sv * dt, -4, 4); S.mv += (-260 * S.ml - 7 * S.mv) * dt; S.ml = clamp(S.ml + S.mv * dt, -3, 3); S.hit = max(0, S.hit - dt);
   const wr = h.wrath > 0 && !dead, wmax = h.wrathMax || 8; if (wr && !S.wr) S.wrT = 0.7; S.wr = wr; S.wrT = max(0, S.wrT - dt); S.rkT = max(0, S.rkT - dt);
-  const low = hp < 0.35 && !dead, beat = (time * 1.25) % 1, pulse = low && (beat < 0.12 || (beat > 0.24 && beat < 0.36)), warn = wr && h.wrath < 2, won = wr && !(warn && floor(time * 8) % 2), wfr = wr ? clamp(h.wrath / wmax, 0, 1) : 0, tick = floor(time * 8);
+  const low = hp < 0.3 && !dead, beat = (time * 1.25) % 1, pulse = low && (beat < 0.12 || (beat > 0.24 && beat < 0.36)), warn = wr && h.wrath < 2, won = wr && !(warn && floor(time * 8) % 2), wfr = wr ? clamp(h.wrath / wmax, 0, 1) : 0, tick = floor(time * 8), tq = floor(time * 13);
   const jx = S.hit > 0.14 ? round((hash(floor(time * 40), sl + 3) - 0.5) * (S.hit > 0.3 ? 5 : 3)) : 0, jy = S.hit > 0.14 ? round((hash(floor(time * 40), sl + 9) - 0.5) * 3) : 0;
-  const right = heroes.length > 1 && sl === 1; HUD.ox = (right ? W - HUDW - 3 : 3) + jx; HUD.oy = 5 + jy; const ox = HUD.ox, oy = HUD.oy;
-  /* behind the bar: in wrath, a halo of rays and a fire along the upper edge that burns inward like a fuse as the time runs out */
-  if (won) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6; g.drawImage(A.rays[floor(time * 7) & 1], ox + 80 - 32, oy + 8 - 32); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    const n = round(50 * wfr); for (let fx2 = -n; fx2 < n; fx2 += 2) { const fh = 2 + floor((sin(time * 11 + fx2 * 0.9) + sin(time * 7.3 - fx2 * 0.37) + 2) * (cls ? 1.2 : 1.8)); hb(80 + fx2, 7 - fh, 2, fh, cls ? '#c8963c' : '#c8280e'); if (fh > 2) hb(80 + fx2, 9 - fh, 2, fh - 2, cls ? '#ffe6a0' : '#ff7a3a'); if (fh > 4) hb(80 + fx2, 11 - fh, 2, fh - 4, cls ? '#ffffff' : '#ffd27a'); } }
+  const right = heroes.length > 1 && sl === 1; HUD.ox = (right ? W - HUDW - 3 : 3) + jx; HUD.oy = 5 + jy; const ox = HUD.ox, oy = HUD.oy, FL = HUDFL[cls][wr ? 1 : 0];
+  /* behind the bar, in wrath: flames stand on the slab's two upper corners, in four stepped heights that sink as the time runs out */
+  if (won) { const top = 3 + round(wfr * 3) * 2; for (let sd = 0; sd < 2; sd++) for (let i = 0; i < 20; i++) { const fh = min(10, round(top * (1 - i / 20) + sin(tq * 1.9 + i * 0.8 + sd * 2) * 1.6 + hash(tq + i * 5, sd + 3) * 2 - 1)), x = sd ? 135 - i : 28 + i; if (fh < 1) continue;
+      hb(x, 6 - fh, 1, fh + 1, cls ? '#7a5a20' : '#16041f'); hb(x, 7 - fh, 1, fh, FL[0]); if (fh > 3) hb(x, 7 - (fh >> 1) - 1, 1, (fh >> 1) + 1, FL[1]); if (fh > 6) hb(x, 7 - (fh >> 2), 1, fh >> 2, FL[2]); } }
+  /* under 30 per cent the blood vial throbs with the heart: a red rim one pixel out, twice a beat */
+  /* a blow rims the vial and the face plate in white for two frames, then in red */
+  { const rim = S.hit > 0.4 ? A.white : S.hit > 0.26 || pulse ? A.red : null; if (rim) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) { g.drawImage(rim, 0, 0, 30, 38, ox + dx, oy + dy, 30, 38); if (S.hit > 0.26) g.drawImage(rim, 30, 13, 20, 20, ox + 30 + dx, oy + 13 + dy, 20, 20); } }
   g.drawImage(A.base, ox, oy);
-  if (won) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.1 + 0.06 * (floor(time * 6) & 1); g.drawImage(A.heat, ox, oy); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   /* health: blood behind glass, with a pale lag of the blow just taken, bubbles and a passing glint; mana with rising motes */
-  const lv = hp > 0 ? max(1, hp * 30) : 0, BC = won && !cls ? HUDBW : pulse ? HUDBP : HUDBL;
+  const lv = hp > 0 ? max(1, hp * 30) : 0, BC = pulse ? HUDBP : HUDBL;
   hudVial(15, lv, dead ? 0 : clamp(h.hpLag / mhp, 0, 1) * 30, S.sl, BC, 0);
   for (let i = 0; i < 5; i++) { const b = HUD.bub[i], r = (time * b[1] * (won ? 2.5 : 1) + b[2]) % 30, y = 36 - floor(r), bx = b[0] + round(sin(time * 0.9 + i * 2.3)); if (r < lv - 3 && abs(bx) < HUD.vh[y] - 1) hb(15 + bx, y, 1, 1, BC[r > lv - 8 ? 0 : 1]); }
   { const gy = 36 - floor((time * 26) % 120); if (gy > 37 - lv && gy >= 8 && HUD.vh[gy] > 6) { hb(15 - HUD.vh[gy] + 3, gy, 3, 1, '#ffd0c8'); hb(15 - HUD.vh[gy] + 4, gy - 1, 1, 1, '#ffd0c8'); } }
-  const ml = mn > 0 ? max(1, mn * 30) : 0; hudVial(146, ml, 0, S.ml, HUDMN, 2);
-  for (let i = 0; i < 4; i++) { const r = (time * (5 + i * 2.3) + i * 9) % 30, y = 36 - floor(r), mx = round(sin(time * 1.7 + i * 2.1) * 6); if (r < ml - 2 && abs(mx) < HUD.vh[y] - 1) hb(146 + mx, y, 1, 1, i & 1 ? '#ffffff' : '#c8d4ff'); }
+  const ml = mn > 0 ? max(1, mn * 30) : 0; hudVial(HUDMX, ml, 0, S.ml, HUDMN, 2);
+  for (let i = 0; i < 4; i++) { const r = (time * (5 + i * 2.3) + i * 9) % 30, y = 36 - floor(r), mx = round(sin(time * 1.7 + i * 2.1) * 6); if (r < ml - 2 && abs(mx) < HUD.vh[y] - 1) hb(HUDMX + mx, y, 1, 1, i & 1 ? '#ffffff' : '#c8d4ff'); }
   /* stamina, which flashes when it is spent; experience, with a gold sweep when it grows */
-  const sw = round(92 * clamp(h.stam / 100, 0, 1)), xw = round(62 * clamp(p.xp / xpNeed(p.lvl), 0, 1));
-  if (!dead && h.stam < 12 && tick % 2) hb(34, 34, 92, 2, '#8e1420');
-  if (sw > 0) { hb(34, 34, sw, 1, '#dce6a0'); hb(34, 35, sw, 1, '#7e9048'); if (sw < 92) hb(33 + sw, 34, 1, 2, '#ffffff'); }
-  if (xw > 0) { const pop = h.xpPop > 0 && !dead, a = min(31, xw), b = xw - 31, c1 = pop && h.xpPop > 0.45 ? '#ffffff' : '#ffe6a0'; hb(42, 10, a, 1, c1); hb(42, 11, a, 1, '#c8963c'); if (b > 0) { hb(88, 10, b, 1, c1); hb(88, 11, b, 1, '#c8963c'); }
-    hb(b > 0 ? 87 + b : 41 + a, 10, 1, 2, tick % 2 ? '#ffffff' : '#ffe6a0');
-    if (pop) { const s0 = floor((1 - h.xpPop / 0.6) * (xw + 8)) - 4; for (let k = max(0, s0); k < min(xw, s0 + 4); k++) hb(k < 31 ? 42 + k : 57 + k, 10, 1, 2, '#ffffff'); } }
+  const sw = round(81 * clamp(h.stam / 100, 0, 1)), xw = round(62 * clamp(p.xp / xpNeed(p.lvl), 0, 1));
+  if (!dead && h.stam < 12 && tick % 2) hb(52, 40, 81, 2, '#8e1420');
+  if (sw > 0) { hb(52, 40, sw, 1, '#dce6a0'); hb(52, 41, sw, 1, '#7e9048'); if (sw < 81) hb(51 + sw, 40, 1, 2, '#ffffff'); }
+  if (xw > 0) { const pop = h.xpPop > 0 && !dead, a = min(31, xw), b = xw - 31, c1 = pop && h.xpPop > 0.45 ? '#ffffff' : '#ffe6a0'; hb(52, 10, a, 1, c1); hb(52, 11, a, 1, '#c8963c'); if (b > 0) { hb(102, 10, b, 1, c1); hb(102, 11, b, 1, '#c8963c'); }
+    hb(b > 0 ? 101 + b : 51 + a, 10, 1, 2, tick % 2 ? '#ffffff' : '#ffe6a0');
+    if (pop) { const s0 = floor((1 - h.xpPop / 0.6) * (xw + 8)) - 4; for (let k = max(0, s0); k < min(xw, s0 + 4); k++) hb(k < 31 ? 52 + k : 71 + k, 10, 1, 2, '#ffffff'); } }
   g.drawImage(A.glass, ox, oy);
-  /* rune gem: fills from the bottom, flares with turning rays when full, and in wrath burns down with the seconds left written on it */
-  const full = h.rage >= 100 && !wr && !dead, GC = HUDGEM[cls][wr ? 1 : 0], lit = dead ? 0 : wr ? (won ? max(1, round(wfr * 9)) : 0) : round(clamp(h.rage / 100, 0, 1) * 9);
-  for (let dy = 4; dy >= -4; dy--) { const k = 4 - dy; if (k >= lit) break; const w = 4 - abs(dy), top = k === lit - 1 && lit < 9; hb(80 - w, 19 + dy, w * 2 + 1, 1, full && tick % 2 ? '#ffffff' : top ? GC[0] : GC[1]); if (w > 0 && !top) { hb(80 - w, 19 + dy, 1, 1, GC[0]); hb(80 + w, 19 + dy, 1, 1, GC[2]); } }
-  if (full || S.wrT > 0) { const L = S.wrT > 0 ? 7 + round((0.7 - S.wrT) * 70) : 7 + tick % 3, c = S.wrT > 0 ? '#ffffff' : GC[0];
-    if (S.wrT > 0 || tick % 2 === 0) { hb(80 - L, 19, L * 2 + 1, 1, c); hb(80, 19 - L, 1, L * 2 + 1, c); } if (S.wrT > 0 || tick % 2) for (let k = 4; k < L - 1; k++) { hb(80 - k, 19 - k, 1, 1, c); hb(80 + k, 19 - k, 1, 1, c); hb(80 - k, 19 + k, 1, 1, c); hb(80 + k, 19 + k, 1, 1, c); } }
-  if (wr) hfText(HF3, hudDg(Math.ceil(h.wrath)), ox + 81, oy + 17, warn ? (tick % 2 ? '#ffffff' : '#ff3a2a') : '#ffffff', 1);
-  if (!remote) hfText(S.kb.length > 1 ? HF3 : HF5, S.kb, ox + 81, oy + (S.kb.length > 1 ? 27 : 26), full ? (tick % 2 ? '#ffffff' : GC[0]) : wr ? GC[1] : '#6a6880', 1);
-  /* abilities: the icon is lit when it can be used, dim when it cannot be paid for, absent while locked; it blinks as it comes back and answers the key */
-  for (let i = 0; i < 6; i++) { const sx = HUDSX[i] + 2, own = !dead && (i < 4 || has(h, SK[i - 4])), ok = !own ? 0 : i === 1 ? h.stam >= 25 : i === 2 ? h.stam >= 22 : i === 3 ? h.mana >= 34 : i < 4 ? 1 : SK[i - 4] === 'virvel' ? h.stam >= 30 : h.mana >= (SK[i - 4] === 'vigd' ? 40 : 25);
-    const o = ok ? 1 : 0; if (own && o && S.ok[i] === 0) S.bl[i] = 0.45; S.ok[i] = own ? o : -1; S.bl[i] = max(0, S.bl[i] - dt); const bl = (S.bl[i] > 0 && floor(S.bl[i] * 14) % 2 === 0) || (own && o && keys[S.kc[i]]);
-    if (own) { hb(sx, 16, 7, 7, !o ? '#0c0a12' : i < 3 ? '#2a1418' : cls ? '#3a2a10' : '#0a2a30'); g.drawImage(A.ic, i * 7, bl ? 14 : o ? 0 : 7, 7, 7, ox + sx, oy + 16, 7, 7); if (bl) { hb(sx - 1, 15, 9, 1, '#ffffff'); hb(sx - 1, 23, 9, 1, '#ffffff'); hb(sx - 1, 15, 1, 9, '#ffffff'); hb(sx + 7, 15, 1, 9, '#ffffff'); } }
-    if (!remote) hfText(S.kl[i].length > 1 ? HF3 : HF5, S.kl[i], ox + sx + 4, oy + (S.kl[i].length > 1 ? 27 : 26), bl ? '#ffffff' : o ? '#ffe6a0' : own ? '#8a8474' : '#4a4858', 1); }
+  /* the figures on the vials' feet */
+  if (!dead) { hfText(HF3, hudDg(Math.ceil(h.hp)), ox + 15, oy + 40, low ? (pulse ? '#ffffff' : '#ff5a4a') : '#ffe6a0', 1, 3); hfText(HF3, hudDg(floor(h.mana)), ox + HUDMX, oy + 40, '#9ab0ff', 1, 3); }
+  /* the face: it winces for as long as a blow stings, and its plate reddens with the heart at low health */
+  { const wince = S.hit > 0 || dead; if (S.hit > 0.4) hb(32, 15, 16, 16, '#e02a2a'); else if (pulse || S.hit > 0.26) hb(32, 15, 16, 16, '#5a0810'); const jf = S.hit > 0.3 ? 1 : 0; g.drawImage(A.face, wince ? 16 : 0, 0, 16 - jf, 16, ox + 32 + jf, oy + 15, 16 - jf, 16); hfText(HF3, sl ? 'P2' : 'P1', ox + 40, oy + 36, '#ffe6a0', 1, 3); }
+  /* the rune device: the warrior's dark flame grows in its bowl with the rage, the paladin's sun puts out ray after ray; full, they flare; in wrath they burn down with the seconds written on them */
+  const full = h.rage >= 100 && !wr && !dead, lit = dead ? 0 : wr ? (won ? max(1, round(wfr * 9)) : 0) : round(clamp(h.rage / 100, 0, 1) * 9), cx = HUDCX;
+  if (!cls) { if (!lit && !dead) hb(cx, 22, 1, 1, '#5a1470'); const HB2 = [2, 5, 8, 10, 7, 5, 3];
+    if (lit) for (let dx = -3; dx <= 3; dx++) { const fh = clamp(round(HB2[dx + 3] * lit / 9 + sin(tq * 2.1 + dx * 1.3) * (lit > 3 ? 1.2 : 0.6)), 1, 11), cw = abs(dx) > 2 ? 0 : fh - 3 - abs(dx) * 2; hb(cx + dx, 24 - fh, 1, fh, full && tick % 2 ? '#ffb0d0' : FL[0]); if (fh > 2) hb(cx + dx, 26 - fh, 1, fh - 2, full && tick % 2 ? '#ffffff' : FL[1]); if (cw > 0) hb(cx + dx, 24 - cw, 1, cw, FL[2]); } }
+  else { const r8 = min(8, lit), on = lit >= 5 || wr, D0 = on ? FL[1] : FL[0];
+    hb(cx - 1, 17, 3, 5, lit ? D0 : '#7a5a20'); hb(cx - 2, 18, 5, 3, lit ? D0 : '#7a5a20'); if (lit) { hb(cx - 1, 18, 2, 2, full && tick % 2 ? '#ffffff' : FL[2]); hb(cx + 1, 21, 1, 1, FL[0]); hb(cx + 2, 20, 1, 1, FL[0]); }
+    for (let i = 0; i < r8; i++) { const a = i * PI / 4, ux = round(sin(a)), uy = -round(cos(a)), dg = i & 1, n0 = dg ? 3 : 4, len = full || wr ? ((tick + i) % 2 ? 2 : 1) + (dg ? 0 : 1) : dg ? 1 : 2; for (let k = 0; k < len; k++) hb(cx + ux * (n0 + k), 19 + uy * (n0 + k), 1, 1, k === len - 1 && len > 1 ? FL[0] : FL[1]); } }
+  if (S.wrT > 0.46) { const L = 7 + round((0.7 - S.wrT) * 50), c = S.wrT > 0.58 ? '#ffffff' : FL[1];
+    { hb(cx - L, 19, L * 2 + 1, 1, c); hb(cx, 19 - L, 1, L * 2 + 1, c); for (let k = 4; k < L - 1; k++) { hb(cx - k, 19 - k, 1, 1, c); hb(cx + k, 19 - k, 1, 1, c); hb(cx - k, 19 + k, 1, 1, c); hb(cx + k, 19 + k, 1, 1, c); } } }
+  if (wr) hfText(HF3, hudDg(Math.ceil(h.wrath)), ox + cx + 1, oy + 17, warn ? (tick % 2 ? '#ffffff' : '#ff3a2a') : '#ffffff', 1);
+  if (!remote) g.drawImage(hudCap(S.kb), (full ? (tick % 2 ? 1 : 0) : keys[S.kbc] ? 1 : 2) * 11, 0, 11, 12, ox + HUDKX, oy + 26, 11, 12);
+  /* abilities: lit when they can be paid for; when they cannot, the picture fills clockwise as the stamina or mana for it gathers; absent while locked; each blinks as it comes back and answers its key */
+  for (let i = 0; i < 6; i++) { const sx = HUDSX[i] + 2, own = !dead && (i < 4 || has(h, SK[i - 4])), CO = HUDCOST[i < 4 ? i : SK[i - 4]], fr = !CO ? 1 : clamp((CO[1] === 1 ? h.stam : h.mana) / CO[0], 0, 1), o = own && fr >= 1 ? 1 : 0;
+    if (own && o && S.ok[i] === 0) S.bl[i] = 0.45; S.ok[i] = own ? o : -1; S.bl[i] = max(0, S.bl[i] - dt); const bl = (S.bl[i] > 0 && floor(S.bl[i] * 14) % 2 === 0) || (own && o && !remote && keys[S.kc[i]]);
+    if (own) { hb(sx, 16, 7, 7, !o ? '#0c0a12' : i < 3 ? '#2a1418' : A.bg); g.drawImage(A.ic, i * 7, bl ? 14 : o ? 0 : 7, 7, 7, ox + sx, oy + 16, 7, 7);
+      if (!o) { const n = floor(fr * 49), R7 = A.icr[i], C3 = A.icc[i], SW = HUD.sw, bgc = i < 3 ? '#2a1418' : A.bg; for (let k = 0; k < n; k++) { const px = SW[k * 2], py = SW[k * 2 + 1]; hb(sx + px, 16 + py, 1, 1, R7[py] >> (6 - px) & 1 ? C3[py < 2 ? 0 : py < 5 ? 1 : 2] : bgc); } }
+      if (bl) { hb(sx - 1, 15, 9, 1, '#ffffff'); hb(sx - 1, 23, 9, 1, '#ffffff'); hb(sx - 1, 15, 1, 9, '#ffffff'); hb(sx + 7, 15, 1, 9, '#ffffff'); } }
+    if (!remote) g.drawImage(hudCap(S.kl[i]), (bl ? 1 : o ? 0 : own ? 2 : 3) * 11, 0, 11, 12, ox + HUDSX[i], oy + 26, 11, 12); }
   /* level on the shield */
-  hfText(HF3, hudDg(p.lvl), ox + 81, oy + 3, h.lvlT > 0 && floor(time * 10) % 2 ? '#ffffff' : '#ffe6a0', 1, 3);
-  /* the skulls' eyes smoulder: they beat with the heart at low health and burn in wrath; blood runs from them down the slab */
-  if (!dead) { const ec = won ? (floor(time * 12) % 2 ? '#ffffff' : cls ? '#ffe6a0' : '#ffd27a') : pulse ? '#ff5a4a' : low ? '#a01018' : null;
-    if (ec) for (let k = 0; k < 2; k++) { const ex = k ? 121 : 31; hb(ex + 1, 4, 2, 2, ec); hb(ex + 6, 4, 2, 2, ec); if (won && !cls) { const f = floor(time * 10 + k) % 3; hb(ex + 1, 2 - f, 1, 2 + f, '#ff7a3a'); hb(ex + 7, f, 1, 4 - f, '#ff7a3a'); } }
-    if (low || (won && !cls)) for (let i = 0; i < 4; i++) { const dx = i === 0 ? 35 : i === 1 ? 125 : i === 2 ? 5 : 24, y0 = i < 2 ? 10 : 20, len = i < 2 ? 22 : 16, ph = (time * (0.5 + i * 0.11) + i * 0.37) % 1; if (i === 1 && !won) continue;
-      const d = floor(min(1, ph * 1.6) * len); hb(dx, y0, 1, d, '#8a0e16'); hb(dx, y0 + d, 1, 2, ph > 0.8 && tick % 2 ? '#8a0e16' : '#e02a2a'); } }
+  hfText(HF3, hudDg(p.lvl), ox + cx + 1, oy + 3, h.lvlT > 0 && floor(time * 10) % 2 ? '#ffffff' : '#ffe6a0', 1, 3);
   if (dead) g.drawImage(A.veil, ox, oy);
-  /* flashes over the whole bar: white then red on a hit, white as wrath starts and on a new level, with a burst of gold from the shield */
+  /* flashes, each on the part it is about: the blood vial and the face on a hit (white, then red), the rune device as wrath starts, the shield and its channels on a new level, with a burst of gold from the shield */
   const la = h.lvlT > 0 && !dead ? 2.4 - h.lvlT : 9, part = (im, a, px, py, w, hh) => { g.globalAlpha = a; g.drawImage(im, px, py, w, hh, ox + px, oy + py, w, hh); g.globalAlpha = 1; };
-  /* each flash stays on the part it is about: the blood vial on a hit, the rune gem as wrath starts, the shield and its channels on a new level */
-  if (S.hit > 0.4) part(A.white, 0.9, 0, 0, 31, HUDH); else if (S.hit > 0.2) part(A.red, S.hit > 0.3 ? 0.6 : 0.35, 0, 0, 31, HUDH);
-  if (S.wrT > 0.62) part(A.white, 0.9, 68, 9, 25, 22); else if (S.wrT > 0.52) part(A.heat, 0.6, 68, 9, 25, 22);
-  if (la < 0.07) part(A.white, 0.9, 41, 0, 79, 14); else if (la < 0.16) part(A.white, 0.45, 73, 0, 15, 13);
-  if (la < 1.1) { for (let i = 0; i < 14; i++) { const a = -PI * (i + 0.5) / 14, sp = 40 + hash(i, sl + 20) * 50, life = 0.5 + hash(i, sl + 30) * 0.6; if (la > life) continue; const big = la < 0.25 ? 2 : 1; hb(round(80 + cos(a) * sp * la), round(5 + sin(a) * sp * la + 70 * la * la), big, big, i % 3 === 0 || la > life - 0.12 ? '#ffffff' : i % 3 === 1 ? '#ffe6a0' : '#c8963c'); }
-    if (la < 0.4) { const L = 6 + round(la * 70); hb(80 - L, 5, L * 2 + 1, 1, '#ffe6a0'); hb(80, 5 - L, 1, L, '#ffe6a0'); } }
-  /* the line above the bar: wrath and its seconds, a new level, or points waiting to be spent */
+  if (S.wrT > 0.62) part(A.white, 1, HUDCX - 6, 13, 13, 13);
+  if (la < 0.07) part(A.white, 1, 51, 0, 83, 14);
+  if (la < 1.1) { for (let i = 0; i < 14; i++) { const a = -PI * (i + 0.5) / 14, sp = 40 + hash(i, sl + 20) * 50, life = 0.5 + hash(i, sl + 30) * 0.6; if (la > life) continue; const big = la < 0.25 ? 2 : 1; hb(round(cx + cos(a) * sp * la), round(5 + sin(a) * sp * la + 70 * la * la), big, big, i % 3 === 0 || la > life - 0.12 ? '#ffffff' : i % 3 === 1 ? '#ffe6a0' : '#c8963c'); }
+    if (la < 0.4) { const L = 6 + round(la * 70); hb(cx - L, 5, L * 2 + 1, 1, '#ffe6a0'); hb(cx, 5 - L, 1, L, '#ffe6a0'); } }
+  /* the line beside the bar: wrath, a new level, or points waiting to be spent */
   const lx = right ? ox - jx - 5 : ox - jx + HUDW + 5, lal = right ? 2 : 0;
-  if (wr) { if (won || !warn) hfText(HF5, 'VREDE', lx, oy - jy + (S.wrT > 0.58 ? 6 : 10), warn ? '#ffffff' : cls ? '#ffe6a0' : '#ffb04a', lal, S.wrT > 0.5 ? 0 : cls ? 2 : 1, 0, S.wrT > 0.58 ? 2 : 1); }
+  if (wr) { if (won || !warn) hfText(HF5, 'VREDE', lx, oy - jy + (S.wrT > 0.58 ? 6 : 10), warn ? '#ffffff' : cls ? '#ffe6a0' : '#ffb0d0', lal, S.wrT > 0.5 ? 0 : cls ? 2 : 1, 0, S.wrT > 0.58 ? 2 : 1); }
   else if (la < 2.4) hfText(HF5, 'NY NIVÅ', lx, oy - jy + 10 - (la < 0.12 ? 2 : 0), floor(time * 10) % 2 && la < 1 ? '#ffffff' : '#ffe6a0', lal, 2);
   else if ((p.ap || p.tp) && !dead && !remote) { hfText(HF3, twoP && sl && !guest ? 'BACKSTEG' : 'TAB', lx, oy - jy + 8, floor(time * 2.5) % 2 ? '#ffffff' : '#ffe6a0', lal); hfText(HF3, 'NYA POÄNG', lx, oy - jy + 16, floor(time * 2.5) % 2 ? '#ffe6a0' : '#c8963c', lal); }
-  /* hit chain in the top corner: big numerals that punch in, the rank beneath, and a fuse of blood that burns down */
+  /* hit chain, under the row kept for the buff sockets: big numerals that punch in, the rank beneath, and a fuse of blood that burns down */
   if (h.chain >= 3 && h.chainT > 0 && !dead) { let ri = -1; for (let i = 0; i < RANKS.length; i++) if (h.chain >= RANKS[i][0]) ri = i; if (ri > S.rk) S.rkT = 0.4; S.rk = ri;
-    const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = 1, wn = hfW(HF7, s) * sc, al = right ? 2 : 0, x0 = right ? W - 8 : 8, y0 = HUDH + 21, col = rk ? rk[2] : '#8a8474';
+    const rk = ri >= 0 ? RANKS[ri] : null, s = hudDg(h.chain), pop = h.chainPop > 0.55, sc = 1, wn = hfW(HF7, s) * sc, al = right ? 2 : 0, x0 = right ? W - 8 : 8, y0 = HUDH + 33, col = rk ? rk[2] : '#8a8474';
     hfText(HF7, s, x0, y0 - (pop ? 3 : h.chainPop > 0.2 ? 1 : 0), h.chainPop > 0.2 ? '#ffffff' : '#f0e0d0', al, ri >= 2 ? 1 : 0, 0, sc);
     hfText(HF3, 'TRÄFFAR', right ? x0 - wn - 3 : x0 + wn + 3, y0 + 4, '#b8b09a', al);
     if (rk) hfText(HF5, rk[1], x0, y0 + 14 - (S.rkT > 0.3 ? 1 : 0), S.rkT > 0.2 && floor(time * 14) % 2 ? '#ffffff' : rk[2], al);
@@ -238,7 +269,9 @@ function hudWords() {
   /* banner: the title in double-size capitals over a blood rule, the line beneath it in red; it arrives whole (a 2 px settle, the rule drawing out) and closes to its middle row in three quick steps */
   const be = $('ban'), talk = $('dlg') && $('dlg').classList && !$('dlg').classList.contains('hide') && typeof dlgQ !== 'undefined' && dlgQ.length > 0; if (be && be.style) { const html = String(be.innerHTML || ''), on = +be.style.opacity > 0.5; if (html !== HUI.ban) { HUI.ban = html; const m = html.split(/<small>/i); HUI.banA = hudTxt(m[0].replace(/<[^>]*>/g, '')); HUI.banB = hudTxt((m[1] || '').replace(/<[^>]*>/g, '')); if (on) HUI.banT = time; }
     if (on && !HUI.banOn) HUI.banT = time; if (!on && HUI.banOn) HUI.banOff = time; HUI.banOn = on; const tin = time - HUI.banT, tout = time - HUI.banOff;
-    if (!talk && String(be.innerHTML || '') && (on || tout < 0.12) && (HUI.banA || HUI.banB)) { const d = 0, wp = on ? 4 : tout < 0.05 ? 3 : tout < 0.1 ? 2 : 1, A2 = HUI.banA, B2 = HUI.banB, two = heroes.length > 1, room = W - (two ? 340 : 0), sc = A2 ? (hfW(HF5, A2) * 3 <= room - 20 ? 3 : hfW(HF5, A2) * 2 <= W - 40 ? 2 : 1) : 1, fits = A2 ? hfW(HF5, A2) * sc <= room - 20 && (two || W / 2 - hfW(HF5, A2) * sc / 2 > 176) : false, y = A2 ? (fits ? 30 : 54) : 58, /* in the sky, clear of faces: between the HUD bars when the title fits there, else just under them */ aw = A2 ? hfW(HF5, A2) * sc : 0;
+    /* no banner over the character screen or the bag, and none during the 2x cut-in (game.js CUT), which hides the whole status display */
+    const hid = !!charUI || (typeof CUT !== 'undefined' && !!CUT && time - CUT.t0 < CUT.d);
+    if (!talk && !hid && String(be.innerHTML || '') && (on || tout < 0.12) && (HUI.banA || HUI.banB)) { const d = 0, wp = on ? 4 : tout < 0.05 ? 3 : tout < 0.1 ? 2 : 1, A2 = HUI.banA, B2 = HUI.banB, two = heroes.length > 1, room = W - (two ? 340 : 0), sc = A2 ? (hfW(HF5, A2) * 3 <= room - 20 ? 3 : hfW(HF5, A2) * 2 <= W - 40 ? 2 : 1) : 1, fits = A2 ? hfW(HF5, A2) * sc <= room - 20 && (two || W / 2 - hfW(HF5, A2) * sc / 2 > 176) : false, y = A2 ? (fits ? 30 : 54) : 58, /* in the sky, clear of faces: between the HUD bars when the title fits there, else just under them */ aw = A2 ? hfW(HF5, A2) * sc : 0;
       const bh2 = A2 ? 7 * sc + 26 : 20, bm = y - 4 + (bh2 >> 1), bq = Math.ceil(bh2 * wp / 8); g.save(); g.beginPath(); g.rect(0, bm - bq, W, bq * 2); g.clip();
       if (A2) { hfText(HF5, A2, W / 2, y - (on && tin < 0.07 ? 2 : 0), '#f0dcc0', 1, 0, d, sc); const rw = min(round(aw / 2) + 14, on ? round(tin * 520) : 999); if (d < 2 && rw > 3) { const ry = y + 7 * sc + 5; R2(W / 2 - rw - 1, ry - 1, rw * 2 + 2, 3, '#050308'); R2(W / 2 - rw, ry, rw * 2, 1, '#b01420'); R2(W / 2 - 3, ry - 2, 7, 5, '#050308'); R2(W / 2 - 2, ry - 1, 5, 3, '#c8963c'); R2(W / 2 - 1, ry - 1, 2, 1, '#ffe6a0'); } }
       if (B2) hfText(HF5, B2, W / 2, A2 ? y + 7 * sc + 12 : y, A2 ? '#e02a2a' : '#f0dcc0', 1, A2 ? 0 : 1, d, !A2 && hfW(HF5, B2) * 2 <= W - 40 ? 2 : 1); g.restore(); } }

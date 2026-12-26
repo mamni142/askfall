@@ -121,7 +121,39 @@ function finVig(c, rgb, d0, d1, amax, lv) {
     const i = (y * W + px) * 4; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = round(255 * amax * L / lv); }
   x.clearRect(0, 0, W, H); x.putImageData(im, 0, 0);
 }
-finVig(vig, [4, 2, 10], 0.84, 1.36, 0.5, 4); finVig(vigR, [176, 8, 18], 0.98, 1.4, 0.62, 3);
+finVig(vig, [4, 2, 10], 0.84, 1.36, 0.5, 4);
+/* the game's red frame is emptied: hurt, low health and wrath are shown by finEdge and finWrath below, from bloomPass */
+vigR.getContext('2d').clearRect(0, 0, W, H);
+/* a red screen edge in dithered steps, three strengths (1 faint: low health; 2: its heartbeat, the tail of a hit; 3: the hit itself).
+   Flat rows and columns of ordered dither, densest at the very edge; the foot follows the rows the window cuts off (FIN.cut). */
+const FINED = [null, [[2, 8], [5, 4], [8, 2]], [[3, 12], [6, 8], [10, 4], [14, 2]], [[2, 16], [5, 12], [9, 8], [14, 4], [18, 2]]];
+function finEdge(lv) {
+  const E = FIN.edge || (FIN.edge = []); let c = E[lv]; if (!c) { c = E[lv] = mk(W, H); const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, B = FINED[lv], D = B[B.length - 1][0];
+    for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) { const e = min(px, W - 1 - px, y, H - 1 - y); if (e >= D) continue; let n = 0; for (const b of B) if (e < b[0]) { n = b[1]; break; } if (BAYER[(px & 3) + (y & 3) * 4] >= n) continue; const i = (y * W + px) * 4; d[i] = 176; d[i + 1] = 14; d[i + 2] = 24; d[i + 3] = 255; }
+    x.putImageData(im, 0, 0); c._d = D; }
+  const cut = (FIN.cut | 0) & ~3, D = c._d; main.globalAlpha = 0.6; main.drawImage(c, 0, 0, W, H - D - cut, 0, 0, W, H - D - cut); main.drawImage(c, 0, H - D, W, D, 0, H - D - cut, W, D); main.globalAlpha = 1;
+}
+/* wrath: fire stands in the lower corners of the screen and climbs the side edges, in the hero's own flame (dark flame for the warrior,
+   holy gold for the paladin): one-pixel strips with stepped tops, four heights that sink as the wrath runs out. One player has both
+   corners; with two, each hero has the corner under his own bar. */
+const FINWF = [['#16041f', '#5a1470', '#e02a6a', '#ffb0d0'], ['#7a5a20', '#c88a1c', '#ffd870', '#fff6d0']];
+function finWrath() {
+  const tq = floor(time * 13), yb = H - (FIN.cut | 0);
+  for (let i = 0; i < heroes.length; i++) { const h = heroes[i]; if (!h || h.st === 'dead' || !(h.wrath > 0)) continue; if (h.wrath < 2 && floor(time * 8) % 2) continue;
+    const C = FINWF[h.id ? 1 : 0], top = 14 + round(clamp(h.wrath / (h.wrathMax || 8), 0, 1) * 3) * 8, n = top * 2, sl = (h.slot ?? i) ? 1 : 0;
+    for (let sd = 0; sd < 2; sd++) { if (heroes.length > 1 && sd !== sl) continue;
+      for (let k = 0; k < n; k++) { const u = 1 - k / n, tg = (0.4 + 0.6 * (sin(k * 0.41 + tq * 1.3 + sd * 3) * 0.5 + 0.5) * (0.65 + 0.35 * sin(k * 0.13 - tq * 0.7))) , wob = hash(tq + (k >> 1) * 3, sd + 11) * 3 | 0;
+        /* along the foot: columns, tallest in the corner */
+        const fh = round(top * u * tg + wob * u) & ~1, x = sd ? W - 1 - k : k; if (fh > 0) { main.fillStyle = C[0]; main.fillRect(x, yb - fh - 1, 1, fh + 1); main.fillStyle = C[1]; main.fillRect(x, yb - fh, 1, fh); if (fh > 4) { main.fillStyle = C[2]; main.fillRect(x, yb - (fh >> 1), 1, fh >> 1); } if (fh > 10) { main.fillStyle = C[3]; main.fillRect(x, yb - (fh >> 2), 1, fh >> 2); } }
+        /* up the side: rows, widest in the corner */
+        const fw = round(top * 0.5 * u * tg + wob * 0.5 * u), y = yb - 1 - k; if (fw > 0 && k > 2) { const xa = sd ? W - fw : 0; main.fillStyle = C[0]; main.fillRect(sd ? xa - 1 : xa, y, fw + 1, 1); main.fillStyle = C[1]; main.fillRect(xa, y, fw, 1); if (fw > 3) { main.fillStyle = C[2]; main.fillRect(sd ? W - (fw >> 1) : 0, y, fw >> 1, 1); } if (fw > 7) { main.fillStyle = C[3]; main.fillRect(sd ? W - (fw >> 2) : 0, y, fw >> 2, 1); } } } } }
+}
+function finScreen() {
+  if (state !== 'play' || !heroes.length) return; let lv = 0; const beat = (time * 1.25) % 1, hb = beat < 0.12 || (beat > 0.24 && beat < 0.36);
+  for (const h of heroes) if (h.st !== 'dead' && h.hp < (h.mhp || 100) * 0.3) lv = max(lv, hb ? 2 : 1);
+  const ht = typeof hurtT === 'number' ? hurtT : 0, ft = typeof finT === 'number' ? finT : 0; if (ht > 0.05) lv = max(lv, ht > 0.7 ? 3 : ht > 0.4 ? 2 : 1); if (ft > 0.1) lv = max(lv, ft > 0.5 ? 2 : 1);
+  if (lv) finEdge(lv); finWrath();
+}
 if (typeof GRADE !== 'undefined') { GRADE[0] = FINACT.moor.grade; GRADE[1] = FINACT.cathedral.grade; GRADE[2] = FINACT.crypt.grade; }
 /* the game calls this at the head of its screen pass. There is no bloom any more (it was a blurred copy of the picture laid
    over itself); the stepped glows carry the light. The flash is drawn here instead: two frames of light, two short steps down, gone. */
@@ -129,8 +161,8 @@ bloomPass = function () {
   main.imageSmoothingEnabled = false; const a = FIN.fl.a;
   /* the darkest values are lifted to a tinted near-black, so forms never crush to pure black */
   if (T) { const A = finAct(); if (A.floor) { main.globalCompositeOperation = 'lighten'; main.fillStyle = A.floor; main.fillRect(0, 0, W, H); main.globalCompositeOperation = 'source-over'; } }
-  if (!(a > 0)) return;
-  main.globalCompositeOperation = 'lighter'; main.fillStyle = `rgba(255,244,228,${a})`; main.fillRect(0, 0, W, H); main.globalCompositeOperation = 'source-over';
+  if (a > 0) { main.globalCompositeOperation = 'lighter'; main.fillStyle = `rgba(255,244,228,${a})`; main.fillRect(0, 0, W, H); main.globalCompositeOperation = 'source-over'; }
+  try { finScreen(); } catch (e) { main.globalAlpha = 1; if (FIN.errs++ < 5) console.error('fx screen:', e); }
 };
 /* the hit kick: no colour split. A thin frame of the act's light presses in from the screen edges in hard dithered steps and
    pulls back out over a few frames. */

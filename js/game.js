@@ -69,7 +69,7 @@ const EDEF = { husk: { hp: 5, spd: 34, w: 12, h: 30, range: 26, wind: 0.38, st: 
 const P1 = { atk: 'KeyJ', heavy: 'KeyK', roll: 'KeyL', cast: 'KeyU', burst: 'KeyI', sk1: 'KeyO', sk2: 'KeyP' };
 const KM = [{ l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], jump: ['KeyW', 'Space', 'ArrowUp'], ...P1 }, { l: ['KeyA'], r: ['KeyD'], jump: ['KeyW', 'Space'], ...P1 }, { l: ['ArrowLeft'], r: ['ArrowRight'], jump: ['ArrowUp'], atk: 'Comma', heavy: 'Period', roll: 'Slash', cast: 'KeyM', burst: 'KeyN', sk1: 'KeyB', sk2: 'KeyV' }];
 /* effect and feel state owned by game.js */
-let talkTm = 0, endTm = 0, cardTm = 0, errN = 0;
+let talkTm = 0, endTm = 0, cardTm = 0, errN = 0, flashRT = 0;
 let fxRings = [], fxNums = [], hazards = [], holyZ = [], bloodPools = [], kickX = 0, kickY = 0, chromaT = 0, finT = 0, cineT = 0, hurtT = 0, lbar = 0, bossDie = 0, bossDT = 0, bossDX = 0, bossLag = 1, beatT = 0, charUI = null, banT = 0, critF = false;
 const RED3 = ['#a01018', '#e02a2a', '#7a0c14'], BLD = { wraith: ['#5a2aa8', '#c880ff', '#2a1050'] }, XPV = { husk: 10, lancer: 18, wraith: 14, brute: 40, boss: 300 };
 
@@ -177,8 +177,22 @@ function quakeAt(x, r) { for (const q of heroes) if (q.st !== 'dead' && q.y < GY
 function setSt(s) { const h = H0; h.st = s; h.t = 0; h.did = false; h.rel = null; h.hv = ''; h.hitOk = 0; if (s !== 'heavy') h.cl = 0; if (s === 'hurt' || s === 'dead') h.guard = 0; }
 function press(code) {
   if (state !== 'play' || dlgQ.length || charUI) return;
-  for (const hh of heroes) { H0 = hh; if (hh.st !== 'dead' && (code === hh.km.sk1 || code === hh.km.sk2)) { useSkill(hh, code === hh.km.sk1 ? 0 : 1); continue; } if (hh.st === 'skill') continue;
-    const s0 = hh.stam, st0 = hh.st; press1(code); if (hh.st === 'roll' && st0 !== 'roll' && s0 > hh.stam) hh.stam = min(100, hh.stam + (s0 - hh.stam) * (1 - (hh.rollM || 1))); } }
+  for (const hh of heroes) pressHero(hh, code, false); }
+/* one press on one hero. A press the hero's state refuses (mid-swing, staggered, in the air, a skill still running) is remembered in hh.qk for QBUF seconds
+   and played by update() the moment it is allowed, so no input is dropped. Returns true when the press took effect. */
+const QBUF = 0.18;
+function pressHero(hh, code, re) { H0 = hh; const km = hh.km, free = hh.st === 'idle' || hh.st === 'run'; if (hh.st === 'dead') return false;
+  const sk = code === km.sk1 ? 0 : code === km.sk2 ? 1 : -1, act = sk >= 0 || code === km.atk || code === km.heavy || code === km.roll || code === km.cast || code === km.burst || km.jump.includes(code);
+  const keep = () => { if (!re && act) { hh.qk = code; hh.qT = QBUF; } return false; };
+  if (sk >= 0) { const k = SKILLS[hh.id] && SKILLS[hh.id][sk]; if (!k || !has(hh, k)) return false; if (!free) return keep(); useSkill(hh, sk); hh.qT = 0; return true; }
+  if (hh.st === 'skill') return keep();
+  /* a heavy that is still charging may be abandoned with a roll (the stamina already paid for it is lost) */
+  if (code === km.roll && hh.st === 'heavy' && hh.rel == null && hh.t > 0.1 && hh.onG && hh.stam >= 22) setSt('idle');
+  /* coyote time: for a tenth of a second after walking off an edge a jump still counts as taken from the ground */
+  const coy = km.jump.includes(code) && free && !hh.onG && !hh.jumps && (hh.air || 0) < 0.1 && hh.vy >= 0 && !(hh.drop > 0); if (coy) hh.onG = true;
+  const s0 = hh.stam, st0 = hh.st, sw0 = hh.sw, vy0 = hh.vy, j0 = hh.jumps; press1(code); if (coy && hh.vy >= 0) hh.onG = false; if (hh.st === 'roll' && st0 !== 'roll' && s0 > hh.stam) hh.stam = min(100, hh.stam + (s0 - hh.stam) * (1 - (hh.rollM || 1)));
+  const took = hh.st !== st0 || hh.sw !== sw0 || hh.vy !== vy0 || hh.jumps !== j0 || hh.st === 'atk' && hh.buf > 0 && (code === km.atk || code === km.heavy);
+  if (took) { if (act) hh.qT = 0; return true; } return keep(); }
 /* M: the strike's own feel (hs hit-stop, sk shake, kx kick, kb knockback, up launch, rg rune gain, cut slash angle, stag) */
 let hitM = null;
 function heroHit(range, dmg, heavy, M) { const h = H0, wr = h.wrath > 0; let any = false; for (const e of ens) { if (e.dead || e.st === 'spawn' || e.hitId === h.sw) continue; const dx = (e.x - h.x) * h.face; if (dx > -12 - e.w && dx < range + e.w && abs((e.y - e.h / 2) - (h.y - 18)) < 34 + e.h / 2) { e.hitId = h.sw; any = true;
@@ -263,8 +277,9 @@ function bossDone() { if (!T || T._bossDone) return; T._bossDone = true; if (typ
 /* ---------- update ---------- */
 function update(dt) {
   for (const hh of heroes) { H0 = hh; const snap = heroes.map(x => x.hp), m0 = hh.mana, w0 = hh.wrath;
+    if (hh.qT > 0) { hh.qT -= dt; if (hh.st === 'dead') hh.qT = 0; else pressHero(hh, hh.qk, true); H0 = hh; }
     if ((hh.st === 'atk' || hh.st === 'heavy') && hh.atkM > 1) hh.t += dt * (hh.atkM - 1);
-    updHero(dt); H0 = hh;
+    updHero(dt); H0 = hh; hh.air = hh.onG ? 0 : (hh.air || 0) + dt;
     /* attribute effects that hero.js does not know about are applied around its update */
     if (hh.st === 'burst') heroes.forEach((x, i) => { if (x.hp === 100 && snap[i] !== 100 && x.mhp > 100) x.hp = min(x.mhp, snap[i] + 30); });
     if (hh.mana >= m0 || hh.mana === 100) hh.mana = min(hh.mmana, max(hh.mana, m0 + 9 * hh.regM * dt));
@@ -401,7 +416,7 @@ function update(dt) {
   if (heroes.some(x => x.st !== 'dead' && x.hp < x.mhp * 0.35)) { beatT -= dt; if (beatT <= 0) { beatT = 0.85; tone(58, 40, 0.12, 0.4); tone(52, 38, 0.12, 0.28, 'sine', 0.17); } }
   else if (heroes.some(x => x.st !== 'dead' && x.wrath > 0)) { beatT -= dt; if (beatT <= 0) { beatT = 1.15; tone(46, 30, 0.2, 0.5); tone(40, 28, 0.22, 0.36, 'sine', 0.24); } }
   const tx = clamp(camT() - W / 2, lock ? lock[0] : 0, (lock ? lock[1] : L) - W); camX += (tx - camX) * min(1, dt * 4); shake = max(0, shake - dt * 24); zoom += ((cineT > 0 ? 1.1 : 1) - zoom) * min(1, dt * 3); flash = max(0, flash - dt * 2.2);
-  kickX -= kickX * min(1, dt * 13); kickY -= kickY * min(1, dt * 13); hurtT = max(0, hurtT - dt * 2.4); finT = max(0, finT - dt * 1.6); cineT = max(0, cineT - dt);
+  kickX = clamp(kickX, -9, 9); kickY = clamp(kickY, -9, 9); kickX -= kickX * min(1, dt * 13); kickY -= kickY * min(1, dt * 13); hurtT = max(0, hurtT - dt * 2.4); finT = max(0, finT - dt * 1.6); cineT = max(0, cineT - dt);
   if (T.sky === 'storm') { lightning = max(0, lightning - dt * 2.5); if (random() < dt * 0.14) { lightning = 1; sfx.thunder(); } } else if (cineT > 0 || bossDie > 0) lightning = max(0, lightning - dt * 2.5);
   if (bossRef && !bossRef.dead) $('boss').style.opacity = cineT > 1.2 ? 0 : 1;
 }
@@ -417,6 +432,7 @@ function glow(x, y, r, col, a) { const gr = g.createRadialGradient(x, y, 0, x, y
 function flame(x, y, wd, c0, c1, c2) { for (let i = -wd; i <= wd; i++) { const hh = round((wd + 1 - abs(i)) * 2.1 + sin(time * 13 + i * 1.9 + x) * 2 + sin(time * 23 + i) * 1.5); if (hh > 0) { R(x + i, y - hh, 1, hh, c0); R(x + i, y - hh * 0.65, 1, round(hh * 0.65), c1); if (abs(i) < wd - 2) R(x + i, y - hh * 0.35, 1, round(hh * 0.35), c2); } } }
 function cloak(x0, y0, n, len, stream, c0, c1, hem, taper = 1.7) { for (let i = 0; i < n; i++) { const top = y0 + round(i * (0.9 - stream * 0.55)), hh = max(2, round(len - i * (taper + stream * 0.2) - stream * len * 0.36 + sin(time * 7 - i * 0.9) * (1 + stream * 1.5))); R(x0 - i, top, 1, hh, i % 3 === 1 ? c1 : c0); R(x0 - i, top + hh - 1, 1, 1, hem); if (i % 4 === 3) R(x0 - i, top + hh, 1, 1 + (i % 2), c0); } }
 function render() {
+  zoom = 1; // the picture is never scaled by a fraction: a 1.1x push-in turns whole pixels into uneven, half-blurred ones. Punch comes from hit-stop, kick, shake and the letterbox instead
   const sx = (shake ? round(rnd(-0.5, 0.5) * shake) : 0) + round(kickX), sy = (shake ? round(rnd(-0.5, 0.5) * shake) : 0) + round(kickY), cx = round(camX) + sx, A = T.ramp, h = H0;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = A[0]; g.fillRect(0, 0, W, H);
   g.setTransform(zoom, 0, 0, zoom, round(W / 2 * (1 - zoom)), round((H * 0.7) * (1 - zoom)) + sy);
@@ -547,8 +563,9 @@ function render() {
   if (heroes.some(x => x.hp < (x.mhp || 100) * 0.35 && x.st !== 'dead') && state === 'play') { g.globalAlpha = 0.4 + 0.2 * sin(time * 6); g.drawImage(vigR, 0, 0); }
   if (state === 'play' && heroes.some(x => x.wrath > 0 && x.st !== 'dead')) { const wl = min(1, max(...heroes.map(x => x.st !== 'dead' ? x.wrath : 0))); g.globalAlpha = wl * (0.3 + 0.16 * sin(time * 5.4)); g.drawImage(vigR, 0, 0); }
   if (hurtT > 0) { g.globalAlpha = min(1, hurtT); g.drawImage(vigR, 0, 0); } if (finT > 0) { g.globalAlpha = min(1, finT) * 0.75; g.drawImage(vig, 0, 0); g.globalAlpha = min(1, finT) * 0.35; g.drawImage(vigR, 0, 0); } g.globalAlpha = 1;
-  if (flash > 0) { g.fillStyle = `rgba(255,255,255,${min(1, flash)})`; g.fillRect(0, 0, W, H); }
-  if (chromaT > 0) chromaPass(clamp(round(chromaT * 9), 1, 4));
+  { const fd = clamp(time - flashRT, 0, 0.05); flashRT = time; if (hs > 0) flash = max(0, flash - fd * 2.2); else if (slow > 0) flash = max(0, flash - fd * 1.54); } // the flash fades in real time, also through hit-stop and slow motion
+   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${(flash < 0.3 ? flash : 0.3 + (min(1, flash) - 0.3) * 0.35).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+  if (chromaT > 0.15) chromaT = 0.15; if (chromaT > 0.02) chromaPass(1); // colour fringing stays a one-pixel flicker of a few frames, never a smear
   if (lbar > 0.02) { const hh = round(22 * ease(clamp(lbar, 0, 1))); g.fillStyle = '#000'; g.fillRect(0, 0, W, hh); g.fillRect(0, H - hh, W, hh); g.fillStyle = '#5a1420'; g.fillRect(0, hh, W, 1); g.fillRect(0, H - hh - 1, W, 1); }
   if (state === 'play') { if (lbar < 0.5 && !dlgQ.length) drawHud(); if (charUI) drawChar(); }
 }

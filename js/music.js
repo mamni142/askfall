@@ -46,6 +46,25 @@ const SONGS = {
     { w: 'saw', v: 0.04, env: 'pad', seq: mSeq('a3:8 ab3:8 bb3:8 a3:8 f3:8 e3:8 g3:4 e3:4 a3:8') },
     { w: 'sine', v: 0.05, env: 'bell', seq: mSeq('-:8 d6:8 -:8 a5:8 -:8 eb6:8 -:8 d6:8') },
     { w: 'drum', v: 0.5, seq: mSeq('t:1 t:3 -:4') }] },
+  /* the drowned plague town: a rocking lament in G minor, six to the bar, like water against the house walls, with a tolling bell */
+  plague: { bpm: 84, parts: [
+    { w: 'p25', v: 0.07, env: 'lead', seq: mSeq(`g4:2 a4:1 bb4:3 | a4:2 g4:1 d4:3 | g4:2 bb4:1 eb5:3 | d5:2 c5:1 a4:3 | bb4:2 a4:1 g4:3 | c5:2 eb5:1 g5:3 | f#5:2 d5:1 a4:3 | g4:6 |
+      d5:2 d5:1 f5:3 | c5:2 a4:1 f4:3 | bb4:2 c5:1 d5:3 | d5:1 c5:1 bb4:1 a4:3 | g5:2 f5:1 eb5:3 | eb5:2 d5:1 c5:3 | d5:2 f#4:1 a4:3 | g4:6`) },
+    { w: 'p50', v: 0.028, env: 'pluck', seq: mChords('Gm Gm Eb D Gm Cm D Gm Bb F Gm D Eb Cm D Gm', '1,3:1 5,3:1 3,4:1 1,4:1 3,4:1 5,3:1') },
+    { w: 'tri', v: 0.2, env: 'lead', seq: mChords('Gm Gm Eb D Gm Cm D Gm Bb F Gm D Eb Cm D Gm', '1,2:4 5,2:2') },
+    { w: 'saw', v: 0.04, env: 'pad', seq: mChords('Gm Gm Eb D Gm Cm D Gm Bb F Gm D Eb Cm D Gm', '1,3:6') },
+    { w: 'saw', v: 0.03, env: 'pad', seq: mChords('Gm Gm Eb D Gm Cm D Gm Bb F Gm D Eb Cm D Gm', '5,3:6') },
+    { w: 'sine', v: 0.05, env: 'bell', seq: mSeq('-:12 d6:6 -:6 | -:12 g5:6 -:6 | -:12 bb5:6 -:6 | -:12 d6:6 a5:6') },
+    { w: 'drum', v: 0.4, seq: mSeq('t:3 h:2 h:1 k:3 h:2 h:1') }] },
+  /* the frozen fortress: a cold, stiff march in B minor, four to the bar, a snare like a far-off watch and high notes like ice */
+  fortress: { bpm: 96, parts: [
+    { w: 'p25', v: 0.07, env: 'lead', seq: mSeq(`b4:3 c#5:1 d5:4 | f#5:4 d5:2 b4:2 | g5:3 f#5:1 e5:2 d5:2 | c#5:6 a#4:2 | b4:3 c#5:1 d5:2 f#5:2 | g5:4 e5:4 | f#5:2 e5:2 c#5:2 a#4:2 | b4:8 |
+      a5:4 f#5:2 d5:2 | e5:4 c#5:2 a4:2 | g5:2 f#5:2 e5:2 b4:2 | c#5:4 f#5:4 | b5:3 a5:1 g5:2 d5:2 | g5:2 e5:2 b4:4 | a#4:2 c#5:2 e5:2 f#5:2 | b4:8`) },
+    { w: 'tri', v: 0.2, env: 'lead', seq: mChords('Bm Bm G F# Bm Em F# Bm D A Em F# G Em F# Bm', '1,2:3 1,2:1 5,2:2 1,2:2') },
+    { w: 'saw', v: 0.04, env: 'pad', seq: mChords('Bm Bm G F# Bm Em F# Bm D A Em F# G Em F# Bm', '1,3:8') },
+    { w: 'saw', v: 0.03, env: 'pad', seq: mChords('Bm Bm G F# Bm Em F# Bm D A Em F# G Em F# Bm', '5,3:8') },
+    { w: 'sine', v: 0.045, env: 'bell', seq: mSeq('-:8 f#6:8 -:8 b5:8 -:8 d6:8 -:8 c#6:8') },
+    { w: 'drum', v: 0.4, seq: mSeq('k:3 s:1 s:2 h:2 k:2 s:2 h:2 s:1 s:1') }] },
   /* the boss: a driving dance of death in D minor */
   boss: { bpm: 152, parts: [
     { w: 'p25', v: 0.08, env: 'lead', seq: mSeq(`d5:1 d5:1 f5:1 d5:1 a5:2 g5:2 | f5:1 e5:1 d5:1 e5:1 f5:2 e5:2 | d5:1 d5:1 f5:1 d5:1 bb5:2 a5:2 | g5:1 f5:1 e5:1 f5:1 e5:2 c#5:2 |
@@ -85,18 +104,26 @@ function mStart(name) {
 function mWant() {
   if (typeof state === 'undefined') return null;
   if (state === 'title' || state === 'select') return 'title';
-  if (state === 'play') { if (typeof bossRef !== 'undefined' && bossRef && !bossRef.dead) return 'boss'; return (typeof T !== 'undefined' && T && T.key && { moor: 'act0', plague: 'act2', fortress: 'act0', cathedral: 'act1', crypt: 'act2' }[T.key]) || 'act' + (typeof act === 'number' ? Math.max(0, Math.min(2, act)) : 0); }
+  if (state === 'play') { if (typeof bossRef !== 'undefined' && bossRef && !bossRef.dead) return 'boss'; return (typeof T !== 'undefined' && T && T.key && { moor: 'act0', plague: 'plague', fortress: 'fortress', cathedral: 'act1', crypt: 'act2' }[T.key]) || 'act' + (typeof act === 'number' ? Math.max(0, Math.min(2, act)) : 0); }
   return null; /* text cards between the acts are silent */
 }
 function mTick() {
   if (typeof AC === 'undefined' || !AC || !master) return;
   if (!MUS.g) { MUS.g = AC.createGain(); MUS.g.gain.value = MUS.lv[MUS.vol]; MUS.g.connect(master); const n = AC.sampleRate, b = MUS.nb = AC.createBuffer(1, n, n), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = Math.random() * 2 - 1; }
   if (AC.state === 'suspended') return;
-  const w = MUS.vol ? mWant() : null; if (w !== MUS.cur) mStart(w);
+  let w = MUS.vol ? mWant() : null;
+  /* victory: when the boss falls its tune stops on a short fanfare, and the place's own tune returns after it */
+  if (MUS.cur === 'boss' && w && w !== 'boss' && state === 'play' && bossRef && bossRef.dead && !(MUS.hold > AC.currentTime)) { MUS.hold = AC.currentTime + 5; mStart(null); mFanfare(); }
+  if (MUS.hold > AC.currentTime && w && w !== 'boss' && w !== 'title') w = null;
+  if (w !== MUS.cur) mStart(w);
   const now = AC.currentTime, sg = MUS.sg; if (!sg) return;
   for (const c of MUS.ch) { if (c.t < now - 0.3) c.t = now + 0.05; let guard = 0;
     while (c.t < now + 0.3 && guard++ < 32) { const [n, l] = c.p.seq[c.i], d = l * MUS.step; if (n != null) { if (c.p.w === 'drum') mDrum(n, c.t, c.p.v, sg); else mNote(c.p, n, c.t, d * 0.94, sg); } c.t += d; c.i = (c.i + 1) % c.p.seq.length; } }
 }
+function mFanfare() { const t = AC.currentTime + 0.25, out = MUS.g, L = { w: 'p25', v: 0.085, env: 'lead' }, Bs = { w: 'tri', v: 0.2, env: 'lead' }, Pd = { w: 'saw', v: 0.05, env: 'pad' };
+  [['d5', 0, 0.2], ['d5', 0.22, 0.2], ['d5', 0.44, 0.2], ['f#5', 0.66, 0.5], ['e5', 1.2, 0.3], ['f#5', 1.52, 0.3], ['a5', 1.86, 1.9]].forEach(([n, at, d]) => mNote(L, mMidi(n), t + at, d, out));
+  [['d2', 0, 0.6], ['d2', 0.66, 0.5], ['a2', 1.2, 0.6], ['d2', 1.86, 1.9]].forEach(([n, at, d]) => mNote(Bs, mMidi(n), t + at, d, out));
+  for (const n of ['d4', 'f#4', 'a4']) mNote(Pd, mMidi(n), t + 1.86, 2.2, out); mNote({ w: 'sine', v: 0.07, env: 'bell' }, mMidi('d6'), t + 1.86, 1, out); mDrum('t', t, 0.5, out); mDrum('t', t + 1.86, 0.6, out); }
 function mVol(v) { MUS.vol = v; try { localStorage.setItem(MUS.store, String(v)); } catch (e) { } if (MUS.g) MUS.g.gain.setTargetAtTime(MUS.lv[v], AC.currentTime, 0.1); }
 {
   try { const v = localStorage.getItem(MUS.store); if (v != null && MUS.lv[+v] != null) MUS.vol = +v; } catch (e) { }

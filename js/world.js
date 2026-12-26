@@ -690,7 +690,8 @@ function drawBackFx(cx) {
 function drawFrontFx(cx) {
   const F = WF; if (!F || !T) return; const AC = T.ac; wMechFront(cx);
   if (F.wisp) for (const m of F.mist) { const X = round(m.x - cx); if (X < -260 || X > W + 20) continue; g.globalAlpha = m.a * (0.75 + 0.25 * sin(time * 0.5 + m.y)); g.drawImage(F.wisp, X, round(m.y - 15 * m.s + sin(time * 0.4 + m.x * 0.01) * 3), 120 * m.s, 30 * m.s); } g.globalAlpha = 1;
-  if (WS !== 1 && WS !== 4) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = (((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 240, a = 0.03 + 0.022 * sin(time * 0.35 + k * 2.1), w = 22 + k * 7; if (a <= 0 || x > W + 120) continue; g.fillStyle = T.glowc + a + ')'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + w, 0); g.lineTo(x + w - 96, GY); g.lineTo(x - 26 - 96, GY); g.fill(); } g.globalCompositeOperation = 'source-over'; }
+  if (WS !== 1 && WS !== 4) { g.globalCompositeOperation = 'source-over'; /* light through the cloud breaks: hard-stepped bands falling down and to the right, the same way as the engine's window light */
+  if (WS === 0 || WS === 3) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = round((((k * 290 + 120 - cx * 0.85) % 1160) + 1160) % 1160 - 340), ph = sin(time * 0.35 + k * 2.1), a = ph > 0.3 ? 0.05 : ph > -0.5 ? 0.035 : 0, w = 22 + k * 7; if (!a || x > W + 20 || x < -200) continue; g.fillStyle = T.glowc + a + ')'; for (let y = 0; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o, y, w + round(y * 26 / GY / 4) * 4, 6); } g.fillStyle = T.glowc + (a * 0.8) + ')'; for (let y = 0; y < GY; y += 6) { const o = round(y * 96 / GY / 4) * 4; g.fillRect(x + o + 6, y, max(4, (w >> 1) - 2), 6); } } g.globalCompositeOperation = 'source-over'; } }
   const n = WS === 1 ? 16 : WS === 4 ? 46 : 12;
   if (WS > 2) { WLV[WS].motes(cx, n); } else
   for (let k = 0; k < n; k++) { const sp = (WS === 2 ? 6 : 16) + hash(k, 3) * 24, ph = hash(k, 4) * 6.28, x = round((((hash(k, 1) * 997 - cx * 0.9 + sin(time * 0.9 + ph) * 14) % 520) + 520) % 520 - 20), yy = (hash(k, 2) * 300 + time * sp) % 300 - 15, y = round(WS === 1 ? 270 - yy : yy);
@@ -838,7 +839,7 @@ const WLV = {
       B.f(0, 0, w, H, (x, y) => { const xr = (x + 1) % w, xl = (x + w - 1) % w;
         if (y >= r2[x]) { const dd = y - r2[x], sun = r2[xr] > r2[x] || (r2[xr] === r2[x] && r2[xl] > r2[x]); return dd < 5 + (hash(x >> 1, 400) * 5) ? MFARM + (sun ? 4 : 3) : MFARM + (sun && dd < 16 ? 2 : 1); }
         if (y >= r1[x]) { const dd = y - r1[x], sun = r1[xr] > r1[x]; return dd < 7 + hash(x >> 1, 401) * 7 ? (sun ? MSKYM + 9 : MFARM + 4) : MFARM + (sun ? 3 : 2); } return -1; });
-      WBFAR = [0, 1, 2].map(k => { let bx = 0, m = 999; for (let x = k * 186 + 20; x < k * 186 + 166; x++) if (r1[x] < m) { m = r1[x]; bx = x; } return [bx, m]; }); for (const tx of [130, 410]) { const by = r2[tx]; B.r(tx - 4, by - 16, 8, 18, MFARM + 1); B.r(tx - 5, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 18, 2, 3, MFARM + 1); B.r(tx + 3, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 22, 2, 3, MFARM + 5); B.p(tx, by - 23, MFARM + 5); } // watch towers with their beacons lit
+      WBFAR = [0, 1, 2].map(k => { let bx = 0, m = 999; for (let x = k * 186 + 20; x < k * 186 + 166; x++) if (r1[x] < m) { m = r1[x]; bx = x; } return [bx, m]; }); WBTOW = []; for (const tx of [130, 410]) { const by = r2[tx]; WBTOW.push([tx, by - 22]); B.r(tx - 4, by - 16, 8, 18, MFARM + 1); B.r(tx - 5, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 18, 2, 3, MFARM + 1); B.r(tx + 3, by - 18, 2, 3, MFARM + 1); B.r(tx - 1, by - 22, 2, 3, MFARM + 5); B.p(tx, by - 23, MFARM + 5); } // watch towers with their beacons lit
       return B.cv(); },
     mid() { const w = 720, B = WPB(w, H), m = MMIDM;
       for (let x = 0; x < w; x++) { const top = 176 + (floor(x / 9) % 2 ? 0 : 7); B.r(x, top, 1, 40, m + 3); }
@@ -1196,7 +1197,7 @@ function wFloodFront(cx) { const X = WX, F = WF; if (!X || X.k !== 'flood' || X.
    act's pale ramp; in this act the list is kept from it while it updates and renders (WBL holds it) and drawn here. */
 let WBL = null;
 for (const nm of ['render', 'update']) { const f0 = globalThis[nm] || (nm === 'render' ? render : update), w = function () { if (!T || T.key !== 'fortress' || !T.lights.length) return f0.apply(this, arguments); const l = WBL = T.lights; T.lights = []; try { return f0.apply(this, arguments); } finally { T.lights = l; } }; if (nm === 'render') render = w; else update = w; }
-function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, WFM, 120 + v * 9, 4))), fr = floor(time * 11); (WBL || T.lights).forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -70 || X1 > W + 70) return; wglow(X1, l[1] - 8, 58 + round(sin(time * 11 + l[0]) * 3), '255,130,60', 0.34); g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);
+function wBraziers(cx) { const FI = wFireInit(), B = FI.braz || (FI.braz = [0, 1, 2].map(v => wFlames(16, 36, 8, ['#3a0608', '#8a120c', '#d02c12', '#ff6a1e', '#ff8a2a', '#ffb030', '#ffe890'], 120 + v * 9, 4))), fr = floor(time * 11); (WBL || T.lights).forEach((l, k) => { const X1 = round(l[0] - cx); if (X1 < -70 || X1 > W + 70) return; wglow(X1, l[1] - 8, 58 + round(sin(time * 11 + l[0]) * 3), '255,130,60', 0.34); g.drawImage(B[k % 3][(fr + k * 3) & 7], X1 - 8, l[1] + 3 - 36);
     for (let n = 0; n < 5; n++) { const cyc = (time * (0.5 + n * 0.13) + hash(n, k + 60)) % 1; R(X1 + round(sin(cyc * 6 + n + k) * 5), round(l[1] - 22 - cyc * 34), 1, 1, cyc < 0.4 ? '#ffe890' : cyc < 0.7 ? '#ff6a1e' : '#8a120c'); } }); }
 /* the last beacon: a tall iron cresset on a stepped stone platform, taller than a man, that was never lit. Whoever
    reaches it lights it: it mends them a little, roars for the rest of the act, pushes the blue back, melts the snow at
@@ -1253,7 +1254,7 @@ function wBeaconDraw(cx) { const X = WX, F = WF; if (!X || X.k !== 'beacon' || !
    `sky` is one of the baked sky frames and `lightning` is 0; the real value is in WLT. */
 let WLT = 0;
 const wGust = wx => sin(wx * 0.012 - time * 1.6) + 0.5 * sin(wx * 0.031 - time * 2.7) + 0.3 * sin(time * 0.37);
-function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); return A; }
+function wAmbInit() { const F = WF, A = F.amb = { k: T.key }; if (T.key === 'moor') wMoorInit(A); else if (T.key === 'plague') wPlagueInit(A); else if (T.key === 'fortress') wFrostInit(A); return A; }
 function wMoorInit(A) { const F = WF;
   /* the sky: the dead sun's red ring breathing in four frames, in a faint and a strong set (it grows toward the east),
      and two lit skies for lightning, repainted two and four tones up, so a strike lights the clouds in steps */
@@ -1312,9 +1313,9 @@ function wAmbFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'moor')
     if (f.n) { const fr = floor(time * 8 + k) % 4; R(x, y, fr & 1 ? 3 : 4, fr & 1 ? 2 : 1, '#4a2c1a'); R(x + (fr > 1 ? 1 : 0), y + (fr & 1 ? 0 : -1), 2, 1, '#9a5a24'); if (fr === 2) R(x + 2, y + 1, 1, 1, '#c8843a'); } else { R(x, y, gv > 0.8 ? 4 : 2, 1, k % 3 ? '#a8b4a4' : '#e0642a'); if (gv > 0.8) R(x - 3, y, 2, 1, k % 3 ? '#5a665a' : '#8a2c14'); } }
   /* low fog in front of the feet, thin and quick */
   for (let k = 0; k < 6; k++) { const wx = ((k * 397 + time * (16 + (k % 2) * 7)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.fogF[(k + 1) % 3], 0, 6, 150, 12, X, GY + 4 + (k % 3) * 9, 150, 12); } }
-{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wAmb(dt); }; wMechBack = function (cx) { wAmbBack(cx); wPlagueBack(cx); b0(cx); }; wMechFront = function (cx) { f0(cx); wAmbFront(cx); wPlagueFront(cx); };
+{ const m0 = wMech, b0 = wMechBack, f0 = wMechFront; wMech = function (dt) { m0(dt); wAmb(dt); }; wMechBack = function (cx) { wAmbBack(cx); wPlagueBack(cx); wFrostBack(cx); b0(cx); }; wMechFront = function (cx) { f0(cx); wAmbFront(cx); wPlagueFront(cx); wFrostFront(cx); };
   const r0 = render; render = function () { const A = WF && WF.amb, lt = typeof lightning === 'number' ? lightning : 0; WLT = lt; if (!A || !T || A.k !== T.key || !A.ring || state === 'title') return r0.apply(this, arguments);
-    const s0 = sky, f0 = far, east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sky = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; if (A.far) far = A.far[floor(time * 5) & 3]; try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; lightning = lt; } }; }
+    const s0 = sky, f0 = far, east = camX / max(1, L - W) > 0.5 ? 1 : 0, dbl = lt > 0.4 && lt < 0.52; sky = lt > 0.72 || dbl ? A.lit[1] : lt > 0.3 ? A.lit[0] : A.ring[east][floor(time * 2.2) & 3]; lightning = 0; if (A.far) far = A.far[floor(time * 5) & 3]; if (A.cl) { const x = A.skx; x.drawImage(sky, 0, 0); for (const [c, v, y] of A.cl) { const o = floor(((time * v + camX * 0.04) % c.width + c.width) % c.width); x.drawImage(c, -o, y); x.drawImage(c, c.width - o, y); } sky = A.skc; } try { return r0.apply(this, arguments); } finally { sky = s0; far = f0; lightning = lt; } }; }
 /* low fog banks for any act: body, a clearly lit upper edge, a shadow foot */
 function wFogs(body, top, foot) { return [0, 1, 2].map(v => { const w = 150, c = mk(w, 18), x = c.getContext('2d'); for (let px = 0; px < w; px++) { const e = min(1, px / 26, (w - px) / 26), hh = round((6 + 4 * sin(px * 0.09 + v * 2) + 3 * sin(px * 0.23 + v) + 2 * sin(px * 0.51 + v * 5)) * e); if (hh < 1) continue; x.fillStyle = body; x.fillRect(px, 18 - hh, 1, hh); x.fillStyle = top; x.fillRect(px, 18 - hh, 1, hh > 6 ? 2 : 1); if (hh > 6 && (px + v * 3) % 11 < 6) x.fillRect(px, 18 - hh + 5, 1, 1); if (hh > 3) { x.fillStyle = foot; x.fillRect(px, 16, 1, 2); } } return c; }); }
 /* ---------- the plague town ---------- */
@@ -1324,6 +1325,16 @@ function wPlagueInit(A) { const F = WF;
   A.sign = [0, 1, 2].map(k => w_obj(16, 24, S => { for (const cx of [3, 12]) for (let y = 0; y < 7; y++) S.p(cx + (y & 1), y, MIRON + ((y & 1) ? 4 : 2)); S.r(0, 7, 16, 15, MWOOD + 3); S.r(0, 7, 16, 1, MWOOD + 5); S.r(0, 21, 16, 1, MWOOD + 1); S.r(0, 7, 1, 15, MWOOD + 2); S.r(15, 7, 1, 15, MWOOD + 4); S.r(1, 8, 14, 13, MWOOD + 2);
       if (k === 0) { S.r(5, 10, 6, 10, MBONE + 4); S.r(6, 9, 4, 1, MBONE + 4); S.r(7, 12, 2, 6, MWOOD + 1); S.r(6, 13, 4, 1, MWOOD + 1); } else if (k === 1) { S.r(4, 14, 8, 5, MBONE + 4); S.r(5, 19, 6, 1, MBONE + 3); S.l(9, 14, 12, 9, MBONE + 5, 1); S.r(4, 13, 8, 1, MBONE + 5); } else { S.e(7, 14, 5, 3, MBONE + 4); S.r(11, 12, 3, 5, MBONE + 4); S.p(13, 14, MWOOD + 2); S.p(4, 13, MDRK); S.l(5, 16, 9, 16, MBONE + 2, 1); } S.edge(); }).cv());
   A.fog = wFogs('#4c5632', '#a4ac60', '#2c3420');
+  /* the sky moves: two decks of miasma in hard bands, the low one quicker, lit from under by the town's sulphur light */
+  const deck = (w, h, n, sd, t) => { const c = mk(w, h), x = c.getContext('2d'); for (let k = 0; k < n; k++) { const cx0 = floor(hash(k, sd) * w), cy = 6 + floor(hash(k, sd + 1) * (h - 14)), hw = 22 + floor(hash(k, sd + 2) * 44), hh = 3 + floor(hash(k, sd + 3) * 5); for (let px = -hw; px <= hw; px++) { const u = px / hw, e = round(hh * sqrt(1 - u * u) * (0.7 + 0.3 * sin(px * 0.35 + k))), up = round(e * 0.6); if (e < 1) continue; for (const ox of [0, -w, w]) { const X = cx0 + px + ox; if (X < 0 || X >= w) continue; x.fillStyle = WCT[MSKYM + t]; x.fillRect(X, cy - up, 1, up + e); x.fillStyle = WCT[MSKYM + t + 2]; x.fillRect(X, cy + e - 1, 1, 1); if ((px + k) % 5 < 3) x.fillRect(X, cy + e - 2, 1, 1); x.fillStyle = WCT[MSKYM + max(0, t - 1)]; x.fillRect(X, cy - up, 1, max(1, up >> 1)); } } } return c; };
+  A.cl = [[deck(480, 70, 9, 861, 2), 3, 4], [deck(480, 60, 7, 871, 3), 7, 44]]; A.skc = mk(W, H); A.skx = A.skc.getContext('2d'); A.ring = [[sky, sky, sky, sky], [sky, sky, sky, sky]]; A.lit = [sky, sky];
+  /* the far town, alive: two pyres burning on the far bank with their smoke standing up in the still air, windows that go dark and light, the water catching it */
+  A.far = [0, 1, 2, 3].map(k => { const c = mk(far.width, far.height), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); }; x.drawImage(far, 0, 0);
+    for (const [fx, fy, s] of [[96, 197, 0], [318, 196, 1], [470, 197, 3]]) { const f = (k + s) & 3; P(fx - 4, fy, 9, 2, '#8a2c0c'); P(fx - 3, fy - 2 - (f & 1), 6, 3, '#ff6a1e'); P(fx - 1 - (f > 1 ? 1 : 0), fy - 5 - (f >> 1), 3, 4, '#ffb040'); P(fx, fy - 2, 2, 2, '#fff0a0'); P(fx + (f & 1 ? 3 : -4), fy - 7 - f, 1, 1, '#ff6a1e'); P(fx - 6, fy + 2, 13, 1, '#1a1c10');
+      for (let r = 0; r < 4; r++) P(fx - 3 + ((r + f) & 1) * 2 - r, 203 + r * 2, 6 + r - ((r + f) & 1) * 2, 1, r < 2 ? '#ffb040' : '#a8501a');
+      for (let j = 0; j < 22; j++) { const y = fy - 10 - j * 4, wv = round(sin((j - k) * 1.5708 * 0.5 + s) * (1 + j * 0.16)), wd = 3 + (j >> 2); P(fx - (wd >> 1) + wv + (j >> 1), y, wd, 4, j % 4 === (k + s) % 4 ? '#5a5e3a' : '#3a3e2a'); P(fx - (wd >> 1) + wv + (j >> 1), y, 1, 4, '#70744a'); } }
+    for (let q = 0; q < 26; q++) { const wx = floor(hash(q, 881) * far.width), wy = 200 + floor(hash(q, 882) * 12); if ((q + k) % 4 === 0) P(wx, wy, 3 + (q % 3), 1, '#b8b450'); }
+    return c; });
   A.sh = (F.shut || []).filter((s, k) => k % 2 === 0); A.ch = F.chim || []; A.sg = F.signs || []; A.gp = F.gaps || []; }
 function wPlagueBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'plague') return; const on = (x, m) => x > cx - m && x < cx + W + m, C = WFLC, fr8 = floor(time * 8);
   /* carrion birds wheeling over the roofs */
@@ -1352,3 +1363,37 @@ function wPlagueBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'plag
 function wPlagueFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'plague') return;
   /* rain rings on the puddles */
   if (T.rain) for (let k = 0; k < 22; k++) { const cyc = (time * (1.1 + hash(k, 841) * 0.6) + hash(k, 842)) % 1, n = floor(time * (1.1 + hash(k, 841) * 0.6) + hash(k, 842)), wx = floor(cx / 480) * 480 + hash(k + n * 3, 843) * 960, x = round(wx - cx), y = GY + 4 + floor(hash(k + n, 844) * 40); if (x < -8 || x > W + 8 || cyc > 0.6) continue; const r = cyc < 0.15 ? 1 : cyc < 0.35 ? 3 : 5, c = cyc < 0.35 ? '#b8c898' : '#6a7a5a'; if (r === 1) R(x, y, 1, 1, '#e0ecc0'); else { R(x - r + 1, y - 1, r * 2 - 2, 1, c); R(x - r + 1, y + 1, r * 2 - 2, 1, c); R(x - r, y, 1, 1, c); R(x + r - 1, y, 1, 1, c); } } }
+/* ---------- the frozen fortress ---------- */
+let WBTOW = [];
+function wFrostInit(A) { const F = WF;
+  /* lightning in steps, as on the moor: two lit skies repainted up the ramp */
+  const o = WCT.slice(MSKYM, MSKYM + 12), ou = WCU.slice(MSKYM, MSKYM + 12); A.lit = [2, 4].map(s => { for (let k = 0; k < 10; k++) { WCT[MSKYM + k] = o[min(9, k + s)]; WCU[MSKYM + k] = ou[min(9, k + s)]; } return bSky(WS); });
+  for (let k = 0; k < 12; k++) { WCT[MSKYM + k] = o[k]; WCU[MSKYM + k] = ou[k]; } A.ring = [[sky, sky, sky, sky], [sky, sky, sky, sky]];
+  /* the far watch towers: their fires burn and gutter in four frames */
+  A.far = [0, 1, 2, 3].map(k => { const c = mk(far.width, far.height), x = c.getContext('2d'), P = (px, py, w, h, col) => { x.fillStyle = col; x.fillRect(round(px), round(py), w, h); }; x.drawImage(far, 0, 0);
+    WBTOW.forEach(([fx, fy], i) => { const f = (k + i * 2) & 3; P(fx - 2, fy + 1, 5, 2, '#8a1c0c'); P(fx - 1, fy - 1 - (f & 1), 3, 3, '#ff5a2a'); P(fx - (f > 1 ? 1 : 0), fy - 3 - (f >> 1), 2, 3, '#ffb040'); P(fx, fy, 1, 1, '#ffe8a0'); P(fx + (f & 1 ? 2 : -2), fy - 5 - f, 1, 1, '#ff5a2a'); P(fx - 4, fy + 4, 9, 1, '#5a2418'); P(fx - 3, fy + 6, 7, 1, '#3a1c18'); }); return c; });
+  /* pennants on the wall: six frames of a long swallow-tail running with the wind */
+  A.pen = [0, 1, 2, 3, 4, 5].map(f => w_obj(34, 18, S => { for (let x = 0; x < 30; x++) { const u = x / 30, y0 = 5 + round(sin(u * 7 - f * 1.047) * (0.6 + 3.2 * u)), hh = round(9 - 4 * u), cut = x > 22 ? round((x - 22) * 0.5) : 0; for (let y = 0; y < hh; y++) { if (cut && abs(y - (hh - 1) / 2) < cut) continue; const fold = cos(u * 7 - f * 1.047); S.p(x, y0 + y, MBLO + (y === 0 ? 4 : y === hh - 1 ? 1 : fold > 0.4 ? 4 : fold < -0.4 ? 2 : 3)); } if (x > 3 && x < 12) S.p(x, y0 + (hh >> 1), MGOLDM + 4); if (x === 7) { S.p(x, y0 + (hh >> 1) - 1, MGOLDM + 4); S.p(x, y0 + (hh >> 1) + 1, MGOLDM + 3); } } S.edge(); }).cv());
+  A.pp = []; for (let x = 210, k = 0; x < L - 200; x += 150 + floor(hash(k, 931) * 110), k++) { const te = topEdge[x]; if (te > 60 && te < GY - 30 && abs(x - (T.beacon ? T.beacon.x : -999)) > 60) A.pp.push({ x, y: te, p: hash(k, 932) * 6 }); }
+  A.drift = wFogs('#8496b0', '#eef4fc', '#566880');
+  A.sn = [...Array(150)].map((_, k) => ({ s: hash(k, 941), y: hash(k, 942), v: hash(k, 943), p: hash(k, 944) * 6.28 })); }
+function wFrostBack(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'fortress') return; const east = clamp(camX / max(1, L - W), 0, 1), gs = wGust(cx + W / 2);
+  /* far snow, small and slow, behind everything on the wall */
+  for (let k = 0; k < 60; k++) { const f = A.sn[k], x = round(((f.s * (W + 20) + time * (14 + f.v * 16) - cx * 0.3) % (W + 20) + W + 20) % (W + 20)) - 10, y = round((f.y * H + time * (16 + f.v * 12)) % (GY + 10)); R(x, y, 1, 1, k % 3 ? '#7a8ca8' : '#a8b8d0'); }
+  /* pennants snapping on their poles */
+  for (const p of A.pp) { const X = round(p.x - cx); if (X < -40 || X > W + 10) continue; const gv = wGust(p.x), f = floor(time * (7 + 5 * max(0, gv)) + p.p) % 6; R(X, p.y - 30, 2, 30, '#1a1c24'); R(X + 1, p.y - 30, 1, 30, '#5a6478'); R(X - 1, p.y - 32, 4, 2, '#8a94a8'); g.drawImage(A.pen[f], X + 2, p.y - 31 - (gv > 0.9 ? 1 : 0)); }
+  /* spindrift tearing off the top of the wall when a gust goes over */
+  for (let sx = -(((cx % 12) + 12) % 12); sx < W; sx += 12) { const wx = sx + cx; if (wx < 0 || wx >= L) continue; const te = topEdge[wx], gv = wGust(wx); if (te <= 4 || te > GY - 20 || gv < 0.55) continue; const n = gv > 1.1 ? 3 : 2, ph = floor(time * 14 + wx * 0.3); for (let q = 0; q < n; q++) { const d = (ph + q * 3) % 9; R(sx + d * 2 + q, te - 1 - (d >> 1) - q, 4 - (d >> 2), 1, d < 4 ? '#eef4fc' : '#a8b8d0'); } if (gv > 1) R(sx + 2, te - 1, 6, 1, '#eef4fc'); }
+  /* drift running along the ground behind the fight */
+  for (let k = 0; k < 12; k++) { const wx = ((k * 211 + time * (26 + (k % 3) * 12) * (1 + 0.5 * max(0, gs))) % (L + 300)) - 150, X = round(wx - cx); if (X < -160 || X > W + 10) continue; if (hash(k, 951) > 0.45 + 0.5 * wx / L) continue; g.drawImage(A.drift[k % 3], 0, 6, 150, 12, X, GY - 9 + (k % 2) * 2, 150, 12); } }
+function wFrostFront(cx) { const F = WF, A = F && F.amb; if (!A || A.k !== 'fortress') return;
+  /* the engine has drawn its part by now: give the brazier list back so the light map that runs after this sees the fires */
+  if (WBL && T.lights.length === 0) T.lights = WBL; const east = clamp(camX / max(1, L - W), 0, 1), gs = wGust(cx + W / 2), g1 = max(0, gs);
+  /* middle snow: two-pixel flakes on a slant, more of them toward the keep */
+  const nm = round(30 + 30 * east); for (let k = 60; k < 60 + nm; k++) { const f = A.sn[k], x = round(((f.s * (W + 30) + time * (40 + f.v * 40) * (1 + 0.8 * g1) - cx * 0.9) % (W + 30) + W + 30) % (W + 30)) - 15, y = round((f.y * H + time * (46 + f.v * 30) + sin(time * 2 + f.p) * 4) % (H + 6)) - 3; R(x, y, 2, 1, '#dfe8f6'); R(x, y + 1, 1, 1, '#a8b8d0'); }
+  /* near snow: big flakes going past the eye, streaking in the gusts */
+  for (let k = 120; k < 138; k++) { const f = A.sn[k], x = round(((f.s * (W + 60) + time * (90 + f.v * 70) * (1 + g1) - cx * 1.5) % (W + 60) + W + 60) % (W + 60)) - 30, y = round((f.y * H + time * (80 + f.v * 40)) % (H + 10)) - 5; if (g1 > 0.6) { R(x - 5, y - 2, 4, 1, '#a8b8d0'); R(x - 2, y - 1, 3, 1, '#dfe8f6'); R(x, y, 3, 2, '#ffffff'); } else { R(x, y, 3, 2, '#f4f8ff'); R(x + 1, y - 1, 1, 1, '#dfe8f6'); R(x + 1, y + 2, 1, 1, '#a8b8d0'); } }
+  /* a white-out band sweeping through at the height of a gust: thin hard streaks, never a veil */
+  if (g1 > 0.9) for (let k = 0; k < 16; k++) { const y = 18 + k * 12 + (k % 3) * 3, x = round(((time * 420 + k * 97) % (W + 120)) - 60); R(x, y, 22 + (k % 4) * 6, 1, k % 2 ? '#dfe8f6' : '#a8b8d0'); }
+  /* drift in front of the feet */
+  for (let k = 0; k < 6; k++) { const wx = ((k * 331 + time * (50 + (k % 2) * 20)) % (L + 300)) - 150, X = round(wx - cx * 1.15 + k * 40); if (X < -160 || X > W + 10) continue; g.drawImage(A.drift[(k + 1) % 3], 0, 8, 150, 10, X, GY + 6 + (k % 3) * 10, 150, 10); } }

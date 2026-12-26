@@ -509,36 +509,78 @@ MON.fxDef.glob = {
 
 /* ================= PESTBÄRARE: a drowned, gas-swollen corpse that still rings its bell =================
    slow and soft, it retches a short cone of bile. Killing it bursts it into a cloud that hangs for seconds; badly hurt it lights its own fuse and waddles at you. */
+/* PESTBÄRARE, painted (install 16). A drowned man swollen like a wineskin: pale corpse flesh abcde (violet shadow, sick light)
+   so he stands off the olive town, rags mno, the plague bell in bronze wxyz. Family colour: bile, in the eyes and the boils.
+   The belly stays a computed form because it swells (wind-up, lit fuse): a sphere in five hard tones, lit from the upper back. */
+const PES_P = { a: '#2e2438', b: '#5a5068', c: '#8e8a96', d: '#c2c6b4', e: '#e8eed2', m: '#1c1622', n: '#32283a', o: '#4c3e54', w: '#3a2e16', x: '#6e5a2c', y: '#a88c48', z: '#dcc880', K: '#07050a' }, PES_G = ['abcde', 'mno', 'wxyz'];
+const PES_HEAD = { p: PES_P, g: PES_G, a: [3, 8], r: [
+  '.mmmmm..',
+  'mmdddcc.',
+  'mdeddccb',
+  'mdddccbb',
+  'mdKKcKKb',
+  'mdKKcKKa',
+  '.dcccbba',
+  '.ccbbbaa',
+  '..bbaa..'] };
+const PES_HUMP = { p: PES_P, g: PES_G, a: [6, 5], r: [
+  '...deddccb...',
+  '.deeddddccbb.',
+  'deedddcccbbba',
+  'dddddccccbbaa',
+  'ddddccccbbbaa',
+  '.dcccbbbbaaa.'] };
+const PES_BELL = { p: PES_P, g: PES_G, a: [3, 0], r: [
+  '..zy...',
+  '.yzzyx.',
+  '.yzzyx.',
+  'yzzyyxw',
+  'yzzyyxw',
+  'yzyyxxw',
+  'zzyyxxw'] };
+function monPestBelly(cx, cy, rx, ry, lx, hot) { const T = hot ? [PES_P.b, PES_P.c, PES_P.d, PES_P.e, '#ffffff'] : [PES_P.a, PES_P.b, PES_P.c, PES_P.d, PES_P.e], Lx = lx < 0 ? -0.62 : 0.62, Ly = -0.74, H = Math.ceil(ry);
+  for (let y = -H; y <= H; y++) { const hw = round(rx * sqrt(max(0, 1 - (y / ry) * (y / ry)))); if (hw < 1) continue; let r0 = -hw, t0 = -1;
+    for (let x = -hw; x <= hw; x++) { let t = -1; if (x < hw) { const d = (x / rx) * Lx + (y / ry) * Ly; t = d > 0.74 ? 4 : d > 0.4 ? 3 : d > -0.08 ? 2 : d > -0.56 ? 1 : 0; }
+      if (t !== t0) { if (t0 >= 0) R(cx + r0, cy + y, x - r0, 1, T[t0]); r0 = x; t0 = t; } } } }
 function monPest(e, q) {
-  const P = MON.pal, { ol, v0, v1, v2, v3, tt, g1, c0, c1, c2, k0, z1, z2, z3, bi0, bi1, rp0, rp1 } = P, { st, wu, su, hu, ru, raw, mov, s, c } = q;
+  const P = PES_P, { st, wu, su, ru, raw, mov, s, c, lx } = q, hk = q.hk || 0, L = lx < 0, BI0 = '#9ac83c', BI1 = '#d8f070';
   const wind = st === 'wind', strike = st === 'strike', rec = st === 'rec', fz = e.fuse > 0 ? 1 - clamp(e.fuse / 1.8, 0, 1) : 0, hot = fz > 0 && sin(time * (18 + fz * 30)) > 0 && !raw;
-  let lean = 0, sw = 1 + q.br * 0.02 + fz * 0.28, hdY = 0, jaw = 1, spew = 0, bell = 0;
-  if (wind) { lean = -3 * wu; sw = 1 + 0.16 * wu + sin(time * 40) * 0.02 * wu; hdY = -2 * wu; jaw = 0; bell = -4 * wu; }
-  else if (strike) { const z = min(1, su * 3); lean = -3 + 8 * z; sw = 1.16 - 0.26 * su; hdY = 2 * z; jaw = 4; spew = su < 0.85 ? 1 : 0; }
-  else if (rec) { const k = ease(ru); lean = 5 - 5 * k; sw = 0.9 + 0.1 * k; hdY = 3 * (1 - k); jaw = 2; }
-  else if (hu > 0) { lean = -4 * hu; hdY = -2 * hu; jaw = 3; sw += 0.05 * sin(time * 50) * hu; }
-  const wob = mov ? round(s * 1.2) : 0, by = mov ? round(abs(c) * 1.5) : 0, rx = 11 * sw, ry = 10 * (sw - (mov ? cos(q.ph * 2) * 0.05 : 0)), cx = 1 + wob + round(lean * 0.4), cy = -8 - round(ry) + by, sy0 = cy - round(ry) + 2;
-  const leg = (bx, sg, fr) => { const fx = bx + sg * s * 3, fy = -max(0, sg * c) * (mov ? 2 : 0); monSeg(bx, cy + round(ry * 0.6), fx, fy - 3, 4, fr ? v1 : v0, fr ? v2 : 0); R(fx - 3, fy - 2, 8, 3, ol); R(fx - 2, fy - 1, 6, 1, fr ? v1 : v0); R(fx + 2, fy - 1, 2, 1, fr ? v2 : v1); };
-  if (fz > 0 && !WH && !raw) for (const sx of [-1, 1]) { R(sx * 38 - 1, -1, 3, 1, hot ? '#d8f070' : '#5a7a24'); R(sx * 30, -1, 2, 1, '#5a7a24'); R(sx * 22, -1, 1, 1, '#5a7a24'); }
-  monSeg(cx - 5, sy0 + 1, cx - 9, sy0 + 10 + round(s), 2, v0); leg(cx - 4, -1, 0);
-  for (let i = 0; i < 5; i++) { const len = 4 + (i * 3) % 3 + round(sin(time * 4 + e.ph + i) * 0.7); R(cx - 6 + i * 3, cy + round(ry * 0.75), 2, len, i & 1 ? c2 : c1); R(cx - 6 + i * 3, cy + round(ry * 0.75) + len, 1, 1, c0); }
+  let lean = 0, sw = 1 + q.br * 0.02 + fz * 0.28, hdY = 0, hdX = 0, jaw = 1, spew = 0, bell = 0, bellX = 0, eye = BI1, sag = 0;
+  if (wind) { const k = ease(min(1, q.wl * 2)); lean = -4 * k; sw = 1 + 0.18 * wu + (q.wl > 0.5 ? (sin(time * 40) > 0 ? 0.02 : 0) : 0); hdY = -3 * k; hdX = -2 * k; jaw = 0; bell = -9 * k; bellX = -5 * k; eye = wu > 0.6 ? '#ffffff' : eye; }   // rears back, swells, the bell arm thrown up behind
+  else if (strike) { const z = min(1, su * 3); lean = -4 + 10 * z; sw = 1.18 - 0.3 * su; hdY = 3 * z; hdX = 3 * z; jaw = 4; spew = su < 0.85 ? 1 : 0; bell = -9 + 14 * z; bellX = 4 * z; sag = su; }
+  else if (rec) { const k = ease(ru); lean = 6 - 6 * k; sw = 0.88 + 0.12 * k; hdY = 4 * (1 - k); hdX = 3 * (1 - k); jaw = 2; bell = 5 * (1 - k); sag = 1 - k; }                          // emptied: he hangs over his own belly
+  else if (hk > 0 && q.hd > 0) { lean = 6 * hk; hdY = 4 * hk; hdX = 3 * hk; jaw = 3; bell = 5 * hk; bellX = 3 * hk; sw += 0.04 * hk; }                                                // struck in the back: doubles over
+  else if (hk > 0) { lean = -5 * hk; hdY = -3 * hk; hdX = -2 * hk; jaw = 3; bell = -8 * hk; bellX = -3 * hk; sw += (sin(time * 50) > 0 ? 0.05 : -0.02) * hk; }                       // thrown back, the belly quakes
+  const wob = mov ? round(s * 1.2) : 0, by = mov ? round(abs(c) * 1.5) : 0, rx = 11 * sw, ry = 10 * (sw - (mov ? cos(q.ph * 2) * 0.05 : 0)), cx = 1 + wob + round(lean * 0.4), cy = -8 - round(ry) + by + round(sag), sy0 = cy - round(ry) + 2;
+  const leg = (bx, sg, fr) => { const fx = round(bx + sg * s * 3), fy = round(-max(0, sg * c) * (mov ? 2 : 0)), D = P.a, Mi = fr ? '#4e4a58' : '#3a3444', Li = fr ? '#7a7884' : '#4e4a58';
+    enmLimb(bx, cy + round(ry * 0.6), fx, fy - 3, 5, D, Mi, Li, lx); R(fx - 3, fy - 3, 8, 3, Mi); R(fx - 3, fy - 3, 7, 1, Li); R(fx - 3, fy - 1, 8, 1, D); R(fx + 4, fy - 2, 1, 1, fr ? P.d : P.c); };
+  if (fz > 0 && !raw) for (const sx of [-1, 1]) { R(sx * 38 - 1, -1, 3, 1, hot ? BI1 : '#5a7a24'); R(sx * 30, -1, 2, 1, '#5a7a24'); R(sx * 22, -1, 1, 1, '#5a7a24'); }
+  // far arm hangs, far leg, the rags of a shirt under the belly, near leg
+  enmLimb(cx - 5, sy0 + 1, cx - 9, sy0 + 10 + round(s), 3, P.a, P.b, P.c, lx); leg(cx - 4, -1, 0);
+  for (let i = 0; i < 6; i++) { const len = 4 + (i * 3) % 3 + round(sin(time * 4 + e.ph + i) * 0.7), x = cx - 7 + i * 3, y = cy + round(ry * 0.7); R(x, y, 2, len, i === (L ? 0 : 5) ? P.o : i & 1 ? P.n : P.m); R(x, y + len, 1, 1 + (i & 1), P.m); }
   leg(cx + 3, 1, 1);
-  // hunched shoulders and the head sunk between them
-  { const x = cx - 5 + round(lean * 0.5); R(x - 2, sy0 - 4, 13, 7, ol); R(x - 1, sy0 - 3, 11, 5, v1); R(x + 6, sy0 - 3, 4, 4, v2); R(x - 1, sy0 - 3, 11, 1, v3); R(x - 1, sy0 - 2, 2, 4, v0); R(x + 1, sy0 - 5, 4, 2, ol); R(x + 2, sy0 - 4, 2, 1, v2); }
-  // the belly: lit from above, stitched shut down the front, cinched by a rope it has long outgrown
-  for (let x = -Math.ceil(rx); x <= Math.ceil(rx); x++) { const hh = round(ry * sqrt(max(0, 1 - (x / rx) * (x / rx)))); if (hh < 1) continue; const X = cx + x, top = cy - hh, lo = round(hh * 0.45);
-    R(X, top - 1, 1, hh * 2 + 2, ol); R(X, top, 1, hh * 2, hot ? v3 : x > rx * 0.25 ? v2 : v1); if (x > -rx * 0.6) R(X, top, 1, min(2, hh), hot ? '#e8f0b0' : v3); R(X, cy + lo, 1, hh - lo, x > rx * 0.5 ? v1 : v0); }
-  R(cx - round(rx) + 1, cy + 2, round(rx) * 2 - 1, 1, rp0); for (let i = 0; i < 4; i++) R(cx - round(rx) + 3 + i * 5, cy + 2, 2, 1, rp1); R(cx - round(rx) + 1, cy + 3, round(rx) * 2 - 1, 1, v0);
-  for (let j = 0; j < 4; j++) { const y = cy - round(ry) + 4 + j * 4; R(cx + 4, y, 1, 2, k0); R(cx + 3, y + 1, 3, 1, rp1); }
-  { const B = [[0.5, -0.4], [-0.25, 0.05], [0.68, 0.38], [0.05, -0.7], [-0.6, -0.35], [0.25, 0.62]]; for (let i = 0; i < 6; i++) { const bx = cx + round(B[i][0] * rx), byy = cy + round(B[i][1] * ry), on = hot || sin(time * 3 + i * 1.9 + e.ph) > 0.2; R(bx - 1, byy - 1, 4, 4, '#2a3414'); R(bx, byy, 2, 2, on ? bi1 : bi0); R(bx + 1, byy, 1, 1, on ? '#ffffff' : bi1); if (i < 2) q.GL.push([bx + 1, byy + 1, 6 + fz * 8, 'rgba(170,220,70,0.9)', 0.3 + fz * 0.5]); }
-    R(cx - 3, cy - 3, 1, 3, g1); R(cx - 4, cy, 2, 1, g1); R(cx + 7, cy - 5, 1, 2, g1); }
-  { const hx = cx + 6 + round(lean * 0.6), hy = sy0 - 4 + round(hdY); R(hx - 3, hy - 4, 7, 9, ol); R(hx - 2, hy - 3, 5, 6, v2); R(hx - 2, hy - 3, 5, 1, v3); R(hx - 2, hy + 1, 2, 2, v1); if (wind) { R(hx + 3, hy, 2, 4, ol); R(hx + 3, hy + 1, 1, 2, v3); }
-    R(hx, hy - 1, 4, 1, k0); R(hx + 1, hy - 1, 1, 1, bi1); R(hx + 3, hy - 1, 1, 1, bi1); R(hx, hy + 2, 4, 1 + jaw, k0); R(hx + 3, hy + 2, 1, 1, tt); R(hx + 1, hy + 2 + jaw, 1, 1, tt); R(hx + 2, hy + 3 + jaw, 1, 2 + (sin(time * 2.5 + e.ph) > 0 ? 1 : 0), bi0);
-    if (spew && !WH && !raw) for (let i = 0; i < 11; i++) { const k = i / 10; R(hx + 4 + i * 3, hy + 3 + round(k * k * 9 + sin(time * 40 + i) * 1.2), 3, 2 + round(k * 3), i % 3 ? bi0 : bi1); }
-    q.TG = [hx + 3, hy + 2, '#d8f070']; if (!raw) monFlies(hx - 4, hy - 6, e, 4); }
-  // the bell arm
-  { const bx = cx + 12 + round(lean * 0.5), byy = sy0 + 8 + round(bell) + (mov ? round(c * 1.5) : 0), cl = round(sin(time * (mov ? 9 : 2) + e.ph) * 1.4); monSeg(cx + 5, sy0, cx + 9, sy0 + 5 + round(bell * 0.5), 2, v1, v2); monSeg(cx + 9, sy0 + 5 + round(bell * 0.5), bx, byy, 2, v1, v3);
-    R(bx - 1, byy, 2, 2, z1); R(bx - 3, byy + 1, 6, 6, ol); R(bx - 2, byy + 2, 4, 4, z2); R(bx - 2, byy + 2, 1, 4, z1); R(bx + 1, byy + 2, 1, 2, z3); R(bx - 3, byy + 6, 6, 1, z1); R(bx + cl, byy + 7, 1, 2, z3); }
+  // hunched shoulders, the head sunk between them
+  enmMap(PES_HUMP, cx - 1 + round(lean * 0.5), sy0 + 3, lx);
+  // the belly: stitched shut down the front, cinched by a rope it has long outgrown, boils that glow
+  monPestBelly(cx, cy, rx, ry, lx, hot);
+  { const RX = round(rx); for (let x = -RX + 1; x < RX; x++) { const y = cy + 1 + round(2.5 * (1 - (x / rx) * (x / rx))); R(cx + x, y, 1, 2, (x + RX) % 5 < 2 ? '#a08c5a' : '#5e4e30'); R(cx + x, y + 2, 1, 1, P.a); }
+    R(cx + (L ? -RX + 1 : RX - 3), cy + 1, 2, 2, '#d8c890');
+    for (let j = 0; j < 4; j++) { const y = cy - round(ry) + 4 + j * 4, x = cx + round(rx * 0.42 * sqrt(max(0, 1 - ((y - cy) / ry) ** 2)) + rx * 0.2); R(x, y, 1, 3, P.a); R(x - 1, y + 1, 3, 1, '#a08c5a'); }
+    const B = [[0.5, -0.4], [-0.25, 0.05], [0.68, 0.38], [0.05, -0.7], [-0.6, -0.35], [0.25, 0.62]];
+    for (let i = 0; i < 6; i++) { const bx = cx + round(B[i][0] * rx), byy = cy + round(B[i][1] * ry), on = hot || sin(time * 3 + i * 1.9 + e.ph) > 0.2; R(bx, byy + 1, 3, 2, P.a); R(bx + (L ? 1 : -1), byy, 3, 2, P.a); R(bx, byy, 2, 2, on ? BI1 : BI0); R(bx + (L ? 0 : 1), byy, 1, 1, on ? '#ffffff' : BI1); if (i < 2) q.GL.push([bx + 1, byy + 1, 6 + fz * 8, 'rgba(170,220,70,0.9)', 0.3 + fz * 0.5]); }
+    R(cx - 3, cy - 4, 1, 3, '#6a3a5a'); R(cx - 4, cy - 1, 2, 1, '#6a3a5a'); R(cx + 7, cy - 6, 1, 3, '#6a3a5a'); R(cx + 6, cy - 3, 1, 2, '#6a3a5a'); }                                    // drowned veins
+  { const hx = cx + 6 + round(lean * 0.6 + hdX), hy = sy0 - 1 + round(hdY); enmMap(PES_HEAD, hx, hy + 3, lx);
+    for (let j = 0; j < 3; j++) R(hx - 4 - (j & 1), hy - 3 + j * 2, 1, 3, j & 1 ? P.n : P.m);                                                                                    // wet hair down the back of the neck
+    if (wind) { R(hx + 3, hy, 2, 3, P.d); R(hx + 3, hy, 2, 1, P.e); }                                                                                                              // the cheek bulges before it comes
+    R(hx, hy - 1, 1, 2, eye); R(hx + 3, hy - 1, 1, 2, eye);
+    R(hx - 1, hy + 2, 5, 1 + jaw, P.K); if (jaw > 1) { R(hx, hy + 2, 1, 1, '#d8d0b8'); R(hx + 2, hy + 1 + jaw, 1, 1, '#d8d0b8'); R(hx, hy + 3, 3, jaw - 1, spew ? BI1 : '#5a1420'); }
+    R(hx + 1, hy + 3 + jaw, 1, 2 + (sin(time * 2.5 + e.ph) > 0 ? 1 : 0), BI0);
+    if (spew && !raw) { const fl = floor(time * 14) & 1; for (let i = 0; i < 11; i++) { const k = i / 10, x = hx + 4 + i * 3, y = hy + 3 + round(k * k * 9) + ((i + fl) & 1); R(x - 1, y - 1, 5, 4 + round(k * 3), '#1c2a10'); R(x, y, 3, 2 + round(k * 3), i % 3 ? BI0 : BI1); } R(hx + 3, hy + 2, 2, 2, '#ffffff'); }
+    q.TG = [hx + 3, hy + 2, '#d8f070']; q.GL.push([hx + 1, hy - 1, 5, 'rgba(190,230,90,0.9)', 0.35 + wu * 0.4]); if (!raw) monFlies(hx - 4, hy - 7, e, 4); }
+  // the bell arm in front: he rings his own coming
+  { const bx = cx + 12 + round(lean * 0.5 + bellX), byy = sy0 + 8 + round(bell) + (mov ? round(c * 1.5) : 0), cl = round(sin(time * (mov ? 9 : 2) + e.ph) * 1.6), ex = cx + 9 + round(bellX * 0.5), ey = sy0 + 5 + round(bell * 0.5);
+    enmLimb(cx + 5, sy0 + 1, ex, ey, 3, P.b, P.c, P.d, lx, P.a); enmLimb(ex, ey, bx, byy, 3, P.b, P.c, P.d, lx, P.a); R(bx - 2, byy - 1, 4, 3, P.c); R(bx - 2, byy - 1, 3, 1, P.d);
+    R(bx - 4, byy + 1, 9, 9, P.K); enmMap(PES_BELL, bx, byy + 2, lx); R(bx - 3, byy + 9, 7, 1, P.x); R(bx + (L ? -3 : 2), byy + 9, 2, 1, P.z); R(bx + cl, byy + 10, 2, 2, P.y); R(bx + cl, byy + 10, 1, 1, P.z); }
 }
 function monPestAI(e, dt, h, X) {
   const M = MON.def.pest, dx = h.x - e.x, ad = abs(dx), A = M.atk.spy;

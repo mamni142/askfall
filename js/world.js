@@ -1239,7 +1239,7 @@ function wLedgeDefs(XT, RS) { const led = [], wd = twoP ? 80 : 62; for (let k = 
 function wFireBurst(x, n) { for (let k = 0; k < n; k++) part(x + rnd(-10, 10), GY - rnd(0, 10), rnd(-90, 90), -rnd(60, 220), rnd(0.4, 1.2), k % 3 === 0 ? '#fff0a8' : k % 3 === 1 ? '#ffb030' : '#ff6a1e', { add: 1, g: 160 }); for (let k = 0; k < 5; k++) part(x + rnd(-12, 12), GY - 8, rnd(-30, 30), -rnd(40, 90), rnd(0.8, 1.5), '#1c0a0c', { s: 2 }); if (typeof star === 'function') star(x, GY - 10, 46, 1); if (typeof noise === 'function') noise(0.35, 260, 0.3, 0.8, 0, 90); }
 /* make plats, the fire light and the rain agree with WF.climb; safe to call at any time, on either machine */
 function wClimbSync() { const X = WX, F = WF; if (!X || X.k !== 'tower' || !F.tw) return; const D = F.tw.led, on = X.st >= 1;
-  for (let k = 0; k < D.length; k++) { const d = D[k], y = GY - d.h + X.s, want = on && y > -14 - VY && y < GY - 9; let q = d.q && plats.includes(d.q) ? d.q : null;
+  for (let k = 0; k < D.length; k++) { const d = D[k], y = GY - d.h + X.s, want = on && X.st < 4 && y > -14 - VY && y < GY - 9; /* at the top (st 4, 5) no climb ledge stays as a platform: the belfry floor is the arena */ let q = d.q && plats.includes(d.q) ? d.q : null;
     if (want) { if (!q) { q = d.q = { x: d.x, y, w: d.w, noch: 1, led: k + 1, id: 'ld' + k }; plats.push(q); } q.y = y; }
     else if (q) { d.q = null; plats = plats.filter(p => p !== q); if (X.st === 3) { wFireBurst(q.x - 14, 9); wFireBurst(q.x + 14, 9); for (let n = 0; n < 5; n++) part(q.x + rnd(-q.w / 2, q.w / 2), q.y, rnd(-40, 40), -rnd(0, 60), rnd(0.8, 1.4), '#2a1416', { g: 300, s: 2 }); } } }
   const lit = X.st === 2 || X.st === 3; if (lit && !F.tw.lit) { F.tw.lit = [-232, -116, 0, 116, 232].map(d => [X.XT + d, GY + 6, 74, 0]); ACC.push(...F.tw.lit); } if (lit) for (const a of F.tw.lit) a[3] = 0.95 * clamp(X.fire, 0, 1); if (lit && !F.tw.lit) { } else if (!lit && F.tw.lit) { const l = F.tw.lit; ACC = ACC.filter(a => !l.includes(a)); F.tw.lit = null; }
@@ -1261,7 +1261,7 @@ function wMech(dt) { const X = WX; if (!X || X.k !== 'tower') return; const h0 =
     if (X.s >= X.R) { /* the top: the fire is shut out under the belfry floor, the fallen rise, and the boss zone takes the same arena */
       X.st = 4; banner('KLOCKSTAPELN', 'UNDER DEN STORA KLOCKAN'); if (typeof sfx !== 'undefined' && sfx.bell) sfx.bell();
       for (const x of heroes) if (x.st === 'dead' && alive().length) { x.x = alive()[0].x; x.y = GY; x.st = 'idle'; x.t = 0; x.hp = 40; x.inv = 2; star(x.x, GY - 20, 60); }
-      lock = null; zoneI = X.zi + 1; waveI = 0; T.zones[zoneI].x = -9999; wClimbSync(); } }
+      lock = null; zoneI = X.zi + 1; waveI = 0; T.zones[zoneI].x = X.XT - LKB; /* the west wall of the arena, so game.js starts the boss zone in this same update wherever the heroes stand (h.x > z.x - 30) and nothing ever reads a far-off x; the update wrap below puts zone and lock on XT at the end of that update */ wClimbSync(); } }
   /* decoration: burning scraps coming down, smoke off the ledges about to go, the roar growing with the height */
   const f = X.fire, p = X.s / X.R;
   if (X.st === 3 && random() < dt * 3) part(X.x0 + 40 + random() * 440, -4 - VY, rnd(-20, 20), rnd(40, 90), 3, random() < 0.5 ? '#ff8a2a' : '#e8441a', { g: 120, s: 2, add: 1 });

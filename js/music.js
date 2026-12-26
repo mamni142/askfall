@@ -158,3 +158,8 @@ function mVol(v) { MUS.vol = v; try { localStorage.setItem(MUS.store, String(v))
     else { /* a slab of iron landing: deep crunch, a splitting crack, grinding metal */
       noise(0.28, 150, 0.95, 0.8, 0, 50); tone(96, 28, 0.32, 0.6, 'sine'); tone(190, 45, 0.2, 0.36, 'square'); noise(0.06, 4200, 0.34, 1.4); tone(2600, 600, 0.11, 0.09, 'sawtooth'); noise(0.22, 700, 0.26, 3.5, 0.04, 180); for (const [f, v] of [[1180, 0.035], [1790, 0.02]]) tone(f, f * 0.96, 0.3, v, 'square', 0.02); } };
 }
+/* loot chimes (called by js/loot.js when they exist). Gold: a struck bell and, a breath later, the same bell a fifth higher, about one second.
+   Epic: its smaller cousin, one short bell with the fifth as a grace note, about 0.3 s. */
+{ const bell = (f, d, v, dl) => { tone(f, f, d, v, 'sine', dl); tone(f * 2.01, f * 2, d * 0.6, v * 0.45, 'sine', dl); tone(f * 2.76, f * 2.74, d * 0.4, v * 0.28, 'sine', dl); tone(f * 5.4, f * 5.3, d * 0.16, v * 0.14, 'triangle', dl); noise(0.012, 6000, v * 0.5, 2, dl); };
+  sfx.lootGold = () => { if (!AC) return; bell(659.26, 0.9, 0.11, 0); bell(987.77, 0.8, 0.1, 0.17); tone(1975.5, 1975.5, 0.5, 0.025, 'sine', 0.34); };
+  sfx.lootEpic = () => { if (!AC) return; bell(783.99, 0.28, 0.08, 0); tone(1174.66, 1174.66, 0.2, 0.045, 'sine', 0.07); }; }
